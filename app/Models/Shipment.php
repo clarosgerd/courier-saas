@@ -7,6 +7,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Shipment extends Model
 {
+    protected static function booted(): void
+    {
+        // Si no se pasa shipping_fee explicito, se resuelve de la tarifa activa de la ruta.
+        // Sin tarifa configurada para esa ruta, queda en 0 (no bloquea la creacion del envio).
+        static::creating(function (Shipment $shipment) {
+            if (! array_key_exists('shipping_fee', $shipment->getAttributes())) {
+                $rate = Rate::forRoute($shipment->origin_city, $shipment->destination_city);
+                $shipment->shipping_fee = $rate?->price ?? 0;
+            }
+        });
+    }
+
     protected $fillable = [
         'tracking_number',
         'sender_name', 'sender_phone', 'sender_address',

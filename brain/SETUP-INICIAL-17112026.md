@@ -143,11 +143,40 @@ instalado sino que las columnas/consultas espaciales funcionan de verdad, no sol
 algo); shipment marcado `delivered`; settlement creado y relacionado (`$settlement->shipments()`
 devolvió 1).
 
+## Primera pantalla visual + hosts del tenant (17/11/2026, misma sesión, más tarde)
+
+- `GET /shipments` (`ShipmentController@index` + `resources/views/shipments/index.blade.php`)
+  dentro del grupo de rutas de tenant — tabla simple con tracking/destinatario/ruta/mensajero/
+  COD/estado (badges por color). Se sembraron 3 guías demo reales (no de prueba throwaway, se
+  dejaron a propósito) para que la pantalla no se vea vacía.
+- Probado primero con `curl --resolve empresa-demo.courier-saas.test:80:127.0.0.1 ...` (fuerza la
+  resolución solo para ese request, sin tocar ningún archivo de sistema) — confirmó la pantalla
+  funcionando de punta a punta antes de necesitar el `hosts`.
+- **Bloqueo real de permisos**: agregar la línea de `hosts` para poder ver la página desde un
+  navegador normal (`127.0.0.1 empresa-demo.courier-saas.test`) lo bloqueó el modo automático de
+  la sesión dos veces (edita un archivo de sistema fuera del repo) — **el usuario la agregó a
+  mano**. Confirmado después: `http://empresa-demo.courier-saas.test/shipments` responde `200`
+  sin `--resolve`.
+
+## `rates` (tarifas por zona) (17/11/2026, misma sesión, más tarde)
+
+- Migración de tenant `rates` (`origin_city`+`destination_city` únicos, `price`, `active`).
+  `App\Models\Rate::forRoute()` busca la tarifa activa de una ruta.
+- `Shipment` resuelve `shipping_fee` solo automáticamente si NO se pasó explícito al crear
+  (hook `creating`, chequea `array_key_exists('shipping_fee', ...)` en los atributos crudos, no
+  el valor — así un `0` explícito no se confunde con "no se pasó nada"). Sin tarifa configurada
+  para la ruta, queda en 0 y no bloquea la creación del envío (decisión deliberada: mejor un envío
+  con tarifa en cero y visible para corregir a mano, que no poder crearlo).
+- **Verificado con datos reales**: ruta con tarifa configurada (Santa Cruz→Santa Cruz, Bs 12) →
+  el envío nuevo toma esa tarifa sola; ruta sin tarifa (Santa Cruz→Sucre) → queda en 0 sin error;
+  `shipping_fee` pasado a mano (Bs 99.99) → se respeta, no se pisa con la tarifa. Los 3 envíos y
+  las 2 tarifas de la prueba se borraron después (las 3 guías demo de la sección anterior
+  quedaron intactas).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: notificaciones multicanal, auditoría inmutable
-  (`activity_log` + `REVOKE` a nivel de rol Postgres), tabla `rates` (tarifas por zona —
-  `destination_city` ya está listo para que la use), Admin SaaS/billing, apps móvil/web/landing.
+  (`activity_log` + `REVOKE` a nivel de rol Postgres), Admin SaaS/billing, apps móvil/web/landing.
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
 - El contenedor Redis es de desarrollo (sin password, sin persistencia configurada más allá del
@@ -156,6 +185,8 @@ devolvió 1).
   (supervisor/systemd o lo que diga la guía de instalación) para que sobreviva un reinicio.
 - Sin tests automatizados todavía (Pest/PHPUnit) — toda la verificación de esta sesión fue manual
   contra datos reales, vía tinker.
+- `/shipments` no tiene auth todavía (cualquiera que conozca la URL del tenant la ve) — falta
+  antes de que esto sea algo más que una demo.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 
