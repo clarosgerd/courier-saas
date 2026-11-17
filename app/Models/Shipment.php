@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\ShipmentStatusChanged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,13 @@ class Shipment extends Model
             if (! array_key_exists('shipping_fee', $shipment->getAttributes())) {
                 $rate = Rate::forRoute($shipment->origin_city, $shipment->destination_city);
                 $shipment->shipping_fee = $rate?->price ?? 0;
+            }
+        });
+
+        // Evento de dominio: dispara la notificacion multicanal al mensajero asignado.
+        static::updated(function (Shipment $shipment) {
+            if ($shipment->wasChanged('status')) {
+                ShipmentStatusChanged::dispatch($shipment, $shipment->getOriginal('status'));
             }
         });
     }

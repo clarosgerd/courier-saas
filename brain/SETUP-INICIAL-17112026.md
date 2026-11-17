@@ -173,10 +173,47 @@ devolvió 1).
   las 2 tarifas de la prueba se borraron después (las 3 guías demo de la sección anterior
   quedaron intactas).
 
+## Notificaciones multicanal (17/11/2026, misma sesión, más tarde)
+
+Patrón evento de dominio → listener encolado → notificación multicanal, tal cual lo describía la
+revisión técnica del charter (fortaleza, no se cambió el enfoque).
+
+- `ShipmentStatusChanged` (evento de dominio, `app/Events/`) — se dispara desde
+  `Shipment::booted()` en `updated`, solo si `wasChanged('status')` (no en cada guardado).
+- `SendShipmentStatusNotification` (`ShouldQueue`) — lo escucha, y llama
+  `$shipment->courier?->notify(...)`. Sin registrar nada a mano: **Laravel 11+ auto-descubre**
+  los listeners en `app/Listeners` por el type-hint de `handle()`, no hace falta
+  `EventServiceProvider` ni `Event::listen()`.
+- `ShipmentStatusUpdated` (`Illuminate\Notifications\Notification`, `ShouldQueue`) — mismo dato
+  (`shipment_id`, `tracking_number`, estado anterior/nuevo) en 3 canales: `database` (bandeja
+  offline-safe para el mensajero, igual que señalaba la revisión técnica), `broadcast` (tiempo
+  real vía Reverb si está conectado) y `mail` (respaldo, hoy sobre `MAIL_MAILER=log`).
+- Migración de tenant `notifications` (esquema estándar de Laravel: `uuid`, `type`,
+  `notifiable_type`/`id`, `data`, `read_at`) — no existía ninguna tabla de notificaciones en
+  ningún lado del proyecto todavía.
+
+**Bug real encontrado y corregido**: registré el listener A MANO en `AppServiceProvider::boot()`
+(`Event::listen(...)`) sin saber que Laravel 11+ ya lo auto-descubre — quedó **registrado dos
+veces**, y cada cambio de estado mandaba la notificación por los 3 canales DOS VECES (confirmado
+con `artisan event:list`, que mostraba el listener listado dos veces bajo el mismo evento). Se
+sacó el registro manual; `event:list` confirma un solo listener ahora.
+
+**Verificado de punta a punta con datos reales** (sobre la guía demo TRK-1001, dentro de
+`tenant_empresa-demo`): cambio de estado real (`picked_up` → `in_transit`) disparó exactamente 1
+job de listener y 3 jobs de notificación (uno por canal, confirmado con `queue:work -v`, sin
+duplicados esta vez); notificación `database` real en la bandeja del mensajero con el dato
+correcto (`{"shipment_id":2,"tracking_number":"TRK-1001","previous_status":"picked_up","status":"in_transit"}`);
+correo real en el log con asunto y cuerpo correctos (acentos incluidos, bien codificados en
+Quoted-Printable); `broadcast` llegó a Reverb sin error (se levantó Reverb en segundo plano solo
+para esta prueba, y se lo volvió a apagar después — sigue sin correr como servicio permanente).
+Notificaciones de prueba borradas después.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
-- El resto de las fases del charter: notificaciones multicanal, auditoría inmutable
-  (`activity_log` + `REVOKE` a nivel de rol Postgres), Admin SaaS/billing, apps móvil/web/landing.
+- El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
+  rol Postgres), Admin SaaS/billing, apps móvil/web/landing.
+- Sin UI para leer/marcar como leídas las notificaciones (`$courier->notifications`) — hoy solo
+  se verificó por tinker/SQL directo.
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
 - El contenedor Redis es de desarrollo (sin password, sin persistencia configurada más allá del
