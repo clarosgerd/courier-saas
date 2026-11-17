@@ -41,17 +41,50 @@ ningún proyecto existente, y conectividad confirmada contra el Postgres remoto.
   tenants/domains).
 - `php artisan migrate:status` sin pendientes.
 
+## Primer tenant real (17/11/2026, misma sesión, más tarde)
+
+Pusheado a `https://github.com/clarosgerd/courier-saas.git` (`main`, commit `855156b`).
+
+- Prefijo de BD de tenant cambiado a `tenant_` (con guion bajo) en `config/tenancy.php` —
+  el default del paquete es `tenant` sin separador, no coincide con la convención `tenant_<id>`
+  de la guía de instalación.
+- **Bug real encontrado y corregido**: `App\Models\Tenant::create()` tiraba
+  `TypeError: CreateDatabase::__construct(): Argument #1 ($tenant) must be of type
+  Stancl\Tenancy\Contracts\TenantWithDatabase, App\Models\Tenant given` — el modelo propio
+  (con `HasDatabase`/`HasDomains`) no declaraba implementar el contrato `TenantWithDatabase`
+  que el paquete exige para la pipeline de creación de BD. Se agregó `implements
+  TenantWithDatabase` a la clase. Quedó un tenant a medio crear en `central_db` por este fallo
+  (fila en `tenants`/sin BD creada) — se limpió a mano antes de reintentar (`DB::table()->delete()`
+  directo, sin pasar por el modelo, para no disparar el evento `TenantDeleted` que intenta borrar
+  una BD que nunca llegó a existir).
+- Creado el primer tenant real: `id = 'empresa-demo'` (slug placeholder — el usuario no tenía a
+  mano todavía el nombre/slug real de ninguna de las 2 empresas de courier; renombrar cuando se
+  sepa), dominio `empresa-demo.courier-saas.test`. Confirmado en el Postgres remoto:
+  `tenant_empresa-demo` existe de verdad, con la tabla `migrations` ya corrida (sin migraciones
+  de negocio todavía, esa carpeta sigue vacía).
+- Verificado con `tenancy()->initialize($tenant)` / `tenancy()->end()` en tinker: la conexión
+  activa cambia a `tenant_empresa-demo` y vuelve a central correctamente.
+
+**Pendiente, bloqueado por permisos de esta sesión**: `http://empresa-demo.courier-saas.test/`
+no resuelve (`curl` exit 6, DNS). Herd no wildcardea subdominios automáticamente en Windows —
+escribe una entrada literal por sitio en `C:\Windows\System32\drivers\etc\hosts` (confirmado,
+mismo patrón ya usado ahí para `rentsalon-pro.test` y sus subdominios). Agregar una línea ahí es
+una edición de un archivo de sistema fuera del repo, y el modo automático de esta sesión la
+bloqueó. **Falta agregar a mano** (o pedirlo de nuevo con permiso):
+```
+127.0.0.1 empresa-demo.courier-saas.test
+```
+Mientras tanto, el tenant funciona igual por dentro (confirmado arriba vía tinker), solo no se
+puede probar todavía desde el navegador/curl por el nombre de dominio.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de "scaffold")
 
-- Ningún tenant real creado (comando de alta de cliente, `tenant_<id>` por empresa — ver guía de
-  instalación sección 5).
 - Ningún módulo de negocio (shipments, settlements, notificaciones, auditoría, etc. — fases 1-7
   del charter).
 - Redis / Laravel Reverb (no instalados todavía, el charter los pide para notificaciones en
   tiempo real).
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
-- Sin git remoto — solo `git init` local.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 
