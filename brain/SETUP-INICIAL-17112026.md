@@ -265,12 +265,48 @@ tenía sentido probar el pipeline real de ruteo/middleware, no solo la lógica):
 - Un `POST /api/login` de tenant mandado al dominio central (`courier-saas.test`) lo resuelve el
   login central, no el de tenant (confirma que el `Route::domain()` prioriza bien).
 
+## T06 — CI/CD (17/11/2026, misma sesión, más tarde)
+
+El usuario eligió esta, de las fundacionales pendientes, aunque T06 normalmente va después de
+T02/T26 (algo que lintear/testear primero) — se hizo igual con lo que ya hay (Pint ya viene con
+Laravel, y los 2 tests de ejemplo del scaffold).
+
+- `.github/workflows/ci.yml` (GitHub Actions, dispara en push/PR a `main`): PHP 8.3 (el mínimo
+  real del `composer.json`, no el 8.4 de Herd — así CI valida contra el piso, no contra lo que da
+  la casualidad de tener instalado en esta máquina), Node 22, `composer install`, **Pint** (lint),
+  `npm run build`, y `php artisan test` contra **sqlite en memoria** (lo que ya trae
+  `phpunit.xml` por default, no se tocó).
+- **Antes de subirlo, se corrió todo localmente** para no descubrir sorpresas en GitHub: `pint
+  --test` encontró 5 archivos con problemas de estilo reales — **ninguno escrito por mí en esta
+  sesión**, todos venían de scaffolding (`TenancyServiceProvider`, `config/tenancy.php`, las 2
+  migraciones de `tenants`/`domains` que trae `stancl/tenancy`, y `bootstrap/app.php` después de
+  mis propios cambios ahí). Corregido con `pint` (auto-fix, sin tocar lógica — solo orden de
+  imports e indentación) y confirmado `pint --test` en verde después. `npm run build` y
+  `php artisan test` (2/2) también verificados en verde contra el mismo entorno que usará CI.
+  Re-confirmado que la app real sigue funcionando después del auto-fix (`curl` a `/` central y
+  `/shipments` del tenant, ambos `200`).
+
+**Decisión de alcance, no un olvido**: el CI de hoy es **lint + test + build**, sin step de
+"deploy a staging" (la otra mitad de lo que pide T06) — no existe todavía un ambiente de
+staging/SIT real a donde desplegar (el Postgres remoto de 192.168.0.12 es de desarrollo
+compartido con el LMS, no un staging formal). Se agrega ese step cuando exista un destino real.
+
+**Riesgo real ya anotado para cuando lleguen tests de negocio (T26)**: el `DB_CONNECTION=sqlite`
+que usa el CI hoy (y que ya traía `phpunit.xml` por default) alcanza para los 2 tests de ejemplo,
+pero **no vale para nada que corra una migración de tenant** — esas usan `geography`/PostGIS y
+`CREATE EXTENSION postgis`, que sqlite no tiene. Cuando se escriban tests reales de shipments/
+rates/settlements, el job de CI va a necesitar un servicio Postgres con PostGIS (ej. la imagen
+`postgis/postgis` como `services:` en el workflow), no sqlite.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
   rol Postgres), resto del Admin SaaS (Filament, planes, onboarding automático), apps
-  móvil/web/landing. Tampoco CI/CD (T06), linters/Conventional Commits (T02) ni contrato OpenAPI
-  (T08) — quedaron pendientes de la tanda fundacional, documentado arriba.
+  móvil/web/landing. Tampoco linters/Conventional Commits como norma exigida (T02, Pint corre en
+  CI pero no hay hook de pre-commit ni convención de mensajes forzada) ni contrato OpenAPI (T08).
+- CI sin step de deploy a staging (no hay ambiente real a donde desplegar todavía).
+- Sin tests reales de negocio (T26) — el CI de hoy solo corre los 2 tests de ejemplo del
+  scaffold; cuando se escriban, van a necesitar Postgres+PostGIS en el runner, no sqlite.
 - Sin UI para leer/marcar como leídas las notificaciones (`$courier->notifications`) — hoy solo
   se verificó por tinker/SQL directo.
 - El rol de `routes/api.php` solo cubre login/logout/me de `super_admins` — nada del resto de
