@@ -103,16 +103,59 @@ puede probar todavía desde el navegador/curl por el nombre de dominio.
   encolado con `Queue::push()` y procesado con `queue:work --once` (escribió un archivo real,
   confirmado y borrado después).
 
-## Explícitamente NO hecho todavía (fuera de alcance de "scaffold")
+## Primer módulo de negocio: shipments + settlements (17/11/2026, misma sesión, más tarde)
 
-- Ningún módulo de negocio (shipments, settlements, notificaciones, auditoría, etc. — fases 1-7
-  del charter).
+**Decisión de alcance**: esto es un MVP/borrador, no el modelo final — la revisión técnica del
+charter marcó justo estas dos tablas como las que hay que ajustar cuando se audite el sistema
+actual de las 2 empresas reales (Fase 0.5, todavía no hecha). Lo de abajo es lo mínimo razonable
+para tener algo real sobre lo que iterar, no una decisión cerrada de negocio.
+
+- **Nueva migración de tenant**: `users` (antes no existía ninguna en `database/migrations/tenant`
+  — los usuarios de la empresa courier, con columna `role` enum `admin`/`courier`, viven
+  **separados** de los usuarios del Admin SaaS, que siguen en `central_db`). `App\Models\User` es
+  la misma clase para ambos contextos (Eloquent usa la conexión activa en el momento, que
+  `stancl/tenancy` cambia sola al inicializar el tenant) — se agregó `role` al `#[Fillable]`.
+- **`shipments`**: `origin_city`/`destination_city` como columnas reales (no JSONB) porque
+  `rates` las va a necesitar para calcular tarifa por zona (tal cual recomendaba la revisión
+  técnica); `origin_point`/`destination_point` como `geography(Point, 4326)` real de PostGIS (los
+  `$table->geography()`/`geometry()` de Laravel ya existen nativos en esta versión del framework,
+  no hizo falta ningún paquete extra); `status` enum (`pending`→`picked_up`→`in_transit`→
+  `delivered`/`failed`/`cancelled`); `payment_type` (`cod`/`prepaid`) + `cod_amount`; FK a
+  `settlement_id` dejada SIN constraint en esta migración (la tabla `settlements` todavía no
+  existe en ese punto) — el `FOREIGN KEY` real se agrega recién en la migración de `settlements`.
+- **Bug real encontrado**: `CreateDatabase` (stancl/tenancy) crea la base del tenant pelada, sin
+  ninguna extensión — un tenant nuevo NO tiene PostGIS habilitado aunque `central_db` sí. Se
+  agregó una migración de tenant dedicada (`enable_postgis_extension`, antes que `shipments`) que
+  corre `CREATE EXTENSION IF NOT EXISTS postgis` — tiene que correr en TODOS los tenants, no solo
+  en el primero.
+- **`settlements`**: liquidación por mensajero/período (`courier_id`, `period_start/end`,
+  `total_collected` como snapshot — no se recalcula solo si `shipments` cambia después de
+  liquidar), `status` (`pending`/`reconciled`), `reconciled_by`. Agrega el `FOREIGN KEY` real de
+  `shipments.settlement_id` recién acá.
+- Corrido con `php artisan tenants:migrate --tenants=empresa-demo --force` (no el `artisan
+  migrate` normal — ese solo toca `central_db`).
+
+**Verificado de punta a punta con datos reales** (creados y borrados en la misma prueba, dentro de
+`tenant_empresa-demo` vía `tenancy()->initialize()`): usuario mensajero creado; shipment real con
+COD 150.50; **distancia real calculada por PostGIS** entre dos coordenadas reales de Santa Cruz
+(`ST_Distance` sobre los `geography`, dio 3789 metros — confirma que PostGIS no solo está
+instalado sino que las columnas/consultas espaciales funcionan de verdad, no solo que se guardó
+algo); shipment marcado `delivered`; settlement creado y relacionado (`$settlement->shipments()`
+devolvió 1).
+
+## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
+
+- El resto de las fases del charter: notificaciones multicanal, auditoría inmutable
+  (`activity_log` + `REVOKE` a nivel de rol Postgres), tabla `rates` (tarifas por zona —
+  `destination_city` ya está listo para que la use), Admin SaaS/billing, apps móvil/web/landing.
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
 - El contenedor Redis es de desarrollo (sin password, sin persistencia configurada más allá del
   default de la imagen) — no apto para producción tal cual.
 - Reverb solo se probó arrancado a mano desde la terminal — falta correrlo como servicio
   (supervisor/systemd o lo que diga la guía de instalación) para que sobreviva un reinicio.
+- Sin tests automatizados todavía (Pest/PHPUnit) — toda la verificación de esta sesión fue manual
+  contra datos reales, vía tinker.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 
