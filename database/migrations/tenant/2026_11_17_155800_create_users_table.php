@@ -5,8 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Usuarios de LA EMPRESA courier (admin de la empresa, mensajeros) — viven en la BD del
- * tenant, separados de los usuarios del Admin SaaS (esos quedan en central_db).
+ * Usuarios de LA EMPRESA courier -- viven en la BD del tenant, separados de los
+ * super_admins del Admin SaaS (esos quedan en central_db, ver create_super_admins_table).
+ * Los 5 roles son los que el charter describe para Admin Courier + app del mensajero
+ * (T16 del plan): admin (gestion), operador (ventanilla/admision), despachador
+ * (bodega/rutas), cajero (arqueo/COD), mensajero (app movil).
  */
 return new class extends Migration
 {
@@ -18,7 +21,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'courier'])->default('courier');
+            $table->enum('role', ['admin', 'operador', 'despachador', 'cajero', 'mensajero'])->default('mensajero');
             $table->rememberToken();
             $table->timestamps();
         });

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ShipmentController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -25,4 +26,21 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
 ])->group(function () {
     Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipments.index');
+});
+
+// API de la empresa courier (login + endpoints protegidos) -- stateless, por eso 'api'
+// y no 'web'. InitializeTenancyByDomain resuelve el tenant igual, sin sesion.
+Route::middleware([
+    'api',
+    InitializeTenancyByDomain::class,
+    PreventAccessFromCentralDomains::class,
+])->prefix('api')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+
+        Route::get('/shipments', [ShipmentController::class, 'apiIndex'])->middleware('role:admin,operador,despachador,cajero');
+    });
 });

@@ -208,12 +208,73 @@ Quoted-Printable); `broadcast` llegó a Reverb sin error (se levantó Reverb en 
 para esta prueba, y se lo volvió a apagar después — sigue sin correr como servicio permanente).
 Notificaciones de prueba borradas después.
 
+## Revisión del plan real contra el Sheet (17/11/2026, misma sesión, más tarde)
+
+El usuario aclaró el alcance: "nuestro lado" = rol **Backend** en la pestaña Tareas del Sheet del
+proyecto (Claude Docs, `388ie8DGaD5mTfdt4XFQpJ`) — 36 tareas (T01-T75, filtradas por
+`Responsable=Backend`), que lideran **Backend API Core + Admin SaaS** pero tocan casi todos los
+sprints (S0-S17) como soporte a Frontend. Se leyó la pestaña completa (`readCells` A1:M76) para
+tener la lista real, no de memoria.
+
+**Hallazgo real al cruzar contra lo construido**: hasta este punto se habían saltado varias
+tareas fundacionales de S0-S1 (T02 linters/commits, T06 CI/CD, T07 Horizon+activitylog, T08
+contrato OpenAPI, **T16 auth — sin la cual nada de lo demás tiene sentido de verdad**) para ir
+directo a features de S2-S5 (shipments, rates, notificaciones). Decisión del usuario: mantener
+Herd nativo + Docker solo para Redis en desarrollo (Docker completo con `docker-compose`, como
+pide T03, queda reservado para cuando se lleve esto a un ambiente SIT/UAT real) y seguir con T16
+primero, porque bloquea casi todo lo que sigue.
+
+## T16 — Autenticación multi-tenant (Sanctum) + roles (17/11/2026, misma sesión, más tarde)
+
+**Corrección real antes de programar nada**: el modelo de roles que yo había puesto de
+placeholder (`admin`/`courier`) estaba mal. Se releyó el charter (vía el archivo ya guardado de
+una lectura anterior en esta sesión) y confirmó: los usuarios de LA EMPRESA (tenant) tienen 5
+roles reales — `admin`, `operador` (ventanilla/admisión), `despachador` (bodega/rutas), `cajero`
+(arqueo/COD), `mensajero` (app móvil) — y el Admin SaaS tiene sus propios usuarios en una tabla
+**separada**, `super_admins` en `central_db` (NO la `users` genérica del scaffold de Laravel, que
+el charter nunca usa).
+
+- Migración de tenant `users` corregida al enum real de 5 roles (default `mensajero`). Como ya
+  había 1 usuario demo (`Juan Mensajero`, rol viejo `courier`) referenciado por las 3 guías de
+  demo, se corrigió a mano por SSH contra el Postgres real (`DROP`/`ADD CONSTRAINT` + `UPDATE` a
+  `mensajero`) en vez de perder esos datos con un `migrate:fresh`.
+- `laravel/sanctum` instalado. `personal_access_tokens` se migró **en los dos lados**: una copia
+  en central (tokens de `super_admins`) y otra en `database/migrations/tenant/` (tokens de los
+  `users` de cada empresa) — los tokens de un tenant nunca deben poder autenticar en otro, y al
+  vivir en bases de datos físicamente separadas eso queda garantizado solo, sin código extra.
+- `App\Models\SuperAdmin` nuevo (central, `HasApiTokens`); `App\Models\User` (tenant) con
+  `HasApiTokens` agregado. Guard/provider `super_admin` nuevo en `config/auth.php`.
+- `routes/api.php` (central) — login de `super_admins`, protegido por
+  `Route::domain(parse_url(config('app.url'), PHP_URL_HOST))` para que **no** matchee en un
+  subdominio de tenant (ambos comparten el mismo codebase, se distinguen solo por el Host).
+- Bloque `/api/*` nuevo en `routes/tenant.php` — login de usuarios de la empresa, con
+  `'api'` (no `'web'`) + `InitializeTenancyByDomain` + `PreventAccessFromCentralDomains`.
+- `App\Http\Middleware\EnsureRole` (alias `role:...`) — autorización simple por rol,
+  `abort(403)` si el rol del usuario autenticado no está en la lista.
+
+**Verificado de punta a punta con requests HTTP reales** (via `curl --resolve`, no tinker —
+tenía sentido probar el pipeline real de ruteo/middleware, no solo la lógica):
+- Login central (`super@courier-saas.test`) → token real; password incorrecta → `422`.
+- Login tenant con `admin@empresa-demo.test` (rol `admin`) → token; `GET /api/shipments` con ese
+  token → `200`.
+- Login tenant con `juan@empresa-demo.test` (rol `mensajero`) → token; mismo endpoint →
+  **`403`** (el middleware `role:admin,operador,despachador,cajero` lo bloquea correctamente).
+- Sin token → `401`.
+- **Aislamiento confirmado**: el token del `super_admin` usado contra `/api/shipments` del
+  tenant → `401` (no existe en la BD del tenant, los guards nunca se cruzan).
+- Un `POST /api/login` de tenant mandado al dominio central (`courier-saas.test`) lo resuelve el
+  login central, no el de tenant (confirma que el `Route::domain()` prioriza bien).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
-  rol Postgres), Admin SaaS/billing, apps móvil/web/landing.
+  rol Postgres), resto del Admin SaaS (Filament, planes, onboarding automático), apps
+  móvil/web/landing. Tampoco CI/CD (T06), linters/Conventional Commits (T02) ni contrato OpenAPI
+  (T08) — quedaron pendientes de la tanda fundacional, documentado arriba.
 - Sin UI para leer/marcar como leídas las notificaciones (`$courier->notifications`) — hoy solo
   se verificó por tinker/SQL directo.
+- El rol de `routes/api.php` solo cubre login/logout/me de `super_admins` — nada del resto de
+  Admin SaaS (T38-T42) tiene endpoint todavía.
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
 - El contenedor Redis es de desarrollo (sin password, sin persistencia configurada más allá del
