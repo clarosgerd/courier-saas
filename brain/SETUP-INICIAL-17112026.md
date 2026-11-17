@@ -77,14 +77,42 @@ bloqueó. **Falta agregar a mano** (o pedirlo de nuevo con permiso):
 Mientras tanto, el tenant funciona igual por dentro (confirmado arriba vía tinker), solo no se
 puede probar todavía desde el navegador/curl por el nombre de dominio.
 
+## Redis + Laravel Reverb (17/11/2026, misma sesión, más tarde)
+
+- **No hay Redis nativo en esta máquina** (sin `redis-cli`, sin servicio Windows, Herd tampoco lo
+  trae en este setup) — se usó Docker (ya instalado, el motor no estaba corriendo, se arrancó
+  Docker Desktop). Contenedor `courier-saas-redis` (`redis:7-alpine`, puerto `6379`,
+  `--restart unless-stopped` para que vuelva solo si se reinicia Docker). La extensión PHP
+  `redis` (phpredis) ya venía habilitada en el PHP 8.4 de Herd, sin instalar nada aparte.
+- `.env`: `SESSION_DRIVER`, `QUEUE_CONNECTION` y `CACHE_STORE` pasados de `database` a `redis`.
+- `laravel/reverb` instalado vía `composer require`. El propio `artisan reverb:install
+  --no-interaction` **no funciona** en este entorno (tira `TypeError` en un `select()` interactivo
+  de Laravel Prompts que no respeta `--no-interaction` cuando no hay TTY) — se usó el comando real
+  que hay detrás, `artisan install:broadcasting --reverb --no-interaction`, que sí completa bien
+  (publica `config/broadcasting.php`/`routes/channels.php`, instala `laravel-echo`/`pusher-js` por
+  npm, agrega las variables `REVERB_*`/`VITE_REVERB_*` a `.env` y pone `BROADCAST_CONNECTION=reverb`).
+  Quedó un `BROADCAST_CONNECTION=log` duplicado de un intento previo fallido — se limpió a mano.
+- **Bug real de entorno encontrado y corregido**: Reverb por default escucha en el puerto 8080,
+  que en esta máquina ya lo tiene tomado el Apache de XAMPP (`EACCES` al intentar bindear) — nunca
+  se tocó XAMPP, se cambió `REVERB_PORT` a `8081` en `.env` en su lugar. Ojo: `reverb:start` solo
+  toma el puerto nuevo si se le pasa `--port=8081` explícito o se corre `config:clear` antes —
+  con config cacheada sigue intentando el 8080 viejo.
+- **Verificado de punta a punta**: `redis-cli ping` → `PONG` (dentro del contenedor);
+  `reverb:start --port=8081` → `Starting server on 0.0.0.0:8081 (localhost)`, corriendo real
+  (cortado manualmente, no se cayó solo); `Cache::put/get` sobre Redis funcionando; un job real
+  encolado con `Queue::push()` y procesado con `queue:work --once` (escribió un archivo real,
+  confirmado y borrado después).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de "scaffold")
 
 - Ningún módulo de negocio (shipments, settlements, notificaciones, auditoría, etc. — fases 1-7
   del charter).
-- Redis / Laravel Reverb (no instalados todavía, el charter los pide para notificaciones en
-  tiempo real).
 - `.env` sigue con credenciales de desarrollo compartidas con el LMS (`postgres`/`postgres`) — no
   apto para nada más allá de esta máquina de desarrollo.
+- El contenedor Redis es de desarrollo (sin password, sin persistencia configurada más allá del
+  default de la imagen) — no apto para producción tal cual.
+- Reverb solo se probó arrancado a mano desde la terminal — falta correrlo como servicio
+  (supervisor/systemd o lo que diga la guía de instalación) para que sobreviva un reinicio.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 
