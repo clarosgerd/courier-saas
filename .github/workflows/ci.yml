@@ -10,6 +10,24 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
 
+    # Las migraciones de tenant usan columnas geography (PostGIS) y CREATE EXTENSION
+    # postgis -- sqlite no alcanza (T26: tests reales de tenancy/shipments/rates/auth
+    # crean BDs de Postgres de verdad, una por tenant de prueba).
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: central_db_testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - uses: actions/checkout@v4
 
@@ -44,5 +62,12 @@ jobs:
       - name: Prepare .env
         run: cp .env.example .env && php artisan key:generate
 
-      - name: Tests (sqlite)
+      - name: Tests (Postgres + PostGIS)
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: central_db_testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
         run: php artisan test

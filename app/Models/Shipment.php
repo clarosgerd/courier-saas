@@ -8,6 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Shipment extends Model
 {
+    // Tienen que coincidir con los defaults reales de la columna en la migracion.
+    // Sin esto, un Shipment::create() sin 'status' explicito queda con
+    // $attributes['status'] = null en memoria (Eloquent no sabe del default de la
+    // BD), y el primer update() revienta ShipmentStatusChanged::dispatch() porque
+    // getOriginal('status') es null en vez de 'pending' -- bug real encontrado
+    // escribiendo el test de notificaciones (T26).
+    protected $attributes = [
+        'status' => 'pending',
+        'payment_type' => 'cod',
+    ];
+
     protected static function booted(): void
     {
         // Si no se pasa shipping_fee explicito, se resuelve de la tarifa activa de la ruta.

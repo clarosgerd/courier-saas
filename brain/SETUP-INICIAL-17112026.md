@@ -298,6 +298,53 @@ pero **no vale para nada que corra una migración de tenant** — esas usan `geo
 rates/settlements, el job de CI va a necesitar un servicio Postgres con PostGIS (ej. la imagen
 `postgis/postgis` como `services:` en el workflow), no sqlite.
 
+## T26 — Tests reales (17/11/2026, misma sesión, más tarde)
+
+Sin Pest (no estaba instalado) — se quedó en PHPUnit normal, que ya estaba configurado y
+pasando; el nombre de la tarea en el Sheet acepta cualquiera de los dos ("Pest/PHPUnit").
+
+- **`central_db_testing` nueva** en el mismo Postgres remoto, con PostGIS habilitado — dedicada
+  a tests, separada de `central_db` (la real) y de `lms`/`lms_testing`. `phpunit.xml` apunta ahí
+  (antes apuntaba a sqlite en memoria, el default del scaffold).
+- **`tests/Concerns/CreatesTenants.php`** (trait) — crea/borra tenants REALES (BD de Postgres de
+  verdad cada uno, vía `stancl/tenancy`, nada de mocks) y los registra para borrarlos en
+  `tearDown()`, para no acumular BDs huérfanas en el Postgres compartido con el LMS.
+- 4 archivos de test nuevos: `TenantIsolationTest` (el riesgo **R06** del plan, "fuga de datos
+  entre tenants" — 2 tenants reales, confirma que un shipment de uno no se ve desde el otro, y
+  que borrar un tenant borra su BD de Postgres de verdad), `AuthTest` (T16: login central y de
+  tenant, bloqueo por rol, aislamiento de tokens entre guards), `RateResolutionTest` (los 3 casos
+  de tarifa que se habían verificado a mano), `ShipmentNotificationTest` (regresión específica
+  del bug del listener duplicado que se encontró y corrigió antes en esta misma sesión).
+
+**3 bugs reales encontrados escribiendo estos tests** (ninguno visible hasta correrlos contra
+infraestructura real):
+1. `RefreshDatabase`/`DatabaseTransactions` son **incompatibles** con crear tenants reales:
+   envuelven cada test en una transacción, y Postgres no permite `CREATE DATABASE` dentro de una
+   transacción (`SQLSTATE[25001]`). Se sacaron esos traits; `central_db_testing` se migra una
+   sola vez fuera del test runner, no por test.
+2. **Bug de testing, no de la app**: el guard `auth:sanctum` cachea el usuario resuelto en la
+   instancia de guard dentro del mismo proceso — loguearse como 2 usuarios distintos con tokens
+   Bearer reales en el mismo método de test hacía que el segundo request siguiera resolviendo al
+   primero (`/api/me` devolvía el admin usando el token del mensajero). En producción nunca pasa
+   (cada request real es un proceso PHP nuevo). Se soluciona con `Auth::forgetGuards()` entre
+   requests de usuarios distintos. De paso: `InitializeTenancyByDomain` tampoco se "deshace" solo
+   entre requests simuladas — hay que llamar `tenancy()->end()` a mano después de pegarle a un
+   endpoint de tenant si el test sigue hablando con central después.
+3. **Bug real de la app** (no solo de los tests): `Shipment::create()` sin `status` explícito
+   dejaba el atributo en `null` en memoria (Eloquent no se entera de los `default()` de la
+   migración) — el primer `update(['status' => ...])` reventaba `ShipmentStatusChanged::dispatch()`
+   porque `getOriginal('status')` era `null` en vez de `'pending'`. No se notó antes porque todo
+   el seed/demo de esta sesión siempre pasó `status` a mano. Corregido con `protected $attributes`
+   en el modelo, que replica los defaults reales de la columna.
+- **CI actualizado**: `.github/workflows/ci.yml` ahora levanta un servicio `postgis/postgis:16-3.4`
+  (no sqlite — las migraciones de tenant lo necesitan) y pisa el `DB_HOST`/etc. de `phpunit.xml`
+  vía `env:` del step (PHPUnit no sobreescribe una variable de entorno que ya existe, por eso el
+  valor del `.xml` sigue sirviendo como default local sin tocar nada para que CI apunte a su
+  propio Postgres efímero en vez del compartido de 192.168.0.12).
+- **Verificado**: suite completa, `9 tests, 29 assertions, OK` corriendo contra Postgres real;
+  confirmado sin BDs de tenant de prueba huérfanas después (`tenant_test-*` = 0 filas); la app
+  real (demo `empresa-demo`) sigue funcionando después de los fixes (`200` en `/shipments`).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
@@ -305,8 +352,10 @@ rates/settlements, el job de CI va a necesitar un servicio Postgres con PostGIS 
   móvil/web/landing. Tampoco linters/Conventional Commits como norma exigida (T02, Pint corre en
   CI pero no hay hook de pre-commit ni convención de mensajes forzada) ni contrato OpenAPI (T08).
 - CI sin step de deploy a staging (no hay ambiente real a donde desplegar todavía).
-- Sin tests reales de negocio (T26) — el CI de hoy solo corre los 2 tests de ejemplo del
-  scaffold; cuando se escriban, van a necesitar Postgres+PostGIS en el runner, no sqlite.
+- No se confirmó el run real del workflow actualizado en GitHub Actions (sin `gh` instalado en
+  esta máquina) — todo lo que corre el workflow se corrió local contra Postgres real antes de
+  subir, pero el servicio `postgis/postgis` en el runner de GitHub específicamente no se vio
+  correr en vivo todavía.
 - Sin UI para leer/marcar como leídas las notificaciones (`$courier->notifications`) — hoy solo
   se verificó por tinker/SQL directo.
 - El rol de `routes/api.php` solo cubre login/logout/me de `super_admins` — nada del resto de
