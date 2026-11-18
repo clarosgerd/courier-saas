@@ -345,12 +345,43 @@ infraestructura real):
   confirmado sin BDs de tenant de prueba huérfanas después (`tenant_test-*` = 0 filas); la app
   real (demo `empresa-demo`) sigue funcionando después de los fixes (`200` en `/shipments`).
 
+## T02 — Linters + Conventional Commits con hooks reales (18/11/2026)
+
+- **ESLint** (`eslint.config.js`, flat config — la version instalada es v10, ya no soporta
+  `.eslintrc`) sobre `resources/js/**/*.js`. Nada que corregir, los 2 archivos (`app.js`,
+  `echo.js`) ya estaban limpios. Script `npm run lint`.
+- **Husky + commitlint** (`@commitlint/config-conventional`) para que Conventional Commits sea
+  una regla real, no solo una convención escrita — `.husky/commit-msg` corre `commitlint` contra
+  cada mensaje; `.husky/pre-commit` corre Pint + ESLint. Probado de punta a punta con un commit
+  real: un mensaje sin formato lo rechazó (`type may not be empty`), uno `feat: ...` pasó.
+- **Bug real de entorno encontrado probando el hook** (mismo problema de fondo que ya pasó con
+  Reverb/puerto 8080 y con `reverb:install`): `vendor/bin/pint` dentro del hook usaba el PHP
+  global de esta máquina (XAMPP, 8.2 — no cumple el `^8.3` de `composer.json`), no el 8.4 de Herd,
+  porque git hooks corren por Git Bash y resuelven `php` por PATH, no por cómo Herd sirve el
+  sitio. `.husky/pre-commit` ahora apunta directo a
+  `$HOME/.config/herd/bin/php84.bat` si existe (con *fallback* a `vendor/bin/pint` tal cual si no
+  — para que no rompa en otra máquina/CI donde el PHP del PATH ya sea el correcto). Ojo con `-x`
+  para chequear el binario: los `.bat` no marcan el bit ejecutable en Git Bash, hubo que usar
+  `-f` (existencia del archivo) en su lugar.
+- **CI**: se agregó el step de ESLint (`npm run lint`) y uno de `commitlint` que solo corre en
+  pull requests (`--from base.sha --to head.sha`, lintea los commits del PR) — en push directo a
+  `main` no aplica, no hay un rango sensato que revisar ahí.
+- **No hecho (fuera de alcance de lo que se puede hacer sin `gh`/token)**: "reglas de rama" que
+  pide el criterio de aceptación de T02 (branch protection en GitHub: requerir que pase el CI
+  antes de mergear, etc.) — es una configuración del repo en GitHub, no algo que se pueda setear
+  por git/CLI sin acceso a la API de GitHub. Queda pendiente, a configurar a mano desde
+  Settings → Branches del repo, o pedírmelo con un token si se quiere automatizar.
+- **Vulnerabilidad de npm preexistente, no de esta tanda**: `npm audit` reporta 6 altas, todas el
+  mismo ReDoS en `picomatch` (vía `vite-plugin-full-reload`/`tinyglobby`, dependencias de Vite) —
+  ya estaba desde el scaffold inicial de Laravel, es de build-time (no llega a producción), y el
+  fix sugerido (`--force`) *bajaría* la versión de Vite. No se tocó.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
   rol Postgres), resto del Admin SaaS (Filament, planes, onboarding automático), apps
-  móvil/web/landing. Tampoco linters/Conventional Commits como norma exigida (T02, Pint corre en
-  CI pero no hay hook de pre-commit ni convención de mensajes forzada) ni contrato OpenAPI (T08).
+  móvil/web/landing. Tampoco contrato OpenAPI (T08).
+- Reglas de rama en GitHub (branch protection) — ver nota en la sección de T02 arriba.
 - CI sin step de deploy a staging (no hay ambiente real a donde desplegar todavía).
 - No se confirmó el run real del workflow actualizado en GitHub Actions (sin `gh` instalado en
   esta máquina) — todo lo que corre el workflow se corrió local contra Postgres real antes de

@@ -30,6 +30,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: PHP
         uses: shivammathur/setup-php@v2
@@ -56,6 +58,14 @@ jobs:
         run: vendor/bin/pint --test
 
       - run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Lint (Conventional Commits)
+        if: github.event_name == 'pull_request'
+        run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+
       - name: Build assets
         run: npm run build
 
