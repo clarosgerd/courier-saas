@@ -616,6 +616,27 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   Datos de prueba borrados del tenant demo después de verificar. 4 tests nuevos. Suite completa:
   **24 tests, 121 assertions, OK**.
 
+## T04 — Comando para crear tenants de prueba (18/11/2026)
+
+- `tenants:crear-prueba {id} {--dominio=}` — hasta ahora, crear un tenant real
+  era a mano por tinker (`Tenant::create(...)` + `$tenant->domains()->create(...)`,
+  lo mismo que hace `tests/Concerns/CreatesTenants.php`); este comando es ese
+  mismo camino real, para QA/desarrollo, no para onboarding de un cliente
+  pagando (eso es T39 — subdominio SSL, admin inicial).
+- Validaciones en el propio comando (frontera del sistema, nada que la BD no
+  fuera a rechazar de todos modos, pero con un mensaje legible): formato del
+  id (minúsculas/números/guiones), id duplicado, dominio ya usado por otro
+  tenant.
+- **No reinventa nada**: `Tenant::create()` ya dispara `TenantCreated` →
+  `CreateDatabase` + `MigrateDatabase` (ver `TenancyServiceProvider::events()`),
+  así que el comando delega toda la creación/migración real de la BD al mismo
+  pipeline que ya usa cualquier alta de tenant.
+- **Verificado de punta a punta contra el Postgres remoto real**: corrida real
+  del comando, confirmado por SSH que `tenant_<id>` existe, con las 12 tablas
+  migradas y PostGIS habilitado. Las 3 validaciones negativas probadas con
+  requests de CLI reales (no solo en el test). 4 tests nuevos. Suite completa:
+  **28 tests, 136 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
