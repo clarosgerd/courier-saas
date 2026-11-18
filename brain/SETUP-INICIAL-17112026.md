@@ -376,12 +376,47 @@ infraestructura real):
   ya estaba desde el scaffold inicial de Laravel, es de build-time (no llega a producción), y el
   fix sugerido (`--force`) *bajaría* la versión de Vite. No se tocó.
 
+## T07 — activitylog en Shipment/Settlement/Rate/User (18/11/2026)
+
+**Horizon quedó fuera de esta tanda, decisión explícita del usuario**: `laravel/horizon`
+requiere las extensiones `pcntl`/`posix`, exclusivas de Unix — no existen en ningún PHP de
+Windows (ni XAMPP ni Herd), composer se niega a instalarlo. No es una limitación de esta
+máquina en particular, es la plataforma. Se deja para cuando haya un ambiente Linux real
+(Docker o el SIT/UAT); mientras tanto sigue `queue:work` a mano para desarrollo, como ya se
+venía usando.
+
+- `spatie/laravel-activitylog` instalado. Igual que con `personal_access_tokens`/`notifications`:
+  la tabla `activity_log` se migró **en los dos lados** (central y
+  `database/migrations/tenant/`), porque `Shipment`/`Settlement`/`Rate`/`User` viven en el
+  tenant — la auditoría de cada empresa queda aislada en su propia BD, igual que el resto de sus
+  datos.
+- `LogsActivity` + `getActivitylogOptions()` (`logFillable()->logOnlyDirty()->dontLogEmptyChanges()`)
+  en los 4 modelos que pide T07/T23. En `User` además `logExcept(['password'])` — nunca se
+  audita el valor de la contraseña (ni hasheada), alcanza con que quede el evento de que cambió.
+- **Bug real al escribir esto, de versión de API, no de lógica**: el namespace que yo conocía
+  (`Spatie\Activitylog\Traits\LogsActivity`, `Spatie\Activitylog\LogOptions`) es de una versión
+  vieja del paquete — la v5.1 instalada los movió a `Spatie\Activitylog\Models\Concerns\LogsActivity`
+  y `Spatie\Activitylog\Support\LogOptions`. También `dontSubmitEmptyLogs()` ya no existe, el
+  método real es `dontLogEmptyChanges()`. Se verificó leyendo el código fuente del paquete
+  instalado en vez de confiar en memoria.
+- **Verificado con datos reales** dentro de `tenant_empresa-demo`: crear una `Rate` → log
+  `created`; cambiarle el precio (8→10) → log `updated` con `old`/`attributes` correctos; cambiar
+  el estado de un `Shipment` real (TRK-1001) → log `updated` con el estado anterior/nuevo;
+  renombrar un `User` → log `updated`. 4 registros reales confirmados en `activity_log`, borrados
+  después junto con los datos de prueba que los generaron.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
-- El resto de las fases del charter: auditoría inmutable (`activity_log` + `REVOKE` a nivel de
-  rol Postgres), resto del Admin SaaS (Filament, planes, onboarding automático), apps
-  móvil/web/landing. Tampoco contrato OpenAPI (T08).
-- Reglas de rama en GitHub (branch protection) — ver nota en la sección de T02 arriba.
+- El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
+  tabla existe y audita, pero sigue sin el candado a nivel de base de datos que pedía la
+  revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
+  Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing, contrato OpenAPI
+  (T08).
+- **Horizon** — bloqueado por plataforma (pcntl/posix no existen en Windows), ver sección de T07
+  arriba. `queue:work` sigue siendo el runner de cola en desarrollo.
+- Sin `GET /audit-logs` (T23) — la auditoría ya se registra, pero todavía no hay endpoint para
+  leerla; hoy solo se consulta por tinker/SQL directo.
+- Reglas de rama en GitHub (branch protection) — ver nota en la sección de T02.
 - CI sin step de deploy a staging (no hay ambiente real a donde desplegar todavía).
 - No se confirmó el run real del workflow actualizado en GitHub Actions (sin `gh` instalado en
   esta máquina) — todo lo que corre el workflow se corrió local contra Postgres real antes de
@@ -397,8 +432,6 @@ infraestructura real):
   default de la imagen) — no apto para producción tal cual.
 - Reverb solo se probó arrancado a mano desde la terminal — falta correrlo como servicio
   (supervisor/systemd o lo que diga la guía de instalación) para que sobreviva un reinicio.
-- Sin tests automatizados todavía (Pest/PHPUnit) — toda la verificación de esta sesión fue manual
-  contra datos reales, vía tinker.
 - `/shipments` no tiene auth todavía (cualquiera que conozca la URL del tenant la ve) — falta
   antes de que esto sea algo más que una demo.
 

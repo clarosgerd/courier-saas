@@ -5,9 +5,18 @@ namespace App\Models;
 use App\Events\ShipmentStatusChanged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Shipment extends Model
 {
+    use LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
+    }
+
     // Tienen que coincidir con los defaults reales de la columna en la migracion.
     // Sin esto, un Shipment::create() sin 'status' explicito queda con
     // $attributes['status'] = null en memoria (Eloquent no sabe del default de la
