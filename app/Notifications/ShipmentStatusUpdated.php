@@ -12,10 +12,25 @@ use Illuminate\Notifications\Notification;
  * Bandeja offline-safe para el mensajero (canal database) + aviso en tiempo real si esta
  * conectado (broadcast) + respaldo por correo (mail). Las 3 vistas (toMail/toArray/
  * broadcast) comparten el mismo dato, solo cambia el formato.
+ *
+ * Los canales por estado NO son siempre los 3 -- siguen la matriz de disparo del
+ * charter, que es selectiva: "Paquete en camino" no va a la bandeja (database)
+ * del mensajero (ya la tiene desde que se le asigno la ruta, T20
+ * ShipmentCourierAssignedNotification), y "Ruta asignada"/"en camino" no
+ * generan ese evento especifico aca (vienen de otros disparadores); esta
+ * notificacion cubre especificamente los estados que SI estan en la matriz
+ * como genericos de "status": en_transito, entregado y fallido/cancelado.
  */
 class ShipmentStatusUpdated extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    private const CHANNELS_BY_STATUS = [
+        'in_transit' => ['broadcast', 'mail'],
+        'delivered' => ['database', 'broadcast', 'mail'],
+        'failed' => ['database', 'broadcast', 'mail'],
+        'cancelled' => ['database', 'broadcast', 'mail'],
+    ];
 
     public function __construct(
         public Shipment $shipment,
@@ -24,7 +39,7 @@ class ShipmentStatusUpdated extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return self::CHANNELS_BY_STATUS[$this->shipment->status] ?? ['database', 'broadcast', 'mail'];
     }
 
     public function toArray(object $notifiable): array

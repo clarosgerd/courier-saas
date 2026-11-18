@@ -19,6 +19,7 @@ class ShipmentNotificationTest extends TestCase
 
     protected function tearDown(): void
     {
+        tenancy()->end();
         $this->cleanupTenants();
         parent::tearDown();
     }
@@ -55,8 +56,14 @@ class ShipmentNotificationTest extends TestCase
         $this->assertSame('TEST-NOTIF-1', $notification->data['tracking_number']);
         $this->assertSame('picked_up', $notification->data['status']);
 
-        // Un segundo cambio de estado tiene que sumar exactamente 1 mas, no resetear ni duplicar.
+        // "Paquete en camino" en la matriz del charter (T20) NO va a la bandeja
+        // (database) del mensajero -- solo broadcast+mail. No es el bug del
+        // listener duplicado volviendo: es a proposito, sigue en 1.
         $shipment->update(['status' => 'in_transit']);
+        $this->assertSame(1, $courier->notifications()->count());
+
+        // "Entregado" si vuelve a ir a la bandeja (los 3 canales) -- sube a 2, no a 3.
+        $shipment->update(['status' => 'delivered']);
         $this->assertSame(2, $courier->notifications()->count());
 
         tenancy()->end();

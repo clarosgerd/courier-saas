@@ -637,6 +637,69 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   requests de CLI reales (no solo en el test). 4 tests nuevos. Suite completa:
   **28 tests, 136 assertions, OK**.
 
+## T20 — notification_logs + matriz de disparo del charter (18/11/2026)
+
+Se leyó el charter real (Claude Docs) para esto, no de memoria: trae el esquema exacto de
+`notification_logs` y una tabla "Evento | database | broadcast | mail" fila por fila. Lo ya
+construido antes de este punto (`ShipmentStatusChanged` → los 3 canales siempre) no respetaba esa
+selectividad, y faltaba el log en sí.
+
+- **`notification_logs`** (tenant) — esquema literal del charter (`channel`, `recipient`,
+  `status`, `error_message`), salvo `shipment_id` nullable (el charter no contemplaba una
+  notificación que no es sobre una guía, como la liquidación aprobada). Canal `webhook` que el
+  charter lista junto a los otros 3 queda afuera -- es para integraciones de comercio (T62/T67),
+  sin modelo `Comercio` real todavía.
+- **Genérico, no por notificación**: `LogNotificationSent`/`LogNotificationFailed` escuchan los
+  eventos que Laravel YA dispara (`NotificationSent`/`NotificationFailed`) por cada canal de
+  cualquier notificación — cubre automáticamente `ShipmentStatusUpdated` y las 3 nuevas de abajo
+  sin que ninguna tenga que acordarse de loguearse.
+- **3 huecos reales de la matriz, cubiertos con eventos de dominio nuevos** (lo que se podía
+  construir con datos que YA existen, sin inventar nada):
+  - "Nueva guía creada" → `ShipmentCreated` → `NewShipmentNotification` a todos los
+    `despachador` (database+broadcast). **Sin mail**: la matriz pide un "comprobante al
+    remitente", pero `shipments` solo guarda nombre/teléfono/dirección del remitente para
+    imprimir en la guía (T18) — no hay un email real a dónde mandarlo.
+  - "Ruta asignada a mensajero" → `ShipmentCourierAssigned` (dispara cuando `courier_id` cambia
+    en un `update()`, no en la creación) → `ShipmentCourierAssignedNotification` al mensajero
+    (database+broadcast, sin mail, tal cual la matriz).
+  - "Liquidación COD aprobada" → `SettlementApproved` (en `ApproveSettlementAction`) →
+    `SettlementApprovedNotification` (los 3 canales). La matriz dice "comercio" como
+    destinatario; se adaptó al mensajero real (no existe un modelo `Comercio`, mismo límite que
+    `merchant_code` en T17/T22).
+  - `ShipmentStatusUpdated::via()` deja de ser fijo (`['database','broadcast','mail']` siempre) y
+    pasa a depender del estado: `in_transit` → sin database (ya la tiene por la asignación de
+    ruta); `delivered`/`failed`/`cancelled` → los 3.
+- **Bug real encontrado con infraestructura real, no con los tests** (`BROADCAST_CONNECTION=null`
+  y `MAIL_MAILER=array` en `phpunit.xml`, así que esto nunca se iba a ver corriendo solo la
+  suite): con `LogNotificationFailed` como `ShouldQueue` y Reverb real apagado, la excepción de
+  Guzzle de la falla de broadcast no es serializable (`Serialization of 'Closure' is not
+  allowed`) al intentar encolar el propio listener de logging. Fix: **ninguno de los 2 listeners
+  de logging es `ShouldQueue`** — loguear corre inline, en el mismo proceso que ya está
+  manejando el envío, sin volver a serializar nada.
+- **Límite real encontrado y documentado, no resuelto**: para el canal `broadcast`,
+  `NotificationSent` se dispara en cuanto Laravel **encola** el evento `BroadcastNotificationCreated`
+  interno, no cuando Reverb de verdad lo recibe — confirmado con Reverb real apagado: `queue:work -v`
+  mostró el job `BroadcastNotificationCreated` en `FAIL` (cURL "Failed to connect to
+  localhost:8081"), pero `notification_logs` igual registró ese canal como `sent`. `database` y
+  `mail` sí reportan éxito/error reales (corren inline dentro del mismo job de la notificación).
+  Para que `broadcast` refleje la entrega real haría falta escuchar `Illuminate\Queue\Events\JobFailed`
+  del job `BroadcastNotificationCreated` específicamente — queda pendiente, no se hizo en esta
+  tanda.
+- **Lección de limpieza**: un tinker/`Tenant::find()` sin el env de testing apunta a `central_db`
+  real, no a `central_db_testing` que usa `phpunit.xml` — para borrar un tenant huérfano que dejó
+  un test, hay que repetir el comando con `DB_DATABASE=central_db_testing` por delante, si no
+  parece "borrado" pero el tenant sigue vivo para la próxima corrida de tests.
+- **Verificado de punta a punta contra Reverb real (apagado) y Redis real**, paso a paso con
+  `queue:work -v` entre cada paso (no de un tirón): guía creada → despachador real notificado
+  (database+broadcast, log `sent` ambos); asignación de mensajero → mensajero notificado
+  (database+broadcast, sin mail); cambio a `in_transit` → sin fila `database` nueva en el log;
+  cambio a `delivered` → sí vuelve a haber fila `database`, más `mail` real (`MAIL_MAILER=log`
+  real, no de test); liquidación aprobada real → mensajero notificado en los 3 canales,
+  `notification_logs` con `shipment_id=null` correctamente. Datos de prueba borrados del tenant
+  demo después; cola de Redis confirmada vacía. 4 tests nuevos (+1 test viejo corregido para la
+  nueva selectividad de `ShipmentStatusUpdated`). Suite completa: **32 tests, 151 assertions,
+  OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -681,6 +744,13 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   antes de que esto sea algo más que una demo.
 - Endpoint de "contacto" (T52) — sin definir todavía a dónde va ese mensaje (correo/tabla/rol
   notificado), ver nota en la sección de T52 arriba.
+- `notification_logs` del canal `broadcast` no distingue "aceptado para encolar" de "Reverb lo
+  recibió de verdad" — ver la sección de T20 arriba. Canal `webhook` (comercios) tampoco existe.
+- "Entrega fallida/reprogramada" y "paquete entregado con foto POD" de la matriz de T20 no
+  tienen todavía un disparador propio más allá del `status` genérico de `ShipmentStatusUpdated`
+  (no hay un campo de "motivo de falla" ni POD real — eso es T48, app móvil).
+- Plantillas de correo white-label (T27) siguen sin existir — el `mail` de las notificaciones de
+  T20 usa `MailMessage` plano de Laravel, sin logo/colores/Reply-To por tenant todavía.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 

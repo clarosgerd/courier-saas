@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Events\SettlementApproved;
 use App\Models\Settlement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,8 @@ class ApproveSettlementAction
             'reconciled_at' => now(),
             'reconciled_by' => Auth::id(),
         ]);
+
+        SettlementApproved::dispatch($settlement);
 
         return $settlement;
     }

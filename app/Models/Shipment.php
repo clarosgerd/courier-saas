@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Events\ShipmentCourierAssigned;
+use App\Events\ShipmentCreated;
 use App\Events\ShipmentStatusChanged;
 use App\Support\Rates\RateResolver;
 use Illuminate\Database\Eloquent\Model;
@@ -52,10 +54,12 @@ class Shipment extends Model
                 'note' => 'Guía creada',
                 'caused_by_user_id' => Auth::id(),
             ]);
+
+            ShipmentCreated::dispatch($shipment);
         });
 
-        // Evento de dominio: dispara la notificacion multicanal al mensajero
-        // asignado y agrega la entrada correspondiente al historial.
+        // Eventos de dominio: disparan la notificacion multicanal correspondiente
+        // (matriz del charter, T20) y agregan la entrada al historial cuando aplica.
         static::updated(function (Shipment $shipment) {
             if ($shipment->wasChanged('status')) {
                 $shipment->events()->create([
@@ -64,6 +68,10 @@ class Shipment extends Model
                 ]);
 
                 ShipmentStatusChanged::dispatch($shipment, $shipment->getOriginal('status'));
+            }
+
+            if ($shipment->wasChanged('courier_id') && $shipment->courier_id !== null) {
+                ShipmentCourierAssigned::dispatch($shipment);
             }
         });
     }
