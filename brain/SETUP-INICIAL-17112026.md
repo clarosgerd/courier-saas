@@ -473,12 +473,50 @@ mayor entre peso real y volumétrico) → **zona** (el default, lo que ya había
   tarifa plana pisa una ruta interdepartamental de 100kg que de otra forma saldría carísima).
   Suite completa: **12 tests, 35 assertions, OK**.
 
+## T18 — CreateShipmentAction + shipment_events (18/11/2026)
+
+Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shipment_events".
+
+- `app/Actions/CreateShipmentAction.php` — punto de entrada único para crear una guía, pensado
+  para que lo invoquen por igual el Admin Courier (Blade/Livewire, todavía no construido) y esta
+  API, sin duplicar lógica (Domain Actions compartidas, tal cual lo pide el charter).
+  `shipping_fee` (motor de tarifas, T17) y el primer `shipment_event` los sigue poniendo el
+  modelo (`Shipment::booted()`) — son invariantes que tienen que valer sin importar quién llame
+  a esto, no algo que dependa de pasar por la Action.
+- `tracking_number` ahora se **genera solo** si no se pasa explícito (`GU` + 8 caracteres al
+  azar, mismo patrón de loop-hasta-que-sea-único que ya se usa en otros proyectos del usuario
+  para códigos promocionales) — antes había que pasarlo a mano siempre.
+- `shipment_events` (tabla de tenant nueva, append-only, sin `updated_at`) — historial real de
+  la guía: un registro por cada estado por el que pasa, con quién lo causó
+  (`caused_by_user_id`, resuelto de `Auth::id()`) y cuándo. Más específico que el `activity_log`
+  genérico de T07 (ese audita cambios de cualquier atributo; esto es la línea de tiempo que
+  vería un cliente/comercio rastreando su envío). `Shipment::created()` registra el primero
+  ("Guía creada"); `Shipment::updated()` agrega uno más por cada cambio de `status`, además de
+  seguir disparando la notificación (T20) — ambos conviven en el mismo hook.
+- 2 endpoints nuevos: `POST /api/shipments` (crear guía — rol `admin`/`operador`, ventanilla)
+  y `GET /api/shipments/{shipment}/events` (historial — mismos roles que pueden ver el listado).
+  El contrato OpenAPI (T08) se regeneró solo al correr `composer run openapi:export`, sin tocar
+  nada a mano — confirma que el flujo que armamos en T08 funciona para endpoints agregados
+  después, no solo para los que existían en ese momento.
+- **Verificado con requests HTTP reales** (no solo tinker): login real → `POST /shipments` sin
+  `tracking_number` → generado solo (`GUZ2SPEZJA`); `GET /shipments/{id}/events` → 1 evento con
+  `caused_by: {"name": "Admin Empresa"}` (el usuario real autenticado, no un valor hardcodeado);
+  mensajero intentando `POST /shipments` → `403` (mismo middleware de rol que ya existía).
+  Cambio de estado por tinker después → el historial pasa a 2 eventos.
+- 2 tests nuevos (`CreateShipmentActionTest`): generación de `tracking_number` único + primer
+  evento, y que 3 cambios de estado seguidos dejan exactamente 3 eventos con el usuario real
+  (`actingAs` + `Auth::id()`, no asumido). Suite completa: **14 tests, 45 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
   tabla existe y audita, pero sigue sin el candado a nivel de base de datos que pedía la
   revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
   Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing.
+- Sin endpoint para editar una guía existente ni para cambiar su estado vía API (hoy el único
+  camino real para cambiar `status` es `$shipment->update()` directo, no hay
+  `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para
+  cuando se agregue.
 - `merchant_code` es texto libre, no una FK a un modelo `Comercio` real (no existe todavía,
   Fase 7/WebAPP) — la tarifa plana funciona, pero sin validar que el código corresponda a un
   comercio real registrado.

@@ -44,5 +44,14 @@ Route::middleware([
         Route::get('/shipments', [ShipmentController::class, 'apiIndex'])
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.index');
+
+        // Admision de guia (ventanilla) -- solo quien puede recibir un envio nuevo.
+        Route::post('/shipments', [ShipmentController::class, 'apiStore'])
+            ->middleware('role:admin,operador')
+            ->name('shipments.store');
+
+        Route::get('/shipments/{shipment}/events', [ShipmentController::class, 'apiEvents'])
+            ->middleware('role:admin,operador,despachador,cajero')
+            ->name('shipments.events');
     });
 });

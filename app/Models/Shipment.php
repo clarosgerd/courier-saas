@@ -6,6 +6,8 @@ use App\Events\ShipmentStatusChanged;
 use App\Support\Rates\RateResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -41,12 +43,34 @@ class Shipment extends Model
             }
         });
 
-        // Evento de dominio: dispara la notificacion multicanal al mensajero asignado.
+        // Historial de la guia (shipment_events, T18) -- un registro por cada
+        // estado por el que pasa, append-only. El primero queda al crearse (no en
+        // 'creating': recien ahi existe el id para la FK).
+        static::created(function (Shipment $shipment) {
+            $shipment->events()->create([
+                'status' => $shipment->status,
+                'note' => 'Guía creada',
+                'caused_by_user_id' => Auth::id(),
+            ]);
+        });
+
+        // Evento de dominio: dispara la notificacion multicanal al mensajero
+        // asignado y agrega la entrada correspondiente al historial.
         static::updated(function (Shipment $shipment) {
             if ($shipment->wasChanged('status')) {
+                $shipment->events()->create([
+                    'status' => $shipment->status,
+                    'caused_by_user_id' => Auth::id(),
+                ]);
+
                 ShipmentStatusChanged::dispatch($shipment, $shipment->getOriginal('status'));
             }
         });
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(ShipmentEvent::class)->oldest();
     }
 
     protected $fillable = [
