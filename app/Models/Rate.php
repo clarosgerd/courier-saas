@@ -15,20 +15,34 @@ class Rate extends Model
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 
-    protected $fillable = ['origin_city', 'destination_city', 'price', 'active'];
+    protected $fillable = [
+        'type', 'origin_city', 'destination_city', 'merchant_code',
+        'price', 'price_per_kg', 'volumetric_divisor', 'active',
+    ];
 
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
+            'price_per_kg' => 'decimal:2',
             'active' => 'boolean',
         ];
     }
 
-    /** Tarifa activa para una ruta, o null si no hay ninguna configurada. */
+    protected static function booted(): void
+    {
+        static::creating(function (Rate $rate) {
+            if (! array_key_exists('type', $rate->getAttributes())) {
+                $rate->type = 'zone';
+            }
+        });
+    }
+
+    /** Tarifa de zona activa para una ruta, o null si no hay ninguna configurada. */
     public static function forRoute(string $originCity, string $destinationCity): ?self
     {
         return static::query()
+            ->where('type', 'zone')
             ->where('origin_city', $originCity)
             ->where('destination_city', $destinationCity)
             ->where('active', true)

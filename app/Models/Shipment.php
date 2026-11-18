@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\ShipmentStatusChanged;
+use App\Support\Rates\RateResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -30,12 +31,13 @@ class Shipment extends Model
 
     protected static function booted(): void
     {
-        // Si no se pasa shipping_fee explicito, se resuelve de la tarifa activa de la ruta.
-        // Sin tarifa configurada para esa ruta, queda en 0 (no bloquea la creacion del envio).
+        // Si no se pasa shipping_fee explicito, se resuelve con el motor de tarifas
+        // (Strategy: plana por comercio > interdepartamental > volumetrico > zona,
+        // ver app/Support/Rates/RateResolver). Sin ninguna tarifa aplicable, queda
+        // en 0 (no bloquea la creacion del envio).
         static::creating(function (Shipment $shipment) {
             if (! array_key_exists('shipping_fee', $shipment->getAttributes())) {
-                $rate = Rate::forRoute($shipment->origin_city, $shipment->destination_city);
-                $shipment->shipping_fee = $rate?->price ?? 0;
+                $shipment->shipping_fee = (new RateResolver)->resolve($shipment) ?? 0;
             }
         });
 
@@ -49,10 +51,11 @@ class Shipment extends Model
 
     protected $fillable = [
         'tracking_number',
-        'sender_name', 'sender_phone', 'sender_address',
+        'sender_name', 'sender_phone', 'sender_address', 'merchant_code',
         'recipient_name', 'recipient_phone', 'recipient_address',
-        'origin_city', 'destination_city',
+        'origin_city', 'destination_city', 'origin_department', 'destination_department',
         'origin_point', 'destination_point',
+        'weight_kg', 'length_cm', 'width_cm', 'height_cm',
         'status', 'payment_type', 'cod_amount', 'shipping_fee',
         'courier_id', 'settlement_id',
         'picked_up_at', 'delivered_at',
@@ -63,6 +66,10 @@ class Shipment extends Model
         return [
             'cod_amount' => 'decimal:2',
             'shipping_fee' => 'decimal:2',
+            'weight_kg' => 'float',
+            'length_cm' => 'float',
+            'width_cm' => 'float',
+            'height_cm' => 'float',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
         ];

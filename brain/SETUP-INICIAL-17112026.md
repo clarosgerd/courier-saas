@@ -439,12 +439,52 @@ venía usando.
 - Vulnerabilidades de npm nuevas (17, antes 6) vienen de `@stoplight/prism-cli` y su propio
   árbol de dependencias — herramienta de dev, no se empaqueta con la app. No se tocaron.
 
+## T17 — Motor de tarifas real (Strategy pattern completo) (18/11/2026)
+
+El charter pide 4 estrategias ("peso volumétrico, anillos/zonas urbanas, rutas
+interdepartamentales, tarifas planas por comercio") — hasta ahora solo existía zona. Se armó
+`app/Support/Rates/` con las 4, más un `RateResolver` que las prueba en orden de prioridad real
+de negocio: **plana por comercio** (un precio pactado pisa cualquier otra regla) →
+**interdepartamental** (cruza de departamento, por peso) → **volumétrica** (paquete grande, el
+mayor entre peso real y volumétrico) → **zona** (el default, lo que ya había).
+
+- Migración nueva en `rates` (`type`, `merchant_code`, `price_per_kg`, `volumetric_divisor`;
+  `origin_city`/`destination_city`/`price` pasan a nullable — una tarifa `flat` no tiene ruta, una
+  `volumetric` no tiene `price`, solo `price_per_kg`) y en `shipments` (`weight_kg`,
+  `length_cm`/`width_cm`/`height_cm`, `merchant_code`, `origin_department`/`destination_department`
+  — lo que distingue una ruta interdepartamental de una local es el **departamento**, no la
+  ciudad: Santa Cruz→Montero es local aunque sean ciudades distintas).
+- **Bug real encontrado en la migración**: `price` era `NOT NULL` desde el día 1 — al intentar
+  crear una tarifa `interdepartamental` (que no usa `price`, usa `price_per_kg`) la tabla la
+  rechazaba. Se hizo `ALTER COLUMN price DROP NOT NULL` junto con el resto.
+- `merchant_code` es texto libre por ahora — todavía no existe un modelo `Comercio` real (eso es
+  la WebAPP de Fase 7, T62/T66); esto deja el engranaje de la tarifa plana listo para cuando
+  exista, sin bloquear el motor de tarifas hasta entonces.
+- **Hallazgo real de depuración, no un bug de la app**: durante la verificación manual, agregar
+  queries de diagnóstico propias (`DB::select()` manual con el mismo SQL/bindings, para confirmar
+  qué devolvía la base) dentro de `calculate()` dejó la conexión en un estado que hacía fallar la
+  consulta real INMEDIATAMENTE DESPUÉS, en el mismo request — confundiendo la depuración (parecía
+  que el motor de tarifas no encontraba la tarifa interdepartamental, cuando en realidad era mi
+  propio código de diagnóstico interfiriendo). Confirmado sacando esas queries extra: el código
+  real nunca tuvo el bug, pasó 3 corridas seguidas limpio. Documentado para no repetir el mismo
+  susto en una futura sesión de depuración contra este mismo Postgres remoto.
+- 3 tests nuevos agregados a `RateResolutionTest` (interdepartamental con mínimo de 1kg,
+  volumétrico en ambos sentidos — gana el real, gana el volumétrico —, y el de prioridad: una
+  tarifa plana pisa una ruta interdepartamental de 100kg que de otra forma saldría carísima).
+  Suite completa: **12 tests, 35 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
   tabla existe y audita, pero sigue sin el candado a nivel de base de datos que pedía la
   revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
   Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing.
+- `merchant_code` es texto libre, no una FK a un modelo `Comercio` real (no existe todavía,
+  Fase 7/WebAPP) — la tarifa plana funciona, pero sin validar que el código corresponda a un
+  comercio real registrado.
+- Las tarifas `volumetric` son globales (1 config activa) — no varían por ruta/departamento como
+  sí lo hacen `zone` e `interdepartamental`. Si hace falta un precio por kg distinto según destino,
+  esto va a necesitar una vuelta más.
 - El contrato OpenAPI documenta lo que YA existe (login/logout/me/shipments) — no se escribió
   ningún endpoint nuevo solo para "llenar" el contrato; a medida que se agreguen endpoints reales
   (T18, T22, etc.) van a aparecer solos (Scramble los infiere de las rutas/controllers).
