@@ -507,6 +507,36 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   evento, y que 3 cambios de estado seguidos dejan exactamente 3 eventos con el usuario real
   (`actingAs` + `Auth::id()`, no asumido). Suite completa: **14 tests, 45 assertions, OK**.
 
+## T19 — Manifiestos interdepartamentales y bodega (18/11/2026)
+
+- `manifests` (tenant, nueva) + `shipments.manifest_id` (FK nullable, mismo patrón que
+  `settlement_id`). Ciclo de vida: `open` (en bodega, acumulando guías) → `in_transit`
+  (despachado) → `delivered` (llegó a la bodega de destino). **A propósito** "llegar a la bodega
+  de destino" NO es lo mismo que "entregarse al destinatario final" (eso es despacho
+  local/última milla, fuera de este alcance) — `ReceiveManifestAction` no toca el `status` de
+  las guías, solo el del manifiesto.
+- 4 Actions: `CreateManifestAction` (genera `code` único, `MF` + 8 al azar, mismo patrón que
+  `tracking_number`), `AddShipmentToManifestAction` (valida que la ruta de la guía coincida con
+  la del manifiesto y que no esté ya en otro manifiesto abierto), `DispatchManifestAction`
+  (exige al menos 1 guía, y pasa cada una a `in_transit` **una por una** — no un `UPDATE` masivo
+  — para que el hook de `Shipment` siga registrando el `shipment_event` y la notificación de
+  cada guía, T18/T20), `ReceiveManifestAction`.
+- 6 endpoints nuevos bajo `/api/manifests`, reservados a `admin`/`despachador` (el rol que el
+  charter describe específicamente para bodega/rutas).
+- **Bug real encontrado escribiendo los tests** (no en la funcionalidad, en la higiene de los
+  tests): los 3 tests nuevos no llamaban `tenancy()->end()` antes de terminar —a diferencia de
+  los tests anteriores— y Postgres no deja `DROP DATABASE` con una conexión todavía abierta
+  (`SQLSTATE[55006]: Object in use`), así que `tearDown()` fallaba intentando limpiar el tenant
+  de prueba. Corregido moviendo `tenancy()->end()` al propio `tearDown()` de este archivo (se
+  ejecuta siempre, pase o no la aserción), en vez de depender de que cada test se acuerde.
+- **Verificado de punta a punta con Actions reales** (no HTTP esta vez, dado que son 6
+  operaciones encadenadas — se verificó la lógica real directamente): manifiesto creado vacío;
+  2 guías interdepartamentales agregadas; una guía con ruta distinta **rechazada**
+  correctamente; despacho pasa ambas guías a `in_transit` (una tercera guía nunca agregada queda
+  intacta en `pending`); un segundo intento de despacho **rechazado**; recepción marca
+  `delivered` en el manifiesto **sin tocar** el `status` de las guías. 3 tests nuevos. Suite
+  completa: **17 tests, 57 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -517,6 +547,8 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   camino real para cambiar `status` es `$shipment->update()` directo, no hay
   `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para
   cuando se agregue.
+- Despacho local/última milla (qué pasa con una guía después de que su manifiesto llega a la
+  bodega de destino) — fuera de este alcance, queda para el panel de despacho (T32).
 - `merchant_code` es texto libre, no una FK a un modelo `Comercio` real (no existe todavía,
   Fase 7/WebAPP) — la tarifa plana funciona, pero sin validar que el código corresponda a un
   comercio real registrado.

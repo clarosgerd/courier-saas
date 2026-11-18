@@ -81,7 +81,7 @@ class Shipment extends Model
         'origin_point', 'destination_point',
         'weight_kg', 'length_cm', 'width_cm', 'height_cm',
         'status', 'payment_type', 'cod_amount', 'shipping_fee',
-        'courier_id', 'settlement_id',
+        'courier_id', 'settlement_id', 'manifest_id',
         'picked_up_at', 'delivered_at',
     ];
 
@@ -107,5 +107,10 @@ class Shipment extends Model
     public function settlement(): BelongsTo
     {
         return $this->belongsTo(Settlement::class);
+    }
+
+    public function manifest(): BelongsTo
+    {
+        return $this->belongsTo(Manifest::class);
     }
 }

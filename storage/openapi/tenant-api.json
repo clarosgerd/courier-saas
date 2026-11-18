@@ -163,6 +163,309 @@
                 }
             }
         },
+        "/manifests": {
+            "get": {
+                "operationId": "tenant.manifests.index",
+                "tags": [
+                    "Manifest"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Manifest"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.manifests.store",
+                "tags": [
+                    "Manifest"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "origin_city": {
+                                        "type": "string"
+                                    },
+                                    "destination_city": {
+                                        "type": "string"
+                                    },
+                                    "origin_department": {
+                                        "type": "string"
+                                    },
+                                    "destination_department": {
+                                        "type": "string"
+                                    },
+                                    "courier_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "origin_city",
+                                    "destination_city",
+                                    "origin_department",
+                                    "destination_department"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifest"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifest}": {
+            "get": {
+                "operationId": "tenant.manifests.show",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifest",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifest ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifest"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifest}/shipments": {
+            "post": {
+                "operationId": "tenant.manifests.add-shipment",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifest",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifest ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "shipment_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "shipment_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Shipment"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifest}/dispatch": {
+            "post": {
+                "operationId": "tenant.manifests.dispatch",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifest",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifest ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifest"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifest}/receive": {
+            "post": {
+                "operationId": "tenant.manifests.receive",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifest",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifest ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifest"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/shipments": {
             "get": {
                 "operationId": "tenant.shipments.index",
@@ -397,6 +700,15 @@
     },
     "components": {
         "schemas": {
+            "Manifest": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "Manifest"
+            },
             "Shipment": {
                 "type": "array",
                 "items": {

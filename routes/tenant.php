@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\ShipmentController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -53,5 +54,15 @@ Route::middleware([
         Route::get('/shipments/{shipment}/events', [ShipmentController::class, 'apiEvents'])
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.events');
+
+        // Manifiestos y bodega (T19) -- solo despachador/admin maneja esto.
+        Route::middleware('role:admin,despachador')->prefix('manifests')->name('manifests.')->group(function () {
+            Route::get('/', [ManifestController::class, 'index'])->name('index');
+            Route::post('/', [ManifestController::class, 'store'])->name('store');
+            Route::get('/{manifest}', [ManifestController::class, 'show'])->name('show');
+            Route::post('/{manifest}/shipments', [ManifestController::class, 'addShipment'])->name('add-shipment');
+            Route::post('/{manifest}/dispatch', [ManifestController::class, 'dispatch'])->name('dispatch');
+            Route::post('/{manifest}/receive', [ManifestController::class, 'receive'])->name('receive');
+        });
     });
 });
