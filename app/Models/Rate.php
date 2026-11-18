@@ -16,7 +16,7 @@ class Rate extends Model
     }
 
     protected $fillable = [
-        'type', 'origin_city', 'destination_city', 'merchant_code',
+        'type', 'zone_name', 'origin_city', 'destination_city', 'merchant_code',
         'price', 'price_per_kg', 'volumetric_divisor', 'active',
     ];
 

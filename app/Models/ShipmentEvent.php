@@ -10,7 +10,10 @@ class ShipmentEvent extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['shipment_id', 'status', 'note', 'caused_by_user_id'];
+    protected $fillable = [
+        'shipment_id', 'status', 'note', 'caused_by_user_id',
+        'pod_photo_url', 'signature_url', 'lat', 'lng',
+    ];
 
     public function shipment(): BelongsTo
     {

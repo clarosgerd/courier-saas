@@ -700,6 +700,64 @@ selectividad, y faltaba el log en sí.
   nueva selectividad de `ShipmentStatusUpdated`). Suite completa: **32 tests, 151 assertions,
   OK**.
 
+## T05 — Cierre del modelo de datos central/tenant (sección 5 del charter) (18/11/2026)
+
+Se leyó la sección 5 completa del charter real (Claude Docs) para esto, tabla por tabla, no de
+memoria.
+
+- **⚠️ Hallazgo importante, NO resuelto en esta tanda**: el charter dice literalmente que un
+  **comercio es un `user` con `role=merchant`** en la BD del tenant (sección 5.2, tabla
+  `users`), no un modelo `Comercio` separado. Esto contradice la premisa que se venía repitiendo
+  desde T17 ("no existe un modelo Comercio real todavía") y que quedó documentada como límite en
+  T17/T20/T22 (`merchant_code` como texto libre, "pago a comercios" fuera de alcance de T22,
+  "comprobante al remitente" sin mail en T20). Si el usuario confirma que esto es lo que quiere,
+  falta: agregar `merchant`/`comercio` al enum de `role` (hoy 5 roles en español:
+  admin/operador/despachador/cajero/mensajero), decidir si `merchant_code` pasa a ser
+  `merchant_id` (FK a `users`), y revisar `FlatMerchantRateStrategy` (T17),
+  `NewShipmentNotification`/`SettlementApprovedNotification` (T20) y `CreateSettlementAction`
+  (T22) contra esa decisión. No se tocó nada de esto todavía -- es un cambio de diseño con
+  demasiado alcance para decidirlo solo.
+- **Bug real encontrado con SQL directo, no con Eloquent**: `stancl/tenancy`'s `VirtualColumn`
+  (que usa `Tenant`) mete **todo** menos `id` adentro del JSON `data` salvo que
+  `getCustomColumns()` liste explícitamente qué es una columna real. Las columnas nuevas de
+  `tenants` (`name`, `slug`, etc.) se veían "funcionar" leyendo por Eloquent
+  (`decodeVirtualColumn()` las reconstruye desde `data`), pero la columna real en Postgres
+  quedaba `NULL` -- confirmado con `SELECT` crudo por SSH. Fix: `App\Models\Tenant::getCustomColumns()`
+  ahora lista las 8 columnas nuevas explícitamente. Sin este override, cualquier columna nueva
+  que se agregue a `tenants` en el futuro cae en el mismo problema -- hay que acordarse de
+  agregarla también ahí.
+- **Central (`central_db`)**: `tenants` gana `name`, `slug` (unique), `custom_domain` (unique),
+  `plan_id` (FK), `status` (default `trial`), `branding_config` (jsonb), `sin_credentials` y
+  `qr_gateway_config` (ambos con cast `encrypted` -- verificado que en la columna real queda el
+  blob cifrado, nunca el texto plano). Tabla nueva `plans` (`App\Models\Plan`). `domains` y
+  `super_admins` ya coincidían con el charter, sin cambios.
+- **Tenant (`tenant_<id>`)**: `users` gana `phone`/`is_active`; tabla nueva `branches` (con
+  `location` PostGIS `geography(point)` en vez de `lat`/`lng` sueltos -- misma convención que
+  `origin_point`/`destination_point` de `shipments`, T18); `rates` gana `zone_name`;
+  `shipments` gana `branch_id` y `qr_transaction_id`; `shipment_events` gana `pod_photo_url`,
+  `signature_url`, `lat`, `lng` (acá SÍ sueltos, a propósito -- es una lectura puntual de GPS
+  para el historial, no algo que se consulte por proximidad); `settlements` gana `type` (default
+  `driver_closing`) y `total_fees_deducted`/`net_amount`; tabla nueva `invoices`.
+- **Deliberadamente esquema-solo, sin lógica nueva**: ninguna de las columnas/tablas de arriba
+  tiene todavía código que las use más allá de poder guardarlas/leerlas (`qr_transaction_id`
+  espera a T24, `pod_photo_url`/`signature_url`/`lat`/`lng` a T48, `invoices` entera a T25,
+  `type`/`total_fees_deducted`/`net_amount` de `settlements` a que alguien pida calcular fees).
+  Es a propósito: T05 es "cerrar el modelo de datos", no construir las features que lo usan.
+- **Deliberadamente NO agregado**: `min_weight`/`max_weight` de `rates` (el charter describe
+  tarifas por franja de peso, pero `ZoneRateStrategy`, T17, no tiene esa lógica -- agregar las
+  columnas sin la estrategia que las lea sería esquema muerto) y `batch_uuid` de `activity_log`
+  (la versión instalada de `spatie/laravel-activitylog` no lo soporta en absoluto, confirmado
+  grepeando el paquete -- sería una columna que nada escribe ni lee nunca).
+  `merchant_id`/`payment_method` de `shipments`: ver el hallazgo de arriba.
+- **Verificado con infraestructura real**: las 9 migraciones (2 central + 7 tenant) corrieron
+  limpio contra `central_db` y el tenant demo real; `Tenant::update()` con los 8 campos nuevos
+  confirmado por `SELECT` crudo vía SSH (no solo por Eloquent); relación `plan()` real;
+  `Branch`/`Invoice`/`phone`/`is_active` reales en el tenant demo; columna `location` de
+  `branches` aceptando un punto PostGIS real (`ST_GeogFromText`) y devolviéndolo con
+  `ST_AsText`. Datos de prueba limpiados después (tenant demo quedó con `name`/`slug`/`status`
+  reales, sin `custom_domain` de prueba). 2 tests nuevos. Suite completa: **34 tests, 167
+  assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -751,6 +809,11 @@ selectividad, y faltaba el log en sí.
   (no hay un campo de "motivo de falla" ni POD real — eso es T48, app móvil).
 - Plantillas de correo white-label (T27) siguen sin existir — el `mail` de las notificaciones de
   T20 usa `MailMessage` plano de Laravel, sin logo/colores/Reply-To por tenant todavía.
+- Rol `merchant`/comercio (T05) — el charter lo pide como `user` real, no como modelo aparte;
+  pendiente de decisión del usuario, ver el hallazgo en la sección de T05.
+- `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
+- `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
+  se agregaron — ver razones en la sección de T05.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 

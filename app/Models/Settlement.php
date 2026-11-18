@@ -23,11 +23,12 @@ class Settlement extends Model
     // rechazaba la PRIMERA aprobacion real pensando que ya estaba aprobada.
     protected $attributes = [
         'status' => 'pending',
+        'type' => 'driver_closing',
     ];
 
     protected $fillable = [
-        'courier_id', 'period_start', 'period_end',
-        'shipments_count', 'total_collected',
+        'courier_id', 'period_start', 'period_end', 'type',
+        'shipments_count', 'total_collected', 'total_fees_deducted', 'net_amount',
         'status', 'reconciled_at', 'reconciled_by',
     ];
 
@@ -37,6 +38,8 @@ class Settlement extends Model
             'period_start' => 'date',
             'period_end' => 'date',
             'total_collected' => 'decimal:2',
+            'total_fees_deducted' => 'decimal:2',
+            'net_amount' => 'decimal:2',
             'reconciled_at' => 'datetime',
         ];
     }
