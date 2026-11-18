@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\ShipmentController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,14 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
 ])->prefix('api')->name('tenant.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login');
+
+    // T52: cotizador y tracking publicos (sin login) para la landing/WebAPP --
+    // throttle aparte (mas generoso que login, pero evita scraping/DoS basico
+    // contra el motor de tarifas y el lookup por tracking_number).
+    Route::middleware('throttle:30,1')->prefix('public')->name('public.')->group(function () {
+        Route::post('/quote', [PublicController::class, 'quote'])->name('quote');
+        Route::get('/tracking/{trackingNumber}', [PublicController::class, 'tracking'])->name('tracking');
+    });
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

@@ -584,6 +584,38 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   sin rol `admin` pidiendo el mismo endpoint → `403`. 1 test nuevo. Suite completa: **20 tests,
   72 assertions, OK**.
 
+## T52 — Endpoints públicos: cotizador y tracking (18/11/2026)
+
+- `PublicController@quote` / `@tracking` — las dos únicas rutas de todo `routes/tenant.php` que
+  **no** llevan `auth:sanctum`, pensadas para que la landing/WebAPP coticen y rastreen una guía
+  sin necesitar una cuenta. Siguen resolviendo el tenant igual (`InitializeTenancyByDomain` +
+  `PreventAccessFromCentralDomains`), solo cambia la autenticación.
+- `quote` construye un `Shipment` **sin guardar** (`new Shipment($data)`) y lo pasa por el mismo
+  `RateResolver` real de T17 — cero envíos fantasma creados solo por cotizar. Confirmado con un
+  test dedicado (`test_cotizar_no_crea_ningun_envio`) y con `new Shipment(...)` no disparando los
+  hooks de `booted()` (`creating`/`created` solo corren con `save()`/`create()` real).
+- `tracking` devuelve un subconjunto deliberadamente angosto: `tracking_number`, `status`,
+  ciudades, `recipient_name` y el historial (`status`+`created_at` únicamente) — sin teléfonos,
+  sin direcciones completas, sin quién causó cada evento (staff interno). Verificado con
+  aserciones negativas en el test (`assertArrayNotHasKey` sobre `sender_phone`/
+  `recipient_phone`/`recipient_address`).
+- **Rate limiting real** (lo que pide el charter entre paréntesis para T52): `throttle:30,1` en
+  el grupo de rutas públicas — confirmado con 35 requests reales contra el tenant demo: las
+  primeras ~26 en `200`, el resto en `429` (el corte exacto depende de cuota ya consumida por
+  pruebas previas en el mismo minuto, pero el 429 real se ve). Test dedicado también dispara 31
+  requests reales y confirma el request 31 en `429`.
+- **"Contacto" queda explícitamente fuera de esta tanda** — el charter lo menciona junto a
+  cotizador/tracking en T52, pero no define un destino real para ese mensaje (¿correo a quién?
+  ¿se guarda en una tabla? ¿dispara una notificación a algún rol?). Implementarlo a ciegas
+  hubiera significado inventar ese flujo sin que nadie lo haya pedido — queda pendiente de
+  decisión explícita antes de construirlo.
+- **Verificado con requests HTTP reales** contra `empresa-demo.courier-saas.test`: una tarifa de
+  zona real (Bs 15, Santa Cruz→Santa Cruz) y un envío real con cambio de estado
+  (`pending`→`in_transit`, 2 eventos de historial) — cotización con/sin tarifa configurada, 422
+  por campo faltante, tracking real con el historial completo, tracking inexistente en `404`.
+  Datos de prueba borrados del tenant demo después de verificar. 4 tests nuevos. Suite completa:
+  **24 tests, 121 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -591,10 +623,6 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
   Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing.
 - "Pago a comercios" (T22) — no hay modelo `Comercio` real todavía, ver nota arriba.
-- Sin endpoint para editar una guía existente ni para cambiar su estado vía API (hoy el único
-  camino real para cambiar `status` es `$shipment->update()` directo, no hay
-  `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para
-  cuando se agregue.
 - Sin endpoint para editar una guía existente ni para cambiar su estado vía API (hoy el único
   camino real para cambiar `status` es `$shipment->update()` directo, no hay
   `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para
@@ -612,8 +640,6 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   (T18, T22, etc.) van a aparecer solos (Scramble los infiere de las rutas/controllers).
 - **Horizon** — bloqueado por plataforma (pcntl/posix no existen en Windows), ver sección de T07
   arriba. `queue:work` sigue siendo el runner de cola en desarrollo.
-- Sin `GET /audit-logs` (T23) — la auditoría ya se registra, pero todavía no hay endpoint para
-  leerla; hoy solo se consulta por tinker/SQL directo.
 - Reglas de rama en GitHub (branch protection) — ver nota en la sección de T02.
 - CI sin step de deploy a staging (no hay ambiente real a donde desplegar todavía).
 - No se confirmó el run real del workflow actualizado en GitHub Actions (sin `gh` instalado en
@@ -632,6 +658,8 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   (supervisor/systemd o lo que diga la guía de instalación) para que sobreviva un reinicio.
 - `/shipments` no tiene auth todavía (cualquiera que conozca la URL del tenant la ve) — falta
   antes de que esto sea algo más que una demo.
+- Endpoint de "contacto" (T52) — sin definir todavía a dónde va ese mensaje (correo/tabla/rol
+  notificado), ver nota en la sección de T52 arriba.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 
