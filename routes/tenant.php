@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\ShipmentController;
@@ -80,5 +81,11 @@ Route::middleware([
                 ->middleware('role:admin')
                 ->name('approve');
         });
+
+        // Auditoria (T23) -- exclusivo admin (el charter dice admin/supervisor,
+        // no existe rol supervisor en nuestro modelo de 5 roles).
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])
+            ->middleware('role:admin')
+            ->name('audit-logs.index');
     });
 });

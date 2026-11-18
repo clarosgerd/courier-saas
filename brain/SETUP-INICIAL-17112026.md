@@ -566,6 +566,24 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   aprobar registra `reconciled_by`/`reconciled_at` reales; re-aprobar **rechazado**. 2 tests
   nuevos. Suite completa: **19 tests, 66 assertions, OK**.
 
+## T23 — GET /audit-logs (18/11/2026)
+
+- `AuditLogController@index` — lee directo la tabla `activity_log` que T07 ya venía llenando
+  (nada nuevo que registrar, solo faltaba cómo leerlo). Filtrable por `entidad` (alias corto —
+  `shipment`/`settlement`/`rate`/`user` — en vez de pedir el FQCN completo de la clase),
+  `causer_id` y rango de fechas (`desde`/`hasta`), paginado.
+- **Exclusivo `admin`** — el charter dice "admin/supervisor" para esto; no existe un rol
+  `supervisor` en nuestro modelo de 5 roles (T16: admin, operador, despachador, cajero,
+  mensajero), así que queda solo `admin`.
+- La respuesta de cada fila ya trae `cambios.old` vs `cambios.attributes` — exactamente lo que
+  pedía el charter ("Tarifa anterior vs. nueva, prevención de fraude interno"), sin transformar
+  nada más allá de lo que `activitylog` ya guarda.
+- **Verificado con requests HTTP reales**: se creó y modificó una tarifa real (Bs 20→25) como
+  admin, y `GET /api/audit-logs?entidad=rate` mostró el evento `updated` con
+  `old.price=20.00`/`attributes.price=25.00` y el causante real (`"Admin Empresa"`); un usuario
+  sin rol `admin` pidiendo el mismo endpoint → `403`. 1 test nuevo. Suite completa: **20 tests,
+  72 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
