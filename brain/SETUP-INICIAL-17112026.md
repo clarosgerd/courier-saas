@@ -537,12 +537,46 @@ Lo que pide el plan: "Guías: CreateShipmentAction, estados, tracking_code y shi
   `delivered` en el manifiesto **sin tocar** el `status` de las guías. 3 tests nuevos. Suite
   completa: **17 tests, 57 assertions, OK**.
 
+## T22 — Liquidaciones COD (18/11/2026)
+
+- `CreateSettlementAction`: dado un mensajero + período, junta sus guías COD **entregadas** y
+  **todavía sin liquidar** (`settlement_id` nulo), suma `cod_amount`, crea el `Settlement` y
+  marca cada guía con ese `settlement_id` — una por una (no un `UPDATE` masivo), mismo criterio
+  que `DispatchManifestAction`, para que `activitylog` (T07) audite el cambio en cada guía.
+  Si no queda nada por liquidar en el período, rechaza en vez de crear un settlement vacío.
+- `ApproveSettlementAction`: separado a propósito de crear la liquidación — es el "aprobador"
+  del criterio de aceptación, restringido a `admin` (el cajero cierra, el admin aprueba —
+  separación de funciones / prevención de fraude interno, mismo criterio que el charter ya
+  pedía para cambios de tarifa). Rechaza re-aprobar una liquidación ya `reconciled`.
+- **Bug real encontrado durante la verificación — mismo patrón que T26 pero en otro modelo**:
+  `Settlement` no tenía el default de `status` en memoria (`protected $attributes`) — al
+  crearse sin pasar `status` explícito, quedaba `null` en el objeto PHP aunque la BD le ponga
+  `pending` por default. `ApproveSettlementAction` comparaba `status !== 'pending'` y rechazaba
+  la **primera** aprobación real pensando que ya estaba aprobada. Corregido igual que en
+  `Shipment`/`Rate`/`Manifest` — este bug ya debería estar cubierto en cualquier modelo nuevo
+  que tenga una columna con `default()` a nivel de BD, vale la pena revisarlo de entrada la
+  próxima vez en lugar de encontrarlo de nuevo en runtime.
+- **Alcance explícito**: esto es "cierre por repartidor" solamente — "pago a comercios" (lo que
+  pide el criterio de T22 además) queda fuera, porque no existe todavía un modelo `Comercio`
+  real para calcular ese reparto (mismo límite que `merchant_code` en T17).
+- 3 endpoints bajo `/api/settlements` (crear/ver = `admin`/`cajero`, aprobar = solo `admin`).
+- **Verificado de punta a punta**: 3 guías COD entregadas de un mensajero real (Bs 50+75+30) →
+  settlement con `total_collected=155.00`; una guía NO entregada del mismo mensajero queda sin
+  tocar; un segundo intento de liquidar el mismo período **rechazado** (nada queda pendiente);
+  aprobar registra `reconciled_by`/`reconciled_at` reales; re-aprobar **rechazado**. 2 tests
+  nuevos. Suite completa: **19 tests, 66 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
   tabla existe y audita, pero sigue sin el candado a nivel de base de datos que pedía la
   revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
   Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing.
+- "Pago a comercios" (T22) — no hay modelo `Comercio` real todavía, ver nota arriba.
+- Sin endpoint para editar una guía existente ni para cambiar su estado vía API (hoy el único
+  camino real para cambiar `status` es `$shipment->update()` directo, no hay
+  `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para
+  cuando se agregue.
 - Sin endpoint para editar una guía existente ni para cambiar su estado vía API (hoy el único
   camino real para cambiar `status` es `$shipment->update()` directo, no hay
   `UpdateShipmentStatusAction` ni `PATCH /shipments/{id}`) — el historial ya está listo para

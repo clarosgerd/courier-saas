@@ -17,6 +17,14 @@ class Settlement extends Model
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 
+    // Mismo bug ya encontrado en Shipment (T26): sin esto, Settlement::create()
+    // sin 'status' explicito queda en null en memoria aunque la BD le ponga
+    // 'pending' por default -- ApproveSettlementAction comparaba contra null y
+    // rechazaba la PRIMERA aprobacion real pensando que ya estaba aprobada.
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
     protected $fillable = [
         'courier_id', 'period_start', 'period_end',
         'shipments_count', 'total_collected',

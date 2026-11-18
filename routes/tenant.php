@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\ShipmentController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -63,6 +64,21 @@ Route::middleware([
             Route::post('/{manifest}/shipments', [ManifestController::class, 'addShipment'])->name('add-shipment');
             Route::post('/{manifest}/dispatch', [ManifestController::class, 'dispatch'])->name('dispatch');
             Route::post('/{manifest}/receive', [ManifestController::class, 'receive'])->name('receive');
+        });
+
+        // Liquidaciones COD (T22) -- cierra cajero, aprueba solo admin (separacion
+        // de funciones, prevencion de fraude interno, mismo criterio que el charter
+        // pide para cambios de tarifa).
+        Route::prefix('settlements')->name('settlements.')->group(function () {
+            Route::middleware('role:admin,cajero')->group(function () {
+                Route::get('/', [SettlementController::class, 'index'])->name('index');
+                Route::get('/{settlement}', [SettlementController::class, 'show'])->name('show');
+                Route::post('/', [SettlementController::class, 'store'])->name('store');
+            });
+
+            Route::post('/{settlement}/approve', [SettlementController::class, 'approve'])
+                ->middleware('role:admin')
+                ->name('approve');
         });
     });
 });
