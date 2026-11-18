@@ -13,6 +13,17 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * Scramble (T08) no infiere las propiedades desde el atributo PHP #[Fillable] de
+ * abajo (si infiere bien el `protected $fillable = [...]` clasico que usan
+ * Shipment/Settlement/Rate/SuperAdmin) -- sin este docblock, el contrato OpenAPI
+ * documentaba el `user` de /login y /me como objeto generico sin propiedades.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $role
+ */
 #[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable

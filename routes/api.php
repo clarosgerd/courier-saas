@@ -14,11 +14,11 @@ use Illuminate\Support\Facades\Route;
 // Todas las apps (central + cada tenant) comparten el mismo codebase, distinguidas solo
 // por el Host -- sin esto, /api/login tambien matchearia en un subdominio de tenant y
 // autenticaria contra super_admins en vez de 404ear.
-Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->group(function () {
-    Route::post('/login', [SuperAdminAuthController::class, 'login']);
+Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->group(function () {
+    Route::post('/login', [SuperAdminAuthController::class, 'login'])->name('login');
 
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [SuperAdminAuthController::class, 'logout']);
-        Route::get('/me', [SuperAdminAuthController::class, 'me']);
+        Route::post('/logout', [SuperAdminAuthController::class, 'logout'])->name('logout');
+        Route::get('/me', [SuperAdminAuthController::class, 'me'])->name('me');
     });
 });

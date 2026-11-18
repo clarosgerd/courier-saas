@@ -34,13 +34,15 @@ Route::middleware([
     'api',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
-])->prefix('api')->group(function () {
-    Route::post('/login', [AuthController::class, 'login']);
+])->prefix('api')->name('tenant.')->group(function () {
+    Route::post('/login', [AuthController::class, 'login'])->name('login');
 
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout']);
-        Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        Route::get('/shipments', [ShipmentController::class, 'apiIndex'])->middleware('role:admin,operador,despachador,cajero');
+        Route::get('/shipments', [ShipmentController::class, 'apiIndex'])
+            ->middleware('role:admin,operador,despachador,cajero')
+            ->name('shipments.index');
     });
 });

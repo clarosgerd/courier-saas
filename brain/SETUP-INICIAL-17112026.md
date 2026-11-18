@@ -405,13 +405,49 @@ venía usando.
   renombrar un `User` → log `updated`. 4 registros reales confirmados en `activity_log`, borrados
   después junto con los datos de prueba que los generaron.
 
+## T08 — Contrato OpenAPI (scramble) + mock server (18/11/2026)
+
+- `dedoc/scramble` instalado. **2 contratos separados, no uno** (decisión real tomada acá, no en
+  el Sheet): central (`super_admins`, Admin SaaS) y tenant (empresa courier) comparten el mismo
+  path literal (`/api/login`, etc — se distinguen solo por dominio), así que Scramble los
+  mezclaba en un solo `/login` ambiguo. Se nombraron las rutas (`central.*` en `routes/api.php`,
+  `tenant.*` en `routes/tenant.php`) y se registraron 2 `GeneratorConfig` en
+  `AppServiceProvider::configureApiDocs()`, cada uno filtrando por ese prefijo de nombre:
+  - Tenant (`/docs/api`, el default): `/login`, `/logout`, `/me`, `/shipments`.
+  - Admin SaaS (`/docs/admin-saas`, registrado con `Scramble::registerApi()`): `/login`,
+    `/logout`, `/me` de `super_admins`.
+- **Bug real encontrado**: el `/login` del tenant documentaba `user` como objeto genérico sin
+  propiedades (`additionalProperties: {}`), mientras el de `super_admins` sí salía detallado —
+  mismo patrón de código (`$model->only([...])`) en los dos controllers. Causa real: `User` usa
+  el atributo PHP `#[Fillable(...)]` (sintaxis moderna de Laravel 12+) en vez del
+  `protected $fillable = [...]` clásico que usan `Shipment`/`Settlement`/`Rate`/`SuperAdmin` —
+  Scramble no sabe leer el atributo. Corregido con un docblock `@property` en la clase (sin
+  volver al estilo viejo), confirmado con el schema completo después.
+- **Otro hallazgo real, documentado, no corregido**: `scramble:export` corre por default contra
+  la conexión central — al exportar el contrato del tenant tira un warning real
+  ("`table shipments does not exist`") porque esa tabla vive solo en cada BD de tenant, no en
+  `central_db`. No bloquea el export (sale con el warning nomás, gracias al docblock de arriba
+  que ya cubre lo esencial), pero si en el futuro hace falta que Scramble lea columnas reales de
+  un modelo de tenant, va a necesitar correr dentro de `tenancy()->initialize()`.
+- **Mock server real**: `@stoplight/prism-cli` (nuevo devDependency) sirviendo los 2 contratos
+  exportados a `storage/openapi/*.json` (`npm run mock:tenant` puerto 4010,
+  `npm run mock:admin-saas` puerto 4011; `composer run openapi:export` regenera los JSON).
+  **Verificado de punta a punta**: `POST /login` contra el mock devolvió
+  `{"user":{"id":0,"name":"string","email":"string","role":"string"},"token":"string"}` — la
+  forma real del contrato, no un placeholder genérico — confirmando que el fix del bug de arriba
+  mejora directamente la calidad del mock, no es solo cosmético.
+- Vulnerabilidades de npm nuevas (17, antes 6) vienen de `@stoplight/prism-cli` y su propio
+  árbol de dependencias — herramienta de dev, no se empaqueta con la app. No se tocaron.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
   tabla existe y audita, pero sigue sin el candado a nivel de base de datos que pedía la
   revisión técnica — un admin con acceso directo a Postgres todavía podría editarla), resto del
-  Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing, contrato OpenAPI
-  (T08).
+  Admin SaaS (Filament, planes, onboarding automático), apps móvil/web/landing.
+- El contrato OpenAPI documenta lo que YA existe (login/logout/me/shipments) — no se escribió
+  ningún endpoint nuevo solo para "llenar" el contrato; a medida que se agreguen endpoints reales
+  (T18, T22, etc.) van a aparecer solos (Scramble los infiere de las rutas/controllers).
 - **Horizon** — bloqueado por plataforma (pcntl/posix no existen en Windows), ver sección de T07
   arriba. `queue:work` sigue siendo el runner de cola en desarrollo.
 - Sin `GET /audit-logs` (T23) — la auditoría ya se registra, pero todavía no hay endpoint para
