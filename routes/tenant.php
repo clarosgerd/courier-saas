@@ -71,6 +71,13 @@ Route::middleware([
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.label');
 
+        // Sync offline-first de la app del mensajero (T45) -- estado + POD + GPS,
+        // idempotente (ver EnsureIdempotency). El controller valida ademas que
+        // un mensajero solo toque sus propias guias.
+        Route::post('/shipments/{shipment}/record-event', [ShipmentController::class, 'recordEvent'])
+            ->middleware(['role:admin,despachador,mensajero', 'idempotent'])
+            ->name('shipments.record-event');
+
         // Manifiestos y bodega (T19) -- solo despachador/admin maneja esto.
         Route::middleware('role:admin,despachador')->prefix('manifests')->name('manifests.')->group(function () {
             Route::get('/', [ManifestController::class, 'index'])->name('index');

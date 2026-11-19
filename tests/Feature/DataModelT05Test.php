@@ -89,11 +89,12 @@ class DataModelT05Test extends TestCase
         $this->assertSame($branch->id, $shipment->branch->id);
         $this->assertSame('QR-123', $shipment->qr_transaction_id);
 
-        // orderByDesc('id'), no latest('created_at') -- created_at es a nivel de
-        // segundo y el evento "Guía creada" automático puede caer en el mismo
-        // segundo que este, el orden por fecha no desempata de forma confiable.
+        // reorder(): events() trae oldest() por defecto (ORDER BY created_at ASC);
+        // sin pisarlo, un orderByDesc('id') encadenado se suma como DESEMPATE, no
+        // reemplaza el orden primario -- con 2+ eventos de distinto segundo,
+        // first() seguía devolviendo el más viejo (bug real encontrado en T45).
         $shipment->events()->create(['status' => 'delivered', 'pod_photo_url' => 'foto.jpg', 'signature_url' => 'firma.png', 'lat' => -17.78, 'lng' => -63.18]);
-        $this->assertSame('foto.jpg', $shipment->events()->orderByDesc('id')->first()->pod_photo_url);
+        $this->assertSame('foto.jpg', $shipment->events()->reorder('id', 'desc')->first()->pod_photo_url);
 
         $invoice = Invoice::create(['shipment_id' => $shipment->id, 'nit_ci' => '999', 'amount' => 10]);
         $this->assertSame('pending', $invoice->sin_status);

@@ -803,6 +803,60 @@ chequear cada tarea por `AskUserQuestion`).
   timing de liberación de archivo en Windows al borrar justo después de escribir; no se investigó
   más porque ya están gitignoreadas, cero riesgo de subirlas por error.
 
+## Corrección al Sheet: Admin SaaS ya no es FilamentPHP (19/11/2026)
+
+El usuario detectó que el charter real (`PMUvkb8pFss9SpTDCsWt1z`) ya no menciona FilamentPHP en
+ningún lado -- quedó resuelto por comentarios (`to='claude' answered='true'`) a **"Laravel +
+Inertia.js (Vue 3/React)"**, igual para el módulo Admin SaaS que para Admin Courier (Monolito).
+El Sheet del proyecto (`11313d74-3ab0-4431-b123-96894afaa2a3`) seguía diciendo "Filament" en 4
+celdas, desactualizado respecto al charter. Corregido vía la API de Sheets (`Resumen!B12`,
+`Resumen!A30`, `Tareas!B39`, `Cronograma!E9`), revisión 8→9.
+
+**Implicancia real para T38-T42 (Admin SaaS)**: con Filament, Backend podía construir el panel
+solo (todo PHP/Livewire por debajo). Con Inertia.js, el panel necesita un frontend JS real (Vue
+3 o React) -- ya no es algo que Backend resuelva en soledad sin pisar terreno de Frontend. El
+usuario decidió explícitamente **dejar T38 pendiente** por ahora (no arrancarlo con este cambio
+de stack todavía sin resolver cómo se reparte el trabajo).
+
+## T45 — Sync offline (Idempotency-Key) + POD + GPS (19/11/2026)
+
+- **`EnsureIdempotency`** (middleware `idempotent`, genérico y reutilizable -- no solo para este
+  endpoint, los webhooks de T62/T67 van a necesitar lo mismo) -- guarda la respuesta real ya
+  dada por `Idempotency-Key` en `idempotency_keys` (tenant); un reintento con la misma key y los
+  mismos datos devuelve la respuesta guardada (`Idempotency-Replayed: true`) sin re-ejecutar
+  nada; la misma key con datos **distintos** es `409` (mal uso del cliente, no una repetición
+  legítima). Un 5xx no se guarda -- el cliente tiene que poder reintentar de verdad.
+- **`POST /shipments/{id}/record-event`** (`RecordShipmentEventAction`) -- lo que la app del
+  mensajero manda al recuperar señal: cambio de estado + POD (`pod_photo_url`/`signature_url`) +
+  GPS (`lat`/`lng`) + nota, todo en una sola llamada. Un `mensajero` solo puede tocar sus propias
+  guías (`courier_id` propio) -- `despachador`/`admin` pueden corregir cualquiera.
+- **Dos bugs reales encontrados verificando contra infraestructura real, ninguno lo agarró un
+  test hasta probar con datos de verdad**:
+  1. **`delivered_at` quedaba `NULL` para siempre** al marcar `delivered` por este endpoint --
+     nada lo estampaba fuera de los tests/tinker, que siempre lo pasaban a mano. Como
+     `CreateSettlementAction` (T22) filtra liquidaciones por `delivered_at`, una guía entregada
+     por este camino real **nunca iba a entrar a ninguna liquidación**. Fix: `Shipment::booted()`
+     gana un hook `updating` que estampa `picked_up_at`/`delivered_at` cuando el status cambia a
+     esos valores y todavía están vacíos (antes del `UPDATE`, no después -- mismo `UPDATE`, sin
+     query extra).
+  2. **`events()->latest('id')->first()` devolvía el evento más viejo, no el más nuevo** -- la
+     relación `events()` ya trae `oldest()` por defecto (`ORDER BY created_at ASC`); encadenar
+     `latest('id')` solo agrega un *desempate* (`ORDER BY created_at ASC, id DESC`), no reemplaza
+     el orden primario. Con 2+ eventos de segundos distintos, `first()` seguía dando el evento más
+     viejo -- la nota/POD de `RecordShipmentEventAction` se estaba guardando en la fila
+     equivocada (confirmado con 3 eventos reales por HTTP: la nota de un evento `cancelled`
+     terminó en el evento `pending` original). Fix de raíz: la Action ya no "busca el último
+     evento" -- le pasa los extras a `Shipment::booted()` vía una propiedad no persistida
+     (`pendingEventData`) para que el propio hook los incluya al crear el evento, sin ambigüedad
+     de orden. (El mismo patrón frágil se corrigió también en el test de T05, que había pasado
+     por suerte con solo 2 eventos.)
+- **Verificado de punta a punta contra el tenant demo real**: guía real marcada `delivered` con
+  POD/GPS reales → `delivered_at` estampado; reintento exacto con la misma Idempotency-Key → sin
+  duplicar el evento (confirmado contando filas reales en `shipment_events`); nota de un segundo
+  cambio de estado real cayendo en el evento correcto tras el fix. Datos de prueba corregidos/
+  limpiados después. 3 tests nuevos (+1 test de T05 endurecido). Suite completa: **39 tests, 194
+  assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la

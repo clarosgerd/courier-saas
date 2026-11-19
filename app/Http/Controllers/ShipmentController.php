@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateShipmentAction;
+use App\Actions\RecordShipmentEventAction;
 use App\Models\Shipment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ShipmentController extends Controller
@@ -80,5 +83,32 @@ class ShipmentController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => "inline; filename=\"{$shipment->tracking_number}.pdf\"",
         ]);
+    }
+
+    /**
+     * T45 del plan -- lo que la app del mensajero manda offline-first al
+     * recuperar señal (cambio de estado + POD + GPS), envuelto en
+     * Idempotency-Key (middleware 'idempotent' en la ruta) para que un
+     * reintento por conectividad no duplique el evento.
+     */
+    public function recordEvent(Request $request, Shipment $shipment, RecordShipmentEventAction $action): JsonResponse
+    {
+        $user = Auth::user();
+        if ($user->role === 'mensajero' && $shipment->courier_id !== $user->id) {
+            throw ValidationException::withMessages([
+                'shipment' => ['Esta guía no está asignada a este mensajero.'],
+            ]);
+        }
+
+        $data = $request->validate([
+            'status' => ['required', 'in:pending,picked_up,in_transit,delivered,failed,cancelled'],
+            'note' => ['nullable', 'string'],
+            'pod_photo_url' => ['nullable', 'string'],
+            'signature_url' => ['nullable', 'string'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        return response()->json(['data' => $action->handle($shipment, $data)]);
     }
 }
