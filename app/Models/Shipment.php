@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Events\ShipmentCourierAssigned;
 use App\Events\ShipmentCreated;
 use App\Events\ShipmentStatusChanged;
+use App\Jobs\GenerateShipmentLabel;
 use App\Support\Rates\RateResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +57,7 @@ class Shipment extends Model
             ]);
 
             ShipmentCreated::dispatch($shipment);
+            GenerateShipmentLabel::dispatch($shipment);
         });
 
         // Eventos de dominio: disparan la notificacion multicanal correspondiente
@@ -90,7 +92,7 @@ class Shipment extends Model
         'weight_kg', 'length_cm', 'width_cm', 'height_cm',
         'status', 'payment_type', 'cod_amount', 'qr_transaction_id', 'shipping_fee',
         'courier_id', 'settlement_id', 'manifest_id', 'branch_id',
-        'picked_up_at', 'delivered_at',
+        'picked_up_at', 'delivered_at', 'label_path', 'label_generated_at',
     ];
 
     protected function casts(): array
@@ -104,6 +106,7 @@ class Shipment extends Model
             'height_cm' => 'float',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'label_generated_at' => 'datetime',
         ];
     }
 

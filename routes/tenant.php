@@ -66,6 +66,11 @@ Route::middleware([
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.events');
 
+        // Etiqueta PDF (T21) -- mismos roles que ven la guia.
+        Route::get('/shipments/{shipment}/label', [ShipmentController::class, 'label'])
+            ->middleware('role:admin,operador,despachador,cajero')
+            ->name('shipments.label');
+
         // Manifiestos y bodega (T19) -- solo despachador/admin maneja esto.
         Route::middleware('role:admin,despachador')->prefix('manifests')->name('manifests.')->group(function () {
             Route::get('/', [ManifestController::class, 'index'])->name('index');

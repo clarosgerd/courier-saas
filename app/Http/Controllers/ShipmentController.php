@@ -6,6 +6,8 @@ use App\Actions\CreateShipmentAction;
 use App\Models\Shipment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ShipmentController extends Controller
@@ -60,6 +62,23 @@ class ShipmentController extends Controller
     {
         return response()->json([
             'data' => $shipment->events()->with('causedBy:id,name')->get(['id', 'shipment_id', 'status', 'note', 'caused_by_user_id', 'created_at']),
+        ]);
+    }
+
+    /**
+     * Etiqueta PDF (T21) -- generada en cola (GenerateShipmentLabel) al crear la
+     * guia. 202 mientras todavia no esta lista en vez de 404: la guia existe,
+     * el PDF solo esta en camino.
+     */
+    public function label(Shipment $shipment): JsonResponse|Response
+    {
+        if (! $shipment->label_path || ! Storage::disk('local')->exists($shipment->label_path)) {
+            return response()->json(['message' => 'La etiqueta todavía se está generando.'], 202);
+        }
+
+        return response(Storage::disk('local')->get($shipment->label_path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"{$shipment->tracking_number}.pdf\"",
         ]);
     }
 }

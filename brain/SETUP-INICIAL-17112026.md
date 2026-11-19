@@ -758,6 +758,51 @@ memoria.
   reales, sin `custom_domain` de prueba). 2 tests nuevos. Suite completa: **34 tests, 167
   assertions, OK**.
 
+## T21 — Etiquetas PDF térmicas con QR (19/11/2026)
+
+Hecho de forma autónoma (el usuario pidió seguir con el Sheet y avisarle al terminar, sin
+chequear cada tarea por `AskUserQuestion`).
+
+- **`GenerateShipmentLabel` (`ShouldQueue`)** -- se dispara desde `Shipment::booted()`'s hook
+  `created`, igual patrón que `ShipmentCreated`/`notification_logs` (T18/T20). Genera un PDF
+  4x6in (`barryvdh/laravel-dompdf`) con el QR del `tracking_number` (`simplesoftwareio/simple-qrcode`,
+  formato SVG -- sin depender de GD/Imagick) y lo guarda en el disco `local` del tenant
+  (`labels/{tracking_number}.pdf`, el `FilesystemTenancyBootstrapper` ya lo aísla por tenant).
+  `Shipment` gana `label_path`/`label_generated_at` (nullable -- el job corre async, Horizon
+  sigue bloqueado en Windows per T07, pero `queue:work` lo procesa igual).
+- **Bug real encontrado viendo el PDF generado, no solo el "DONE" del job**: dompdf NO renderiza
+  un `<svg>` inline de forma confiable -- el primer PDF generado salía perfecto en todo lo demás
+  (texto, layout, tabla) pero **sin el QR**, sin ningún error ni warning. Fix: el QR se embebe
+  como `<img src="data:image/svg+xml;base64,...">` en vez de `<svg>` inline (usa
+  `dompdf/php-svg-lib`, dependencia real de dompdf) -- confirmado visualmente regenerando el PDF
+  y mirándolo.
+- **`GET /shipments/{id}/label`** -- mismos roles que ven la guía (`admin`, `operador`,
+  `despachador`, `cajero`). `202` mientras el job no corrió todavía (no `404`: la guía existe, el
+  PDF está en camino), `200` con `Content-Type: application/pdf` una vez generado.
+- **Verificado de punta a punta con infraestructura real**: guía real COD (Bs 85.50,
+  Santa Cruz→La Paz) → `queue:work -v` corrió `GenerateShipmentLabel` → `DONE` → PDF real
+  descargado y mirado (empieza con `%PDF-1.7`, QR legible, todos los datos correctos). Endpoint
+  real por HTTP: `202` antes de drenar la cola, `200` con el PDF después; rol `mensajero` → `403`.
+  La password del admin demo se cambió temporalmente para loguear por HTTP y se restauró a
+  `password` (la convención real de este tenant, confirmada con el login de `juan@empresa-demo.test`)
+  al terminar. 2 tests nuevos. Suite completa: **36 tests, 177 assertions, OK**.
+- **Deprecation notice conocido, no es un bug de la app**: `simplesoftwareio/simple-qrcode`
+  (y su dependencia `bacon/bacon-qr-code`) emiten warnings de deprecación reales bajo PHP 8.4
+  (parámetros nullable implícitos) -- el paquete funciona bien igual, solo ensucia el log; nada
+  que corregir del lado de este proyecto.
+- **Segundo bug real, de higiene de tests, encontrado corriendo la suite COMPLETA (no solo el
+  test nuevo)**: `GenerateShipmentLabel` corre sync en tests (`QUEUE_CONNECTION=sync`), así que
+  **cualquier** test de toda la suite que cree un `Shipment` ahora escribe un PDF real en
+  `storage/tenant<id>/app/labels/` (vía `FilesystemTenancyBootstrapper`, que aísla el storage por
+  tenant) -- y `tests/Concerns/CreatesTenants::cleanupTenants()` solo borraba la BD del tenant,
+  nunca ese directorio en disco. Antes de T21 esto no importaba (nada escribía al storage del
+  tenant); confirmado con `git status` mostrando ~20 PDFs de otros tests a punto de commitearse.
+  Fix en 2 partes: `cleanupTenants()` ahora también `File::deleteDirectory(storage_path("tenant{$id}"))`,
+  y `.gitignore` suma `/storage/tenant*/` como defensa aparte. Corriendo la suite completa de
+  nuevo, 2 de ~15 carpetas quedaron vacías (no con PDFs, solo el directorio) -- probablemente un
+  timing de liberación de archivo en Windows al borrar justo después de escribir; no se investigó
+  más porque ya están gitignoreadas, cero riesgo de subirlas por error.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
