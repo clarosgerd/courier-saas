@@ -10,10 +10,11 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Fila "Liquidación COD aprobada" de la matriz del charter: database + broadcast
- * + mail. La matriz dice "comercio" como destinatario, pero liquidar es por
- * mensajero (no existe un modelo Comercio real todavia, mismo limite que
- * merchant_code en T17/T22) -- se adapta al destinatario real que SI existe:
- * el mensajero cuya liquidacion se acaba de aprobar.
+ * + mail. La matriz dice "comercio" como destinatario, pero liquidar hoy sigue
+ * siendo solo por mensajero (CreateSettlementAction, T22, no tiene todavia un
+ * camino para 'merchant_payout' -- el comercio ya existe como `user` real
+ * desde T62, pero falta esa Action) -- se adapta al destinatario real que SI
+ * existe: el mensajero cuya liquidacion se acaba de aprobar.
  */
 class SettlementApprovedNotification extends Notification implements ShouldQueue
 {

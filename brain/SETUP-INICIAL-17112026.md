@@ -857,6 +857,52 @@ de stack todavía sin resolver cómo se reparte el trabajo).
   limpiados después. 3 tests nuevos (+1 test de T05 endurecido). Suite completa: **39 tests, 194
   assertions, OK**.
 
+## T62 — API para comercios + retrofit del rol `merchant` (19/11/2026)
+
+El usuario decidió explícitamente resolver el hallazgo pendiente de T05 ("Agregar role=merchant a
+users (seguir al charter)") para poder construir esto -- T62 necesitaba un dueño real para
+API keys/webhooks, que es justo donde el límite de `merchant_code` (texto libre) se volvía
+insostenible.
+
+- **Retrofit** (2 migraciones nuevas, nunca se tocan migraciones ya corridas): `users.role` gana
+  `merchant` en el CHECK constraint real de Postgres (Laravel traduce `enum()` a eso, no hay tipo
+  ENUM nativo); `shipments.merchant_code` y `rates.merchant_code` se reemplazan por `merchant_id`
+  (FK real a `users`), tal cual la sección 5 del charter. Sin datos que migrar: ningún tenant real
+  tenía todavía un `user` con ese rol. Afectó `FlatMerchantRateStrategy` (T17), `Shipment`/`Rate`
+  (fillable + relación `merchant()`), `ShipmentController`/`PublicController` (validación) y el
+  test de T17 que usaba `merchant_code`.
+- **Bug real de drift encontrado de paso**: el default de `users.role` en Postgres seguía en
+  `'courier'` (el placeholder de antes de T16, nunca corregido en la BD aunque el archivo de la
+  migración ya decía `'mensajero'` -- editar el default de una migración ya corrida no actualiza
+  las BD donde ya corrió). Corregido en la misma migración del retrofit.
+- **`MerchantController`** -- todo scoped al propio comercio autenticado (`Auth::id()`, nunca un
+  `merchant_id` del request): `GET/POST /merchant/shipments` (crear y ver solo las propias),
+  **API keys** (`GET/POST/DELETE /merchant/api-keys`, tokens Sanctum nombrados, separados del
+  token de login -- pensados para integraciones Shopify/WooCommerce de T67), **carga masiva CSV**
+  (`POST /merchant/shipments/bulk` → `ProcessMerchantBulkUpload`, en cola igual que
+  `GenerateShipmentLabel` de T21; cada fila inválida queda registrada en `bulk_upload_logs` con
+  el motivo exacto, nunca "se subió" a secas), **estado de cuenta COD** (`GET
+  /merchant/account-statement`, agregados reales: total/entregadas/en tránsito/recaudado/
+  pendiente) y `PATCH /merchant/webhook` para configurar su URL.
+- **`NotifyMerchantWebhook`** -- cierra un gap que quedó documentado desde T20: el canal
+  `webhook` existía en el esquema literal de `notification_logs` (charter) pero nunca tenía
+  destinatario real. Escucha `ShipmentStatusChanged` (ya existente), POSTea al `webhook_url` del
+  comercio dueño de la guía si configuró uno, y loguea el intento (`sent`/`failed` +
+  `error_message`) igual que cualquier otro canal.
+- **Verificado de punta a punta contra infraestructura real**: comercio real creado en el tenant
+  demo, login real, API key creada/listada/revocada real; guía propia creada vía
+  `/merchant/shipments`; CSV real de 3 filas (1 inválida a propósito) subido por HTTP multipart →
+  `queue:work` lo procesó → 2 guías reales creadas, 1 error reportado con el motivo exacto;
+  webhook real entregado a un receptor HTTP local propio (sin servicios externos) con el payload
+  correcto, confirmado en `notification_logs`; admin real bloqueado (`403`) en los endpoints de
+  comercio. Datos de prueba y el receptor local limpiados después. 6 tests nuevos (+1 test de T17
+  actualizado). Suite completa: **45 tests, 215 assertions, OK**.
+- **Deliberadamente NO hecho**: `Settlement` tipo `merchant_payout` (columna lista desde T05, sin
+  Action que la use -- "pago a comercios" sigue sin construirse, ahora el comercio SÍ existe como
+  `user` real pero falta la lógica de reparto). La integración real con Shopify/WooCommerce
+  (webhooks ENTRANTES de esas plataformas) es T67, no esta tanda -- lo construido acá es el
+  webhook SALIENTE hacia el comercio.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -908,8 +954,11 @@ de stack todavía sin resolver cómo se reparte el trabajo).
   (no hay un campo de "motivo de falla" ni POD real — eso es T48, app móvil).
 - Plantillas de correo white-label (T27) siguen sin existir — el `mail` de las notificaciones de
   T20 usa `MailMessage` plano de Laravel, sin logo/colores/Reply-To por tenant todavía.
-- Rol `merchant`/comercio (T05) — el charter lo pide como `user` real, no como modelo aparte;
-  pendiente de decisión del usuario, ver el hallazgo en la sección de T05.
+- Rol `merchant`/comercio (T05) — RESUELTO en T62: el usuario decidió seguir al charter, ver esa sección.
+- `Settlement` tipo `merchant_payout` ("pago a comercios") — columna lista desde T05, sin Action
+  que la use todavía; ver la sección de T62.
+- Webhooks ENTRANTES de Shopify/WooCommerce (T67) — lo de T62 es el webhook SALIENTE hacia el
+  comercio, no la integración con esas plataformas.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.

@@ -114,7 +114,7 @@ class Shipment extends Model
 
     protected $fillable = [
         'tracking_number',
-        'sender_name', 'sender_phone', 'sender_address', 'merchant_code',
+        'sender_name', 'sender_phone', 'sender_address', 'merchant_id',
         'recipient_name', 'recipient_phone', 'recipient_address',
         'origin_city', 'destination_city', 'origin_department', 'destination_department',
         'origin_point', 'destination_point',
@@ -157,5 +157,11 @@ class Shipment extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** T62 -- comercio remitente real (`user` con `role=merchant`), retrofit sobre merchant_code de T17. */
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'merchant_id');
     }
 }

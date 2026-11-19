@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -38,7 +39,7 @@ class ShipmentController extends Controller
             'sender_name' => ['required', 'string'],
             'sender_phone' => ['required', 'string'],
             'sender_address' => ['required', 'string'],
-            'merchant_code' => ['nullable', 'string'],
+            'merchant_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'merchant')],
             'recipient_name' => ['required', 'string'],
             'recipient_phone' => ['required', 'string'],
             'recipient_address' => ['required', 'string'],

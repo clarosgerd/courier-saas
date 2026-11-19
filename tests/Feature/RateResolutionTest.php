@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Rate;
 use App\Models\Shipment;
+use App\Models\User;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -13,6 +14,7 @@ class RateResolutionTest extends TestCase
 
     protected function tearDown(): void
     {
+        tenancy()->end();
         $this->cleanupTenants();
         parent::tearDown();
     }
@@ -97,9 +99,11 @@ class RateResolutionTest extends TestCase
         $tenant = $this->createTenant('test-rates-flat');
         tenancy()->initialize($tenant);
 
+        $comercio = User::create(['name' => 'Comercio Demo', 'email' => 'comercio@test-rates-flat.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
+
         Rate::create(['type' => 'interdepartamental', 'origin_city' => 'Santa Cruz', 'destination_city' => 'La Paz', 'price_per_kg' => 15.00]);
         Rate::create(['type' => 'volumetric', 'price_per_kg' => 20.00, 'volumetric_divisor' => 5000]);
-        Rate::create(['type' => 'flat', 'merchant_code' => 'COMERCIO-001', 'price' => 7.50]);
+        Rate::create(['type' => 'flat', 'merchant_id' => $comercio->id, 'price' => 7.50]);
 
         // Ruta interdepartamental de 100kg y 1m3 de volumen -- sin el flat, saldria
         // carisimo. Con el flat, el comercio paga su precio pactado y nada mas.
@@ -107,7 +111,7 @@ class RateResolutionTest extends TestCase
             ...$this->baseShipment('Santa Cruz', 'La Paz'),
             'origin_department' => 'Santa Cruz', 'destination_department' => 'La Paz',
             'weight_kg' => 100, 'length_cm' => 100, 'width_cm' => 100, 'height_cm' => 100,
-            'merchant_code' => 'COMERCIO-001',
+            'merchant_id' => $comercio->id,
         ]);
         $this->assertSame('7.50', $shipment->shipping_fee);
 

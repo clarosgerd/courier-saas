@@ -10,9 +10,10 @@ use Illuminate\Validation\ValidationException;
  * T22 del plan: cierre de COD por mensajero. Junta las guias COD entregadas en
  * el periodo que todavia no estan en ninguna liquidacion, suma lo recaudado, y
  * las marca como liquidadas. "Pago a comercios" (lo que le corresponde al
- * comercio remitente, descontado el flete) queda fuera de este alcance -- no
- * existe todavia un modelo Comercio real para calcular ese reparto (ver T17,
- * mismo limite con merchant_code).
+ * comercio remitente, descontado el flete) sigue fuera de este alcance -- el
+ * comercio ya existe como `user` real (T62, retrofit sobre merchant_code de
+ * T17), pero falta la Action que calcule y cree el Settlement tipo
+ * 'merchant_payout' (columna lista desde T05, sin lógica todavía).
  */
 class CreateSettlementAction
 {

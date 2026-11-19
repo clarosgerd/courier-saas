@@ -668,6 +668,505 @@
                 }
             }
         },
+        "/merchant/shipments": {
+            "get": {
+                "operationId": "tenant.merchant.shipments.index",
+                "summary": "Gu\u00edas del propio comercio, mas recientes primero",
+                "tags": [
+                    "Merchant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Shipment"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.merchant.shipments.store",
+                "tags": [
+                    "Merchant"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sender_name": {
+                                        "type": "string"
+                                    },
+                                    "sender_phone": {
+                                        "type": "string"
+                                    },
+                                    "sender_address": {
+                                        "type": "string"
+                                    },
+                                    "recipient_name": {
+                                        "type": "string"
+                                    },
+                                    "recipient_phone": {
+                                        "type": "string"
+                                    },
+                                    "recipient_address": {
+                                        "type": "string"
+                                    },
+                                    "origin_city": {
+                                        "type": "string"
+                                    },
+                                    "destination_city": {
+                                        "type": "string"
+                                    },
+                                    "weight_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "length_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "width_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "height_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "cod_amount": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "sender_name",
+                                    "sender_phone",
+                                    "sender_address",
+                                    "recipient_name",
+                                    "recipient_phone",
+                                    "recipient_address",
+                                    "origin_city",
+                                    "destination_city"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Shipment"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/shipments/bulk": {
+            "post": {
+                "operationId": "tenant.merchant.shipments.bulk",
+                "summary": "T62: carga masiva CSV -- se procesa en cola (ProcessMerchantBulkUpload), no bloquea el request",
+                "tags": [
+                    "Merchant"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 5120 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Archivo recibido, procesando en segundo plano."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/bulk-uploads": {
+            "get": {
+                "operationId": "tenant.merchant.bulk-uploads.index",
+                "summary": "Resultado de cargas masivas anteriores -- fila por fila de lo que fall\u00f3",
+                "tags": [
+                    "Merchant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BulkUploadLog"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/account-statement": {
+            "get": {
+                "operationId": "tenant.merchant.account-statement",
+                "summary": "T62: \"estado de cuenta COD\" -- lo que el comercio recaud\u00f3 contra entrega y lo que sigue en tr\u00e1nsito",
+                "tags": [
+                    "Merchant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total_guias": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "entregadas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "en_transito": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "cod_recaudado": {},
+                                                "cod_pendiente": {}
+                                            },
+                                            "required": [
+                                                "total_guias",
+                                                "entregadas",
+                                                "en_transito",
+                                                "cod_recaudado",
+                                                "cod_pendiente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/webhook": {
+            "patch": {
+                "operationId": "tenant.merchant.webhook.update",
+                "tags": [
+                    "Merchant"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "webhook_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "webhook_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "webhook_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/api-keys": {
+            "get": {
+                "operationId": "tenant.merchant.api-keys.index",
+                "summary": "API keys (Sanctum) propias -- separadas del token de login, pensadas para integraciones (Shopify/WooCommerce, T67)",
+                "tags": [
+                    "Merchant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.merchant.api-keys.store",
+                "tags": [
+                    "Merchant"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "token": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "token"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/merchant/api-keys/{tokenId}": {
+            "delete": {
+                "operationId": "tenant.merchant.api-keys.destroy",
+                "tags": [
+                    "Merchant"
+                ],
+                "parameters": [
+                    {
+                        "name": "tokenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "API key revocada."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/public/quote": {
             "post": {
                 "operationId": "tenant.public.quote",
@@ -700,9 +1199,9 @@
                                             "null"
                                         ]
                                     },
-                                    "merchant_code": {
+                                    "merchant_id": {
                                         "type": [
-                                            "string",
+                                            "integer",
                                             "null"
                                         ]
                                     },
@@ -1169,9 +1668,9 @@
                                     "sender_address": {
                                         "type": "string"
                                     },
-                                    "merchant_code": {
+                                    "merchant_id": {
                                         "type": [
-                                            "string",
+                                            "integer",
                                             "null"
                                         ]
                                     },
@@ -1412,6 +1911,115 @@
                     }
                 }
             }
+        },
+        "/shipments/{shipment}/record-event": {
+            "post": {
+                "operationId": "tenant.shipments.record-event",
+                "summary": "T45 del plan -- lo que la app del mensajero manda offline-first al\nrecuperar se\u00f1al (cambio de estado + POD + GPS), envuelto en\nIdempotency-Key (middleware 'idempotent' en la ruta) para que un\nreintento por conectividad no duplique el evento",
+                "tags": [
+                    "Shipment"
+                ],
+                "parameters": [
+                    {
+                        "name": "shipment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The shipment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pending",
+                                            "picked_up",
+                                            "in_transit",
+                                            "delivered",
+                                            "failed",
+                                            "cancelled"
+                                        ]
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "pod_photo_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "signature_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    }
+                                },
+                                "required": [
+                                    "status"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Shipment"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1503,6 +2111,15 @@
                     "updated_at"
                 ],
                 "title": "Activity"
+            },
+            "BulkUploadLog": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "BulkUploadLog"
             },
             "Manifest": {
                 "type": "array",

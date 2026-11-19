@@ -6,6 +6,7 @@ use App\Models\Shipment;
 use App\Support\Rates\RateResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * T52 del plan: endpoints publicos (sin login) para que la landing/WebAPP
@@ -23,7 +24,7 @@ class PublicController extends Controller
             'destination_city' => ['required', 'string'],
             'origin_department' => ['nullable', 'string'],
             'destination_department' => ['nullable', 'string'],
-            'merchant_code' => ['nullable', 'string'],
+            'merchant_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'merchant')],
             'weight_kg' => ['nullable', 'numeric', 'min:0'],
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],

@@ -17,7 +17,7 @@ class CreateShipmentAction
 {
     /**
      * @param  array{
-     *     sender_name: string, sender_phone: string, sender_address: string, merchant_code?: ?string,
+     *     sender_name: string, sender_phone: string, sender_address: string, merchant_id?: ?int,
      *     recipient_name: string, recipient_phone: string, recipient_address: string,
      *     origin_city: string, destination_city: string, origin_department?: ?string, destination_department?: ?string,
      *     weight_kg?: ?float, length_cm?: ?float, width_cm?: ?float, height_cm?: ?float,

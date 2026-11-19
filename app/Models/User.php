@@ -25,8 +25,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $phone
  * @property string $role
  * @property bool $is_active
+ * @property string|null $webhook_url
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'is_active'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'is_active', 'webhook_url'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

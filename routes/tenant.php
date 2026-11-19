@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\ShipmentController;
@@ -108,5 +109,20 @@ Route::middleware([
         Route::get('/audit-logs', [AuditLogController::class, 'index'])
             ->middleware('role:admin')
             ->name('audit-logs.index');
+
+        // API para comercios (T62) -- siempre scoped al propio comercio
+        // autenticado (ver MerchantController), nunca confía en un merchant_id
+        // del request.
+        Route::middleware('role:merchant')->prefix('merchant')->name('merchant.')->group(function () {
+            Route::get('/shipments', [MerchantController::class, 'shipments'])->name('shipments.index');
+            Route::post('/shipments', [MerchantController::class, 'storeShipment'])->name('shipments.store');
+            Route::post('/shipments/bulk', [MerchantController::class, 'bulkUpload'])->name('shipments.bulk');
+            Route::get('/bulk-uploads', [MerchantController::class, 'bulkUploads'])->name('bulk-uploads.index');
+            Route::get('/account-statement', [MerchantController::class, 'accountStatement'])->name('account-statement');
+            Route::patch('/webhook', [MerchantController::class, 'updateWebhook'])->name('webhook.update');
+            Route::get('/api-keys', [MerchantController::class, 'apiKeys'])->name('api-keys.index');
+            Route::post('/api-keys', [MerchantController::class, 'storeApiKey'])->name('api-keys.store');
+            Route::delete('/api-keys/{tokenId}', [MerchantController::class, 'destroyApiKey'])->name('api-keys.destroy');
+        });
     });
 });

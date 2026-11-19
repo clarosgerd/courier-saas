@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -16,7 +17,7 @@ class Rate extends Model
     }
 
     protected $fillable = [
-        'type', 'zone_name', 'origin_city', 'destination_city', 'merchant_code',
+        'type', 'zone_name', 'origin_city', 'destination_city', 'merchant_id',
         'price', 'price_per_kg', 'volumetric_divisor', 'active',
     ];
 
@@ -47,5 +48,11 @@ class Rate extends Model
             ->where('destination_city', $destinationCity)
             ->where('active', true)
             ->first();
+    }
+
+    /** T62 -- comercio dueño de una tarifa 'flat' negociada. */
+    public function merchant(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'merchant_id');
     }
 }
