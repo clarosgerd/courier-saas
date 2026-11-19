@@ -1014,6 +1014,38 @@ verdad por primera vez desde que el proyecto existe.
 - **Todo el flujo completo (A→E del guion) se ensayó en vivo antes de entregarlo**, con los datos
   de ensayo borrados después para dejar el tenant limpio para la demo real.
 
+## Investigación: sacar Redis de desarrollo (19/11/2026, sesión siguiente)
+
+Entre la preparación de la demo y esta sesión, la máquina se reinició (Docker Desktop, Reverb y
+`queue:work` se cayeron todos juntos) -- el usuario preguntó qué alternativas hay para no
+depender de Redis/Docker en desarrollo.
+
+- **`SESSION_DRIVER` → `database`**: sin contrapartida real, queda así. La API es stateless
+  (Sanctum, sin cookies), la sesión casi no se usa.
+- **`CACHE_STORE`**: investigado, **no se puede sacar sin perder algo real** --
+  `CacheTenancyBootstrapper` (stancl/tenancy) aísla el cache por tenant con *tags*, y los tags de
+  Laravel solo funcionan con Redis o Memcached (`database`/`file` no los soportan, revientan en
+  el primer `Cache::` si se intenta). Hoy nada del código propio llama `Cache::` todavía, así que
+  el riesgo es teórico -- pero no se tocó, queda en `redis`.
+- **`QUEUE_CONNECTION` → se probó `database` y se revirtió a `redis`, hallazgo real**: con
+  `database`, cada tenant tiene su propia tabla `jobs` en su propia BD Postgres. Un
+  `queue:work` corrido "pelado" (como se corre siempre, sin inicializar un tenant primero) solo
+  mira la conexión "default" del momento en que arrancó -- **nunca ve los jobs de ningún
+  tenant**. Confirmado en vivo: una guía real encoló 2 jobs reales en la tabla `jobs` del tenant
+  demo, `queue:work` normal los dejó ahí para siempre, y recién `tenancy()->initialize()` +
+  `queue:work --once` a mano los procesó. Ni `tenants:run queue:work` sirve como reemplazo
+  directo (tiene un bug real pasando flags booleanos tipo `--once`, revienta con `Undefined
+  array key 1`) y aunque funcionara, habría que tener un proceso de cola corriendo **para
+  siempre, por cada tenant** -- no escala. Esto confirma por qué el charter pide Redis
+  específicamente para colas en este esquema multi-tenant: no es preferencia, es lo que permite
+  que un solo worker sirva a todos los tenants a la vez.
+- Se agregó igual una migración tenant nueva (`jobs`/`job_batches`/`failed_jobs`, antes solo
+  existían en `central_db`) -- queda lista por si en algún momento conviene usar `database` como
+  cola *dentro de* un solo tenant (ej. `tenants:run` arreglado, o un comando propio que itere
+  tenants), aunque hoy la cola real sigue siendo `redis`.
+- `.env.example` actualizado para reflejar esto con las razones reales (no solo "así lo pide el
+  charter"), para que no se repita la pregunta en otra sesión sin este contexto.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
