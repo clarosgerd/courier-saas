@@ -903,6 +903,41 @@ insostenible.
   (webhooks ENTRANTES de esas plataformas) es T67, no esta tanda -- lo construido acá es el
   webhook SALIENTE hacia el comercio.
 
+## T68 — Archivado de logs > 12 meses a almacenamiento frío (19/11/2026)
+
+- **`logs:archive {--months=12}`** -- archiva `activity_log` y `notification_logs` (detecta con
+  `Schema::hasTable` cuál existe en la conexión activa: central solo tiene `activity_log`, tenant
+  tiene las dos; mismo comando sirve para ambos casos, sin duplicar lógica) a un disco nuevo
+  `cold_storage`, comprimido (`gzencode`, nivel 9), y borra esas filas de la tabla en caliente.
+  Lee en bloques de 1000 (`chunkById`) antes de archivar -- un `activity_log` de producción puede
+  ser millones de filas, cargarlas todas en memoria no escala.
+- **Disco `cold_storage` nuevo** (`config/filesystems.php`) -- el charter pide "AWS S3 Glacier /
+  DigitalOcean Spaces" (ambos compatibles con el driver `s3`, Spaces solo cambia el endpoint);
+  sin credenciales reales en este entorno de desarrollo, cae a `local` (una carpeta real en
+  `storage/app/cold-storage`, no un mock) para poder correr y verificar esto hoy -- pasar a
+  S3/Spaces real en producción es solo configurar `COLD_STORAGE_DRIVER=s3` + las env vars, sin
+  tocar código. Agregado también a `tenancy.filesystem.disks` para que quede aislado por tenant
+  igual que `local`/`public` (con S3 real, esto prefija la key dentro del bucket compartido con
+  `tenant{id}/`).
+- **2 entradas de Scheduler** (`routes/console.php`, primera vez que este proyecto usa
+  `Schedule::command()`): `logs:archive` (central, diaria) + `tenants:run logs:archive` (una vez
+  por tenant, diaria -- `tenants:run` ya inicializa tenancy por cada uno antes de correr el
+  comando).
+- **Hallazgo real, fuera de alcance de T68, documentado pero no corregido**: `activity_log.subject_id`
+  es `bigint` (default de `spatie/laravel-activitylog`), pero `Tenant` usa un `id` de tipo
+  `string` como primary key (`stancl/tenancy`) -- confirmado con un INSERT real que falló
+  (`invalid input syntax for type bigint: "empresa-demo"`). Si en algún momento se le agrega
+  `LogsActivity` al modelo `Tenant` (T39/T41, "altas de tenants" que el charter pide auditar en
+  `central_db.activity_log`), esa auditoría específica va a necesitar una migración que cambie
+  `subject_id` a `string` o un enfoque distinto -- no es un problema de T68, pero lo bloquearía.
+- **Verificado de punta a punta contra infraestructura real**: filas reales de 14/13/2 meses de
+  antigüedad insertadas en el tenant demo real → comando real → 1 fila archivada de cada tabla
+  (la de 2 meses quedó, correctamente), archivo `.gz` real descomprimido y leído con contenido
+  correcto, tabla en caliente con el conteo correcto después; corrida repetida sin nada que
+  archivar no crea archivos de más; mismo comando corrido sin tenancy (central) también funciona
+  y salta `notification_logs` solo porque esa tabla no existe ahí. Datos y archivos de prueba
+  limpiados después. 3 tests nuevos. Suite completa: **48 tests, 227 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -959,6 +994,10 @@ insostenible.
   que la use todavía; ver la sección de T62.
 - Webhooks ENTRANTES de Shopify/WooCommerce (T67) — lo de T62 es el webhook SALIENTE hacia el
   comercio, no la integración con esas plataformas.
+- `activity_log.subject_id` (bigint) no soporta auditar `Tenant` (id string) — ver el hallazgo en
+  la sección de T68, bloquearía la auditoría de "altas de tenants" que T39/T41 todavía no construyen.
+- Disco `cold_storage` (T68) sigue sobre `local` en este entorno — falta configurar
+  `COLD_STORAGE_DRIVER=s3` + credenciales reales de S3/Spaces para producción.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.

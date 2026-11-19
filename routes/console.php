@@ -2,7 +2,15 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// T68 del plan: "tarea programada (Scheduler) archiva logs mayores a 12 meses"
+// (charter, 2.4). Dos entradas porque son 2 conexiones distintas -- la central
+// y, una por una, cada tenant (tenants:run ya se encarga de inicializar
+// tenancy por cada uno antes de correr logs:archive).
+Schedule::command('logs:archive')->daily();
+Schedule::command('tenants:run logs:archive')->daily();

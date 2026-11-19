@@ -114,6 +114,10 @@ return [
             'local',
             'public',
             // 's3',
+            // T68: logs archivados aislados por tenant igual que todo lo demas --
+            // con driver local usa root_override abajo; con s3/Spaces (produccion)
+            // esto prefija la key dentro del bucket compartido con "tenant{id}/".
+            'cold_storage',
         ],
 
         /**
@@ -125,6 +129,7 @@ return [
             // Disks whose roots should be overridden after storage_path() is suffixed.
             'local' => '%storage_path%/app/',
             'public' => '%storage_path%/app/public/',
+            'cold_storage' => '%storage_path%/app/cold-storage/',
         ],
 
         /**

@@ -60,6 +60,28 @@ return [
             'report' => false,
         ],
 
+        /**
+         * T68 del plan: "almacenamiento frío (AWS S3 Glacier / DigitalOcean
+         * Spaces)" del charter -- ambos son compatibles con el driver 's3' (Spaces
+         * solo cambia el endpoint). Sin credenciales reales configuradas en este
+         * entorno de desarrollo, cae a 'local' (una carpeta real, no un mock) para
+         * que ArchiveLogsCommand corra y se pueda verificar de verdad hoy; pasar a
+         * S3/Spaces real es nada más configurar COLD_STORAGE_DRIVER=s3 + las env
+         * vars de abajo, sin tocar código.
+         */
+        'cold_storage' => [
+            'driver' => env('COLD_STORAGE_DRIVER', 'local'),
+            'root' => storage_path('app/cold-storage'),
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('COLD_STORAGE_BUCKET', env('AWS_BUCKET')),
+            'endpoint' => env('COLD_STORAGE_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*
