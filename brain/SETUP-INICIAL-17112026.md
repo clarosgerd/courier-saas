@@ -973,6 +973,47 @@ insostenible.
   nada; pedido WooCommerce real (`status=processing` → `prepaid`) → guía creada. Datos de prueba
   limpiados después. 6 tests nuevos. Suite completa: **54 tests, 250 assertions, OK**.
 
+## Preparación de demo + bug real de Reverb encontrado y corregido (19/11/2026)
+
+El usuario pidió preparar una demo del Backend (sin Frontend todavía, se arma vía la
+documentación interactiva de Scramble). Mientras se preparaba, se intentó levantar Reverb de
+verdad por primera vez desde que el proyecto existe.
+
+- **Bug real, afecta a todo el proyecto, no solo a la demo**: `reverb:start` nunca había podido
+  levantar -- `.env` solo tenía `REVERB_PORT=8081` (el puerto al que el *cliente*/broadcaster
+  intenta conectar), pero le faltaba `REVERB_SERVER_PORT` (el puerto que el *servidor* escucha
+  de verdad), que por default cae en 8080. Server y cliente apuntando a puertos distintos =
+  `reverb:start` nunca pudo levantar en ningún intento anterior de esta sesión (T18, T20, T21,
+  T45, T62, T67 documentaron todos "Reverb no está corriendo" como limitación aceptada --
+  resulta que el motivo real nunca fue "no lo levantamos", fue este mismatch de puertos). Fix:
+  `REVERB_SERVER_HOST=0.0.0.0` + `REVERB_SERVER_PORT=8081` (mismo valor que `REVERB_PORT`) en
+  `.env` -- agregado también a `.env.example` (que ni siquiera tenía las variables de Reverb
+  todavía) para que no se pierda en un clone nuevo del repo.
+- **Verificado de punta a punta con Reverb real corriendo**: un cambio de estado real disparó
+  `BroadcastNotificationCreated` y terminó en `DONE`, no en `FAIL` -- primera vez que esto pasa en
+  todo el proyecto. Documentado como hallazgo importante: el "límite conocido" que se venía
+  arrastrando desde T20 (notification_logs canal `broadcast` reportando "sent" sin poder
+  confirmar entrega real) sigue siendo cierto en general (es una limitación real de cómo Laravel
+  encola el broadcast), pero ya no hace falta asumir que Reverb está "apagado" -- ahora puede
+  estar corriendo de verdad.
+- **Entorno de demo preparado** en el tenant `empresa-demo` real: 5 usuarios (admin, despachador,
+  mensajero Juan, cajero nuevo, comercio "Tienda La Cosecha" con integración Shopify/WooCommerce
+  ya configurada), 4 tarifas reales (zona, interdepartamental, volumétrica, plana del comercio),
+  1 sucursal, 1 guía histórica ya entregada y lista para liquidar (`GU-DEMO-HIST1`, Bs 95 COD).
+  Reverb y `queue:work` corriendo en segundo plano. Receptor HTTP local propio
+  (`127.0.0.1:8099`) configurado como `webhook_url` del comercio demo, para poder mostrar el
+  webhook saliente de T62 llegando de verdad.
+- **`docs/guia-demo.md`** (nueva) -- guion paso a paso (~15-20 min): cotizador público → admisión
+  de guía (ventanilla) → etiqueta PDF → ciclo de vida del mensajero → tracking público → API de
+  comercios → pedido real de Shopify entrando por webhook (con firma HMAC calculada en vivo,
+  igual que la demo del propio T67) → liquidación COD → auditoría. Incluye checklist de arranque
+  si hay que levantar todo de nuevo, credenciales reales del tenant demo, y troubleshooting
+  honesto (ej. sin un cliente WebSocket real conectado -- eso es Frontend, no existe todavía --
+  lo "en tiempo real" se confirma viendo que el job procesa sin error, no viéndolo aparecer en
+  pantalla).
+- **Todo el flujo completo (A→E del guion) se ensayó en vivo antes de entregarlo**, con los datos
+  de ensayo borrados después para dejar el tenant limpio para la demo real.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
