@@ -9,6 +9,7 @@ use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\StoreWebhookController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -48,6 +49,14 @@ Route::middleware([
     Route::middleware('throttle:30,1')->prefix('public')->name('public.')->group(function () {
         Route::post('/quote', [PublicController::class, 'quote'])->name('quote');
         Route::get('/tracking/{trackingNumber}', [PublicController::class, 'tracking'])->name('tracking');
+    });
+
+    // T67: intake de pedidos Shopify/WooCommerce -- publico (esas plataformas no
+    // pueden loguearse como un usuario), el webhookToken en la URL identifica al
+    // comercio y la firma HMAC de cada plataforma lo autentica de verdad.
+    Route::middleware('throttle:60,1')->prefix('webhooks')->name('webhooks.')->group(function () {
+        Route::post('/shopify/{webhookToken}', [StoreWebhookController::class, 'shopify'])->name('shopify');
+        Route::post('/woocommerce/{webhookToken}', [StoreWebhookController::class, 'woocommerce'])->name('woocommerce');
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -120,6 +129,7 @@ Route::middleware([
             Route::get('/bulk-uploads', [MerchantController::class, 'bulkUploads'])->name('bulk-uploads.index');
             Route::get('/account-statement', [MerchantController::class, 'accountStatement'])->name('account-statement');
             Route::patch('/webhook', [MerchantController::class, 'updateWebhook'])->name('webhook.update');
+            Route::patch('/integrations', [MerchantController::class, 'updateIntegrations'])->name('integrations.update');
             Route::get('/api-keys', [MerchantController::class, 'apiKeys'])->name('api-keys.index');
             Route::post('/api-keys', [MerchantController::class, 'storeApiKey'])->name('api-keys.store');
             Route::delete('/api-keys/{tokenId}', [MerchantController::class, 'destroyApiKey'])->name('api-keys.destroy');

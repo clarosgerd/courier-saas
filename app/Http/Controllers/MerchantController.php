@@ -127,4 +127,37 @@ class MerchantController extends Controller
 
         return response()->json(['message' => 'API key revocada.']);
     }
+
+    /**
+     * T67 del plan -- configura la integración Shopify/WooCommerce: genera el
+     * `webhook_token` (una sola vez, si no existe) que identifica al comercio
+     * en la URL pública del webhook, guarda los secrets que firman cada
+     * plataforma, y la dirección/ciudad de recojo (sin esto, ImportStoreOrderAction
+     * rechaza cualquier pedido entrante). Devuelve las URLs completas listas
+     * para pegar en el admin de Shopify/WooCommerce.
+     */
+    public function updateIntegrations(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'shopify_webhook_secret' => ['nullable', 'string'],
+            'woocommerce_webhook_secret' => ['nullable', 'string'],
+            'pickup_city' => ['nullable', 'string'],
+            'pickup_address' => ['nullable', 'string'],
+        ]);
+
+        $comercio = Auth::user();
+        if (! $comercio->webhook_token) {
+            $data['webhook_token'] = Str::random(40);
+        }
+
+        $comercio->update($data);
+        $comercio->refresh();
+
+        return response()->json(['data' => [
+            'pickup_city' => $comercio->pickup_city,
+            'pickup_address' => $comercio->pickup_address,
+            'shopify_webhook_url' => route('tenant.webhooks.shopify', $comercio->webhook_token),
+            'woocommerce_webhook_url' => route('tenant.webhooks.woocommerce', $comercio->webhook_token),
+        ]]);
+    }
 }

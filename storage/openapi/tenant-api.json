@@ -1026,6 +1026,96 @@
                 }
             }
         },
+        "/merchant/integrations": {
+            "patch": {
+                "operationId": "tenant.merchant.integrations.update",
+                "summary": "T67 del plan -- configura la integraci\u00f3n Shopify/WooCommerce: genera el\n`webhook_token` (una sola vez, si no existe) que identifica al comercio\nen la URL p\u00fablica del webhook, guarda los secrets que firman cada\nplataforma, y la direcci\u00f3n/ciudad de recojo (sin esto, ImportStoreOrderAction\nrechaza cualquier pedido entrante). Devuelve las URLs completas listas\npara pegar en el admin de Shopify/WooCommerce",
+                "tags": [
+                    "Merchant"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "shopify_webhook_secret": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "woocommerce_webhook_secret": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "pickup_city": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "pickup_address": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pickup_city": {
+                                                    "type": "string"
+                                                },
+                                                "pickup_address": {
+                                                    "type": "string"
+                                                },
+                                                "shopify_webhook_url": {
+                                                    "type": "string"
+                                                },
+                                                "woocommerce_webhook_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "pickup_city",
+                                                "pickup_address",
+                                                "shopify_webhook_url",
+                                                "woocommerce_webhook_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/merchant/api-keys": {
             "get": {
                 "operationId": "tenant.merchant.api-keys.index",
@@ -2017,6 +2107,136 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/webhooks/shopify/{webhookToken}": {
+            "post": {
+                "operationId": "tenant.webhooks.shopify",
+                "tags": [
+                    "StoreWebhook"
+                ],
+                "parameters": [
+                    {
+                        "name": "webhookToken",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tracking_number": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tracking_number"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/webhooks/woocommerce/{webhookToken}": {
+            "post": {
+                "operationId": "tenant.webhooks.woocommerce",
+                "tags": [
+                    "StoreWebhook"
+                ],
+                "parameters": [
+                    {
+                        "name": "webhookToken",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tracking_number": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tracking_number"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -26,9 +26,17 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $role
  * @property bool $is_active
  * @property string|null $webhook_url
+ * @property string|null $webhook_token
+ * @property string|null $shopify_webhook_secret
+ * @property string|null $woocommerce_webhook_secret
+ * @property string|null $pickup_city
+ * @property string|null $pickup_address
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'is_active', 'webhook_url'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable([
+    'name', 'email', 'phone', 'password', 'role', 'is_active', 'webhook_url',
+    'webhook_token', 'shopify_webhook_secret', 'woocommerce_webhook_secret', 'pickup_city', 'pickup_address',
+])]
+#[Hidden(['password', 'remember_token', 'shopify_webhook_secret', 'woocommerce_webhook_secret'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -58,6 +66,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            // Nunca en texto plano -- firman los webhooks de Shopify/WooCommerce (T67).
+            'shopify_webhook_secret' => 'encrypted',
+            'woocommerce_webhook_secret' => 'encrypted',
         ];
     }
 }

@@ -938,6 +938,41 @@ insostenible.
   y salta `notification_logs` solo porque esa tabla no existe ahí. Datos y archivos de prueba
   limpiados después. 3 tests nuevos. Suite completa: **48 tests, 227 assertions, OK**.
 
+## T67 — Integración Shopify/WooCommerce (19/11/2026)
+
+- **Webhooks ENTRANTES reales** (distinto del webhook SALIENTE de T62) -- `POST
+  /webhooks/shopify/{webhookToken}` y `POST /webhooks/woocommerce/{webhookToken}`, públicos (esas
+  plataformas no pueden loguearse como un `user`), con el `webhookToken` identificando al
+  comercio en la URL (nunca su `id` real) y **verificación HMAC-SHA256 real** sobre el cuerpo
+  crudo del request (`X-Shopify-Hmac-Sha256` / `X-WC-Webhook-Signature`, cada una contra el
+  secret que el comercio configuró).
+- **`PATCH /merchant/integrations`** -- genera el `webhook_token` una sola vez (no cambia en
+  llamadas posteriores), guarda los secrets (encriptados, mismo criterio que `sin_credentials` de
+  `tenants` en T05) y la `pickup_city`/`pickup_address` del comercio (de dónde se recoge lo que
+  entra por esta vía -- no existía ningún campo de dirección propia del comercio todavía).
+  Devuelve las URLs completas listas para pegar en el admin de Shopify/WooCommerce.
+- **`ImportStoreOrderAction`** -- la idempotencia acá NO es el middleware `Idempotency-Key` de
+  T45 (ninguna de las 2 plataformas manda ese header): es el par real
+  (`external_platform`, `external_order_id`) con un **unique constraint real en la BD**, que es
+  el id de pedido que Shopify/WooCommerce sí mandan siempre y reintentan igual si no reciben un
+  `2xx` a tiempo. Sin `pickup_city`/`pickup_address` configurados, rechaza el pedido (422) en vez
+  de inventar una ciudad o dirección -- Shopify/WooCommerce van a reintentar solos hasta que el
+  comercio lo configure.
+- **Normalización por plataforma** (`StoreWebhookController`): `financial_status=paid`
+  (Shopify) / `status in [processing,completed]` (WooCommerce) → `prepaid` con `cod_amount=0`; si
+  no, `cod` con el total del pedido. Documentado con el mapeo completo campo por campo en
+  `docs/integracion-shopify-woocommerce.md` (nueva -- la "guía de integración" que pide el
+  entregable de T67, pensada para que el comercio o su desarrollador la siga sin tener que leer
+  el código).
+- **Verificado de punta a punta con infraestructura real**: comercio real, integración
+  configurada por HTTP real, firma HMAC calculada con `openssl` (la misma forma en que Shopify/
+  WooCommerce la calculan de verdad) contra un pedido Shopify real (`financial_status=pending` →
+  `cod`) → guía creada con todos los campos mapeados correctamente; **reintento exacto del mismo
+  webhook → mismo `tracking_number`, confirmado por conteo real en la BD que no se duplicó**;
+  firma inválida → `401` sin crear nada; comercio sin `pickup` configurado → `422` sin crear
+  nada; pedido WooCommerce real (`status=processing` → `prepaid`) → guía creada. Datos de prueba
+  limpiados después. 6 tests nuevos. Suite completa: **54 tests, 250 assertions, OK**.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -992,8 +1027,7 @@ insostenible.
 - Rol `merchant`/comercio (T05) — RESUELTO en T62: el usuario decidió seguir al charter, ver esa sección.
 - `Settlement` tipo `merchant_payout` ("pago a comercios") — columna lista desde T05, sin Action
   que la use todavía; ver la sección de T62.
-- Webhooks ENTRANTES de Shopify/WooCommerce (T67) — lo de T62 es el webhook SALIENTE hacia el
-  comercio, no la integración con esas plataformas.
+- Webhooks ENTRANTES de Shopify/WooCommerce — RESUELTO en T67, ver esa sección.
 - `activity_log.subject_id` (bigint) no soporta auditar `Tenant` (id string) — ver el hallazgo en
   la sección de T68, bloquearía la auditoría de "altas de tenants" que T39/T41 todavía no construyen.
 - Disco `cold_storage` (T68) sigue sobre `local` en este entorno — falta configurar

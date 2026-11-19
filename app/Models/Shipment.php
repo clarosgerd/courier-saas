@@ -115,6 +115,7 @@ class Shipment extends Model
     protected $fillable = [
         'tracking_number',
         'sender_name', 'sender_phone', 'sender_address', 'merchant_id',
+        'external_platform', 'external_order_id',
         'recipient_name', 'recipient_phone', 'recipient_address',
         'origin_city', 'destination_city', 'origin_department', 'destination_department',
         'origin_point', 'destination_point',
