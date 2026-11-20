@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Notificacion extends Model
+{
+    protected $table = 'notificacion';
+
+    public const UPDATED_AT = null;
+
+    protected $attributes = ['estado' => 'PENDIENTE'];
+
+    protected $fillable = ['guia_id', 'plantilla_id', 'canal', 'destino', 'contenido', 'estado', 'proveedor_id', 'error', 'enviada_en'];
+
+    protected function casts(): array
+    {
+        return ['enviada_en' => 'datetime'];
+    }
+
+    public function guia(): BelongsTo
+    {
+        return $this->belongsTo(Guia::class);
+    }
+
+    public function plantilla(): BelongsTo
+    {
+        return $this->belongsTo(PlantillaNotificacion::class, 'plantilla_id');
+    }
+}
