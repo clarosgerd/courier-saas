@@ -240,6 +240,36 @@ class Guia extends Model
         return $this->hasMany(GuiaTramo::class)->orderBy('orden');
     }
 
+    public function enlacesDestinatario(): HasMany
+    {
+        return $this->hasMany(EnlaceDestinatario::class);
+    }
+
+    public function solicitudesCambioEntrega(): HasMany
+    {
+        return $this->hasMany(SolicitudCambioEntrega::class);
+    }
+
+    public function excepciones(): HasMany
+    {
+        return $this->hasMany(Excepcion::class);
+    }
+
+    public function reclamos(): HasMany
+    {
+        return $this->hasMany(Reclamo::class);
+    }
+
+    public function ajustes(): HasMany
+    {
+        return $this->hasMany(AjusteGuia::class);
+    }
+
+    public function custodias(): HasMany
+    {
+        return $this->hasMany(Custodia::class);
+    }
+
     /**
      * fn_confirmar_preguia() real de Postgres (fase 5) -- junta esta guía a
      * una solicitud_recojo existente que cubra la ventana pedida, o crea una

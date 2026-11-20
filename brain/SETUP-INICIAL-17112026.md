@@ -1402,6 +1402,81 @@ sin funciones nuevas de Postgres, solo 2 columnas `GENERATED ALWAYS AS ... STORE
   positivo, `arqueo.diferencia` calculada sola, factura agrupando guías + cargo en cuenta
   corriente, `liquidacion_cod.neto` calculado solo + UNIQUE de guía liquidada una sola vez).
 
+## Migración al dominio STAGE-CARGO — Fase 8: comunicación y autogestión del destinatario (20/11/2026)
+
+`plantilla_notificacion`+`notificacion`, `chat`+`chat_mensaje`, `enlace_destinatario`,
+`solicitud_cambio_entrega` (con `fn_valida_cambio_destinatario()` real), `mensaje_entrante`
+(secciones 12b y 14 del `.sql`). Mismo criterio que las fases 6-7: `notificacion` no reemplaza a
+`notification_logs`/`NotificationLog` (T20, activo), queda en paralelo.
+
+- `enlace_destinatario`: el token en claro (el que va en el link de WhatsApp) nunca se guarda --
+  solo su hash SHA-256, mismo patrón que `IdempotencyKey`/`webhook_token`. `EnlaceDestinatario::
+  generarPara()`/`resolverToken()` encapsulan esto.
+- `fn_valida_cambio_destinatario()` es la validación más rica de todas las fases hechas hasta
+  ahora: lee `guia`+`servicio`, bloquea cambios si el remitente los desactivó o la guía ya no
+  admite cambios, exige verificación por código para cambio de lugar/autorizado, y deja el pedido
+  en `PENDIENTE_APROBACION` si el servicio lo exige o la guía está asegurada (o en
+  `PENDIENTE_PAGO` si hay recargo sin pago) -- todo verificado con tests reales, incluida la rama
+  donde `servicio_id` es NULL (no revienta, simplemente no aplica esa validación en particular).
+- **Bug real encontrado y corregido -- importante, no es específico de esta fase**: un trigger
+  `BEFORE INSERT` que reescribe una columna (acá, `estado`) cambia la fila real en la BD, pero
+  **Eloquent no vuelve a leer la fila después del INSERT** -- el objeto en memoria se queda con el
+  valor que PHP mandó (el default de `$attributes`), no con el que el trigger decidió de verdad.
+  Se encontró con el test de "cambio de lugar en guía asegurada" (esperaba `PENDIENTE_APROBACION`,
+  el objeto en memoria decía `APLICADA`; por SQL crudo, sin Eloquent de por medio, el valor real
+  siempre fue el correcto). Aplica a **cualquier** modelo de cualquier fase anterior cuyo INSERT
+  pase por un trigger que toque columnas -- quedó documentado en el modelo
+  (`SolicitudCambioEntrega`) y acá para que la próxima sesión lo tenga en cuenta: si algún día se
+  conecta esto a un controller real, hace falta `->refresh()` después de `create()` antes de leer
+  `estado`.
+- **Verificado contra el tenant real de la demo**: las 3 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/ComunicacionDomainTest.php` (7: notificación con su plantilla,
+  enlace de destinatario con hash/resolución/revocación, cambio de fecha simple, cambio de lugar
+  sin OTP rechazado, cambio de lugar en guía asegurada queda pendiente de aprobación, guía ya
+  entregada no admite más cambios, mensaje entrante asociado a la guía).
+
+## Migración al dominio STAGE-CARGO — Fase 9: control y posventa (20/11/2026)
+
+`regla_excepcion`+`excepcion`, `reclamo`+`reclamo_documento`, `ajuste_guia`, `custodia` (sección 14
+del `.sql`). Es la fase más liviana desde la 7: **sin funciones nuevas de Postgres** -- toda la
+lógica de negocio acá son CHECK constraints e índices únicos parciales, igual que `tarifa_seguro`
+o `cuenta_corriente_mov` de fases anteriores que tampoco necesitaron PL/pgSQL propio.
+
+- `regla_excepcion` es el catálogo configurable de reglas de detección de anomalías (sin lectura
+  hace N horas, faltante de manifiesto, fuera de secuencia, daño, etc.); `excepcion` es la
+  instancia real detectada, contra guía, pieza, manifiesto o sucursal (al menos una referencia
+  tiene sentido, pero a diferencia de otras tablas de fases anteriores no se forzó con
+  `num_nonnulls` porque el `.sql` original tampoco lo hace -- una excepción de nivel sucursal, por
+  ejemplo, no tiene guía ni pieza).
+- `ux_excepcion_pieza_tipo` (índice único parcial `WHERE estado <> 'CERRADA'`) fuerza una sola
+  excepción abierta por **pieza** y tipo -- ojo, es por pieza, no por guía: dos excepciones del
+  mismo tipo sin `pieza_id` (ambas a nivel guía, por ejemplo) no chocan entre sí porque Postgres
+  trata cada `NULL` como distinto en un índice único. Verificado con test explícito para no
+  repetir la confusión.
+- `reclamo.numero` es un `bigint` simple y único, sin generador automático (mismo criterio que
+  `despacho.numero`/`manifiesto.numero` de la fase 6: lo asigna quien lo crea). El CHECK
+  `monto_aprobado <= tope_asegurado` (cuando ambos existen) replica tal cual la regla del `.sql`;
+  `tope_asegurado` lo tiene que completar quien cree el reclamo leyendo `guia_seguro` (fase 3) --
+  no hay trigger que lo calcule solo.
+- `ux_custodia_vigente` (índice único parcial `WHERE estado = 'VIGENTE'`) fuerza una sola custodia
+  vigente por guía -- cerrar la custodia (`estado` a `DEVUELTA`/`RETIRADA`/etc.) libera el hueco
+  para abrir una nueva. Verificado con test en ambos sentidos (rechaza la segunda vigente, admite
+  la segunda tras cerrar la primera).
+- **Mismo bug de timestamps ya conocido (EventoTracking/MensajeEntrante/fase 8), encontrado otra
+  vez acá en 3 modelos nuevos**: `excepcion` (usa `detectada_en`/`cerrada_en`), `ajuste_guia` (usa
+  `registrado_en`) y `custodia` (usa `inicio`/`cerrada_en`) no tienen columnas reales
+  `created_at`/`updated_at` -- poner solo `const UPDATED_AT = null;` no alcanza, Eloquent sigue
+  intentando escribir `created_at` por defecto. Los 3 se corrigieron con `public $timestamps =
+  false;` completo antes de poder insertar una sola fila (atrapado por el smoke test de esta misma
+  fase, no llegó a los tests de Pest).
+- **Verificado contra el tenant real de la demo**: las 3 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/ExcepcionControlDomainTest.php` (8: excepción se abre en ABIERTA y
+  se asocia a su regla, dos excepciones abiertas del mismo tipo sobre la misma pieza se rechazan,
+  una excepción cerrada no bloquea abrir otra del mismo tipo, reclamo se asocia a su excepción y
+  admite documentos, reclamo rechaza monto aprobado por encima del tope asegurado, ajuste de guía
+  registra valor anterior/nuevo, una guía solo admite una custodia vigente a la vez, cerrar una
+  custodia permite abrir otra sobre la misma guía).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1464,14 +1539,16 @@ sin funciones nuevas de Postgres, solo 2 columnas `GENERATED ALWAYS AS ... STORE
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 8-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1-7 arriba — la fase 7, cobros/facturación ampliados, ya está hecha): WhatsApp y
-  autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna arrancada
-  todavía. También quedan pendientes 3 integraciones de aplicación cuyo esquema/funciones ya
-  existen pero nada las llama todavía: el seguro opcional (`guia_seguro`, fase 3),
-  `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, y el cutover de `ManifestController`/
-  `SettlementController` hacia los modelos más ricos de las fases 6-7 (decisión de producto, no
-  solo técnica).
+- Migración a STAGE-CARGO, fase 10 (ver plan en `rippling-watching-stallman.md` y las secciones de
+  Fase 1-9 arriba — la fase 9, control y posventa, ya está hecha): StageAIR (carga aérea, F3 del
+  documento guía) — `vuelo`+`vuelo_reserva`, `inspeccion_seguridad`, y el cierre del FK diferido
+  `despacho.vuelo_id` (abierto desde la fase 6). No arrancada todavía. También quedan pendientes 4
+  integraciones de aplicación cuyo esquema/funciones ya existen pero nada las llama todavía: el
+  seguro opcional (`guia_seguro`, fase 3), `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, el
+  cutover de `ManifestController`/`SettlementController` hacia los modelos más ricos de las fases
+  6-7 (decisión de producto, no solo técnica), y toda la capa de autogestión del destinatario de la
+  fase 8 (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
+  controller/Action real todavía.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
