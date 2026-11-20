@@ -1582,13 +1582,56 @@ abajo en "Explícitamente NO hecho todavía", que son decisiones de producto, no
 - **Migración al dominio STAGE-CARGO (10 fases) — COMPLETA** (20/11, ver plan en
   `rippling-watching-stallman.md` y las secciones de Fase 1-10 arriba). Todo el esquema y las
   funciones PL/pgSQL del `.sql` están migrados y verificados contra el tenant real de la demo.
-  Quedan pendientes 4 integraciones de **aplicación** (wiring de un controller/Action real a algo
-  que ya existe en el esquema) — son decisiones de producto, no trabajo técnico que falte: el
-  seguro opcional (`guia_seguro`, fase 3) en `CreateGuiaAction`; `fn_confirmar_preguia` (fase 5),
-  también en `CreateGuiaAction`; el cutover de `ManifestController`/`SettlementController` hacia
-  los modelos más ricos de las fases 6-7; y toda la capa de autogestión del destinatario de la fase
-  8 (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
+  El seguro opcional ya se conectó (ver sección siguiente). Quedan pendientes 3 integraciones de
+  **aplicación** (wiring de un controller/Action real a algo que ya existe en el esquema) — son
+  decisiones de producto, no trabajo técnico que falte: `fn_confirmar_preguia` (fase 5) en
+  `CreateGuiaAction`; el cutover de `ManifestController`/`SettlementController` hacia los modelos
+  más ricos de las fases 6-7; y toda la capa de autogestión del destinatario de la fase 8
+  (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
   controller/Action real todavía.
+
+## Wiring de aplicación: seguro opcional en `CreateGuiaAction` (20/11/2026)
+
+Conecta `guia_seguro`/`guia_seguro_item` (esquema y triggers reales desde la fase 3, sin que nada
+los llamara) a `CreateGuiaAction` -- el primero de los 4 puntos de wiring pendientes que quedaban
+tras completar las 10 fases.
+
+- **`SeguroResolver`** (`app/Support/Seguros/`, mismo patrón que `TarifaResolver`): calcula la
+  prima server-side a partir de `tarifa_seguro` -- nunca se confía en una tasa/prima que venga del
+  cliente. `prima = max(valor_asegurado * tasa, prima_minima)`, y rechaza con
+  `ValidationException` (422, sin tocar la BD) si no hay `tarifa_seguro` activa para la categoría o
+  si `valor_asegurado` supera `valor_max_asegurable`.
+- **`CreateGuiaAction::asegurar()`**: si `$data['seguro']` viene, actualiza `guia`
+  (`asegurado`/`valor_declarado`/`importe_seguro`/`importe_total`) y crea `guia_seguro`+
+  `guia_seguro_item` **en una sola transacción explícita** -- necesario porque
+  `tg_seguro_electronico`/`tg_seguro_electronico_item` (fase 3) son `CONSTRAINT TRIGGER
+  DEFERRABLE INITIALLY DEFERRED`: sin la transacción explícita, cada INSERT es su propia
+  transacción implícita y el trigger validaría la suma de `guia_seguro_item` contra
+  `valor_asegurado` ANTES de que los items existieran.
+- **No se duplicó en PHP la regla "el servicio debe admitir seguro"** (`fn_guia_valida_seguro`,
+  trigger inmediato sobre `guia`) -- se deja que la propia BD la haga cumplir y la excepción de
+  Postgres se propague, mismo criterio que el resto del dominio STAGE-CARGO (la BD es la fuente de
+  verdad de las reglas de negocio, no se reescriben en PHP).
+- **Hallazgo real, no es un bug, es una diferencia de tipo de excepción a tener en cuenta**: el
+  rechazo de `fn_guia_valida_seguro` (trigger inmediato sobre `guia`) sale como
+  `Illuminate\Database\QueryException`, como cualquier otro rechazo de este dominio -- pero el
+  rechazo de `fn_valida_seguro_electronico` (CONSTRAINT TRIGGER diferida) sale como un
+  `PDOException` crudo, sin envolver, porque el error ocurre al hacer COMMIT de la transacción, no
+  durante un `->statement()` puntual que Laravel pueda envolver. Cualquier código que capture
+  `QueryException` para traducir errores de negocio a una respuesta HTTP se va a perder este caso
+  específico -- documentado en el test y en el docblock de `asegurar()`.
+- `GuiaController::apiStore` valida la forma de `seguro` (categoría/valor/contenido, items
+  obligatorios solo si `categoria=ELECTRONICO`) -- la regla de negocio en sí (servicio admite
+  seguro, tope por categoría, items cuadran) la siguen validando la BD y `SeguroResolver`, la
+  validación de Laravel acá es solo de forma. `MerchantController::storeShipment` (flujo
+  bulk/e-commerce) no se tocó -- el seguro es un flujo interactivo de mostrador, no tiene sentido
+  en una carga masiva.
+- Tests nuevos en `tests/Feature/CreateGuiaActionTest.php` (+5: GENERAL calcula la prima server-side,
+  ELECTRONICO exige que los items cuadren con el valor asegurado -- incluida la rama de rechazo con
+  `PDOException` y el rollback limpio, servicio que no admite seguro se rechaza, categoría sin
+  tarifa activa se rechaza sin tocar la BD, valor sobre el tope de la categoría se rechaza).
+  Verificado con tinker contra un tenant real antes de escribir los tests (6 escenarios: 2 felices,
+  4 de rechazo).
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.

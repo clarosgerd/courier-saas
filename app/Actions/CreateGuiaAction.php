@@ -6,10 +6,13 @@ use App\Events\GuiaCreated;
 use App\Jobs\GenerateGuiaLabel;
 use App\Models\Cliente;
 use App\Models\Guia;
+use App\Models\GuiaSeguro;
 use App\Models\Pieza;
 use App\Support\Guias\ResuelveUbicacionGuia;
+use App\Support\Seguros\SeguroResolver;
 use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reemplaza CreateShipmentAction (T18). Crea 1 guia + su única pieza (el
@@ -24,6 +27,7 @@ class CreateGuiaAction
     public function __construct(
         private ResuelveUbicacionGuia $ubicacion = new ResuelveUbicacionGuia,
         private TarifaResolver $tarifas = new TarifaResolver,
+        private SeguroResolver $seguros = new SeguroResolver,
     ) {}
 
     /**
@@ -35,6 +39,11 @@ class CreateGuiaAction
      *     weight_kg?: ?float, length_cm?: ?float, width_cm?: ?float, height_cm?: ?float,
      *     payment_type?: string, cod_amount?: float, courier_id?: ?int, branch_id?: ?int,
      *     canal?: string, external_platform?: ?string, external_order_id?: ?string, servicio_id?: ?int,
+     *     seguro?: array{
+     *         categoria: string, valor_asegurado: float, contenido: string,
+     *         aseguradora?: ?string, nro_certificado?: ?string,
+     *         items?: list<array{articulo: string, marca?: ?string, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>,
+     *     },
      * } $data
      */
     public function handle(array $data): Guia
@@ -97,6 +106,10 @@ class CreateGuiaAction
             $guia->cargos()->create(['concepto' => $recargo['concepto'], 'importe' => $recargo['importe']]);
         }
 
+        if (! empty($data['seguro'])) {
+            $this->asegurar($guia, $data['seguro']);
+        }
+
         $guia->eventos()->create([
             'pieza_id' => $pieza->id,
             'estado' => $guia->estado,
@@ -109,6 +122,51 @@ class CreateGuiaAction
         GenerateGuiaLabel::dispatch($guia);
 
         return $guia->fresh();
+    }
+
+    /**
+     * Seguro opcional (sección 8 del .sql). La prima se calcula server-side
+     * (`SeguroResolver`, nunca se confía en una que venga del cliente);
+     * `guia`/`guia_seguro`/`guia_seguro_item` van en una sola transacción
+     * porque `tg_seguro_electronico`/`tg_seguro_electronico_item` (fase 3)
+     * son CONSTRAINT TRIGGERS DEFERRABLE INITIALLY DEFERRED sobre
+     * `guia_seguro`/`guia_seguro_item`: si el insert de `guia_seguro` fuera
+     * su propia transacción implícita, el trigger validaría la suma de
+     * `guia_seguro_item` ANTES de que los items existieran. `tg_guia_valida_seguro`
+     * (sobre `guia`, inmediato) rechaza con una excepción real de Postgres si
+     * el `servicio` de la guía no admite seguro -- no se duplica esa regla en
+     * PHP, la BD es la fuente de verdad (mismo criterio que el resto del
+     * dominio STAGE-CARGO).
+     */
+    private function asegurar(Guia $guia, array $seguro): void
+    {
+        $calculo = $this->seguros->calcularPrima($seguro['categoria'], (float) $seguro['valor_asegurado']);
+
+        DB::transaction(function () use ($guia, $seguro, $calculo) {
+            $guia->update([
+                'asegurado' => true,
+                'valor_declarado' => $seguro['valor_asegurado'],
+                'importe_seguro' => $calculo['prima'],
+                'importe_total' => round($guia->importe_flete + $guia->importe_recargos + $calculo['prima'], 2),
+            ]);
+
+            $guiaSeguro = GuiaSeguro::create([
+                'guia_id' => $guia->id,
+                'categoria' => $seguro['categoria'],
+                'aseguradora' => $seguro['aseguradora'] ?? $calculo['aseguradora'],
+                'nro_certificado' => $seguro['nro_certificado'] ?? null,
+                'valor_asegurado' => $seguro['valor_asegurado'],
+                'tasa' => $calculo['tasa'],
+                'prima' => $calculo['prima'],
+                'contenido' => $seguro['contenido'],
+            ]);
+
+            foreach ($seguro['items'] ?? [] as $item) {
+                $guiaSeguro->items()->create($item);
+            }
+        });
+
+        $guia->cargos()->create(['concepto' => 'SEGURO', 'importe' => $calculo['prima']]);
     }
 
     private function resolverCliente(array $data): Cliente

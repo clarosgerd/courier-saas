@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Seguro opcional por guía (sección 8 del .sql). El trigger que valida que el
- * `servicio` admita seguro (`fn_guia_valida_seguro`) y el que exige que la
- * suma de `guia_seguro_item` cuadre con `valor_asegurado` para categoría
- * ELECTRONICO (`fn_valida_seguro_electronico`) no se migraron todavía --
- * dependen de `servicio` (fase 3). Ver comentario de la migración.
+ * `servicio` admita seguro (`fn_guia_valida_seguro`, sobre `guia`) y el que
+ * exige que la suma de `guia_seguro_item` cuadre con `valor_asegurado` para
+ * categoría ELECTRONICO (`fn_valida_seguro_electronico`, CONSTRAINT TRIGGER
+ * diferida) se agregaron en la fase 3 (`create_tarifa_functions_and_seguro_triggers`),
+ * ya activos en la BD. Wiring de aplicación (`CreateGuiaAction::asegurar()`)
+ * agregado después de la fase 10 -- ver `SeguroResolver`.
  */
 class GuiaSeguro extends Model
 {

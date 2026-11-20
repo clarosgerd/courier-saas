@@ -52,6 +52,20 @@ class GuiaController extends Controller
             'cod_amount' => ['nullable', 'numeric', 'min:0'],
             'courier_id' => ['nullable', 'integer', 'exists:users,id'],
             'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+            'seguro' => ['nullable', 'array'],
+            'seguro.categoria' => ['required_with:seguro', 'in:ELECTRONICO,FRAGIL,GENERAL'],
+            'seguro.valor_asegurado' => ['required_with:seguro', 'numeric', 'min:0.01'],
+            'seguro.contenido' => ['required_with:seguro', 'string'],
+            'seguro.aseguradora' => ['nullable', 'string'],
+            'seguro.nro_certificado' => ['nullable', 'string'],
+            'seguro.items' => ['required_if:seguro.categoria,ELECTRONICO', 'array'],
+            'seguro.items.*.articulo' => ['required', 'string'],
+            'seguro.items.*.marca' => ['nullable', 'string'],
+            'seguro.items.*.modelo' => ['required', 'string'],
+            'seguro.items.*.serie_imei' => ['required', 'string'],
+            'seguro.items.*.estado' => ['required', 'in:NUEVO,USADO,REACONDICIONADO'],
+            'seguro.items.*.cantidad' => ['nullable', 'integer', 'min:1'],
+            'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
         ]);
 
         // Ventanilla (quien pega esta ruta es admin/operador, ver routes/tenant.php):
