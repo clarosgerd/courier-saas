@@ -17,7 +17,7 @@ class Rate extends Model
     }
 
     protected $fillable = [
-        'type', 'zone_name', 'origin_city', 'destination_city', 'merchant_id',
+        'type', 'zone_name', 'origin_city', 'destination_city', 'cliente_id',
         'price', 'price_per_kg', 'volumetric_divisor', 'active',
     ];
 
@@ -50,9 +50,9 @@ class Rate extends Model
             ->first();
     }
 
-    /** T62 -- comercio dueño de una tarifa 'flat' negociada. */
-    public function merchant(): BelongsTo
+    /** Fase 2b (antes T62 `merchant`) -- cliente dueño de una tarifa 'flat' negociada. */
+    public function cliente(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'merchant_id');
+        return $this->belongsTo(Cliente::class);
     }
 }

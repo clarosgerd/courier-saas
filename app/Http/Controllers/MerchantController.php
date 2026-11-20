@@ -2,34 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\CreateShipmentAction;
+use App\Actions\CreateGuiaAction;
 use App\Jobs\ProcessMerchantBulkUpload;
 use App\Models\BulkUploadLog;
-use App\Models\Shipment;
+use App\Models\Cliente;
+use App\Models\Guia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
- * T62 del plan -- API para comercios (`user` con `role=merchant`, T62 retrofit
- * sobre merchant_code de T17). Todo acá queda scoped al propio comercio
- * autenticado: nunca confía en un `merchant_id` que venga en el request, usa
- * siempre `Auth::id()` -- un comercio jamás debe poder ver/tocar datos de otro.
+ * T62 del plan -- API para comercios (`user` con `role=merchant`). Fase 2b:
+ * el comercio ahora opera sobre `guia` vía su `cliente` (resuelto desde el
+ * propio `Auth::id()`, nunca de lo que venga en el request -- un comercio
+ * jamás debe poder ver/tocar datos de otro).
  */
 class MerchantController extends Controller
 {
     /** Guías del propio comercio, mas recientes primero. */
     public function shipments(): JsonResponse
     {
-        $shipments = Shipment::where('merchant_id', Auth::id())
+        $guias = Guia::where('cliente_id', $this->clienteId())
+            ->with('ciudadOrigen:id,nombre', 'ciudadDestino:id,nombre')
             ->latest()
-            ->get(['id', 'tracking_number', 'recipient_name', 'origin_city', 'destination_city', 'status', 'cod_amount', 'created_at']);
+            ->get(['id', 'numero', 'digito_verif', 'destinatario', 'ciudad_origen_id', 'ciudad_destino_id', 'estado', 'monto_cod', 'created_at']);
 
-        return response()->json(['data' => $shipments]);
+        return response()->json(['data' => $guias]);
     }
 
-    public function storeShipment(Request $request, CreateShipmentAction $action): JsonResponse
+    public function storeShipment(Request $request, CreateGuiaAction $action): JsonResponse
     {
         $data = $request->validate([
             'sender_name' => ['required', 'string'],
@@ -47,9 +49,9 @@ class MerchantController extends Controller
             'cod_amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $shipment = $action->handle([...$data, 'merchant_id' => Auth::id()]);
+        $guia = $action->handle([...$data, 'merchant_user_id' => Auth::id(), 'canal' => 'API']);
 
-        return response()->json(['data' => $shipment], 201);
+        return response()->json(['data' => $guia], 201);
     }
 
     /** T62: carga masiva CSV -- se procesa en cola (ProcessMerchantBulkUpload), no bloquea el request. */
@@ -80,14 +82,14 @@ class MerchantController extends Controller
     /** T62: "estado de cuenta COD" -- lo que el comercio recaudó contra entrega y lo que sigue en tránsito. */
     public function accountStatement(): JsonResponse
     {
-        $base = Shipment::where('merchant_id', Auth::id())->where('payment_type', 'cod');
+        $base = Guia::where('cliente_id', $this->clienteId())->where('modalidad_pago', 'COD');
 
         return response()->json(['data' => [
             'total_guias' => (clone $base)->count(),
-            'entregadas' => (clone $base)->where('status', 'delivered')->count(),
-            'en_transito' => (clone $base)->whereIn('status', ['pending', 'picked_up', 'in_transit'])->count(),
-            'cod_recaudado' => (clone $base)->where('status', 'delivered')->sum('cod_amount'),
-            'cod_pendiente' => (clone $base)->whereNotIn('status', ['delivered', 'cancelled', 'failed'])->sum('cod_amount'),
+            'entregadas' => (clone $base)->where('estado', 'ENT')->count(),
+            'en_transito' => (clone $base)->whereIn('estado', ['PRE', 'RAS', 'REC', 'ALO', 'CON', 'DES', 'VUE', 'HUB', 'ARR', 'ALD', 'RUT'])->count(),
+            'cod_recaudado' => (clone $base)->where('estado', 'ENT')->sum('monto_cod'),
+            'cod_pendiente' => (clone $base)->whereNotIn('estado', ['ENT', 'ANU', 'DEV'])->sum('monto_cod'),
         ]]);
     }
 
@@ -159,5 +161,14 @@ class MerchantController extends Controller
             'shopify_webhook_url' => route('tenant.webhooks.shopify', $comercio->webhook_token),
             'woocommerce_webhook_url' => route('tenant.webhooks.woocommerce', $comercio->webhook_token),
         ]]);
+    }
+
+    /** El comercio autenticado siempre tiene un Cliente (fase 1: backfill; fase 2b: CreateGuiaAction lo crea si falta). */
+    private function clienteId(): int
+    {
+        return Cliente::firstOrCreate(
+            ['user_id' => Auth::id()],
+            ['tipo_persona' => 'CORPORATIVO', 'nombre' => Auth::user()->name, 'razon_social' => Auth::user()->name, 'canal_alta' => 'ADMIN'],
+        )->id;
     }
 }

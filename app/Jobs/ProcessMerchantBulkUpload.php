@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Actions\CreateShipmentAction;
+use App\Actions\CreateGuiaAction;
 use App\Models\BulkUploadLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -33,7 +33,7 @@ class ProcessMerchantBulkUpload implements ShouldQueue
         public string $originalFilename,
     ) {}
 
-    public function handle(CreateShipmentAction $action): void
+    public function handle(CreateGuiaAction $action): void
     {
         $lineas = array_map('str_getcsv', file(Storage::disk('local')->path($this->storedPath)));
         $encabezado = array_map('trim', array_shift($lineas));
@@ -70,7 +70,7 @@ class ProcessMerchantBulkUpload implements ShouldQueue
                     'cod_amount' => ['nullable', 'numeric', 'min:0'],
                 ])->validate();
 
-                $action->handle([...$validado, 'merchant_id' => $this->merchantId]);
+                $action->handle([...$validado, 'merchant_user_id' => $this->merchantId, 'canal' => 'API']);
                 $exitosas++;
             } catch (Throwable $e) {
                 $errores[] = ['fila' => $numeroDeFila, 'error' => $e->getMessage()];

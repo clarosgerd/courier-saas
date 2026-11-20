@@ -2,18 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Models\Shipment;
+use App\Actions\CreateGuiaAction;
+use App\Actions\RecordGuiaEventoAction;
 use App\Models\User;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
 /**
- * Regresion del bug real encontrado en esta sesion: el listener quedo registrado
- * dos veces (a mano + auto-discovery de Laravel) y cada cambio de estado mandaba
- * la notificacion x2 por los 3 canales. QUEUE_CONNECTION=sync en phpunit.xml, asi
- * que no hace falta queue:work -- todo corre en el mismo request de test.
+ * Reemplaza ShipmentNotificationTest -- regresion del bug real del listener
+ * duplicado (ver su comentario original). QUEUE_CONNECTION=sync en
+ * phpunit.xml, asi que no hace falta queue:work.
  */
-class ShipmentNotificationTest extends TestCase
+class GuiaNotificationTest extends TestCase
 {
     use CreatesTenants;
 
@@ -34,8 +34,7 @@ class ShipmentNotificationTest extends TestCase
             'password' => bcrypt('password'), 'role' => 'mensajero',
         ]);
 
-        $shipment = Shipment::create([
-            'tracking_number' => 'TEST-NOTIF-1',
+        $guia = (new CreateGuiaAction)->handle([
             'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
             'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
             'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
@@ -44,7 +43,8 @@ class ShipmentNotificationTest extends TestCase
 
         $this->assertSame(0, $courier->notifications()->count());
 
-        $shipment->update(['status' => 'picked_up']);
+        $accion = new RecordGuiaEventoAction;
+        $accion->handle($guia, ['estado' => 'REC']);
 
         $this->assertSame(
             1,
@@ -53,19 +53,17 @@ class ShipmentNotificationTest extends TestCase
         );
 
         $notification = $courier->notifications()->first();
-        $this->assertSame('TEST-NOTIF-1', $notification->data['tracking_number']);
-        $this->assertSame('picked_up', $notification->data['status']);
+        $this->assertSame($guia->numero, $notification->data['numero']);
+        $this->assertSame('REC', $notification->data['estado']);
 
-        // "Paquete en camino" en la matriz del charter (T20) NO va a la bandeja
-        // (database) del mensajero -- solo broadcast+mail. No es el bug del
-        // listener duplicado volviendo: es a proposito, sigue en 1.
-        $shipment->update(['status' => 'in_transit']);
+        // "Paquete en camino" (RUT) en la matriz del charter (T20) NO va a la
+        // bandeja (database) del mensajero -- solo broadcast+mail. No es el bug
+        // del listener duplicado volviendo: es a proposito, sigue en 1.
+        $accion->handle($guia, ['estado' => 'RUT']);
         $this->assertSame(1, $courier->notifications()->count());
 
-        // "Entregado" si vuelve a ir a la bandeja (los 3 canales) -- sube a 2, no a 3.
-        $shipment->update(['status' => 'delivered']);
+        // "Entregado" (ENT) si vuelve a ir a la bandeja (los 3 canales) -- sube a 2, no a 3.
+        $accion->handle($guia, ['estado' => 'ENT']);
         $this->assertSame(2, $courier->notifications()->count());
-
-        tenancy()->end();
     }
 }

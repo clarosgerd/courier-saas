@@ -3,14 +3,16 @@
 namespace Tests\Feature;
 
 use App\Actions\ApproveSettlementAction;
+use App\Actions\CreateGuiaAction;
 use App\Actions\CreateSettlementAction;
-use App\Models\Shipment;
+use App\Actions\RecordGuiaEventoAction;
+use App\Models\Guia;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
-/** T22 del plan: liquidaciones COD (cierre por repartidor). */
+/** T22 del plan: liquidaciones COD (cierre por repartidor), fase 2b: retyped a Guia. */
 class SettlementLifecycleTest extends TestCase
 {
     use CreatesTenants;
@@ -31,24 +33,12 @@ class SettlementLifecycleTest extends TestCase
         $admin = User::create(['name' => 'A', 'email' => 'a@test-settlement.test', 'password' => bcrypt('x'), 'role' => 'admin']);
         $this->actingAs($admin, 'sanctum');
 
-        foreach ([50, 75, 30] as $i => $cod) {
-            Shipment::create([
-                'tracking_number' => 'TS-'.$i,
-                'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
-                'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
-                'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
-                'courier_id' => $mensajero->id, 'cod_amount' => $cod,
-                'status' => 'delivered', 'delivered_at' => now(),
-            ]);
+        foreach ([50, 75, 30] as $cod) {
+            $this->crearGuiaCodEntregada($mensajero->id, $cod);
         }
         // No entregada -- no debe entrar.
-        $noEntregada = Shipment::create([
-            'tracking_number' => 'TS-NOENT',
-            'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
-            'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
-            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
-            'courier_id' => $mensajero->id, 'cod_amount' => 999, 'status' => 'in_transit',
-        ]);
+        $noEntregada = $this->crearGuiaCod($mensajero->id, 999);
+        (new RecordGuiaEventoAction)->handle($noEntregada, ['estado' => 'RUT']);
 
         $settlement = (new CreateSettlementAction)->handle([
             'courier_id' => $mensajero->id,
@@ -79,14 +69,7 @@ class SettlementLifecycleTest extends TestCase
         $admin = User::create(['name' => 'A', 'email' => 'a@test-settlement-approve.test', 'password' => bcrypt('x'), 'role' => 'admin']);
         $this->actingAs($admin, 'sanctum');
 
-        Shipment::create([
-            'tracking_number' => 'TS-APPROVE',
-            'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
-            'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
-            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
-            'courier_id' => $mensajero->id, 'cod_amount' => 40,
-            'status' => 'delivered', 'delivered_at' => now(),
-        ]);
+        $this->crearGuiaCodEntregada($mensajero->id, 40);
 
         $settlement = (new CreateSettlementAction)->handle([
             'courier_id' => $mensajero->id,
@@ -102,5 +85,23 @@ class SettlementLifecycleTest extends TestCase
 
         $this->expectException(ValidationException::class);
         (new ApproveSettlementAction)->handle($settlement);
+    }
+
+    private function crearGuiaCod(int $courierId, float $cod): Guia
+    {
+        return (new CreateGuiaAction)->handle([
+            'sender_name' => 'X', 'sender_phone' => (string) random_int(10000000, 99999999), 'sender_address' => 'x',
+            'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
+            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
+            'courier_id' => $courierId, 'payment_type' => 'cod', 'cod_amount' => $cod,
+        ]);
+    }
+
+    private function crearGuiaCodEntregada(int $courierId, float $cod): Guia
+    {
+        $guia = $this->crearGuiaCod($courierId, $cod);
+        (new RecordGuiaEventoAction)->handle($guia, ['estado' => 'ENT']);
+
+        return $guia->refresh();
     }
 }

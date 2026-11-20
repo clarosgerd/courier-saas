@@ -2,31 +2,24 @@
 
 namespace App\Models;
 
-use App\Events\ShipmentCourierAssigned;
-use App\Events\ShipmentCreated;
-use App\Events\ShipmentStatusChanged;
-use App\Jobs\GenerateShipmentLabel;
-use App\Support\Rates\RateResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * Fase 2b del plan de migración a STAGE-CARGO (20/11) -- CONGELADO: ya no lo
+ * crea ni lo actualiza ningún código activo (reemplazado por `Guia`/`Pieza`,
+ * ver `CreateGuiaAction`/`RecordGuiaEventoAction`). Se mantiene el modelo y
+ * la tabla tal cual quedaron en la migración de datos de la fase 2 -- es el
+ * histórico real, no se borra. `booted()` ya no dispara eventos/jobs/tarifas
+ * (esas clases se borraron, dejarlas referenciadas aquí habría hecho que
+ * crear un Shipment reviente con "class not found" sin que nadie lo note).
+ */
 class Shipment extends Model
 {
     use LogsActivity;
-
-    /**
-     * NO es una columna -- datos extra (POD/GPS/nota) que RecordShipmentEventAction
-     * (T45) quiere en el shipment_event que el hook de 'updated' crea cuando el
-     * status cambia. Evita tener que "buscar el ultimo evento" despues (bug real
-     * encontrado: events()->latest('id')->first() no pisaba el oldest() por
-     * defecto de la relacion -- dos ORDER BY compitiendo devolvian el evento MAS
-     * VIEJO, no el recien creado, y la nota/POD quedaban en la fila equivocada).
-     */
-    public ?array $pendingEventData = null;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -46,37 +39,12 @@ class Shipment extends Model
 
     protected static function booted(): void
     {
-        // Si no se pasa shipping_fee explicito, se resuelve con el motor de tarifas
-        // (Strategy: plana por comercio > interdepartamental > volumetrico > zona,
-        // ver app/Support/Rates/RateResolver). Sin ninguna tarifa aplicable, queda
-        // en 0 (no bloquea la creacion del envio).
-        static::creating(function (Shipment $shipment) {
-            if (! array_key_exists('shipping_fee', $shipment->getAttributes())) {
-                $shipment->shipping_fee = (new RateResolver)->resolve($shipment) ?? 0;
-            }
-        });
-
-        // Historial de la guia (shipment_events, T18) -- un registro por cada
-        // estado por el que pasa, append-only. El primero queda al crearse (no en
-        // 'creating': recien ahi existe el id para la FK).
-        static::created(function (Shipment $shipment) {
-            $shipment->events()->create([
-                'status' => $shipment->status,
-                'note' => 'Guía creada',
-                'caused_by_user_id' => Auth::id(),
-            ]);
-
-            ShipmentCreated::dispatch($shipment);
-            GenerateShipmentLabel::dispatch($shipment);
-        });
-
-        // Bug real encontrado con el endpoint real de T45 (el primer caller real
-        // de un cambio de estado fuera de tests/tinker, que siempre pasaban
-        // delivered_at a mano): sin esto, una guia marcada 'delivered' por la app
-        // del mensajero queda con delivered_at NULL para siempre, y
-        // CreateSettlementAction (T22) filtra por delivered_at -- la guia nunca
-        // entra a ninguna liquidacion. En 'updating' (antes del UPDATE), no
-        // 'updated', para que el mismo UPDATE ya incluya la columna.
+        // Única invariante que se conserva (defensiva, no debería ejecutarse nunca
+        // más en la práctica): si alguna vez se vuelve a crear/actualizar un
+        // Shipment, que al menos no quede con picked_up_at/delivered_at NULL por
+        // un cambio de status sin pasar por la Action -- ya no dispara eventos,
+        // jobs ni el motor de tarifas (esas clases se borraron en la fase 2b,
+        // reemplazadas por Guia/Pieza/evento_tracking).
         static::updating(function (Shipment $shipment) {
             if ($shipment->isDirty('status')) {
                 if ($shipment->status === 'picked_up' && ! $shipment->picked_up_at) {
@@ -85,24 +53,6 @@ class Shipment extends Model
                 if ($shipment->status === 'delivered' && ! $shipment->delivered_at) {
                     $shipment->delivered_at = now();
                 }
-            }
-        });
-
-        // Eventos de dominio: disparan la notificacion multicanal correspondiente
-        // (matriz del charter, T20) y agregan la entrada al historial cuando aplica.
-        static::updated(function (Shipment $shipment) {
-            if ($shipment->wasChanged('status')) {
-                $shipment->events()->create([
-                    'status' => $shipment->status,
-                    'caused_by_user_id' => Auth::id(),
-                    ...($shipment->pendingEventData ?? []),
-                ]);
-
-                ShipmentStatusChanged::dispatch($shipment, $shipment->getOriginal('status'));
-            }
-
-            if ($shipment->wasChanged('courier_id') && $shipment->courier_id !== null) {
-                ShipmentCourierAssigned::dispatch($shipment);
             }
         });
     }

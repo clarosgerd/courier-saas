@@ -42,9 +42,9 @@ class StoreWebhookController extends Controller
             'external_order_id' => ['required', 'string'],
         ])->validate();
 
-        $shipment = $action->handle($comercio, $plataforma, $pedido);
+        $guia = $action->handle($comercio, $plataforma, $pedido);
 
-        return response()->json(['data' => ['tracking_number' => $shipment->tracking_number]], 201);
+        return response()->json(['data' => ['codigo' => $guia->loadMissing('piezas')->piezas->first()->codigo]], 201);
     }
 
     private function comercioPara(string $webhookToken): User

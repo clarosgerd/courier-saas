@@ -2,30 +2,31 @@
 
 namespace App\Support\Rates;
 
+use App\Models\Guia;
 use App\Models\Rate;
-use App\Models\Shipment;
 
 /**
- * Rutas interdepartamentales -- lo que distingue una ruta interdepartamental de
- * una local es el DEPARTAMENTO, no la ciudad (Santa Cruz->Montero es local aunque
- * sean ciudades distintas; Santa Cruz->La Paz es interdepartamental). Precio por
- * kilo, con 1kg como minimo facturable si no se cargo el peso real.
+ * Fase 2b: retyped a Guia -- el departamento ya no es texto libre en la guía
+ * (`shipments.origin_department`), se lee de `ciudad.departamento` vía las
+ * relaciones `ciudadOrigen`/`ciudadDestino`. El peso vive en la pieza, no en
+ * la guía (a diferencia de `shipments.weight_kg`).
  */
 class InterdepartmentalRateStrategy implements RateStrategy
 {
-    public function supports(Shipment $shipment): bool
+    public function supports(Guia $guia): bool
     {
-        return filled($shipment->origin_department)
-            && filled($shipment->destination_department)
-            && $shipment->origin_department !== $shipment->destination_department;
+        $origen = $guia->ciudadOrigen?->departamento;
+        $destino = $guia->ciudadDestino?->departamento;
+
+        return filled($origen) && filled($destino) && $origen !== $destino;
     }
 
-    public function calculate(Shipment $shipment): ?float
+    public function calculate(Guia $guia): ?float
     {
         $rate = Rate::query()
             ->where('type', 'interdepartamental')
-            ->where('origin_city', $shipment->origin_department)
-            ->where('destination_city', $shipment->destination_department)
+            ->where('origin_city', $guia->ciudadOrigen->departamento)
+            ->where('destination_city', $guia->ciudadDestino->departamento)
             ->where('active', true)
             ->first();
 
@@ -33,7 +34,7 @@ class InterdepartmentalRateStrategy implements RateStrategy
             return null;
         }
 
-        $pesoFacturable = max((float) ($shipment->weight_kg ?? 0), 1.0);
+        $pesoFacturable = max((float) ($guia->piezas->first()?->peso_kg ?? 0), 1.0);
 
         return round((float) $rate->price_per_kg * $pesoFacturable, 2);
     }

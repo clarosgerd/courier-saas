@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
-use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\StoreWebhookController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -31,7 +31,7 @@ Route::middleware([
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
 ])->group(function () {
-    Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipments.index');
+    Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
 });
 
 // API de la empresa courier (login + endpoints protegidos) -- stateless, por eso 'api'
@@ -48,7 +48,7 @@ Route::middleware([
     // contra el motor de tarifas y el lookup por tracking_number).
     Route::middleware('throttle:30,1')->prefix('public')->name('public.')->group(function () {
         Route::post('/quote', [PublicController::class, 'quote'])->name('quote');
-        Route::get('/tracking/{trackingNumber}', [PublicController::class, 'tracking'])->name('tracking');
+        Route::get('/tracking/{numero}', [PublicController::class, 'tracking'])->name('tracking');
     });
 
     // T67: intake de pedidos Shopify/WooCommerce -- publico (esas plataformas no
@@ -63,28 +63,28 @@ Route::middleware([
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        Route::get('/shipments', [ShipmentController::class, 'apiIndex'])
+        Route::get('/shipments', [GuiaController::class, 'apiIndex'])
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.index');
 
         // Admision de guia (ventanilla) -- solo quien puede recibir un envio nuevo.
-        Route::post('/shipments', [ShipmentController::class, 'apiStore'])
+        Route::post('/shipments', [GuiaController::class, 'apiStore'])
             ->middleware('role:admin,operador')
             ->name('shipments.store');
 
-        Route::get('/shipments/{shipment}/events', [ShipmentController::class, 'apiEvents'])
+        Route::get('/shipments/{guia}/events', [GuiaController::class, 'apiEvents'])
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.events');
 
         // Etiqueta PDF (T21) -- mismos roles que ven la guia.
-        Route::get('/shipments/{shipment}/label', [ShipmentController::class, 'label'])
+        Route::get('/shipments/{guia}/label', [GuiaController::class, 'label'])
             ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.label');
 
         // Sync offline-first de la app del mensajero (T45) -- estado + POD + GPS,
         // idempotente (ver EnsureIdempotency). El controller valida ademas que
         // un mensajero solo toque sus propias guias.
-        Route::post('/shipments/{shipment}/record-event', [ShipmentController::class, 'recordEvent'])
+        Route::post('/shipments/{guia}/record-event', [GuiaController::class, 'recordEvent'])
             ->middleware(['role:admin,despachador,mensajero', 'idempotent'])
             ->name('shipments.record-event');
 

@@ -15,14 +15,14 @@
     </style>
 </head>
 <body>
-    <div class="tracking">{{ $shipment->tracking_number }}</div>
+    <div class="tracking">{{ $pieza->codigo }}</div>
     <div class="qr"><img src="{{ $qrDataUri }}" width="130" height="130"></div>
 
     <div class="section">
         <div class="label">Destinatario</div>
-        <div class="value">{{ $shipment->recipient_name }}</div>
-        <div>{{ $shipment->recipient_phone }}</div>
-        <div>{{ $shipment->recipient_address }}</div>
+        <div class="value">{{ $guia->destinatario['nombre'] }}</div>
+        <div>{{ $guia->destinatario['telefono'] }}</div>
+        <div>{{ $guia->destinatario['direccion'] }}</div>
     </div>
 
     <div class="section">
@@ -30,11 +30,11 @@
             <tr>
                 <td>
                     <div class="label">Origen</div>
-                    <div class="value">{{ $shipment->origin_city }}</div>
+                    <div class="value">{{ $guia->ciudadOrigen->nombre }}</div>
                 </td>
                 <td>
                     <div class="label">Destino</div>
-                    <div class="value">{{ $shipment->destination_city }}</div>
+                    <div class="value">{{ $guia->ciudadDestino->nombre }}</div>
                 </td>
             </tr>
         </table>
@@ -45,11 +45,11 @@
             <tr>
                 <td>
                     <div class="label">Pago</div>
-                    <div class="value">{{ $shipment->payment_type === 'cod' ? 'Contra entrega' : 'Prepagado' }}</div>
+                    <div class="value">{{ $guia->modalidad_pago === 'COD' ? 'Contra entrega' : $guia->modalidad_pago }}</div>
                 </td>
                 <td>
-                    <div class="label">{{ $shipment->payment_type === 'cod' ? 'Monto a cobrar' : '' }}</div>
-                    <div class="value">{{ $shipment->payment_type === 'cod' ? 'Bs '.number_format((float) $shipment->cod_amount, 2) : '' }}</div>
+                    <div class="label">{{ $guia->modalidad_pago === 'COD' ? 'Monto a cobrar' : '' }}</div>
+                    <div class="value">{{ $guia->modalidad_pago === 'COD' ? 'Bs '.number_format((float) $guia->monto_cod, 2) : '' }}</div>
                 </td>
             </tr>
         </table>
@@ -57,7 +57,7 @@
 
     <div class="section">
         <div class="label">Remitente</div>
-        <div>{{ $shipment->sender_name }} — {{ $shipment->sender_phone }}</div>
+        <div>{{ $guia->remitente['nombre'] }} — {{ $guia->remitente['telefono'] }}</div>
     </div>
 </body>
 </html>

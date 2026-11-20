@@ -6,7 +6,7 @@ use App\Models\Manifest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
-/** T19 del plan. Arranca vacio ('open', en bodega) -- las guias se agregan con AddShipmentToManifestAction. */
+/** T19 del plan. Arranca vacio ('open', en bodega) -- las guias se agregan con AddGuiaToManifestAction. */
 class CreateManifestAction
 {
     /**

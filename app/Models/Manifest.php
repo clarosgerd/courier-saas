@@ -34,9 +34,9 @@ class Manifest extends Model
         ];
     }
 
-    public function shipments(): HasMany
+    public function guias(): HasMany
     {
-        return $this->hasMany(Shipment::class);
+        return $this->hasMany(Guia::class);
     }
 
     public function courier(): BelongsTo

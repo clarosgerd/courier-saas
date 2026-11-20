@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\AddShipmentToManifestAction;
+use App\Actions\AddGuiaToManifestAction;
 use App\Actions\CreateManifestAction;
 use App\Actions\DispatchManifestAction;
 use App\Actions\ReceiveManifestAction;
+use App\Models\Guia;
 use App\Models\Manifest;
-use App\Models\Shipment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,7 +23,7 @@ class ManifestController extends Controller
     public function show(Manifest $manifest): JsonResponse
     {
         return response()->json([
-            'data' => $manifest->load(['shipments:id,manifest_id,tracking_number,recipient_name,status', 'courier:id,name']),
+            'data' => $manifest->load(['guias:id,manifest_id,numero,destinatario,estado', 'courier:id,name']),
         ]);
     }
 
@@ -40,13 +40,13 @@ class ManifestController extends Controller
         return response()->json(['data' => $action->handle($data)], 201);
     }
 
-    public function addShipment(Request $request, Manifest $manifest, AddShipmentToManifestAction $action): JsonResponse
+    public function addShipment(Request $request, Manifest $manifest, AddGuiaToManifestAction $action): JsonResponse
     {
-        $data = $request->validate(['shipment_id' => ['required', 'integer', 'exists:shipments,id']]);
+        $data = $request->validate(['guia_id' => ['required', 'uuid', 'exists:guia,id']]);
 
-        $shipment = $action->handle($manifest, Shipment::findOrFail($data['shipment_id']));
+        $guia = $action->handle($manifest, Guia::findOrFail($data['guia_id']));
 
-        return response()->json(['data' => $shipment]);
+        return response()->json(['data' => $guia]);
     }
 
     public function dispatch(Manifest $manifest, DispatchManifestAction $action): JsonResponse

@@ -54,6 +54,9 @@ class Guia extends Model
         'ventana_solicitada_desde', 'ventana_solicitada_hasta', 'ventana_desde', 'ventana_hasta',
         'permite_cambios_destinatario', 'sucursal_retiro_id', 'guia_original_id', 'es_retorno',
         'fecha_estimada', 'intentos_entrega', 'entregada_en', 'anulada_motivo', 'awb_prefijo', 'created_by',
+        // Fase 2b -- no están en el .sql original (ver la migración que los agrega).
+        'courier_id', 'manifest_id', 'settlement_id', 'external_platform', 'external_order_id',
+        'label_path', 'label_generated_at',
     ];
 
     protected function casts(): array
@@ -81,6 +84,7 @@ class Guia extends Model
             'es_retorno' => 'boolean',
             'fecha_estimada' => 'date',
             'entregada_en' => 'datetime',
+            'label_generated_at' => 'datetime',
         ];
     }
 
@@ -102,6 +106,15 @@ class Guia extends Model
             }
             $guia->digito_verif ??= $guia->numero % 7;
             $guia->created_by ??= Auth::id();
+        });
+
+        // Mismo criterio que Shipment::booted() (fase 2b): invariante que tiene que
+        // valer sin importar quién llame al update(), no solo cuando pasa por
+        // RecordGuiaEventoAction.
+        static::updating(function (Guia $guia) {
+            if ($guia->isDirty('estado') && $guia->estado === 'ENT' && ! $guia->entregada_en) {
+                $guia->entregada_en = now();
+            }
         });
     }
 
@@ -168,6 +181,21 @@ class Guia extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function courier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'courier_id');
+    }
+
+    public function manifest(): BelongsTo
+    {
+        return $this->belongsTo(Manifest::class);
+    }
+
+    public function settlement(): BelongsTo
+    {
+        return $this->belongsTo(Settlement::class);
     }
 
     public function piezas(): HasMany

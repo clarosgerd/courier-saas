@@ -2,29 +2,25 @@
 
 namespace Tests\Feature;
 
-use App\Actions\AddShipmentToManifestAction;
+use App\Actions\AddGuiaToManifestAction;
+use App\Actions\CreateGuiaAction;
 use App\Actions\CreateManifestAction;
-use App\Actions\CreateShipmentAction;
 use App\Actions\DispatchManifestAction;
 use App\Actions\ReceiveManifestAction;
-use App\Models\Shipment;
+use App\Actions\RecordGuiaEventoAction;
+use App\Models\Guia;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
-/** T19 del plan: manifiestos interdepartamentales y bodega. */
+/** T19 del plan: manifiestos interdepartamentales y bodega (fase 2b: retyped a Guia). */
 class ManifestLifecycleTest extends TestCase
 {
     use CreatesTenants;
 
     protected function tearDown(): void
     {
-        // Postgres no deja DROP DATABASE con una conexion abierta a ella -- a
-        // diferencia de los otros test files, estos 3 tests no llamaban
-        // tenancy()->end() explicito antes de terminar (bug real encontrado
-        // corriendo esto por primera vez), asi que se cierra aca, siempre, antes
-        // de borrar los tenants de prueba.
         tenancy()->end();
         $this->cleanupTenants();
         parent::tearDown();
@@ -45,21 +41,21 @@ class ManifestLifecycleTest extends TestCase
         $this->assertSame('open', $manifest->status);
         $this->assertStringStartsWith('MF', $manifest->code);
 
-        $interdepto = $this->crearGuia('Santa Cruz', 'La Paz', 'Santa Cruz', 'La Paz');
-        $local = $this->crearGuia('Santa Cruz', 'Santa Cruz', 'Santa Cruz', 'Santa Cruz');
+        $interdepto = $this->crearGuia('Santa Cruz', 'La Paz');
+        $local = $this->crearGuia('Santa Cruz', 'Santa Cruz');
 
-        (new AddShipmentToManifestAction)->handle($manifest, $interdepto);
-        $this->assertSame(1, $manifest->shipments()->count());
+        (new AddGuiaToManifestAction)->handle($manifest, $interdepto);
+        $this->assertSame(1, $manifest->guias()->count());
 
         $this->expectException(ValidationException::class);
         try {
-            (new AddShipmentToManifestAction)->handle($manifest, $local);
+            (new AddGuiaToManifestAction)->handle($manifest, $local);
         } finally {
-            $this->assertSame(1, $manifest->shipments()->count(), 'La guia con ruta distinta no debe haber entrado');
+            $this->assertSame(1, $manifest->guias()->count(), 'La guia con ruta distinta no debe haber entrado');
         }
     }
 
-    public function test_despachar_pasa_las_guias_a_in_transit_y_recibir_no_les_toca_el_status(): void
+    public function test_despachar_pasa_las_guias_a_despachado_y_recibir_no_les_toca_el_estado(): void
     {
         $tenant = $this->createTenant('test-manifest-dispatch');
         tenancy()->initialize($tenant);
@@ -71,20 +67,20 @@ class ManifestLifecycleTest extends TestCase
             'origin_city' => 'Santa Cruz', 'destination_city' => 'La Paz',
             'origin_department' => 'Santa Cruz', 'destination_department' => 'La Paz',
         ]);
-        $shipment = $this->crearGuia('Santa Cruz', 'La Paz', 'Santa Cruz', 'La Paz');
-        (new AddShipmentToManifestAction)->handle($manifest, $shipment);
+        $guia = $this->crearGuia('Santa Cruz', 'La Paz');
+        (new AddGuiaToManifestAction)->handle($manifest, $guia);
 
-        (new DispatchManifestAction)->handle($manifest);
+        (new DispatchManifestAction)->handle($manifest, new RecordGuiaEventoAction);
         $this->assertSame('in_transit', $manifest->refresh()->status);
         $this->assertNotNull($manifest->dispatched_at);
-        $this->assertSame('in_transit', $shipment->refresh()->status);
+        $this->assertSame('DES', $guia->refresh()->estado);
 
         (new ReceiveManifestAction)->handle($manifest);
         $this->assertSame('delivered', $manifest->refresh()->status);
         $this->assertNotNull($manifest->received_at);
         // Llegar a la bodega de destino no es lo mismo que entregarse al
-        // destinatario final -- el status de la guia no se toca.
-        $this->assertSame('in_transit', $shipment->refresh()->status);
+        // destinatario final -- el estado de la guia no se toca.
+        $this->assertSame('DES', $guia->refresh()->estado);
     }
 
     public function test_no_se_puede_despachar_un_manifiesto_vacio(): void
@@ -98,16 +94,15 @@ class ManifestLifecycleTest extends TestCase
         ]);
 
         $this->expectException(ValidationException::class);
-        (new DispatchManifestAction)->handle($manifest);
+        (new DispatchManifestAction)->handle($manifest, new RecordGuiaEventoAction);
     }
 
-    private function crearGuia(string $originCity, string $destinationCity, string $originDept, string $destDept): Shipment
+    private function crearGuia(string $originCity, string $destinationCity): Guia
     {
-        return (new CreateShipmentAction)->handle([
-            'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
+        return (new CreateGuiaAction)->handle([
+            'sender_name' => 'X', 'sender_phone' => (string) random_int(10000000, 99999999), 'sender_address' => 'x',
             'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
             'origin_city' => $originCity, 'destination_city' => $destinationCity,
-            'origin_department' => $originDept, 'destination_department' => $destDept,
         ]);
     }
 }

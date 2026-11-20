@@ -54,8 +54,8 @@ class Settlement extends Model
         return $this->belongsTo(User::class, 'reconciled_by');
     }
 
-    public function shipments(): HasMany
+    public function guias(): HasMany
     {
-        return $this->hasMany(Shipment::class);
+        return $this->hasMany(Guia::class);
     }
 }

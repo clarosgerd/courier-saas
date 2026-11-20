@@ -2,18 +2,15 @@
 
 namespace App\Actions;
 
-use App\Models\Shipment;
+use App\Models\Guia;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
  * T67 del plan -- convierte un pedido normalizado de Shopify/WooCommerce en
- * una guía real. La protección contra duplicados es el par
- * (external_platform, external_order_id), no un header "Idempotency-Key":
- * Shopify/WooCommerce reintentan el mismo webhook tal cual si no reciben un
- * 2xx a tiempo, y ninguna de las dos manda ese header -- lo que SÍ mandan
- * siempre es el id real del pedido, que es la clave de idempotencia natural
- * acá (constraint único real en la BD, no solo un chequeo en memoria).
+ * una guía real. Fase 2b: la idempotencia sigue siendo el par
+ * (external_platform, external_order_id), ahora en `guia` (constraint único
+ * real en la BD, ver la migración `add_operational_fields_to_guia_table`).
  */
 class ImportStoreOrderAction
 {
@@ -23,9 +20,9 @@ class ImportStoreOrderAction
      *     destination_city: string, cod_amount: float, payment_type: string, external_order_id: string,
      * }  $pedido
      */
-    public function handle(User $comercio, string $plataforma, array $pedido): Shipment
+    public function handle(User $comercio, string $plataforma, array $pedido): Guia
     {
-        $existente = Shipment::where('external_platform', $plataforma)
+        $existente = Guia::where('external_platform', $plataforma)
             ->where('external_order_id', $pedido['external_order_id'])
             ->first();
 
@@ -42,8 +39,8 @@ class ImportStoreOrderAction
             ]);
         }
 
-        return (new CreateShipmentAction)->handle([
-            'merchant_id' => $comercio->id,
+        return (new CreateGuiaAction)->handle([
+            'merchant_user_id' => $comercio->id,
             'sender_name' => $comercio->name,
             'sender_phone' => $comercio->phone ?? '-',
             'sender_address' => $comercio->pickup_address,
@@ -56,6 +53,7 @@ class ImportStoreOrderAction
             'payment_type' => $pedido['payment_type'],
             'external_platform' => $plataforma,
             'external_order_id' => $pedido['external_order_id'],
+            'canal' => 'API',
         ]);
     }
 }

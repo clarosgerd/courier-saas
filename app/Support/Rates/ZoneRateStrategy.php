@@ -2,20 +2,20 @@
 
 namespace App\Support\Rates;
 
+use App\Models\Guia;
 use App\Models\Rate;
-use App\Models\Shipment;
 
-/** Anillos/zonas urbanas -- la estrategia original (precio fijo por par de ciudades). */
+/** Fase 2b: retyped a Guia -- la ciudad ya no es texto libre, se lee de las relaciones ciudadOrigen/ciudadDestino. */
 class ZoneRateStrategy implements RateStrategy
 {
-    public function supports(Shipment $shipment): bool
+    public function supports(Guia $guia): bool
     {
-        return filled($shipment->origin_city) && filled($shipment->destination_city);
+        return filled($guia->ciudadOrigen?->nombre) && filled($guia->ciudadDestino?->nombre);
     }
 
-    public function calculate(Shipment $shipment): ?float
+    public function calculate(Guia $guia): ?float
     {
-        $rate = Rate::forRoute($shipment->origin_city, $shipment->destination_city);
+        $rate = Rate::forRoute($guia->ciudadOrigen->nombre, $guia->ciudadDestino->nombre);
 
         return $rate ? (float) $rate->price : null;
     }

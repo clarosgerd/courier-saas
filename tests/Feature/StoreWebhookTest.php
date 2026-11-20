@@ -2,14 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Shipment;
+use App\Models\Guia;
 use App\Models\User;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
 /**
  * T67 del plan: integración Shopify/WooCommerce -- un pedido de tienda genera
- * la guía automáticamente.
+ * la guía automáticamente. Fase 2b: retyped a Guia (idempotencia vía
+ * guia.external_platform/external_order_id).
  */
 class StoreWebhookTest extends TestCase
 {
@@ -53,15 +54,15 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo);
 
         $respuesta->assertCreated();
-        $tracking = $respuesta->json('data.tracking_number');
+        $codigo = $respuesta->json('data.codigo');
 
         tenancy()->initialize($tenant);
-        $this->assertSame(1, Shipment::where('external_order_id', '123456')->count());
-        $shipment = Shipment::where('tracking_number', $tracking)->first();
-        $this->assertSame('Juan Perez', $shipment->recipient_name);
-        $this->assertSame('La Paz', $shipment->destination_city);
-        $this->assertSame('cod', $shipment->payment_type);
-        $this->assertSame('150.00', $shipment->cod_amount);
+        $this->assertSame(1, Guia::where('external_order_id', '123456')->count());
+        $guia = Guia::where('external_order_id', '123456')->first();
+        $this->assertSame('Juan Perez', $guia->destinatario['nombre']);
+        $this->assertSame('La Paz', $guia->ciudadDestino->nombre);
+        $this->assertSame('COD', $guia->modalidad_pago);
+        $this->assertSame('150.00', $guia->monto_cod);
         tenancy()->end();
 
         // Mismo pedido, mismo request -- lo que Shopify manda si no recibió 2xx a tiempo.
@@ -71,13 +72,13 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo);
 
         $reintento->assertCreated();
-        $this->assertSame($tracking, $reintento->json('data.tracking_number'));
+        $this->assertSame($codigo, $reintento->json('data.codigo'));
 
         tenancy()->initialize($tenant);
-        $this->assertSame(1, Shipment::where('external_order_id', '123456')->count(), 'El reintento no debe crear una segunda guía.');
+        $this->assertSame(1, Guia::where('external_order_id', '123456')->count(), 'El reintento no debe crear una segunda guía.');
     }
 
-    public function test_un_pedido_pagado_se_crea_como_prepaid_sin_cod(): void
+    public function test_un_pedido_pagado_se_crea_como_prepagado_sin_cod(): void
     {
         $tenant = $this->createTenant('test-webhook-prepaid');
         tenancy()->initialize($tenant);
@@ -94,9 +95,9 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo)->assertCreated();
 
         tenancy()->initialize($tenant);
-        $shipment = Shipment::where('external_order_id', '999')->first();
-        $this->assertSame('prepaid', $shipment->payment_type);
-        $this->assertSame('0.00', $shipment->cod_amount);
+        $guia = Guia::where('external_order_id', '999')->first();
+        $this->assertSame('PREPAGO', $guia->modalidad_pago);
+        $this->assertSame('0.00', $guia->monto_cod);
     }
 
     public function test_firma_invalida_se_rechaza(): void
@@ -117,7 +118,7 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo)->assertStatus(401);
 
         tenancy()->initialize($tenant);
-        $this->assertSame(0, Shipment::count());
+        $this->assertSame(0, Guia::count());
     }
 
     public function test_sin_pickup_configurado_se_rechaza_sin_crear_nada(): void
@@ -136,7 +137,7 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo)->assertStatus(422);
 
         tenancy()->initialize($tenant);
-        $this->assertSame(0, Shipment::count());
+        $this->assertSame(0, Guia::count());
     }
 
     public function test_un_pedido_woocommerce_real_crea_la_guia(): void
@@ -160,9 +161,9 @@ class StoreWebhookTest extends TestCase
         ], $cuerpo)->assertCreated();
 
         tenancy()->initialize($tenant);
-        $shipment = Shipment::where('external_order_id', '727')->first();
-        $this->assertSame('Pedro Gomez', $shipment->recipient_name);
-        $this->assertSame('woocommerce', $shipment->external_platform);
+        $guia = Guia::where('external_order_id', '727')->first();
+        $this->assertSame('Pedro Gomez', $guia->destinatario['nombre']);
+        $this->assertSame('woocommerce', $guia->external_platform);
     }
 
     public function test_configurar_integraciones_genera_el_webhook_token_una_sola_vez(): void

@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Events\ShipmentStatusChanged;
+use App\Events\GuiaStatusChanged;
 use App\Models\NotificationLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Http;
@@ -10,45 +10,45 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * T62 del plan -- webhook saliente al comercio dueño de la guía, si configuró
- * uno (`users.webhook_url`). Cierra un canal que notification_logs (T20) ya
- * tenía en su esquema literal del charter pero nunca usaba: hasta T62 no
- * existía ningún destinatario externo real al que mandarle un webhook.
+ * Fase 2b -- reemplaza al NotifyMerchantWebhook original (T62): el comercio
+ * ahora es `guia.cliente` en vez de `shipment.merchant`; el webhook_url sigue
+ * viviendo en `users` (vía `cliente.user`), no se migró a `cliente` porque es
+ * configuración de integración, no un dato del remitente.
  */
 class NotifyMerchantWebhook implements ShouldQueue
 {
-    public function handle(ShipmentStatusChanged $event): void
+    public function handle(GuiaStatusChanged $event): void
     {
-        $merchant = $event->shipment->merchant;
+        $webhookUrl = $event->guia->cliente->user?->webhook_url;
 
-        if (! $merchant?->webhook_url) {
+        if (! $webhookUrl) {
             return;
         }
 
         $payload = [
-            'event' => 'shipment.status_updated',
-            'tracking_number' => $event->shipment->tracking_number,
-            'status' => $event->shipment->status,
-            'previous_status' => $event->previousStatus,
+            'event' => 'guia.status_updated',
+            'numero' => $event->guia->numero,
+            'estado' => $event->guia->estado,
+            'estado_anterior' => $event->estadoAnterior,
         ];
 
         try {
             $response = Http::timeout(10)
                 ->withHeaders(['Idempotency-Key' => (string) Str::uuid()])
-                ->post($merchant->webhook_url, $payload);
+                ->post($webhookUrl, $payload);
 
             NotificationLog::create([
-                'shipment_id' => $event->shipment->id,
+                'guia_id' => $event->guia->id,
                 'channel' => 'webhook',
-                'recipient' => $merchant->webhook_url,
+                'recipient' => $webhookUrl,
                 'status' => $response->successful() ? 'sent' : 'failed',
                 'error_message' => $response->successful() ? null : "HTTP {$response->status()}",
             ]);
         } catch (Throwable $e) {
             NotificationLog::create([
-                'shipment_id' => $event->shipment->id,
+                'guia_id' => $event->guia->id,
                 'channel' => 'webhook',
-                'recipient' => $merchant->webhook_url,
+                'recipient' => $webhookUrl,
                 'status' => 'failed',
                 'error_message' => $e->getMessage(),
             ]);

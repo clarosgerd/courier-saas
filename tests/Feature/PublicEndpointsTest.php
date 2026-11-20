@@ -2,13 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateGuiaAction;
+use App\Actions\RecordGuiaEventoAction;
+use App\Models\Guia;
 use App\Models\Rate;
-use App\Models\Shipment;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
-/** T52 del plan: cotizador y tracking publicos (sin login), con rate limiting. */
+/** T52 del plan: cotizador y tracking publicos (sin login), con rate limiting. Fase 2b: retyped a Guia. */
 class PublicEndpointsTest extends TestCase
 {
     use CreatesTenants;
@@ -46,7 +48,7 @@ class PublicEndpointsTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('origin_city');
     }
 
-    public function test_cotizar_no_crea_ningun_envio(): void
+    public function test_cotizar_no_crea_ninguna_guia(): void
     {
         $tenant = $this->createTenant('test-public-quote-noop');
         tenancy()->initialize($tenant);
@@ -57,8 +59,7 @@ class PublicEndpointsTest extends TestCase
         ])->assertOk();
 
         tenancy()->initialize($tenant);
-        $this->assertSame(0, Shipment::count());
-        tenancy()->end();
+        $this->assertSame(0, Guia::count());
     }
 
     public function test_rastrea_una_guia_real_sin_expones_datos_internos_y_404_si_no_existe(): void
@@ -66,29 +67,29 @@ class PublicEndpointsTest extends TestCase
         $tenant = $this->createTenant('test-public-tracking');
         tenancy()->initialize($tenant);
 
-        $shipment = Shipment::create([
-            'tracking_number' => 'TRK-PUB-1',
+        $guia = (new CreateGuiaAction)->handle([
             'sender_name' => 'Juan', 'sender_phone' => '70000000', 'sender_address' => 'Secreta 1',
             'recipient_name' => 'Maria', 'recipient_phone' => '71111111', 'recipient_address' => 'Secreta 2',
             'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
         ]);
-        $shipment->update(['status' => 'in_transit']);
+        (new RecordGuiaEventoAction)->handle($guia, ['estado' => 'RUT']);
+        $numero = $guia->numero;
 
         tenancy()->end();
 
-        $response = $this->getJson('http://test-public-tracking.courier-saas.test/api/public/tracking/TRK-PUB-1')
+        $response = $this->getJson("http://test-public-tracking.courier-saas.test/api/public/tracking/{$numero}")
             ->assertOk()
             ->json('data');
 
-        $this->assertSame('TRK-PUB-1', $response['tracking_number']);
-        $this->assertSame('in_transit', $response['status']);
+        $this->assertSame($numero, $response['numero']);
+        $this->assertSame('RUT', $response['estado']);
         $this->assertCount(2, $response['events']);
-        $this->assertSame(['status', 'created_at'], array_keys($response['events'][0]));
+        $this->assertSame(['estado', 'ocurrido_en'], array_keys($response['events'][0]));
         $this->assertArrayNotHasKey('sender_phone', $response);
         $this->assertArrayNotHasKey('recipient_phone', $response);
         $this->assertArrayNotHasKey('recipient_address', $response);
 
-        $this->getJson('http://test-public-tracking.courier-saas.test/api/public/tracking/NOEXISTE')
+        $this->getJson('http://test-public-tracking.courier-saas.test/api/public/tracking/999999')
             ->assertNotFound();
     }
 

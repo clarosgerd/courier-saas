@@ -23,7 +23,7 @@ class SettlementController extends Controller
             'data' => $settlement->load([
                 'courier:id,name',
                 'reconciledBy:id,name',
-                'shipments:id,settlement_id,tracking_number,recipient_name,cod_amount,delivered_at',
+                'guias:id,settlement_id,numero,destinatario,monto_cod,entregada_en',
             ]),
         ]);
     }

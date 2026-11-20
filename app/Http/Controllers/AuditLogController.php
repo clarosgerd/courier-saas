@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Guia;
 use App\Models\Rate;
 use App\Models\Settlement;
 use App\Models\Shipment;
@@ -15,11 +16,14 @@ use Spatie\Activitylog\Models\Activity;
  * especiales... Tarifa anterior vs. nueva (prevención de fraude interno)" --
  * exclusivo admin (el charter dice admin/supervisor; no existe rol
  * "supervisor" en nuestro modelo de 5 roles, ver T16, asi que queda solo
- * admin). Lee lo que T07 ya viene registrando en activity_log.
+ * admin). Lee lo que T07 ya viene registrando en activity_log. `shipment`
+ * sigue en el mapa (fase 2b) para poder auditar el histórico congelado;
+ * `guia` es el equivalente activo desde la fase 2.
  */
 class AuditLogController extends Controller
 {
     private const ENTIDADES = [
+        'guia' => Guia::class,
         'shipment' => Shipment::class,
         'settlement' => Settlement::class,
         'rate' => Rate::class,
@@ -29,7 +33,7 @@ class AuditLogController extends Controller
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'entidad' => ['nullable', 'in:shipment,settlement,rate,user'],
+            'entidad' => ['nullable', 'in:guia,shipment,settlement,rate,user'],
             'causer_id' => ['nullable', 'integer'],
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date', 'after_or_equal:desde'],

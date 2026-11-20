@@ -20,7 +20,7 @@ class LogNotificationSent
     public function handle(NotificationSent $event): void
     {
         NotificationLog::create([
-            'shipment_id' => NotificationLog::shipmentIdFrom($event->notification),
+            'guia_id' => NotificationLog::guiaIdFrom($event->notification),
             'channel' => $event->channel,
             'recipient' => NotificationLog::recipientFrom($event->notifiable),
             'status' => 'sent',

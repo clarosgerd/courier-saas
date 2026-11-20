@@ -1185,6 +1185,69 @@ Tests: `tests/Feature/GuiaDomainTest.php` (7 tests: numeración/dígito verifica
 inmutabilidad + propagación de estado del evento, rango por sucursal, migración con/sin merchant,
 migración sin ningún shipment).
 
+## Migración al dominio STAGE-CARGO — Fase 2b: cortar la API a guía/pieza (20/11/2026)
+
+El usuario eligió esto en vez de seguir con la fase 3 (tarifas): dejar de escribir en `shipments` y
+que **toda la API/capa de negocio activa opere sobre `guia`/`pieza`/`evento_tracking`**. Alcance real
+(mucho más grande que una fase normal -- tocó ~25 archivos de código + 14 de tests):
+
+- **`shipments` queda CONGELADO**, no se borra (histórico real, incluido lo migrado en la fase 2) --
+  `Shipment::booted()` se simplificó a solo la invariante de `picked_up_at`/`delivered_at` (defensiva,
+  no debería ejecutarse nunca más); ya no dispara eventos/jobs/tarifas, porque esas clases se
+  borraron (ver abajo) y dejarlas referenciadas habría hecho que crear un `Shipment` reviente con
+  "class not found" sin que nadie lo note.
+- **Clases borradas** (reemplazadas 1 a 1, cero referencias activas verificado con grep):
+  `CreateShipmentAction`, `RecordShipmentEventAction`, `AddShipmentToManifestAction`,
+  `GenerateShipmentLabel`, `FlatMerchantRateStrategy`, `ShipmentController`, `ShipmentCreated`,
+  `ShipmentStatusChanged`, `ShipmentCourierAssigned` (eventos), sus 3 listeners y sus 3
+  notificaciones, y `resources/views/labels/shipment.blade.php`.
+- **Clases nuevas**: `CreateGuiaAction` (crea guía+pieza; el peso/medidas viven en la pieza, así que
+  la tarifa se calcula DESPUÉS de crear la pieza, no antes, a diferencia de `Shipment::booted()`),
+  `RecordGuiaEventoAction` (incluye `asignarCourier()`, separado porque asignar mensajero no es en sí
+  un evento de tracking), `AddGuiaToManifestAction`, `GenerateGuiaLabel`, `FlatClienteRateStrategy`,
+  `GuiaController`, `GuiaCreated`/`GuiaStatusChanged`/`GuiaCourierAssigned` + sus listeners/
+  notificaciones, y `app/Support/Guias/ResuelveUbicacionGuia.php` (resuelve ciudad/sucursal desde
+  texto libre, mismo criterio de resguardo que la migración de datos de la fase 2 -- la API sigue
+  recibiendo `origin_city`/`destination_city` como texto, no se rompió ese contrato).
+- **`rates.merchant_id` → `cliente_id`** (prometido en la fase 1, cumplido acá): mismo patrón que T62,
+  con backfill real de los datos existentes.
+- **Campos que no están en el `.sql` original, agregados por pragmatismo** (documentados en la
+  migración que los crea): `guia.courier_id`/`manifest_id`/`settlement_id`/`external_platform`/
+  `external_order_id`/`label_path`/`label_generated_at` -- el `.sql` resuelve lo mismo con `tarea`/
+  `ruta`/`personal` (fase 5, no existe todavía). `notification_logs.guia_id` (UUID) junto a
+  `shipment_id` (bigint, histórico) por el mismo motivo que obligó a ensanchar `activity_log` en la
+  fase 2.
+- **Vocabulario de estado cambiado a propósito**: la API ya no acepta/devuelve
+  pending/picked_up/in_transit/delivered/failed/cancelled -- usa los 16 códigos reales de
+  `estado_tracking` (PRE/RAS/REC/.../ANU). No hay ningún consumidor externo real todavía (ni app
+  móvil, ni frontend separado), así que no hacía falta mantener una capa de traducción.
+- **4 bugs reales encontrados y corregidos, los 4 con infraestructura real** (ningún test atrapó
+  ninguno antes de ejecutarlos de verdad):
+  1. `GenerateGuiaLabel` guardaba el PDF en `labels/{pieza.codigo}.pdf`, y `pieza.codigo` trae un `/`
+     literal (formato EMP-GUIA-PIEZA/TOTAL) -- creaba un subdirectorio por error en vez de un archivo
+     plano. Fix: `str_replace('/', '-', ...)` para el nombre de archivo (el QR sigue codificando el
+     código real, con la barra).
+  2. `RecordGuiaEventoAction` duplicaba la lógica de `entregada_en` que ya vive en `Guia::booted()`
+     -- se quitó de la Action, un solo lugar para esa invariante (mismo criterio que `Shipment`).
+  3. Un test de notificaciones armaba la guía ya "entregada" pasando por una transición real de
+     estado (`RecordGuiaEventoAction`), lo que disparaba una notificación de tracking de más --
+     reveló que crear datos de prueba "ya en el estado final" y "llegar a ese estado por una
+     transición real" no son equivalentes cuando hay eventos de dominio de por medio. Fix: el test
+     pasa a `$guia->update(['estado' => 'ENT'])` directo cuando solo necesita el dato, no el evento.
+  4. El catálogo de 9 ciudades (fase 1) tiene una sola ciudad por departamento -- el test de la
+     estrategia interdepartamental necesitaba dos ciudades del MISMO departamento para probar que esa
+     estrategia no se dispara, y eso era imposible de construir con el catálogo tal cual. Se agregó
+     una ciudad extra (Montero, Santa Cruz) dentro del propio test.
+- **Verificado contra el tenant real de la demo**: las 3 migraciones de esquema corrieron limpias
+  (`rates.cliente_id` backfill confirmado: la tarifa `flat` real quedó apuntando al `cliente` real de
+  la fase 1), y no quedó ninguna migración pendiente al cerrar la fase.
+- Los 14 archivos de test que usaban `Shipment` se revisaron uno por uno: 10 se reescribieron contra
+  `Guia`/`Pieza` (mismo comportamiento, mismas reglas de negocio, nuevos nombres de clase/campos);
+  4 (`DataModelT05Test`, `CrearTenantPruebaCommandTest`, `TenantIsolationTest`, y el resto de
+  `NotificationLogTest` antes de encontrar el bug 3) se dejaron tal cual porque prueban el esquema
+  congelado de `shipments` o el aislamiento de tenants, no lógica de negocio activa -- `Shipment::
+  create()` sigue funcionando para eso. Suite completa: 67/67, 282 assertions.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1253,10 +1316,7 @@ migración sin ningún shipment).
   (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
   y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
   arrancada todavía.
-- Fase 2b (cortar `ShipmentController`/`RateResolver`/etc. para que escriben en `guia`/`pieza` en
-  vez de `shipments`) — el esquema y los datos ya están migrados (fase 2), pero la API todavía
-  escribe en `shipments` como antes. Decisión pendiente: hacerlo junto con la fase 3 (tarifas) o
-  aparte.
+- Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
 - Decisión de frontend para StageCLI/StageADMIN/StageLOG/StageAIR (React/Vite vs Blade/Livewire vs

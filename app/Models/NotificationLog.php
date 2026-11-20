@@ -6,27 +6,33 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notification;
 
-/** T20 del plan -- append-only, igual que ShipmentEvent: nunca se edita un intento ya registrado. */
+/** T20 del plan -- append-only: nunca se edita un intento ya registrado. */
 class NotificationLog extends Model
 {
     const UPDATED_AT = null;
 
-    protected $fillable = ['shipment_id', 'channel', 'recipient', 'status', 'error_message'];
+    protected $fillable = ['shipment_id', 'guia_id', 'channel', 'recipient', 'status', 'error_message'];
 
+    /** Histórico congelado (fase 2b) -- ninguna notificación nueva vuelve a poner esto. */
     public function shipment(): BelongsTo
     {
         return $this->belongsTo(Shipment::class);
     }
 
-    /** Duck-typing a proposito: cualquier Notification con una propiedad publica $shipment queda asociada, sin que el log tenga que conocer cada clase de notificacion que exista hoy o se agregue despues. */
-    public static function shipmentIdFrom(Notification $notification): ?int
+    public function guia(): BelongsTo
     {
-        if (! property_exists($notification, 'shipment')) {
+        return $this->belongsTo(Guia::class);
+    }
+
+    /** Duck-typing a proposito: cualquier Notification con una propiedad publica $guia queda asociada, sin que el log tenga que conocer cada clase de notificacion que exista hoy o se agregue despues. */
+    public static function guiaIdFrom(Notification $notification): ?string
+    {
+        if (! property_exists($notification, 'guia')) {
             return null;
         }
 
-        return $notification->shipment instanceof Shipment
-            ? $notification->shipment->id
+        return $notification->guia instanceof Guia
+            ? $notification->guia->id
             : null;
     }
 

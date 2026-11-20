@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateGuiaAction;
+use App\Actions\RecordGuiaEventoAction;
 use App\Models\BulkUploadLog;
+use App\Models\Cliente;
+use App\Models\Guia;
 use App\Models\NotificationLog;
 use App\Models\Rate;
-use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -13,9 +16,8 @@ use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
 /**
- * T62 del plan: API para comercios (role=merchant, retrofit del hallazgo de
- * T05 -- el charter modela un comercio como user real, no como merchant_code
- * de texto libre).
+ * T62 del plan: API para comercios. Fase 2b: el comercio opera sobre `guia`
+ * vía su `cliente` (ya no `shipments.merchant_id`).
  */
 class MerchantApiTest extends TestCase
 {
@@ -35,8 +37,8 @@ class MerchantApiTest extends TestCase
 
         $comercioA = User::create(['name' => 'A', 'email' => 'a@test-merchant-isolation.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
         $comercioB = User::create(['name' => 'B', 'email' => 'b@test-merchant-isolation.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
-        Shipment::create([
-            'tracking_number' => 'TM-AJENA', 'merchant_id' => $comercioB->id,
+        $guiaAjena = (new CreateGuiaAction)->handle([
+            'merchant_user_id' => $comercioB->id,
             'sender_name' => 'X', 'sender_phone' => '1', 'sender_address' => 'x',
             'recipient_name' => 'Y', 'recipient_phone' => '2', 'recipient_address' => 'y',
             'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
@@ -62,7 +64,7 @@ class MerchantApiTest extends TestCase
             ->json('data');
 
         $this->assertCount(1, $respuesta, 'El comercio A solo debe ver su propia guía, nunca la de B.');
-        $this->assertNotSame('TM-AJENA', $respuesta[0]['tracking_number']);
+        $this->assertNotSame($guiaAjena->numero, $respuesta[0]['numero']);
     }
 
     public function test_api_keys_se_crean_listan_y_revocan(): void
@@ -120,12 +122,12 @@ class MerchantApiTest extends TestCase
             ->assertStatus(202);
 
         tenancy()->initialize($tenant);
-        $this->assertSame(1, Shipment::where('merchant_id', $comercio->id)->count());
+        $cliente = Cliente::where('user_id', $comercio->id)->first();
+        $this->assertSame(1, Guia::where('cliente_id', $cliente->id)->count());
         $log = BulkUploadLog::where('merchant_id', $comercio->id)->first();
         $this->assertSame(2, $log->total_rows);
         $this->assertSame(1, $log->success_count);
         $this->assertCount(1, $log->errors);
-        tenancy()->end();
     }
 
     public function test_estado_de_cuenta_suma_solo_las_guias_cod_del_propio_comercio(): void
@@ -134,8 +136,10 @@ class MerchantApiTest extends TestCase
         tenancy()->initialize($tenant);
 
         $comercio = User::create(['name' => 'M', 'email' => 'm@test-merchant-cuenta.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
-        Shipment::create(['tracking_number' => 'TC-1', 'merchant_id' => $comercio->id, 'cod_amount' => 50, 'status' => 'delivered', 'delivered_at' => now(), ...$this->datosBase()]);
-        Shipment::create(['tracking_number' => 'TC-2', 'merchant_id' => $comercio->id, 'cod_amount' => 30, 'status' => 'in_transit', ...$this->datosBase()]);
+
+        $entregada = (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, 'payment_type' => 'cod', 'cod_amount' => 50, ...$this->datosBase()]);
+        (new RecordGuiaEventoAction)->handle($entregada, ['estado' => 'ENT']);
+        (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, 'payment_type' => 'cod', 'cod_amount' => 30, ...$this->datosBase()]);
 
         $this->actingAs($comercio, 'sanctum');
         tenancy()->end();
@@ -164,29 +168,30 @@ class MerchantApiTest extends TestCase
             'name' => 'M', 'email' => 'm@test-merchant-webhook.test', 'password' => bcrypt('x'),
             'role' => 'merchant', 'webhook_url' => 'https://tienda.example.com/webhook',
         ]);
-        $shipment = Shipment::create(['tracking_number' => 'TW-1', 'merchant_id' => $comercio->id, ...$this->datosBase()]);
+        $guia = (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, ...$this->datosBase()]);
 
-        $shipment->update(['status' => 'in_transit']);
+        (new RecordGuiaEventoAction)->handle($guia, ['estado' => 'RUT']);
 
         Http::assertSent(fn ($request) => $request->url() === 'https://tienda.example.com/webhook'
-            && $request['tracking_number'] === 'TW-1' && $request['status'] === 'in_transit');
+            && $request['numero'] === $guia->numero && $request['estado'] === 'RUT');
 
         $log = NotificationLog::where('channel', 'webhook')->first();
         $this->assertSame('sent', $log->status);
         $this->assertSame('https://tienda.example.com/webhook', $log->recipient);
     }
 
-    public function test_tarifa_plana_sigue_funcionando_con_merchant_id_tras_el_retrofit(): void
+    public function test_tarifa_plana_sigue_funcionando_tras_el_retrofit_a_cliente_id(): void
     {
         $tenant = $this->createTenant('test-merchant-rate');
         tenancy()->initialize($tenant);
 
         $comercio = User::create(['name' => 'M', 'email' => 'm@test-merchant-rate.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
-        Rate::create(['type' => 'flat', 'merchant_id' => $comercio->id, 'price' => 9.99]);
+        $cliente = Cliente::firstOrCreate(['user_id' => $comercio->id], ['tipo_persona' => 'CORPORATIVO', 'nombre' => 'M', 'canal_alta' => 'ADMIN']);
+        Rate::create(['type' => 'flat', 'cliente_id' => $cliente->id, 'price' => 9.99]);
 
-        $shipment = Shipment::create(['tracking_number' => 'TR-1', 'merchant_id' => $comercio->id, ...$this->datosBase()]);
+        $guia = (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, ...$this->datosBase()]);
 
-        $this->assertSame('9.99', $shipment->shipping_fee);
+        $this->assertSame('9.99', $guia->importe_flete);
     }
 
     private function datosBase(): array
