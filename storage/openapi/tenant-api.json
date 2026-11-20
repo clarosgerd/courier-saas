@@ -26,6 +26,7 @@
                                 "null"
                             ],
                             "enum": [
+                                "guia",
                                 "shipment",
                                 "settlement",
                                 "rate",
@@ -365,6 +366,408 @@
                 }
             }
         },
+        "/shipments": {
+            "get": {
+                "operationId": "tenant.shipments.index",
+                "tags": [
+                    "Guia"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Guia"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.shipments.store",
+                "tags": [
+                    "Guia"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sender_name": {
+                                        "type": "string"
+                                    },
+                                    "sender_phone": {
+                                        "type": "string"
+                                    },
+                                    "sender_address": {
+                                        "type": "string"
+                                    },
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "merchant_user_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "recipient_name": {
+                                        "type": "string"
+                                    },
+                                    "recipient_phone": {
+                                        "type": "string"
+                                    },
+                                    "recipient_address": {
+                                        "type": "string"
+                                    },
+                                    "origin_city": {
+                                        "type": "string"
+                                    },
+                                    "destination_city": {
+                                        "type": "string"
+                                    },
+                                    "weight_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "length_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "width_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "height_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "payment_type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "cod",
+                                            "prepaid",
+                                            null
+                                        ]
+                                    },
+                                    "cod_amount": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "courier_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "branch_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "sender_name",
+                                    "sender_phone",
+                                    "sender_address",
+                                    "recipient_name",
+                                    "recipient_phone",
+                                    "recipient_address",
+                                    "origin_city",
+                                    "destination_city"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Guia"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/events": {
+            "get": {
+                "operationId": "tenant.shipments.events",
+                "summary": "Historial de tracking de la gu\u00eda -- lo que ve el cliente/comercio rastreando su env\u00edo",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/EventoTracking"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/label": {
+            "get": {
+                "operationId": "tenant.shipments.label",
+                "summary": "Etiqueta PDF (T21) -- generada en cola (GenerateGuiaLabel) al crear la\ngu\u00eda. 202 mientras todav\u00eda no est\u00e1 lista en vez de 404: la gu\u00eda existe,\nel PDF solo est\u00e1 en camino",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "La etiqueta todav\u00eda se est\u00e1 generando."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/record-event": {
+            "post": {
+                "operationId": "tenant.shipments.record-event",
+                "summary": "T45 del plan -- lo que la app del mensajero manda offline-first al\nrecuperar se\u00f1al (cambio de estado + POD + GPS), envuelto en\nIdempotency-Key (middleware 'idempotent' en la ruta)",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "pod_photo_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "signature_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Guia"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/manifests": {
             "get": {
                 "operationId": "tenant.manifests.index",
@@ -536,12 +939,13 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "shipment_id": {
-                                        "type": "integer"
+                                    "guia_id": {
+                                        "type": "string",
+                                        "format": "uuid"
                                     }
                                 },
                                 "required": [
-                                    "shipment_id"
+                                    "guia_id"
                                 ]
                             }
                         }
@@ -556,7 +960,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Shipment"
+                                            "$ref": "#/components/schemas/Guia"
                                         }
                                     },
                                     "required": [
@@ -686,7 +1090,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/Shipment"
+                                                "$ref": "#/components/schemas/Guia"
                                             }
                                         }
                                     },
@@ -797,7 +1201,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Shipment"
+                                            "$ref": "#/components/schemas/Guia"
                                         }
                                     },
                                     "required": [
@@ -1260,7 +1664,7 @@
         "/public/quote": {
             "post": {
                 "operationId": "tenant.public.quote",
-                "summary": "Cotiza con el motor de tarifas real (T17) sin crear ningun envio",
+                "summary": "Cotiza con el motor de tarifas real (fase 3) sin crear ning\u00fan env\u00edo --\nni gu\u00eda ni pieza: se arman en memoria con setRelation() para que\nTarifaResolver pueda leer ciudad/peso/medidas sin que nada exista en\nla BD (una Guia sin guardar no tiene id, as\u00ed que piezas() real no\nencontrar\u00eda nada)",
                 "tags": [
                     "Public"
                 ],
@@ -1277,19 +1681,13 @@
                                     "destination_city": {
                                         "type": "string"
                                     },
-                                    "origin_department": {
+                                    "cliente_id": {
                                         "type": [
-                                            "string",
+                                            "integer",
                                             "null"
                                         ]
                                     },
-                                    "destination_department": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "merchant_id": {
+                                    "servicio_id": {
                                         "type": [
                                             "integer",
                                             "null"
@@ -1399,16 +1797,16 @@
                 }
             }
         },
-        "/public/tracking/{trackingNumber}": {
+        "/public/tracking/{numero}": {
             "get": {
                 "operationId": "tenant.public.tracking",
-                "summary": "Rastreo p\u00fablico por tracking_number -- solo lo que un cliente necesita ver, nada interno",
+                "summary": "Rastreo p\u00fablico por n\u00famero de gu\u00eda -- solo lo que un cliente necesita ver, nada interno",
                 "tags": [
                     "Public"
                 ],
                 "parameters": [
                     {
-                        "name": "trackingNumber",
+                        "name": "numero",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -1427,10 +1825,13 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "tracking_number": {
+                                                "numero": {
                                                     "type": "string"
                                                 },
-                                                "status": {
+                                                "digito_verif": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
                                                     "type": "string"
                                                 },
                                                 "origin_city": {
@@ -1440,7 +1841,10 @@
                                                     "type": "string"
                                                 },
                                                 "recipient_name": {
-                                                    "type": "string",
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
                                                     "description": "Sin telefonos/direcciones completas ni quien causo cada evento\n(staff interno) -- esto es publico, sin login."
                                                 },
                                                 "events": {
@@ -1448,23 +1852,24 @@
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
-                                                            "status": {
+                                                            "estado": {
                                                                 "type": "string"
                                                             },
-                                                            "created_at": {
+                                                            "ocurrido_en": {
                                                                 "type": "string"
                                                             }
                                                         },
                                                         "required": [
-                                                            "status",
-                                                            "created_at"
+                                                            "estado",
+                                                            "ocurrido_en"
                                                         ]
                                                     }
                                                 }
                                             },
                                             "required": [
-                                                "tracking_number",
-                                                "status",
+                                                "numero",
+                                                "digito_verif",
+                                                "estado",
                                                 "origin_city",
                                                 "destination_city",
                                                 "recipient_name",
@@ -1488,7 +1893,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "No se encontr\u00f3 ninguna gu\u00eda con ese c\u00f3digo."
+                                            "const": "No se encontr\u00f3 ninguna gu\u00eda con ese n\u00famero."
                                         }
                                     },
                                     "required": [
@@ -1704,413 +2109,6 @@
                 }
             }
         },
-        "/shipments": {
-            "get": {
-                "operationId": "tenant.shipments.index",
-                "tags": [
-                    "Shipment"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/Shipment"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "post": {
-                "operationId": "tenant.shipments.store",
-                "tags": [
-                    "Shipment"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "sender_name": {
-                                        "type": "string"
-                                    },
-                                    "sender_phone": {
-                                        "type": "string"
-                                    },
-                                    "sender_address": {
-                                        "type": "string"
-                                    },
-                                    "merchant_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "recipient_name": {
-                                        "type": "string"
-                                    },
-                                    "recipient_phone": {
-                                        "type": "string"
-                                    },
-                                    "recipient_address": {
-                                        "type": "string"
-                                    },
-                                    "origin_city": {
-                                        "type": "string"
-                                    },
-                                    "destination_city": {
-                                        "type": "string"
-                                    },
-                                    "origin_department": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "destination_department": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "weight_kg": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": 0
-                                    },
-                                    "length_cm": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": 0
-                                    },
-                                    "width_cm": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": 0
-                                    },
-                                    "height_cm": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": 0
-                                    },
-                                    "payment_type": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "cod",
-                                            "prepaid",
-                                            null
-                                        ]
-                                    },
-                                    "cod_amount": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": 0
-                                    },
-                                    "courier_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "sender_name",
-                                    "sender_phone",
-                                    "sender_address",
-                                    "recipient_name",
-                                    "recipient_phone",
-                                    "recipient_address",
-                                    "origin_city",
-                                    "destination_city"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/Shipment"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/shipments/{shipment}/events": {
-            "get": {
-                "operationId": "tenant.shipments.events",
-                "summary": "Historial de estados de la guia (T18) -- lo que ve el cliente/comercio rastreando su envio",
-                "tags": [
-                    "Shipment"
-                ],
-                "parameters": [
-                    {
-                        "name": "shipment",
-                        "in": "path",
-                        "required": true,
-                        "description": "The shipment ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/ShipmentEvent"
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/shipments/{shipment}/label": {
-            "get": {
-                "operationId": "tenant.shipments.label",
-                "summary": "Etiqueta PDF (T21) -- generada en cola (GenerateShipmentLabel) al crear la\nguia. 202 mientras todavia no esta lista en vez de 404: la guia existe,\nel PDF solo esta en camino",
-                "tags": [
-                    "Shipment"
-                ],
-                "parameters": [
-                    {
-                        "name": "shipment",
-                        "in": "path",
-                        "required": true,
-                        "description": "The shipment ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/pdf": {
-                                "schema": {
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ]
-                                }
-                            }
-                        },
-                        "headers": {
-                            "Content-Disposition": {
-                                "schema": {
-                                    "type": "string"
-                                }
-                            }
-                        }
-                    },
-                    "202": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "La etiqueta todav\u00eda se est\u00e1 generando."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/shipments/{shipment}/record-event": {
-            "post": {
-                "operationId": "tenant.shipments.record-event",
-                "summary": "T45 del plan -- lo que la app del mensajero manda offline-first al\nrecuperar se\u00f1al (cambio de estado + POD + GPS), envuelto en\nIdempotency-Key (middleware 'idempotent' en la ruta) para que un\nreintento por conectividad no duplique el evento",
-                "tags": [
-                    "Shipment"
-                ],
-                "parameters": [
-                    {
-                        "name": "shipment",
-                        "in": "path",
-                        "required": true,
-                        "description": "The shipment ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "pending",
-                                            "picked_up",
-                                            "in_transit",
-                                            "delivered",
-                                            "failed",
-                                            "cancelled"
-                                        ]
-                                    },
-                                    "note": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "pod_photo_url": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "signature_url": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "lat": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": -90,
-                                        "maximum": 90
-                                    },
-                                    "lng": {
-                                        "type": [
-                                            "number",
-                                            "null"
-                                        ],
-                                        "minimum": -180,
-                                        "maximum": 180
-                                    }
-                                },
-                                "required": [
-                                    "status"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/Shipment"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/webhooks/shopify/{webhookToken}": {
             "post": {
                 "operationId": "tenant.webhooks.shopify",
@@ -2138,12 +2136,12 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "tracking_number": {
+                                                "codigo": {
                                                     "type": "string"
                                                 }
                                             },
                                             "required": [
-                                                "tracking_number"
+                                                "codigo"
                                             ]
                                         }
                                     },
@@ -2203,12 +2201,12 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "tracking_number": {
+                                                "codigo": {
                                                     "type": "string"
                                                 }
                                             },
                                             "required": [
-                                                "tracking_number"
+                                                "codigo"
                                             ]
                                         }
                                     },
@@ -2341,6 +2339,24 @@
                 "maxItems": 0,
                 "title": "BulkUploadLog"
             },
+            "EventoTracking": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "EventoTracking"
+            },
+            "Guia": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "Guia"
+            },
             "Manifest": {
                 "type": "array",
                 "items": {
@@ -2358,24 +2374,6 @@
                 "minItems": 0,
                 "maxItems": 0,
                 "title": "Settlement"
-            },
-            "Shipment": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                },
-                "minItems": 0,
-                "maxItems": 0,
-                "title": "Shipment"
-            },
-            "ShipmentEvent": {
-                "type": "array",
-                "items": {
-                    "type": "string"
-                },
-                "minItems": 0,
-                "maxItems": 0,
-                "title": "ShipmentEvent"
             }
         },
         "responses": {
