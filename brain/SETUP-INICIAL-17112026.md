@@ -1383,6 +1383,25 @@ fase, no una fase aparte.
   cuando el destino final no es la sucursal de este despacho, `fn_recepcion_fisica_cerrar` marca
   FALTANTE lo que nunca se leyó).
 
+## Migración al dominio STAGE-CARGO — Fase 7: cobros y facturación ampliados (20/11/2026)
+
+`pago`, `arqueo`, `factura`(+`factura_guia`), `cuenta_corriente_mov`, `liquidacion_cod`(+
+`liquidacion_cod_guia`) -- sección 13 del `.sql`. La más liviana de las fases hechas hasta ahora:
+sin funciones nuevas de Postgres, solo 2 columnas `GENERATED ALWAYS AS ... STORED`
+(`arqueo.diferencia`, `liquidacion_cod.neto`).
+
+- **Ninguno reemplaza lo ya activo** -- mismo criterio que la fase 6: `pago`/`arqueo` son conceptos
+  que no existían (no hay un ledger de pagos individuales ni cuadre de efectivo hoy);
+  `liquidacion_cod` liquida al REMITENTE (empresa → cliente, menos comisión), dirección distinta a
+  `Settlement`/T22 (mensajero → empresa, cierre de caja) -- no se solapan, no hubo que decidir cuál
+  gana. `factura` tampoco toca `invoices`/`Invoice` (T05/T25), que sigue inerte (nada escribe ahí).
+- `liquidacion_cod_guia.guia_id` tiene un UNIQUE real además de ser parte de la PK compuesta -- "una
+  guía se liquida una sola vez" (sección 13 del `.sql`), verificado con un test real.
+- **Verificado contra el tenant real de la demo**: las 3 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/CobrosFacturacionDomainTest.php` (4: pago COD con CHECK de importe
+  positivo, `arqueo.diferencia` calculada sola, factura agrupando guías + cargo en cuenta
+  corriente, `liquidacion_cod.neto` calculado solo + UNIQUE de guía liquidada una sola vez).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1445,14 +1464,14 @@ fase, no una fase aparte.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 7-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1-6 arriba — la fase 6, transporte troncal y manifiestos, ya está hecha):
-  cobros/facturación ampliados, WhatsApp y autogestión del destinatario, reclamos/custodia, y
-  StageAIR (carga aérea, F3). Ninguna arrancada todavía. También quedan pendientes 3 integraciones
-  de aplicación cuyo esquema/funciones ya existen pero nada las llama todavía: el seguro opcional
-  (`guia_seguro`, fase 3), `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, y el cutover de
-  `ManifestController` hacia el `manifiesto`/`despacho` más rico de la fase 6 (decisión de producto,
-  no solo técnica).
+- Migración a STAGE-CARGO, fases 8-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1-7 arriba — la fase 7, cobros/facturación ampliados, ya está hecha): WhatsApp y
+  autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna arrancada
+  todavía. También quedan pendientes 3 integraciones de aplicación cuyo esquema/funciones ya
+  existen pero nada las llama todavía: el seguro opcional (`guia_seguro`, fase 3),
+  `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, y el cutover de `ManifestController`/
+  `SettlementController` hacia los modelos más ricos de las fases 6-7 (decisión de producto, no
+  solo técnica).
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
