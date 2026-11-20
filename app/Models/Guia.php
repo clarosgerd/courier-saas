@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+/**
+ * Equivalente a `guia` del .sql (sección 8) -- reemplaza a `Shipment` (fase 2
+ * del plan de migración a STAGE-CARGO). `id` es UUID a propósito (ver la
+ * migración que crea esta tabla); `numero`/`digito_verif` se reservan solos
+ * si no se pasan (RangoNumeracion::reservarNumero), igual que el .sql deja
+ * ese trabajo a `rango_numeracion`.
+ */
+class Guia extends Model
+{
+    use HasUuids, LogsActivity, SoftDeletes;
+
+    protected $table = 'guia';
+
+    protected $attributes = [
+        'tipo' => 'COURRIER',
+        'canal' => 'WEB',
+        'estado' => 'PRE',
+        'total_piezas' => 0,
+        'importe_flete' => 0,
+        'importe_recargos' => 0,
+        'asegurado' => false,
+        'importe_seguro' => 0,
+        'importe_total' => 0,
+        'valor_declarado' => 0,
+        'monto_cod' => 0,
+        'tarifa_confirmada' => false,
+        'permite_cambios_destinatario' => true,
+        'es_retorno' => false,
+        'intentos_entrega' => 0,
+    ];
+
+    protected $fillable = [
+        'numero', 'digito_verif', 'tipo', 'canal', 'estado',
+        'cliente_id', 'cliente_usuario_id', 'direccion_recojo_id', 'contacto_destino_id', 'direccion_entrega_id',
+        'remitente', 'destinatario', 'punto_entrega', 'zona_entrega_id',
+        'servicio_id', 'sucursal_origen_id', 'sucursal_destino_id', 'ciudad_origen_id', 'ciudad_destino_id', 'distancia_km',
+        'descripcion', 'tipo_carga', 'total_piezas', 'peso_real_kg', 'peso_volumetrico_kg', 'peso_tarifable_kg',
+        'modalidad_pago', 'importe_flete', 'importe_recargos', 'asegurado', 'importe_seguro', 'importe_total',
+        'valor_declarado', 'monto_cod', 'tarifa_confirmada', 'codigo_ruteo',
+        'ventana_solicitada_desde', 'ventana_solicitada_hasta', 'ventana_desde', 'ventana_hasta',
+        'permite_cambios_destinatario', 'sucursal_retiro_id', 'guia_original_id', 'es_retorno',
+        'fecha_estimada', 'intentos_entrega', 'entregada_en', 'anulada_motivo', 'awb_prefijo', 'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'remitente' => 'array',
+            'destinatario' => 'array',
+            'distancia_km' => 'decimal:2',
+            'peso_real_kg' => 'decimal:2',
+            'peso_volumetrico_kg' => 'decimal:2',
+            'peso_tarifable_kg' => 'decimal:2',
+            'importe_flete' => 'decimal:2',
+            'importe_recargos' => 'decimal:2',
+            'asegurado' => 'boolean',
+            'importe_seguro' => 'decimal:2',
+            'importe_total' => 'decimal:2',
+            'valor_declarado' => 'decimal:2',
+            'monto_cod' => 'decimal:2',
+            'tarifa_confirmada' => 'boolean',
+            'ventana_solicitada_desde' => 'datetime',
+            'ventana_solicitada_hasta' => 'datetime',
+            'ventana_desde' => 'datetime',
+            'ventana_hasta' => 'datetime',
+            'permite_cambios_destinatario' => 'boolean',
+            'es_retorno' => 'boolean',
+            'fecha_estimada' => 'date',
+            'entregada_en' => 'datetime',
+        ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Guia $guia) {
+            if (! $guia->numero) {
+                // rango_numeracion.tipo (GUIA/AWB/CONTENEDOR/MANIFIESTO) no es lo mismo
+                // que guia.tipo (COURRIER/AWB) -- numeran cosas distintas, solo
+                // coinciden en el valor 'AWB'. Bug real encontrado con el smoke test
+                // de esta misma fase (CHECK de rango_numeracion rechazaba 'COURRIER').
+                $tipoRango = $guia->tipo === 'AWB' ? 'AWB' : 'GUIA';
+                $guia->numero = RangoNumeracion::reservarNumero($tipoRango, $guia->sucursal_origen_id);
+            }
+            $guia->digito_verif ??= $guia->numero % 7;
+            $guia->created_by ??= Auth::id();
+        });
+    }
+
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+
+    public function clienteUsuario(): BelongsTo
+    {
+        return $this->belongsTo(ClienteUsuario::class);
+    }
+
+    public function direccionRecojo(): BelongsTo
+    {
+        return $this->belongsTo(Direccion::class, 'direccion_recojo_id');
+    }
+
+    public function contactoDestino(): BelongsTo
+    {
+        return $this->belongsTo(Contacto::class, 'contacto_destino_id');
+    }
+
+    public function direccionEntrega(): BelongsTo
+    {
+        return $this->belongsTo(Direccion::class, 'direccion_entrega_id');
+    }
+
+    public function sucursalOrigen(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'sucursal_origen_id');
+    }
+
+    public function sucursalDestino(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'sucursal_destino_id');
+    }
+
+    public function sucursalRetiro(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'sucursal_retiro_id');
+    }
+
+    public function ciudadOrigen(): BelongsTo
+    {
+        return $this->belongsTo(Ciudad::class, 'ciudad_origen_id');
+    }
+
+    public function ciudadDestino(): BelongsTo
+    {
+        return $this->belongsTo(Ciudad::class, 'ciudad_destino_id');
+    }
+
+    public function estadoTracking(): BelongsTo
+    {
+        return $this->belongsTo(EstadoTracking::class, 'estado', 'codigo');
+    }
+
+    public function guiaOriginal(): BelongsTo
+    {
+        return $this->belongsTo(Guia::class, 'guia_original_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function piezas(): HasMany
+    {
+        return $this->hasMany(Pieza::class)->orderBy('nro_pieza');
+    }
+
+    public function cargos(): HasMany
+    {
+        return $this->hasMany(GuiaCargo::class);
+    }
+
+    public function seguro(): HasOne
+    {
+        return $this->hasOne(GuiaSeguro::class);
+    }
+
+    public function eventos(): HasMany
+    {
+        return $this->hasMany(EventoTracking::class)->oldest('ocurrido_en');
+    }
+}

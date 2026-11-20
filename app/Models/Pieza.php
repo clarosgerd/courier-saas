@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * "La pieza es la unidad de control" (principio de diseño #1 del documento
+ * guía) -- `codigo` (EMP-GUIA-PIEZA/TOTAL, sección 6.1) y `nro_pieza` se
+ * autoasignan según las piezas que ya tenga la guía si no se pasan.
+ */
+class Pieza extends Model
+{
+    use HasUuids;
+
+    protected $table = 'pieza';
+
+    protected $attributes = [
+        'estado' => 'PRE',
+        'etiqueta_impresa' => false,
+    ];
+
+    protected $fillable = [
+        'guia_id', 'nro_pieza', 'codigo', 'tipo_embalaje', 'descripcion',
+        'peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm', 'estado',
+        'contenedor_id', 'ubicacion_id', 'etiqueta_impresa',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'peso_kg' => 'decimal:2',
+            'largo_cm' => 'decimal:1',
+            'ancho_cm' => 'decimal:1',
+            'alto_cm' => 'decimal:1',
+            'etiqueta_impresa' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Pieza $pieza) {
+            if (! $pieza->nro_pieza) {
+                $pieza->nro_pieza = ($pieza->guia?->piezas()->max('nro_pieza') ?? 0) + 1;
+            }
+
+            if (! $pieza->codigo) {
+                $guia = $pieza->guia;
+                $sigla = tenant()?->siglaOperativa() ?? 'EMP';
+                $total = max($guia->total_piezas, $pieza->nro_pieza);
+                $pieza->codigo = "{$sigla}-".str_pad((string) $guia->numero, 8, '0', STR_PAD_LEFT)."-{$pieza->nro_pieza}/{$total}";
+            }
+        });
+    }
+
+    public function guia(): BelongsTo
+    {
+        return $this->belongsTo(Guia::class);
+    }
+
+    public function tipoEmbalaje(): BelongsTo
+    {
+        return $this->belongsTo(TipoEmbalaje::class, 'tipo_embalaje', 'codigo');
+    }
+
+    public function estadoTracking(): BelongsTo
+    {
+        return $this->belongsTo(EstadoTracking::class, 'estado', 'codigo');
+    }
+
+    public function eventos(): HasMany
+    {
+        return $this->hasMany(EventoTracking::class)->oldest('ocurrido_en');
+    }
+}

@@ -43,4 +43,19 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         return $this->belongsTo(Plan::class);
     }
+
+    /**
+     * "EMP" de los códigos EMP-GUIA-PIEZA/TOTAL (sección 6.1 de STAGE-CARGO,
+     * fase 2) -- el .sql original usa `tenant.sigla`, una columna de 3 letras
+     * validada y única en toda la plataforma (es Admin SaaS, fuera de alcance
+     * de esta migración). Se deriva del slug/id del tenant en su lugar; si en
+     * el futuro se necesita una sigla real administrable, se agrega esa
+     * columna y este método pasa a leerla.
+     */
+    public function siglaOperativa(): string
+    {
+        $base = strtoupper(preg_replace('/[^A-Za-z]/', '', $this->slug ?? $this->id ?? 'EMP'));
+
+        return $base === '' ? 'EMP' : str_pad(substr($base, 0, 3), 3, 'X');
+    }
 }

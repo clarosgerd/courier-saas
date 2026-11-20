@@ -1110,6 +1110,81 @@ repetirlo entero.
   de verdad del dominio -- no se mueve ni se borra. El export de Figma Make (React+Vite) es
   **solo referencia visual** de las 93 pantallas; no se adopta su código.
 
+## Migración al dominio STAGE-CARGO — Fase 2: guía y pieza (20/11/2026)
+
+Reemplaza `shipments`/`shipment_events` por `guia`/`pieza`/`evento_tracking` (sección 8-9 del
+`.sql`). **`shipments` NO se tocó ni se borró** -- `Shipment`/`ShipmentController`/`RateResolver`
+siguen funcionando exactamente igual que antes; esta fase construye y puebla el esquema nuevo en
+paralelo. Cortar la API para que escriba en `guia`/`pieza` en vez de `shipments` es la fase 2b,
+todavía no empezada.
+
+**Decisión de diseño nueva, no estaba en el plan original**: a diferencia de la fase 1 (bigint en
+todo), `guia`/`pieza`/`evento_tracking` usan **UUID** como PK, igual que el `.sql` -- es la única
+parte del dominio donde el documento guía pide explícitamente que el ID se pueda generar en el
+celular del mensajero sin conexión (sección 6.1 y 9.2); cambiar el tipo de PK después de tener
+eventos de tracking reales en producción sería mucho más doloroso que decidirlo ahora. El resto de
+catálogos/tablas de esta fase (`estado_tracking`, `rango_numeracion`, etc.) siguen en bigint.
+
+Migraciones nuevas (`database/migrations/tenant/2026_11_20_10*`): pgcrypto (para
+`gen_random_uuid()`); `estado_tracking`/`estado_tracking_tenant` (16 estados sembrados) +
+`motivo_no_entrega`/`tipo_carga`/`tipo_embalaje` (catálogos que `guia`/`pieza` necesitan, no estaban
+en la lista original de la fase 2 pero son del mismo dominio); `rango_numeracion` (sin
+`dispositivo_id`, RBAC no migrado); `guia`; `pieza`; `guia_cargo`+`guia_seguro`+`guia_seguro_item`;
+`evento_tracking` con sus 2 triggers reales de Postgres (inmutabilidad + actualiza el estado de la
+pieza); y la migración de datos de `shipments`→`guia`+`pieza`+`evento_tracking`.
+
+**3 bugs reales encontrados y corregidos, los 3 verificando contra infraestructura real (no se
+detectaron leyendo el código, se detectaron corriendo las migraciones):**
+1. **FK autoreferenciada antes del PRIMARY KEY**: `$table->uuid('id')->primary()` en Postgres
+   encola el PRIMARY KEY como el ÚLTIMO comando de la migración (Laravel resuelve los modificadores
+   fluent como `->primary()` recién al final, después de todos los `->constrained()` explícitos del
+   closure) -- revienta con "no unique constraint matching given keys" en cualquier tabla que se
+   autoreferencia (`guia.guia_original_id`, `evento_tracking.anula_evento_id`). Fix: declarar
+   `$table->primary('id')` como llamada explícita (se encola de inmediato, no al final).
+2. **`activity_log.subject_id`/`causer_id` en bigint**: ya se sabía frágil para auditar `Tenant`
+   (ver nota de T68 abajo) -- ahora bloqueaba directamente cualquier `Guia::create()` (UUID no entra
+   en una columna bigint). Fix real (no solo para `Guia`): se ensanchó la columna a `string` en
+   ambas bases (`database/migrations/.../2026_11_20_108000_widen_activity_log_morphs_to_string.php`,
+   central y tenant) -- cubre bigint-como-texto y UUID sin perder nada de lo que ya había.
+3. **`rango_numeracion.tipo` vs `guia.tipo` confundidos**: son dos enums distintos que solo
+   coinciden en el valor `'AWB'` (`rango_numeracion.tipo` es GUIA/AWB/CONTENEDOR/MANIFIESTO, qué
+   tipo de correlativo se está repartiendo; `guia.tipo` es COURRIER/AWB, qué clase de envío es) --
+   `Guia::booted()` pedía reservar un rango `'COURRIER'`, que el CHECK de `rango_numeracion`
+   rechaza. Fix en `Guia::booted()`: solo pide `'AWB'` si `guia.tipo === 'AWB'`, si no pide `'GUIA'`.
+4. **`modalidad_pago` mal mapeado en la migración de datos**: un `shipment` con
+   `payment_type=cod` pero `cod_amount=0` (nunca se configuró un monto real) mapeaba a
+   `modalidad_pago=COD`, que el CHECK `guia_cod_check` exige con `monto_cod > 0` -- se encontró con
+   un shipment de prueba sin `cod_amount`, no con el de la demo real (que sí tiene 95.00). Fix: solo
+   mapea a COD si además `cod_amount > 0`, si no PREPAGO.
+
+**Verificado contra el tenant real de la demo**: la guía real `GU-DEMO-HIST1` (id 80) se migró a
+`guia.numero=80`, `pieza.codigo=EMP-00000080-1/1` (EMP derivado del slug `empresa-demo`),
+`cliente_id` resuelto por celular hacia el mismo `cliente` de la fase 1 (su `merchant_id` original
+era NULL, igual que se documentó en la fase 1), y sus 4 `shipment_events` reales migraron a 4
+`evento_tracking`. `shipments`/`rates`/etc. siguen intactos (se verificó el conteo antes y después).
+
+Lo que no se migró tal cual (decisiones de adaptación documentadas en los propios archivos):
+- Los triggers `fn_guia_valida_seguro`/`fn_valida_seguro_electronico` (dependen de
+  `servicio.admite_seguro`, fase 3) -- las tablas `guia_seguro`/`guia_seguro_item` existen, la
+  validación de negocio todavía no.
+- `servicio_id`/`zona_entrega_id` de `guia` quedan sin FK (nullable) hasta las fases 3 y 5.
+- `cliente.tarifario_id` sigue sin FK (fase 3, igual que se dejó en la fase 1).
+- La resolución de `ciudad_origen_id`/`ciudad_destino_id` en la migración de datos es best-effort
+  (match por nombre, resguardo a la primera ciudad si no hay match) -- es una limitación real de
+  tener `origin_city`/`destination_city` como texto libre en `shipments`, no se resuelve del todo
+  hasta que la fase 2b capture `ciudad_id` real desde el formulario/API en vez de texto.
+- `EMP` de los códigos de pieza se deriva del slug del tenant (`Tenant::siglaOperativa()`), no es
+  una columna `sigla` administrable y validada como en el `.sql` -- eso es un campo de Admin SaaS,
+  fuera de alcance de esta migración de dominio.
+
+Modelos nuevos: `EstadoTracking`, `MotivoNoEntrega`, `TipoCarga`, `TipoEmbalaje`, `RangoNumeracion`
+(con `reservarNumero()`, atómico con `lockForUpdate()`), `Guia`, `Pieza`, `GuiaCargo`, `GuiaSeguro`,
+`GuiaSeguroItem`, `EventoTracking`. `Tenant` ganó `siglaOperativa()`.
+
+Tests: `tests/Feature/GuiaDomainTest.php` (7 tests: numeración/dígito verificador, código de pieza,
+inmutabilidad + propagación de estado del evento, rango por sucursal, migración con/sin merchant,
+migración sin ningún shipment).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1165,19 +1240,23 @@ repetirlo entero.
 - `Settlement` tipo `merchant_payout` ("pago a comercios") — columna lista desde T05, sin Action
   que la use todavía; ver la sección de T62.
 - Webhooks ENTRANTES de Shopify/WooCommerce — RESUELTO en T67, ver esa sección.
-- `activity_log.subject_id` (bigint) no soporta auditar `Tenant` (id string) — ver el hallazgo en
-  la sección de T68, bloquearía la auditoría de "altas de tenants" que T39/T41 todavía no construyen.
+- `activity_log.subject_id`/`causer_id` bigint — RESUELTO en la fase 2 de STAGE-CARGO (20/11): se
+  ensanchó a `string` en central y tenant, ya cubre `Tenant` (id string) y `Guia` (UUID) por igual.
 - Disco `cold_storage` (T68) sigue sobre `local` en este entorno — falta configurar
   `COLD_STORAGE_DRIVER=s3` + credenciales reales de S3/Spaces para producción.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 2-10 (ver plan en `rippling-watching-stallman.md` y la sección de
-  Fase 1 arriba): guía+pieza (reemplaza `shipments`, el cambio estructural central), tarifas
-  reales (`fn_peso_tarifable`, matriz/distancia), almacén y consolidación, operación de campo
+- Migración a STAGE-CARGO, fases 3-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1/Fase 2 arriba — la fase 2, guía+pieza, ya está hecha): tarifas reales
+  (`fn_peso_tarifable`, matriz/distancia), almacén y consolidación, operación de campo
   (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
   y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
   arrancada todavía.
+- Fase 2b (cortar `ShipmentController`/`RateResolver`/etc. para que escriben en `guia`/`pieza` en
+  vez de `shipments`) — el esquema y los datos ya están migrados (fase 2), pero la API todavía
+  escribe en `shipments` como antes. Decisión pendiente: hacerlo junto con la fase 3 (tarifas) o
+  aparte.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
 - Decisión de frontend para StageCLI/StageADMIN/StageLOG/StageAIR (React/Vite vs Blade/Livewire vs
