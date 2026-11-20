@@ -1327,6 +1327,33 @@ que `pieza` dejó diferidos en la fase 2 (`contenedor_id`/`ubicacion_id`).
 - Tests nuevos: `tests/Feature/AlmacenDomainTest.php` (3: ubicar y consolidar una pieza en un
   contenedor, abrir inventario + leer OK/FALTANTE/DESCONOCIDA, el CHECK de `lectura`).
 
+## Migración al dominio STAGE-CARGO — Fase 5: operación de campo (20/11/2026)
+
+`jornada`, `ventana_recojo`+`solicitud_recojo`(+`solicitud_recojo_guia`), `ruta`+`tarea`,
+`acta_vehiculo`, `intento_entrega`, `calificacion` (sección 10 del `.sql`) -- con sus 3 funciones
+reales de Postgres: `fn_valida_ventana_recojo()` (trigger), `fn_generar_recojos_programados()`,
+`fn_confirmar_preguia()`. También `tipo_transporte`+`vehiculo` (sección 4), que no estaban en
+ninguna fase anterior -- mismo criterio que agregar `servicio` en la fase 3: prerrequisito de esta
+fase, no una fase aparte.
+
+- `personal_id`/`usuario_id` del `.sql` (RBAC propio no migrado, fase 1) → `user_id` en todas las
+  tablas de esta fase.
+- `fn_confirmar_preguia()` queda lista y probada, pero **nada la llama todavía desde la
+  aplicación** -- `CreateGuiaAction` no pide `direccion_recojo_id` al crear la guía hoy (no existe
+  esa pantalla/API todavía), así que no hay ningún caller real en el flujo activo. Mismo patrón que
+  el seguro opcional de la fase 3: el trigger/función ya protege la base si algo la usa, falta el
+  flujo de la aplicación.
+- **Bug real encontrado y corregido**: `VentanaRecojo.dias_semana` es `smallint[]` real de Postgres,
+  no JSON -- el cast nativo `'array'` de Eloquent hace `json_encode`/`json_decode`
+  (`"[1,3,5]"`), que no es sintaxis de array de Postgres (`"{1,3,5}"`) y revienta el INSERT.
+  Encontrado con el primer test real de esta fase, no leyendo el código. Fix: mutator/accessor
+  manuales que convierten entre el array de PHP y la sintaxis `{...}` de Postgres.
+- **Verificado contra el tenant real de la demo**: las 5 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/OperacionCampoDomainTest.php` (6: `dias_semana` como array real de
+  Postgres, solicitud de recojo fuera de ventana rechazada, `fn_generar_recojos_programados` sin
+  duplicar, `fn_confirmar_preguia` completo, ciclo tarea+ruta+acta+intento de entrega, CHECK de
+  estrellas de `calificacion`).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1389,13 +1416,13 @@ que `pieza` dejó diferidos en la fase 2 (`contenedor_id`/`ubicacion_id`).
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 5-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1/2/3/4 arriba — la fase 4, almacén y consolidación, ya está hecha): operación de campo
-  (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
-  y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
-  arrancada todavía. También queda pendiente wirear el seguro opcional (`guia_seguro`) en
-  `CreateGuiaAction` -- el esquema y los triggers ya existen desde la fase 3, falta el flujo de la
-  aplicación.
+- Migración a STAGE-CARGO, fases 6-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1-5 arriba — la fase 5, operación de campo, ya está hecha): transporte troncal y
+  manifiestos, cobros/facturación ampliados, WhatsApp y autogestión del destinatario,
+  reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna arrancada todavía. También quedan
+  pendientes 2 integraciones de aplicación cuyo esquema/funciones ya existen pero nada las llama
+  todavía: el seguro opcional (`guia_seguro`, fase 3) y `fn_confirmar_preguia` (fase 5) en
+  `CreateGuiaAction`.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.

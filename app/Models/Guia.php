@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -221,5 +223,29 @@ class Guia extends Model
     public function eventos(): HasMany
     {
         return $this->hasMany(EventoTracking::class)->oldest('ocurrido_en');
+    }
+
+    public function solicitudesRecojo(): BelongsToMany
+    {
+        return $this->belongsToMany(SolicitudRecojo::class, 'solicitud_recojo_guia', 'guia_id', 'solicitud_id');
+    }
+
+    public function tareas(): HasMany
+    {
+        return $this->hasMany(Tarea::class);
+    }
+
+    /**
+     * fn_confirmar_preguia() real de Postgres (fase 5) -- junta esta guía a
+     * una solicitud_recojo existente que cubra la ventana pedida, o crea una
+     * nueva, y pasa la guía a RAS. Solo tiene sentido si `direccion_recojo_id`
+     * está seteado (si no, no hay nada que hacer y devuelve null) -- hoy
+     * `CreateGuiaAction` todavía no pide esa dirección al crear la guía, así
+     * que nada llama esto todavía en el flujo real (queda listo para cuando
+     * exista esa pantalla/API).
+     */
+    public function confirmarPreguia(\DateTimeInterface $ventanaDesde, \DateTimeInterface $ventanaHasta): ?int
+    {
+        return DB::selectOne('select fn_confirmar_preguia(?, ?, ?) as id', [$this->id, $ventanaDesde, $ventanaHasta])->id;
     }
 }
