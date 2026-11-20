@@ -1,0 +1,743 @@
+
+STAGE-CARGO — Documento Guía del Proyecto
+Sistema de Transporte de Activos y Gestión de Entregas · Nov 19, 2026 · @Mario Gumiel
+1. Resumen ejecutivo
+STAGE-CARGO es una plataforma SaaS multiempresa que digitaliza toda la operación de un courrier en Bolivia —desde que el cliente registra su pre-guía hasta que el destinatario firma en la puerta— y que, con el mismo núcleo, opera la carga doméstica de una aerolínea.
+El objetivo de negocio es que el courrier opere con el mínimo personal de oficina: el cliente se autoatiende en la web, el sistema asigna recojos y entregas, el mensajero trabaja desde su celular y la oficina solo consolida, despacha y controla.
+Propuesta de valor
+Para el cliente remitente: cotiza, registra guías, imprime etiquetas, paga por QR y sigue su envío sin llamar a nadie.
+Para el destinatario: recibe aviso por WhatsApp de que su envío va en camino y ve al mensajero acercarse en el mapa.
+Para el courrier: menos digitación, rutas optimizadas, prueba de entrega con foto, firma y GPS, cobranza y facturación automatizadas.
+Para la aerolínea: control de carga doméstica por AWB, aceptación en mostrador, asignación a vuelo, manifiesto de carga y entrega en aeropuerto destino.
+Principios de diseño
+La pieza es la unidad de control. Toda lectura, consolidación y evento de tracking se registra por pieza (EMP-GUIA-PIEZA); la guía agrupa piezas.
+Un núcleo, dos verticales. Courrier y carga aérea comparten clientes, guías, piezas, tracking, tarifas y facturación; solo cambian los procesos de transporte troncal.
+Todo es un evento. Cada cambio de estado queda registrado de forma inmutable, con quién, cuándo, dónde (GPS) y evidencia. De ahí salen el tracking interno, el tracking público y los indicadores.
+Offline primero en campo. La app del mensajero funciona sin señal y sincroniza después.
+Configurable, no programado. Tarifas, zonas, estados visibles, servicios y numeración se parametrizan por empresa.
+2. Decisiones tomadas, supuestos y pendientes
+Once decisiones de base ya están tomadas; el resto son supuestos razonables que deben validarse antes del sprint 1.
+Decisiones confirmadas
+Tema
+Decisión
+Stack
+NestJS (TypeScript) + PostgreSQL con PostGIS
+Carga aérea
+Solo doméstica (Bolivia), sin aduana ni mensajería IATA externa
+Documento
+Este documento guía, editable y exportable
+Courrier piloto
+Confirmado, opera con 6 sucursales
+Pago QR
+El piloto ya cuenta con servicio QR; se integra con su proveedor actual
+Facturación electrónica
+Se emite a través de ERPbo, que el piloto ya usa; STAGE-CARGO no emite facturas directamente ante el SIN
+Seguro
+Se cobra solo en el servicio &quot;Valioso con seguro&quot;
+Modelo comercial e ingresos del SaaS
+Fuera de este documento; se definirá después
+Canal del destinatario
+WhatsApp es el canal principal: avisos con botones y enlace personal para cambiar fecha y lugar de entrega
+Red de transporte
+El piloto opera con varios hubs; cada guía viaja por tramos origen → hub → destino
+Puntos de retiro aliados
+No se implementan; el destinatario puede retirar en sucursales propias
+Supuestos de trabajo (a validar)
+#
+Supuesto
+Si cambia, impacta en
+S1
+SaaS con una base compartida y aislamiento por empresa (columna tenant_id + Row Level Security)
+Costo de infraestructura y modelo de datos
+S2
+Mapas y geocodificación con Google Maps Platform; ruteo con OSRM/VROOM propio para controlar costos
+Costo mensual y precisión de rutas
+S3
+WhatsApp vía WhatsApp Business Cloud API (Meta) con plantillas aprobadas
+Notificaciones y costo por mensaje
+S4
+El reporte a la ATT es periódico (archivo o formulario), no en tiempo real
+Módulo regulatorio
+S5
+Equipo de 7 personas (sección 13) y MVP en unos 6 meses
+Roadmap y alcance del MVP
+S6
+La app del mensajero es Android nativo (Kotlin); el cliente usa una PWA
+Equipo móvil
+S7
+ERPbo expone un servicio (API o importación) para emitir facturas desde sistemas externos
+Integración de facturación
+Preguntas abiertas
+☐ ¿Qué ciudades cubren las 6 sucursales del piloto y cuántos mensajeros tiene cada una?
+☐ ¿Hay una aerolínea piloto identificada para StageAIR?
+☐ ¿Cómo recibe ERPbo las ventas para facturar (API, archivo) y devuelve el número y CUF de la factura?
+☐ ¿NEXSOL sigue siendo el sistema contable, o ERPbo cubre también la contabilidad?
+☐ ¿Con qué aseguradora y qué tasa (% del valor declarado, mínimo, tope) trabaja el servicio Valioso con seguro?
+☐ ¿Qué formato y frecuencia exige la ATT para la notificación de envíos?
+☐ ¿Qué modelo de impresora térmica Bluetooth usarán los mensajeros (Zebra, Xprinter, otra)?
+3. Actores, roles y permisos
+El sistema maneja tres niveles de usuario: plataforma (nosotros), empresa (courrier o aerolínea) y cliente final. Los permisos se asignan por rol (RBAC) y siempre dentro de la empresa y sucursal del usuario.
+Actor
+Nivel
+Aplicación
+Qué hace
+Super administrador
+Plataforma
+StageBACK
+Alta de empresas, planes, comisiones, monitoreo
+Soporte plataforma
+Plataforma
+StageBACK
+Soporte a empresas, acceso auditado de solo lectura
+Administrador de empresa
+Empresa
+StageADMIN
+Parámetros, sucursales, tarifas, usuarios, numeración
+Supervisor logístico
+Empresa
+StageLOG
+Asigna rutas, controla recojos y entregas, consolida, despacha
+Operador de almacén / lecturador
+Empresa
+StageLOG (web o terminal lector)
+Lecturas de llegada, salida, consolidación y desconsolidación
+Centralista / call center
+Empresa
+StageADMIN + StageLOG
+Atiende clientes, registra guías por teléfono, reprograma
+Cajero / cobranzas
+Empresa
+StageADMIN
+Cobros, cuentas corrientes, facturación agrupada
+Mensajero
+Empresa
+StageMESSENGER (Android)
+Recojos, entregas, fotos, firmas, carga y descarga
+Agente de carga aérea
+Empresa (aerolínea)
+StageAIR
+Aceptación de carga, AWB, asignación a vuelo, manifiesto
+Cliente persona o empresa
+Cliente
+StageCLI (PWA)
+Cotiza, registra pre-guías, paga, sigue envíos
+Usuario dependiente del cliente
+Cliente
+StageCLI
+Sucursales o áreas de un cliente corporativo con permisos limitados
+Destinatario
+Público
+Tracking público + WhatsApp
+Ve el estado, recibe aviso, califica la entrega
+Cada acción relevante queda en la bitácora de auditoría con usuario, fecha, IP o GPS y valores anteriores y nuevos.
+4. Alcance funcional por módulo
+El sistema se organiza en seis aplicaciones sobre un mismo backend. Se mantienen los módulos del borrador, se agrega StageAIR para la aerolínea y un portal de tracking público. Entre paréntesis se indica la fase del roadmap (F1 = MVP).
+4.0 Mapa del sistema
+mapa del sistema · 7 aplicaciones
+El destinatario no instala nada: todo su recorrido ocurre en WhatsApp y en un enlace web personal. El detalle de cada pantalla está en el documento &quot;STAGE-CARGO — Especificación de pantallas para Figma&quot;.
+4.1 StageCLI — Portal del cliente (PWA)
+Registro y perfil (F1): alta con correo o celular y verificación OTP; persona natural o empresa (CI/NIT, razón social); usuarios dependientes para clientes corporativos.
+Libreta de direcciones del remitente (F1): punto en el mapa (lat/long), calle, número, piso, referencia (&quot;puerta verde&quot;), foto de fachada opcional y nota de voz.
+Destinatarios frecuentes (F1): contactos con una o varias direcciones georreferenciadas.
+Cotizador (F1): origen, destino, servicio, piezas, peso y medidas; calcula peso volumétrico, distancia y tiempo estimado de entrega.
+Pre-guía electrónica (F1): una pre-guía por envío con N piezas; impresión de etiquetas por pieza (PDF 10×15 cm) o &quot;sin impresora&quot;, en cuyo caso el mensajero imprime.
+Carga masiva (F2): importar pre-guías desde Excel o CSV, y API REST para clientes integrados (e-commerce).
+Solicitud de recojo (F1): ventana horaria y dirección; se agrupan varias pre-guías en un solo recojo.
+Tracking (F1): línea de tiempo simplificada, mapa de última milla y fecha estimada.
+Pagos (F1): QR, contado al mensajero, por cobrar en destino (FCA/collect), contra entrega (COD: el destinatario paga el valor de la mercancía), y crédito para clientes categoría A.
+Facturas y estado de cuenta (F1/F2): descarga de facturas electrónicas, saldo, vencimientos y pagos.
+Historial y reportes (F1): filtros por fecha, estado y destino; exportación a Excel.
+Notificaciones (F1): correo, push web y WhatsApp por cada cambio de estado que el cliente elija.
+Chat con el mensajero (F2): chat contextual por recojo o entrega, y botón de llamada o WhatsApp.
+4.2 StageMESSENGER — App del mensajero (Android nativo)
+Login y jornada (F1): inicio de sesión, inicio y cierre de turno, vehículo asignado.
+Tablero de tareas (F1): recojos y entregas del día, separados en dos compartimentos (&quot;Entregas&quot; y &quot;Recojos&quot;), como en el vehículo.
+Bolsa de recojos (F1): las solicitudes cercanas se publican; el primero que acepta se queda con el recojo (con límite de recojos simultáneos y radio configurable).
+Rutero optimizado (F1): orden de paradas calculado por el sistema, navegación con Google Maps o Waze, ventanas horarias.
+Carga del vehículo (F1): lectura de cada pieza asignada antes de salir; el sistema alerta piezas faltantes o ajenas.
+Recojo (F1): lectura del código de la pre-guía, validación de piezas, peso y medidas, recálculo de tarifa, cobro, foto opcional, impresión de etiqueta Bluetooth si hace falta y registro manual de guías sin pre-guía.
+Entrega (F1): lectura por pieza, foto obligatoria, firma en pantalla, nombre y CI de quien recibe, GPS automático, cobro de collect o COD.
+Entrega fallida (F1): motivo de una lista (ausente, dirección errada, rechazo), foto de la fachada y reprogramación.
+Descarga en oficina (F1): lectura de devoluciones y de lo recogido; cuadre de efectivo cobrado.
+Modo offline (F1): todas las operaciones se guardan localmente y se sincronizan al recuperar señal.
+Seguimiento GPS (F1): posición cada 30–60 segundos durante la jornada, visible para la central y para el destinatario en la última milla.
+Avisos, puntaje y calificaciones (F2): noticias de la empresa, ranking, puntaje por entregas a tiempo y calificación de clientes.
+Chat y llamada (F2): con el cliente y con la central.
+4.3 StageLOG — Operación logística (web)
+Zonas de reparto (F1): polígonos dibujados en el mapa por ciudad; cada dirección se asigna a una zona automáticamente.
+Asignación (F1): mensajeros por zona, recojos a mensajero (automática o manual), piezas a ruta de entrega.
+Control de recojos y entregas en tiempo real (F1): mapa con mensajeros, tareas pendientes, atrasadas y fallidas.
+Lecturas de almacén (F1): llegada a oficina, ubicación en estante, salida; con lector de mano o celular.
+Consolidación (F1): armar sacas o bultos (contenedor lógico con su propio código) por destino; cada pieza se lee dentro de la saca.
+Despacho y manifiesto (F1): asignar sacas a un transporte (bus, camión propio, vuelo de aerolínea) y emitir manifiesto con firma de quien recibe.
+Itinerarios de transportistas (F1): salidas programadas por ruta, horario de corte y tiempo de tránsito; modificación de itinerarios.
+Recepción y desconsolidación (F1): lectura del manifiesto en destino, detección de faltantes y sobrantes.
+Ventanas de entrega y SLA (F2): compromisos por servicio, alertas de envíos en riesgo.
+Incidencias (F2): daño, pérdida, retención; flujo de resolución y reclamo.
+Devoluciones al remitente (F2): flujo inverso automático tras N intentos fallidos.
+4.4 StageAIR — Carga aérea doméstica (web)
+Aceptación en mostrador (F3): recepción de carga de terceros, pesaje, medidas, revisión de contenido y declaración.
+AWB doméstica (F3): guía aérea con prefijo de la aerolínea y número de serie con dígito verificador (módulo 7, como en IATA), con N piezas etiquetadas.
+Tipos de carga (F3): general, perecible, valores, restos humanos, animales vivos, y mercancías peligrosas como restricción o rechazo.
+Asignación a vuelo (F3): reserva de capacidad por vuelo (kg y m³), asignación de piezas, control de sobreventa.
+Unidades de carga (F3): pallets, contenedores o carros como contenedor lógico, igual que las sacas del courrier.
+Manifiesto de carga (F3): por vuelo y por estación, con hora de cierre.
+Recepción en destino y entrega en aeropuerto (F3): aviso al consignatario, almacenaje con cobro por días, entrega con CI y firma.
+Interlínea con el courrier (F3): un courrier usuario de STAGE-CARGO entrega sus sacas a la aerolínea y el tracking se encadena sin redigitar.
+4.5 StageADMIN — Administración de la empresa (web)
+Parámetros de la empresa (F1): sigla o prefijo (EMP), datos legales, logo, colores de etiqueta.
+Sucursales y ciudades (F1): dirección, ubicación, teléfonos, horarios de atención, zona horaria.
+Flota (F1): vehículos locales, interdepartamentales y propios o de terceros, con capacidad en kg y m³.
+Servicios (F1): express, estándar, sobre, paquete, carga, same-day y Valioso con seguro; tiempos comprometidos. El servicio Valioso con seguro es el único que cobra prima de seguro: exige valor declarado, descripción del contenido, foto obligatoria en el recojo y entrega solo al destinatario con CI.
+Tarifario (F1): por servicio, origen–destino o distancia, rangos de peso, recargos (zona extendida, COD, fin de semana), prima de seguro del servicio Valioso y tarifas especiales por cliente.
+Tipos de cliente y crédito (F1): categorías, límite de crédito, días de plazo, bloqueo por mora.
+Personal (F1): mensajeros, operadores, usuarios y roles.
+Numeración de guías (F1): rangos por sucursal o por cliente, y control de guías anuladas.
+Cuentas corrientes (F2): cargos, abonos, saldos y antigüedad de deuda.
+Generación de deuda mensual y facturación agrupada (F2): un corte por cliente con todas sus guías del período.
+Cobros y arqueos (F1): por envío, por entrega, cuadre de caja por mensajero y por sucursal.
+Reporte ATT (F2): generación del archivo o reporte regulatorio.
+Call center (F2): búsqueda rápida por guía, CI o teléfono, registro de llamadas y tickets.
+Reportes e indicadores (F2): entregas a tiempo, primer intento exitoso, volumen por cliente, productividad por mensajero.
+4.6 StageBACK — Plataforma SaaS (web, solo nosotros)
+Empresas afiliadas (F1): alta, estado, límites, dominio o subdominio. El cobro del SaaS se definirá después.
+Usuarios administradores (F1): creación del primer administrador de cada empresa.
+Parámetros globales (F1): catálogos comunes (países, ciudades de Bolivia, motivos), plantillas de notificación.
+Página web pública de la empresa (F3): mini-sitio con cotizador y tracking embebible.
+Monitoreo (F2): uso, errores y salud de cada empresa.
+4.7 Tracking público
+Consulta por número de guía o pieza (F1): sin login, con estados simplificados, fecha estimada y mapa de última milla.
+Enlace personal del destinatario (F1): llega por WhatsApp; permite ver al mensajero acercarse y calificar.
+4.8 Funciones incorporadas tras comparar con DHL y UPS
+Se incorporan todas las brechas detectadas frente a DHL y UPS, salvo la red de puntos de retiro aliados, que no se necesita: el destinatario puede retirar en cualquier sucursal propia. El orden exacto se ajustará al implementar.
+4.8.1 Autogestión del destinatario por WhatsApp (F1)
+Es la función más importante de esta lista, porque cada intento fallido cuesta una vuelta más del mensajero. WhatsApp es el canal principal del destinatario: recibe mensajes con botones y un enlace personal, sin instalar nada ni crear cuenta.
+Cambiar fecha: hasta 5 días hábiles hacia adelante, en franja de mañana (08–13) o tarde (14–19).
+Cambiar lugar: otra dirección en la misma ciudad elegida en el mapa, o retiro en una sucursal propia. Si la nueva dirección tiene recargo de zona, se paga por QR antes de confirmar. El cambio a otra ciudad se atiende por call center.
+Autorizar a otra persona: nombre, CI y relación; no disponible en el servicio Valioso con seguro.
+Dejar instrucciones: texto o nota de voz para el mensajero.
+Pagar por adelantado: el monto por cobrar o contra entrega, con QR desde el enlace.
+Plazo: hasta la hora de corte del día de entrega (por defecto 07:30) o hasta que la pieza se carga al vehículo. Después solo puede llamar o escribir al mensajero.
+Control del remitente: el remitente puede desactivar los cambios por envío; en Valioso con seguro, el cambio de lugar requiere su aprobación.
+Seguridad: cambio de lugar o de persona autorizada exige código por WhatsApp; en Valioso, además, los 3 últimos dígitos del CI.
+Efectos: cada cambio queda como evento de tracking, avisa al remitente, actualiza la ruta del mensajero y cuenta en los indicadores.
+4.8.2 Resto de funciones incorporadas
+Función
+Qué resuelve
+Fase
+Ventana horaria de entrega
+El destinatario sabe &quot;entre 10:00 y 12:00&quot;, calculado con la ruta optimizada, y se le avisa al publicar las rutas
+F1
+Red de hubs y tramos
+El piloto tiene varios hubs: cada guía tiene un plan de tramos (origen → hub → destino) calculado sobre la red de itinerarios, con ETA por tramo
+F1
+Código de ruteo en la etiqueta
+VVI · CBB · Z07 (destino, hub, zona) en grande para clasificar sin consultar el sistema
+F1
+Tablero de excepciones
+Reglas configurables: sin lectura en N horas, lectura fuera de secuencia, faltante en manifiesto, riesgo de SLA
+F1
+Recargo por combustible con vigencias
+Porcentaje que se actualiza por período sin tocar las tarifas
+F1
+Recargo por sobredimensión
+Piezas que superan medidas o peso definidos
+F1
+Reclamos formales
+Pérdida, daño, demora, faltante o cobro incorrecto con evidencias, plazos y resolución; tope en el valor asegurado
+F2
+Re-peso en almacén
+Balanza y medidas en almacén origen; ajuste del cobro con nota de débito o crédito vía ERPbo
+F2
+Devoluciones iniciadas por el cliente
+Guía de retorno vinculada a la original, para tiendas en línea
+F2
+Custodia de no reclamados
+Plazo, cobro por almacenaje y acción al vencer (devolver, destruir, rematar)
+F2
+API de cotización y validación de dirección + plugin WooCommerce
+Integración de tiendas en línea
+F2
+Flota: checklist y kilometraje
+Inspección al iniciar la jornada, kilometraje y mantenimiento
+F2
+KPIs de clase mundial
+Entrega a tiempo, primer intento, costo por parada, tasa de daño, cumplimiento de lecturas
+F2
+Inspección de seguridad de carga aérea
+Método, resultado e inspector antes de asignar a vuelo; expedidor conocido
+F3
+5. Ciclo de vida del envío y tracking
+Un envío pasa por 16 estados internos, que el cliente ve agrupados en 10 estados públicos (6 en el camino normal). El estado de la guía se deriva del estado de sus piezas: si unas piezas están entregadas y otras no, la guía queda &quot;Entregado parcial&quot;.
+flujo de estados de una pieza · 13 estados
+La anulación (ANU) no aparece en el flujo: solo procede antes del despacho y con motivo registrado.
+Código
+Estado interno (empresa)
+Estado público (cliente)
+Quién lo genera
+PRE
+Pre-guía registrada
+Registrado
+Cliente / call center
+RAS
+Recojo asignado
+Registrado
+Sistema / supervisor
+REC
+Recogido (pesado, cobrado)
+Recogido
+Mensajero
+ALO
+Recibido en almacén origen
+En proceso
+Lecturador
+CON
+Consolidado en saca o ULD
+En proceso
+Lecturador
+DES
+Despachado (manifiesto emitido)
+En tránsito
+Supervisor
+VUE
+Embarcado en vuelo / vehículo troncal
+En tránsito
+Agente / transportista
+ARR
+Arribado a ciudad destino
+En tránsito
+Lecturador destino
+ALD
+Desconsolidado en almacén destino
+En tránsito
+Lecturador destino
+RUT
+En ruta de entrega (cargado al vehículo)
+En camino
+Mensajero
+ENT
+Entregado (POD completo)
+Entregado
+Mensajero
+NEN
+Intento fallido (con motivo)
+En camino / Reprogramado
+Mensajero
+DEV
+En devolución al remitente
+Devolución
+Sistema / supervisor
+ANU
+Anulado
+Anulado
+Supervisor (con motivo)
+HUB
+En hub de tránsito (entre ARR y el siguiente despacho)
+En tránsito
+Lecturador del hub
+CUS
+En custodia (no reclamado o retiro en sucursal pendiente)
+En custodia
+Sistema / supervisor
+Reglas del tracking
+Cada evento guarda: pieza, estado, fecha y hora con zona horaria, usuario, sucursal, coordenadas GPS, dispositivo, evidencias (foto, firma) y una nota interna.
+Los eventos son inmutables. Una corrección se registra como un nuevo evento que anula el anterior, nunca como edición.
+El tracking interno muestra todos los eventos, incluidas lecturas de almacén y notas. El público solo muestra los eventos marcados como visibles en el catálogo de estados, que cada empresa puede ajustar.
+La fecha estimada de entrega se calcula con el servicio, el itinerario del transporte troncal y la hora de corte, y se recalcula ante cada evento.
+En estado RUT el destinatario recibe un WhatsApp con un enlace al mapa en vivo; al quedar dos paradas recibe un segundo aviso.
+6. Reglas de negocio clave
+6.1 Codificación de guías y piezas
+Se etiqueta cada pieza, no cada guía, con el formato EMP-GUIA-PIEZA/TOTAL, por ejemplo SCB-00012345-3/10.
+EMP: sigla de 3 letras de la empresa, única en toda la plataforma.
+GUIA: correlativo de 8 dígitos por empresa, más un dígito verificador (módulo 7 o módulo 11) para detectar errores de digitación. Se asignan rangos por sucursal para que la app offline pueda numerar sin conexión.
+PIEZA/TOTAL: número de pieza sobre el total de piezas de la guía.
+Etiqueta térmica de 10×15 cm con código de barras Code 128 del identificador de pieza y un QR con el mismo valor; se imprime también origen, destino, zona de reparto, servicio y si es collect o COD.
+Las sacas, pallets y ULD tienen su propio código (EMP-S-000123) y se leen igual que una pieza.
+6.2 Peso tarifable
+Se cobra por el mayor entre el peso real y el peso volumétrico, redondeado hacia arriba al medio kilo.
+P_{tarifable} = \left\lceil 2 \cdot \max\left(P_{real},\ \frac{L \cdot A \cdot H}{F}\right) \right\rceil / 2
+Con L, A y H en centímetros y F el factor volumétrico configurable por servicio: 5000 es habitual en courrier y 6000 en carga aérea.
+6.3 Cálculo de tarifa
+Se determina la zona de origen y la de destino a partir de las coordenadas.
+Para envíos urbanos se usa la distancia real por calles (motor de ruteo), no la línea recta: tarifa base + costo por km + costo por kg sobre el mínimo.
+Para envíos interdepartamentales o aéreos se usa una matriz origen–destino por rangos de peso.
+Se suman recargos: combustible (% vigente en el período), COD (% del monto a cobrar), zona extendida, sobredimensión, entrega en fin de semana, embalaje. Si el servicio es Valioso con seguro, se agrega la prima: % del valor declarado, con un mínimo y un tope de valor asegurable por guía.
+Se aplica la tarifa especial del cliente si la tiene.
+El precio de la pre-guía es referencial; el precio definitivo se fija cuando el mensajero valida peso y medidas en el recojo, y el cliente es notificado si cambia.
+6.4 Modalidades de pago
+Modalidad
+Quién paga
+Cuándo
+Efecto
+Prepagado (contado o QR)
+Remitente
+Al registrar o al recoger
+Factura al remitente
+Por cobrar (collect)
+Destinatario
+En la entrega
+El mensajero no entrega sin cobrar; factura al destinatario
+Contra entrega (COD)
+Destinatario
+En la entrega
+Se cobra el valor de la mercancía y se liquida al remitente menos comisión
+Crédito
+Remitente categoría A
+Corte mensual
+Cargo a cuenta corriente, factura agrupada
+El efectivo cobrado por el mensajero se cuadra al descargar en oficina; las diferencias quedan como faltante a su cargo.
+6.5 Otras reglas
+Bolsa de recojos: un recojo se publica a los mensajeros activos dentro de un radio configurable; el primero que acepta lo gana; si nadie acepta en N minutos, la central lo asigna.
+Intentos de entrega: máximo configurable (por defecto 2); luego pasa a devolución al remitente.
+Prueba de entrega (POD): foto, firma, nombre y CI del receptor y GPS dentro de un radio de la dirección (por defecto 200 m); fuera de ese radio se exige un motivo.
+Anulación: solo antes del despacho y con motivo; después requiere un flujo de incidencia.
+Crédito: un cliente con deuda vencida mayor a N días queda bloqueado para nuevas guías a crédito.
+7. Arquitectura de software
+Se recomienda un monolito modular en NestJS con módulos de dominio bien separados, no microservicios. Con un equipo de 5–6 personas, los microservicios multiplican el costo operativo sin beneficio real; si un módulo crece (por ejemplo, tracking o ruteo), se extrae después porque ya tiene fronteras claras.
+arquitectura · 5 capas
+Las aplicaciones solo hablan con la API; las integraciones externas siempre pasan por las colas, nunca dentro de la petición del usuario.
+Capas y componentes
+Clientes: PWA del cliente (React), consola web de empresa (StageADMIN, StageLOG y StageAIR en una misma SPA con menús por rol), consola StageBACK, app Android del mensajero y página de tracking público.
+API Gateway / BFF: NestJS expone REST (OpenAPI) para todos los clientes y WebSocket para mapas y estados en vivo. Autenticación con JWT y refresh tokens; el tenant_id viaja en el token.
+Módulos de dominio: Identidad y empresas, Clientes, Envíos (guías y piezas), Tracking, Tarifas, Operación (rutas, tareas, zonas), Almacén y consolidación, Transporte (itinerarios, manifiestos, vuelos), Facturación y cobranza, Notificaciones, Integraciones.
+Procesamiento asíncrono: colas con BullMQ sobre Redis para notificaciones, optimización de rutas, generación de PDF y facturas, envío de ventas a ERPbo y asientos a NEXSOL. Cada evento de tracking publica un mensaje interno (patrón outbox) para que notificaciones e integraciones reaccionen sin acoplarse.
+Datos: PostgreSQL 16 con PostGIS (direcciones, zonas, GPS), Redis (caché, colas, sesiones, posiciones en vivo) y almacenamiento de objetos compatible con S3 para fotos, firmas, audios y PDF.
+Servicios de ruteo: OSRM para distancias y tiempos por calles, y VROOM para optimizar el orden de paradas con ventanas horarias y capacidad del vehículo.
+Multiempresa (tenant)
+Todas las tablas operativas llevan tenant_id. PostgreSQL aplica Row Level Security, de modo que aunque una consulta olvide filtrar, la base no devuelve datos de otra empresa. Los catálogos globales (países, ciudades) no llevan tenant.
+App del mensajero offline
+La app guarda tareas, piezas y eventos en una base local (Room/SQLite). Cada evento tiene un UUID generado en el teléfono y la hora real del dispositivo, así que se puede reenviar sin duplicar. El servidor acepta lotes y resuelve conflictos con la regla &quot;el evento físico manda&quot;: si la pieza fue entregada en el teléfono, ese evento prevalece.
+8. Stack tecnológico
+TypeScript de punta a punta en web y backend reduce el equipo necesario: los mismos desarrolladores trabajan en API y frontends, y comparten tipos y validaciones. Solo la app del mensajero usa Kotlin, por el acceso nativo a cámara, Bluetooth, GPS en segundo plano y modo offline.
+Capa
+Tecnología
+Motivo
+Backend
+Node.js 22 LTS + NestJS + TypeScript
+Modular, inyección de dependencias, OpenAPI automático
+ORM y migraciones
+Prisma o TypeORM (recomendado Prisma) + SQL nativo para PostGIS
+Migraciones versionadas, tipado fuerte
+Base de datos
+PostgreSQL 16 + PostGIS 3
+Geoespacial nativo, RLS para multiempresa, JSONB
+Caché y colas
+Redis 7 + BullMQ
+Trabajos asíncronos, posiciones GPS en vivo
+Archivos
+Almacenamiento S3 (AWS S3, Cloudflare R2 o MinIO)
+Fotos, firmas, audios, PDF
+Web empresa y cliente
+React 18 + Vite + TypeScript, TanStack Query, Material UI o Ant Design
+PWA para el cliente; consola para la empresa
+Mapas web
+Google Maps JS API (o MapLibre + OpenStreetMap)
+Selección de punto y mapas en vivo
+App mensajero
+Kotlin + Jetpack Compose, Room, WorkManager, CameraX, ML Kit Barcode
+Offline, lector de códigos con la cámara
+Impresión
+ESC/POS o ZPL por Bluetooth
+Etiquetas en impresoras térmicas portátiles
+Ruteo
+OSRM + VROOM (contenedores propios)
+Distancias por calles y optimización sin costo por consulta
+Notificaciones
+WhatsApp Business Cloud API, Firebase Cloud Messaging, correo (SES o similar)
+Avisos al cliente, destinatario y mensajero
+PDF y etiquetas
+Generación en servidor (Puppeteer o PDFKit)
+Guías, manifiestos, facturas
+Infraestructura
+Docker, despliegue en la nube (AWS, GCP o DigitalOcean), CI/CD con GitHub Actions
+Ambientes dev, QA y producción reproducibles
+Observabilidad
+Logs estructurados, Sentry, Prometheus + Grafana
+Detección temprana de errores
+El repositorio se organiza como monorepo (pnpm workspaces o Nx) con apps/api, apps/web-empresa, apps/web-cliente, apps/backoffice y packages/shared para tipos y validaciones; la app Android vive en un repositorio aparte.
+9. Modelo de datos
+El modelo propuesto conserva las entidades del SQL original (empresa, sucursal, cliente, destinatario, guía, pieza, tarifario, manifiesto, traslado, bodega, tracking) y las reorganiza en PostgreSQL con nombres legibles, tipos correctos y aislamiento por empresa.
+9.1 Problemas encontrados en Courrier.sql
+El script nuevo corrige 24 problemas; la cabecera del archivo los lista todos. Los más graves:
+Problema
+Ejemplo en el original
+Corrección
+Contraseñas en texto plano
+coutpersonal.PASS, coudclienteuser.PASSWORD
+usuario.password_hash (Argon2 o bcrypt)
+Montos en coma flotante
+IMPORTETOTAL FLOAT(10,2)
+NUMERIC(12,2) en todo monto
+Fechas sin hora o como texto
+coumtrack.FECHAHORA DATE, coumdespacho.FECHA VARCHAR(40)
+TIMESTAMPTZ
+Dos FK sobre la misma columna
+coumguia.COUCODSUC referenciada dos veces; no existe sucursal destino
+sucursal_origen_id y sucursal_destino_id
+Clave de empresa con tipos distintos
+VARCHAR(3) en casi todo, INTEGER en coumtrack
+tenant_id UUID + Row Level Security
+PK sin autoincremento
+coumguia, coudguia, coudclienteuser
+UUID con valor por defecto
+Destinatarios en dos tablas
+coumdestinatario y couddestinararios
+Una sola tabla contacto
+Sin unicidad
+Número de guía, código de barras, login
+UNIQUE por empresa
+Origen y destino como texto libre
+coumguia.ORIGEN VARCHAR(40)
+FK a ciudad y sucursal
+Teléfono numérico
+CELULAR INTEGER
+VARCHAR(20) en formato E.164 (+591…)
+Ubicación como texto
+UBICACION VARCHAR(40)
+geography(Point, 4326)
+Peso solo a nivel guía
+coumguia.PESO
+Peso y medidas por pieza
+Tablas legadas duplicadas
+guia, manifiesto, manifiestodet, tipopago, ingresos
+Eliminadas
+9.2 Convenciones
+Tablas en singular y snake_case, en español: guia, pieza, evento_tracking.
+Clave primaria id UUID (generable en el celular offline) y, cuando el negocio lo pide, un número correlativo visible aparte (numero_guia).
+Toda tabla operativa lleva tenant_id UUID NOT NULL y sus índices únicos incluyen tenant_id.
+Catálogos pequeños y estables como ENUM o tabla de catálogo con código legible (&apos;ENT&apos;, &apos;NEN&apos;).
+9.3 Entidades por dominio
+Dominio
+Tablas
+Catálogos globales
+pais, ciudad (código IATA), tipo_documento
+Empresa y organización
+tenant, sucursal, horario_atencion, zona_reparto (polígono), parametro
+Seguridad
+usuario, rol, permiso, rol_permiso, usuario_rol, dispositivo, auditoria
+Personal y flota
+tipo_personal, personal, personal_zona, tipo_transporte, vehiculo, aviso
+Clientes
+tipo_cliente, cliente, cliente_usuario, contacto, direccion (punto, referencia, audio, foto)
+Catálogos de envío
+tipo_carga, tipo_embalaje, servicio (incluye el seguro del servicio Valioso), estado_tracking, estado_tracking_tenant, motivo_no_entrega
+Tarifas
+tarifario, tarifa_rango, tarifa_distancia, recargo
+Envíos
+rango_numeracion, guia, pieza, guia_cargo, guia_seguro
+Tracking
+evento_tracking (inmutable), evidencia, posicion_gps (particionada)
+Operación de campo
+jornada, solicitud_recojo, solicitud_recojo_guia, ruta, tarea, intento_entrega, calificacion
+Almacén
+almacen, ubicacion_almacen, contenedor (saca, pallet, ULD), contenedor_pieza, lectura
+Transporte y carga aérea
+transportista, itinerario, vuelo, vuelo_reserva, despacho, manifiesto, manifiesto_item
+Cobros y facturación
+pago, arqueo, factura (número y CUF devueltos por ERPbo), factura_guia, cuenta_corriente_mov, liquidacion_cod, liquidacion_cod_guia
+Comunicación
+plantilla_notificacion, notificacion, chat, chat_mensaje
+Integración
+outbox_evento, integracion_log, api_key
+Autogestión del destinatario
+enlace_destinatario, solicitud_cambio_entrega, mensaje_entrante
+Red de hubs
+guia_tramo y la función fn_plan_tramos() sobre itinerario
+Control y posventa
+regla_excepcion, excepcion, reclamo, reclamo_documento, ajuste_guia, custodia, recargo_vigencia
+Seguridad aérea y flota
+inspeccion_seguridad, inspeccion_vehiculo, mantenimiento_vehiculo
+9.4 Script y reglas implementadas en la base
+El modelo completo está en STAGE_CARGO_modelo_v3.sql: 91 tablas, 3 vistas y los catálogos iniciales (9 ciudades de Bolivia, 16 estados de tracking, tipos de carga, motivos de no entrega). Se ejecutó y probó en PostgreSQL 16 con PostGIS 3.
+La base aplica por sí misma estas reglas, aunque la aplicación falle:
+Seguro: una guía solo puede llevar importe de seguro si su servicio lo incluye (Valioso con seguro), y en ese caso exige valor declarado.
+Tracking inmutable: un evento no se puede modificar ni borrar; se corrige con otro evento que lo anula. Cada evento actualiza el estado de su pieza.
+Aislamiento por empresa: Row Level Security en todas las tablas con tenant_id; una empresa no puede leer ni escribir datos de otra.
+Contra entrega: una guía COD exige monto a cobrar mayor a cero; una entrega fallida exige motivo y una exitosa exige nombre de quien recibe.
+Tracking público: la vista v_tracking_publico muestra solo estados visibles, sin datos personales ni eventos anulados.
+Autogestión del destinatario: no admite cambios si el remitente los desactivó o si la pieza ya está en ruta; el cambio de lugar exige código; en Valioso queda pendiente de aprobación del remitente y no permite autorizar a otra persona; con recargo queda pendiente de pago.
+Red de hubs: fn_plan_tramos() calcula el camino más rápido entre dos sucursales sobre los itinerarios activos (por ejemplo LPZ → hub CBB → SCZ).
+Recargo por combustible: dos vigencias del mismo recargo no pueden superponerse.
+Carga aérea: una AWB no se confirma en un vuelo sin inspección de seguridad aprobada o expedidor conocido vigente.
+10. Integraciones externas
+Siete integraciones son necesarias; las tres críticas para salir a producción son facturación vía ERPbo, pago QR y WhatsApp. Todas pasan por la cola de trabajos, con reintentos y registro en integracion_log, para que una caída externa nunca bloquee la operación.
+Integración
+Para qué
+Mecanismo
+Fase
+Riesgo
+ERPbo (facturación electrónica)
+Facturar cada envío prepagado o cobrado y las facturas agrupadas mensuales; ERPbo emite ante el SIN y devuelve número y CUF
+API o importación de ERPbo (por confirmar)
+F1
+Medio: depende de lo que ERPbo exponga
+Pago QR (proveedor actual del piloto)
+Cobro inmediato al cliente y en la entrega
+API del proveedor + notificación de pago (webhook)
+F1
+Bajo: el servicio ya existe
+WhatsApp Business Cloud API
+Avisos de estado, &quot;tu envío va en camino&quot;, enlace de tracking
+API de Meta con plantillas aprobadas, costo por conversación
+F1
+Bajo
+Google Maps Platform
+Selección de punto, geocodificación, mapas
+API JS y Geocoding
+F1
+Bajo; controlar costo por consulta
+NEXSOL (contabilidad)
+Asientos de ventas, cobros y liquidaciones COD
+API o archivo programado (por definir; confirmar si sigue o lo cubre ERPbo)
+F2
+Medio: formato por definir
+ATT (regulador)
+Notificación de envíos
+Reporte o archivo periódico (por definir)
+F2
+Medio: requisitos por confirmar
+API pública para clientes
+E-commerce y clientes corporativos crean guías y consultan tracking
+REST + API keys por cliente + webhooks de estado
+F2
+Bajo
+La interlínea courrier–aerolínea es interna: si ambos usan STAGE-CARGO, el manifiesto del courrier genera la reserva de carga en la aerolínea sin integración externa.
+11. Requisitos no funcionales y seguridad
+Las metas siguientes son el punto de partida para el diseño y las pruebas de carga; se ajustan cuando se conozca el volumen real del piloto.
+Atributo
+Meta inicial
+Disponibilidad
+99,5 % mensual para API y tracking público
+Tiempo de respuesta
+95 % de las consultas bajo 500 ms; tracking público bajo 300 ms
+Volumen de diseño
+50 empresas, 20.000 guías diarias en total y 500 mensajeros conectados a la vez
+Operación offline
+La app del mensajero opera una jornada completa sin señal
+Respaldo
+Copia completa diaria y recuperación a un punto en el tiempo; objetivo de pérdida máxima de 15 min y de recuperación de 4 h
+Retención
+Eventos y facturas: 10 años o lo que exija la norma; fotos y firmas: configurable (por defecto 2 años); posiciones GPS: 90 días
+Compatibilidad
+Android 9 o superior; navegadores modernos; PWA instalable
+Idioma y moneda
+Español; bolivianos (BOB) y dólares para tarifas internacionales futuras
+Seguridad
+HTTPS en todo; contraseñas con hash Argon2 o bcrypt; segundo factor opcional para administradores.
+JWT de corta duración con refresh token rotativo; los dispositivos de mensajero se registran y pueden revocarse.
+Aislamiento por empresa con Row Level Security, además del filtro en la aplicación.
+Archivos privados servidos con URL firmadas de corta duración.
+Datos personales mínimos en el tracking público: nombre abreviado del receptor, nunca CI ni teléfono completo.
+Auditoría inmutable de cambios en tarifas, anulaciones, cobros y permisos.
+Revisión de seguridad básica (OWASP Top 10) antes de cada salida a producción.
+12. Roadmap por fases
+El MVP (F1) cubre la operación completa de un courrier local e interdepartamental y sale a producción con un cliente piloto al final del mes 6; la carga aérea (F3) se construye sobre ese núcleo ya probado.
+roadmap · 4 fases, 3 compuertas
+Cada fase termina en una compuerta: no se empieza la siguiente hasta cumplir su criterio. La duración supone el equipo de la sección 13 y se recalcula al cerrar el sprint 0.
+13. Organización del proyecto, equipo y estándares
+El proyecto se ejecuta con Scrum en sprints de 2 semanas, con un courrier piloto involucrado desde el sprint 0 para validar cada entrega en campo.
+Se recomienda un núcleo de 7 personas de STAGE-CARGO (6 a tiempo completo y DevOps parcial), más un diseñador UX por contrato y un grupo de usuarios clave del courrier piloto.
+Rol
+Perfil y experiencia
+Dedicación
+Entra en
+Líder técnico / arquitecto
+7+ años; Node/TypeScript, PostgreSQL, diseño por dominios; ha liderado equipos; ideal con experiencia en logística o ERP
+Completa
+Mes 1, primero
+Desarrollador backend senior
+4+ años en Node/TypeScript y PostgreSQL; colas, integraciones REST/SOAP, pruebas
+Completa
+Mes 1
+Desarrollador backend semi-senior
+2+ años en TypeScript; APIs CRUD, pruebas unitarias
+Completa
+Mes 2
+Desarrollador frontend
+3+ años en React y TypeScript; mapas (Google Maps), PWA, formularios complejos
+Completa
+Mes 1
+Desarrollador Android
+3+ años en Kotlin y Jetpack Compose; Room offline, cámara, impresión Bluetooth, GPS en segundo plano
+Completa
+Mes 1
+Analista funcional / QA
+Conoce operación logística o courrier; redacta historias de usuario, prueba en oficina y en campo
+Completa
+Mes 1
+DevOps
+Docker, nube, CI/CD, respaldos y monitoreo
+25–50 % o servicio externo
+Mes 1, luego a demanda
+Diseñador UX/UI
+Diseño de apps operativas y móviles; prototipos en Figma
+Contrato
+Meses 1–3
+Dueño de producto
+Tú: prioriza, decide alcance, coordina con el piloto
+Parcial
+Desde el inicio
+Cómo conformarlo
+Contratar primero al líder técnico. Define estándares y participa en la selección del resto.
+Asegurar en el mes 1 los perfiles de mayor riesgo: Android (offline, impresión, cámara) y frontend (mapas, PWA). Son los que más tardan en encontrarse.
+Evaluar con una prueba práctica corta del dominio, por ejemplo un endpoint que calcule la tarifa con peso volumétrico, o una pantalla Android que lea un código de barras y funcione sin red.
+Mantener interno el núcleo (líder, backend senior, Android) para no perder el conocimiento; DevOps y UX pueden ser externos.
+Para F3 (StageAIR) sumar un asesor de carga aérea de la aerolínea piloto y, si el ritmo lo exige, un backend adicional.
+Usuarios clave del courrier piloto
+Cada área del piloto nombra una persona que dedica 2–4 horas por semana, valida historias de usuario y asiste a la demo de cada sprint: jefe de operaciones, encargado de almacén, dos mensajeros líderes (uno en moto y uno en furgón), cajero o cobranzas, el responsable de ERPbo y un encargado por cada una de las 6 sucursales para el despliegue.
+Ceremonias
+Reunión diaria de 15 minutos, planificación y revisión cada 2 semanas (la revisión con los usuarios clave del piloto) y una retrospectiva interna al cierre de cada sprint.
+Entregables del sprint 0 (4 semanas)
+☐ Historias de usuario priorizadas del MVP con criterios de aceptación
+☐ Prototipos navegables de las pantallas clave (pre-guía, rutero, entrega, consolidación)
+☐ Modelo de datos completo y migraciones iniciales
+☐ Monorepo, CI/CD y ambientes de desarrollo y QA funcionando
+☐ Prueba técnica de impresora Bluetooth, lector de códigos y modo offline
+☐ Contacto iniciado con el SIN, el banco de QR, NEXSOL y la ATT
+Estándares de desarrollo
+Git con ramas cortas y pull requests revisados por al menos una persona.
+Pruebas unitarias en reglas de negocio (tarifas, estados, numeración) con cobertura mínima del 70 %; pruebas end-to-end de los flujos de recojo, consolidación y entrega.
+API documentada con OpenAPI y versionada (/v1).
+Convención de commits (Conventional Commits) y versionado semántico.
+Definición de terminado: código revisado, probado, documentado y desplegado en QA.
+14. Riesgos y mitigación
+El mayor riesgo no es técnico: es que los mensajeros y la oficina no adopten la herramienta. Por eso el piloto en campo empieza en el primer mes.
+Riesgo
+Impacto
+Mitigación
+Baja adopción por mensajeros (app lenta, muchos pasos)
+Alto
+Pantallas de un solo toque, pruebas en campo cada sprint, puntaje e incentivos
+Integración con ERPbo más compleja de lo previsto
+Alto
+Pedir a ERPbo su documentación técnica en el sprint 0; plan B: exportar las ventas en archivo para importación diaria
+Direcciones informales en Bolivia
+Alto
+Punto en el mapa obligatorio, foto de fachada, nota de voz; aprender de cada entrega exitosa
+Mala señal en zonas de reparto
+Medio
+App offline completa con sincronización por lotes
+Alcance excesivo en el MVP
+Alto
+Congelar el MVP en F1; todo lo demás va a F2 o F3
+Costos variables de mapas y WhatsApp
+Medio
+Ruteo propio (OSRM/VROOM), caché de geocodificación, tarifa separada para WhatsApp
+Requisitos de la ATT o la aerolínea poco claros
+Medio
+Reuniones de levantamiento antes de F2 y F3
+Dependencia de pocas personas clave
+Medio
+Documentación, revisiones cruzadas de código, pares en módulos críticos
+Fuga de datos entre empresas
+Alto
+Row Level Security, pruebas automáticas de aislamiento, auditoría
+15. Próximos pasos
+En las próximas dos semanas hay que cerrar las preguntas abiertas de la sección 2 y arrancar el sprint 0.
+☐ Responder las preguntas abiertas y validar los supuestos S1–S7
+☐ Agendar visitas a la operación del courrier piloto en sus 6 sucursales (recojo, almacén, despacho, entrega)
+☐ Pedir a ERPbo y al proveedor de QR del piloto la documentación de sus API
+☐ Pedir a NEXSOL la especificación de integración
+☐ Conformar el equipo y definir fecha de inicio del sprint 0
+☐ Redactar las historias de usuario del MVP a partir de la sección 4
+☐ Revisar con el equipo el script SQL del modelo (sección 9) y cargar datos reales del piloto

@@ -1046,6 +1046,70 @@ depender de Redis/Docker en desarrollo.
 - `.env.example` actualizado para reflejar esto con las razones reales (no solo "así lo pide el
   charter"), para que no se repita la pregunta en otra sesión sin este contexto.
 
+## Migración al dominio STAGE-CARGO — Fase 1: catálogos y clientes (20/11/2026)
+
+El usuario pasó `docs/Cargo/`: un paquete de arquitectura mucho más detallado y maduro que el
+charter revisado hasta ahora (documento guía, spec de 93 pantallas Figma, y
+`STAGE_CARGO_modelo_v5.sql` -- 91 tablas, probadas en Postgres+PostGIS real, que corrigen 24
+problemas de un sistema legado real `Courrier.sql` que las 2 empresas de courier ya operan hoy).
+
+Dos decisiones de arquitectura reales, tomadas por el usuario (no asumidas):
+1. **Se mantiene Laravel como backend** (no NestJS, que es lo que dice el documento guía como
+   "decisión confirmada") -- ya hay inversión real en T62/T67/T68 funcionando. Cada pieza de la
+   arquitectura NestJS propuesta tiene equivalente ya probado en este proyecto: Prisma/TypeORM →
+   Eloquent, BullMQ → Laravel Queues+Redis, WebSocket → Reverb, S3 → Laravel Filesystem.
+2. **Se mantiene DB-por-tenant** (`stancl/tenancy`, ya construido) en vez del modelo single-DB+RLS
+   que asume el `.sql` del paquete -- se adapta cada tabla quitando `tenant_id` y las políticas RLS
+   (no hacen falta, el aislamiento ya es físico).
+
+El plan completo de migración (10 fases, mapeo de dominio actual→STAGE-CARGO, cómo traducir el
+`.sql` a migraciones Laravel) quedó guardado en
+`C:\Users\User\.claude\plans\rippling-watching-stallman.md` -- se referencia acá en vez de
+repetirlo entero.
+
+**Fase 1 implementada y verificada** (catálogos globales + dominio cliente):
+- Migraciones nuevas (`database/migrations/tenant/2026_11_20_09*`): `pais`/`ciudad`/
+  `tipo_documento` (catálogos, con los 9 datos reales de Bolivia y 4 tipos de documento ya
+  sembrados en la propia migración, igual que hace el `.sql` original); `tipo_cliente`/`cliente`/
+  `cliente_usuario`/`contacto`/`direccion`; `branches` +`tipo`/`ciudad_id` (branches ya era el
+  equivalente de `sucursal`, T05); y el backfill real de datos.
+- **Verificado contra el tenant real de la demo (`empresa-demo`), no solo contra un tenant
+  sintético de test**: `tenants:migrate --tenants=empresa-demo` corrió limpio, el comercio real
+  "Tienda La Cosecha" (`users.role=merchant`, id 17) se migró a un `cliente` CORPORATIVO/ACTIVO
+  real, y el backfill de `branches.ciudad_id` emparejó "Santa Cruz" → `VVI` correctamente por
+  nombre. Se insertó y se borró una `direccion` de prueba (verificar que PostGIS guarda/lee el
+  punto bien via `ST_AsText`) para no dejar basura en la demo.
+- **Bug real encontrado y corregido** (mismo patrón ya documentado en `Shipment::$attributes`):
+  `Cliente` sin un `protected $attributes` con los defaults de columna deja `estado`/`canal_alta`
+  en `NULL` en memoria tras `create()`, y el hook de alta automática (`Cliente::booted()`) nunca
+  dispara porque lee esos campos antes del primer `SELECT`. El test de alta automática lo detectó.
+- Lo que el `.sql` original NO se migró tal cual (decisiones de adaptación, no omisiones):
+  - El CHECK que exige documento/NIT según `tipo_persona` -- la demo real (comercio sin NIT
+    registrado) ya viola esa regla. Queda como validación de aplicación a futuro, no de BD; los
+    índices únicos de documento/NIT solo aplican cuando el dato realmente existe.
+  - El trigger `fn_cliente_alta()` (que lee una tabla `parametro` que no existe todavía en este
+    proyecto) se reemplazó por la regla por defecto que el `.sql` documenta cuando no hay
+    override: NATURAL por WEB/CALLCENTER se activa solo, CORPORATIVO por WEB/CALLCENTER queda
+    PENDIENTE, MOSTRADOR/ADMIN siempre activa. Implementado en PHP (`Cliente::booted()`), no como
+    trigger de Postgres -- si se agrega `parametro` más adelante, se revisa.
+  - El dominio `usuario`/`rol`/`permiso`/`dispositivo`/`sesion` (sección 3 del `.sql`, RBAC propio)
+    NO se migra -- ya existe Sanctum + `users.role` + `spatie/laravel-activitylog` cumpliendo el
+    mismo papel. `cliente.user_id` y `cliente_usuario.user_id` son el único puente nuevo.
+  - `cliente.tarifario_id` y `direccion.zona_reparto_id` quedan sin FK todavía (columnas listas,
+    sin constraint) -- `tarifario` y `zona_reparto` se crean en fases posteriores del plan.
+  - Las coordenadas (`centro`) de las 9 ciudades sembradas quedaron en `NULL` -- no hay todavía
+    ninguna consulta de proximidad real que las necesite; se completan cuando haga falta.
+- `shipments.merchant_id`/`rates.merchant_id` **no se tocaron** -- siguen apuntando a `users.id`.
+  El re-apunte a `cliente.id` es parte de la Fase 2 (`guia`+`pieza` reemplazando `shipments`), no
+  de esta.
+- Modelos nuevos: `Pais`, `Ciudad`, `TipoDocumento`, `TipoCliente`, `Cliente`, `ClienteUsuario`,
+  `Contacto`, `Direccion`. `Branch` ganó la relación `ciudad()`.
+- Tests: `tests/Feature/ClienteDomainTest.php` (6 tests, incluye el CHECK de pertenencia de
+  `direccion` y el round-trip real de PostGIS). Suite completa: 60/60, 266 assertions.
+- `docs/Cargo/` (documento guía, spec de pantallas, `.sql`, export de Figma Make) queda como fuente
+  de verdad del dominio -- no se mueve ni se borra. El export de Figma Make (React+Vite) es
+  **solo referencia visual** de las 93 pantallas; no se adopta su código.
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1108,6 +1172,20 @@ depender de Redis/Docker en desarrollo.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
+- Migración a STAGE-CARGO, fases 2-10 (ver plan en `rippling-watching-stallman.md` y la sección de
+  Fase 1 arriba): guía+pieza (reemplaza `shipments`, el cambio estructural central), tarifas
+  reales (`fn_peso_tarifable`, matriz/distancia), almacén y consolidación, operación de campo
+  (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
+  y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
+  arrancada todavía.
+- Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
+  hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
+- Decisión de frontend para StageCLI/StageADMIN/StageLOG/StageAIR (React/Vite vs Blade/Livewire vs
+  Inertia) — independiente de la decisión de backend ya tomada (Laravel). El export de Figma Make
+  en `docs/Cargo/Diseñar StageCLI y StageMessenger/` es solo referencia visual, no se decidió si se
+  adopta ese stack de frontend.
+- App Android nativa de StageMESSENGER — cliente aparte, consumiría la misma API REST; nada
+  empezado.
 
 ## Pendiente de decisión (recordar para la próxima sesión)
 

@@ -1,0 +1,1039 @@
+status: exited
+stdout file: /tmp/figaro-4d299b30c9a7fc45/runtime/tool-output/2313/bash/1/stdout (65583 bytes)
+stderr file: /tmp/figaro-4d299b30c9a7fc45/runtime/tool-output/2313/bash/1/stderr (0 bytes)
+exit code: 0
+
+OUTPUT TRUNCATED: the head-and-tail previews below are INCOMPLETE; the middle is omitted. Complete output is saved at the stdout/stderr paths above. If your task depends on omitted content, you MUST use `read` on the relevant file and follow its continuation offsets through the required content before generating or changing code. Do not guess or infer omitted content from the preview. Reading with bash again can truncate again.
+
+--- stdout (head + tail; full output in file above) ---
+STAGE-CARGO — Especificación de pantallas para Figma
+Nov 19, 2026 · @Mario Gumiel
+1. Cómo usar este documento en Figma
+Este documento describe 89 pantallas de las 7 aplicaciones de STAGE-CARGO con el detalle suficiente para construirlas en Figma, a mano o pegando cada ficha como instrucción en Figma Make u otra herramienta de generación. Cada pantalla tiene un ID único (por ejemplo MSG-09) que se usa como nombre de frame y en los flujos de prototipo.
+Orden de construcción recomendado
+Crear el archivo con una página por aplicación: 00 Sistema de diseño, 01 StageCLI, 02 Destinatario, 03 StageMESSENGER, 04 StageLOG, 05 StageAIR, 06 StageADMIN, 07 StageBACK, 08 Flujos.
+Construir primero el sistema de diseño (sección 2): variables de color, estilos de texto y componentes con variantes. Todas las pantallas usan solo esos componentes.
+Construir las plantillas de página (layouts) de la sección 2.5 y después las pantallas, en el orden del inventario (sección 3).
+Rellenar con los datos de ejemplo de la sección 12, nunca con "Lorem ipsum": la operación se valida mejor con datos reales.
+Conectar los flujos de prototipo de la sección 11.
+Tamaños de frame
+Plataforma
+Frame
+Uso
+Web escritorio
+1440 × 1024
+StageLOG, StageADMIN, StageAIR, StageBACK y versión escritorio de StageCLI
+Web móvil (PWA)
+390 × 844
+StageCLI móvil, enlace del destinatario, tracking público
+Android
+360 × 800
+StageMESSENGER
+WhatsApp
+390 × 844
+Simulación de conversaciones del destinatario
+Convención de nombres
+Frames: ID · Nombre · variante, por ejemplo CLI-07 · Piezas y servicio · error peso.
+Componentes: Categoría/Nombre, por ejemplo Form/Input, Status/Chip, Nav/Sidebar.
+Cada pantalla se entrega con sus variantes de estado cuando aplica: normal, vacío, cargando, error, sin conexión.
+Cómo leer cada ficha
+Objetivo: para qué sirve la pantalla y quién la usa.
+Estructura: zonas de la pantalla de arriba hacia abajo y de izquierda a derecha.
+Contenido y campos: cada elemento con su tipo; un asterisco (*) marca campo obligatorio.
+Acciones: botones y gestos, con el destino al que llevan.
+Estados: variantes que hay que dibujar.
+Reglas: comportamiento que el diseño debe reflejar (validaciones, permisos, textos de ayuda).
+Las fases (F1 = MVP, F2, F3) indican cuándo se construye cada pantalla; conviene diseñar F1 completo antes de pasar a F2.
+2. Sistema de diseño
+Un solo sistema de diseño sirve a las 7 aplicaciones; cada empresa (tenant) solo cambia su logo y su color primario, por eso todo color se define como variable de Figma.
+2.1 Colores (variables color/*, modo claro y oscuro)
+Variable
+Claro
+Oscuro
+Uso
+primary/600
+#0F4C81
+#5B9BD5
+Botón principal, enlaces, menú activo
+primary/700
+#0B3A63
+#82B4E0
+Hover y presionado del primario
+primary/50
+#E8F0F8
+#12263A
+Fondos de selección, fila activa
+accent/500
+#F28C28
+#F5A55A
+Acción destacada del mensajero ("Entregar", "Escanear"), marcador del mensajero en mapas
+success/600
+#1E8E3E
+#5BC27A
+Entregado, OK, lectura correcta
+warning/500
+#F2A900
+#F7C548
+Reprogramado, riesgo de SLA, sin conexión
+danger/600
+#D93025
+#F28B82
+Errores, faltantes, anulación, intento fallido
+info/600
+#1A73E8
+#8AB4F8
+Avisos informativos, en tránsito
+neutral/900
+#1F2933
+#F5F7FA
+Texto principal
+neutral/600
+#52606D
+#CBD2D9
+Texto secundario
+neutral/300
+#CBD2D9
+#3E4C59
+Bordes, divisores
+neutral/100
+#F5F7FA
+#1A2029
+Fondo de página
+surface
+#FFFFFF
+#222A33
+Tarjetas, modales, tablas
+Color de estado de envío (componente Status/Chip, fondo al 12 % y texto al 100 %):
+Estado público
+Color
+Estados internos
+Registrado
+neutral/600
+PRE, RAS
+Recogido
+primary/600
+REC
+En proceso
+#7B61FF (violeta)
+ALO, CON
+En tránsito
+info/600
+DES, VUE, HUB, ARR, ALD
+En camino
+accent/500
+RUT
+Entregado
+success/600
+ENT
+Reprogramado
+warning/500
+NEN, cambio del destinatario
+En custodia
+#8E6C3E (ocre)
+CUS
+Devolución
+danger/600
+DEV
+Anulado
+neutral/900 con texto tachado
+ANU
+2.2 Tipografía
+Web usa Inter; Android usa Roboto; los códigos de guía, pieza y manifiesto usan Roboto Mono para que se lean sin confundir 0 y O.
+Estilo
+Tamaño / interlínea
+Peso
+Uso
+display
+32 / 40
+700
+Cifras de KPI, número de guía en detalle
+h1
+24 / 32
+600
+Título de página
+h2
+20 / 28
+600
+Título de sección o tarjeta
+h3
+16 / 24
+600
+Subtítulos, encabezado de tabla
+body-l
+16 / 24
+400
+Texto principal en móvil
+body
+14 / 20
+400
+Texto principal en web
+caption
+12 / 16
+400
+Ayudas, fechas, metadatos
+mono
+14 / 20
+500
+Códigos SCB-00012345-1/2
+button
+14 / 20 (web), 16 / 24 (Android)
+600
+Botones
+2.3 Espaciado, grilla y forma
+Escala de espaciado de 4 pt: 4, 8, 12, 16, 24, 32, 48, 64. Usar auto layout en todo.
+Web escritorio: grilla de 12 columnas, márgenes de 32, separación de 24. Menú lateral de 256 de ancho (72 colapsado) y barra superior de 64 de alto.
+Web móvil: 4 columnas, márgenes de 16, separación de 16.
+Android: márgenes de 16; área táctil mínima de 48 dp; los botones principales del mensajero miden 56 dp de alto y ocupan todo el ancho, porque se usan en la calle, con sol y a veces con guantes.
+Radios: 8 en campos, botones y tarjetas; 12 en hojas inferiores y modales; píldora (999) en chips.
+Sombras: elev-1 = 0 1 3, negro al 12 %, en tarjetas; elev-2 = 0 4 12, negro al 16 %, en menús y hojas; elev-3 = 0 12 32, negro al 20 %, en modales.
+Iconos: Material Symbols Rounded, 24 px (20 px en tablas densas).
+2.4 Componentes y variantes
+Componente
+Variantes y propiedades
+Button
+tipo: primario, secundario, terciario, peligro, acento · tamaño: S 32, M 40, L 48, XL 56 · estado: normal, hover, presionado, deshabilitado, cargando · icono izquierdo opcional
+Form/Input
+texto, número, moneda (prefijo Bs), teléfono (prefijo +591 con bandera), contraseña, búsqueda · estado: normal, foco, error con mensaje, deshabilitado · etiqueta arriba, ayuda abajo
+Form/Select y Form/Combobox
+simple, múltiple, con búsqueda, con creación rápida ("+ Nuevo destinatario")
+Form/DatePicker
+día, rango, día + franja (mañana 08–13, tarde 14–19)
+Form/OTP
+6 casillas, reenviar código con cuenta regresiva de 60 s
+Form/Stepper
+horizontal (web) y compacto "Paso 2 de 4" (móvil)
+Form/Dimensions
+tres campos largo × ancho × alto en cm + peso en kg, con cálculo en vivo de peso volumétrico y tarifable
+Map/Picker
+mapa con pin central arrastrable, buscador de dirección arriba, botón "Usar mi ubicación", tarjeta inferior con dirección detectada
+Map/Live
+marcadores: mensajero (naranja, con dirección de avance), parada pendiente (número), parada completada (verde), fallida (rojo), sucursal o hub (cuadrado azul); línea de ruta
+Status/Chip
+uno por estado público (2.1) · tamaño S y M
+Status/SyncBadge
+sincronizado, pendiente (n), sin conexión, error
+Data/Table
+encabezado ordenable, fila seleccionable, acciones por fila (menú ⋮), acciones masivas, paginación, densidad cómoda y compacta, columna fija a la izquierda
+Data/KPICard
+valor grande, etiqueta, variación vs. ayer (flecha y color), mini gráfico opcional
+Data/Timeline
+eventos de tracking verticales: icono de estado, título, fecha y hora, lugar, usuario (solo interno), miniatura de evidencia
+Data/Filters
+barra con búsqueda, chips de filtro, rango de fechas, botón "Más filtros"
+Scan/Overlay
+vista de cámara a pantalla completa con marco de lectura, linterna, entrada manual, contador "12 de 15 leídas", vibración y sonido por lectura OK, AJENA o DUPLICADA
+Capture/Signature
+lienzo de firma con "Limpiar" y "Aceptar", nombre del firmante debajo
+Capture/Photo
+vista de cámara, miniaturas tomadas, mínimo y máximo de fotos
+Feedback/Toast
+éxito, error, info · con acción "Deshacer" opcional
+Feedback/Modal
+confirmación, peligro (pide escribir motivo), formulario corto
+Feedback/EmptyState
+ilustración simple, título, texto, botón de acción
+Feedback/Banner
+aviso de página: sin conexión, crédito vencido, ERPbo no responde
+Nav/Sidebar
+logo de la empresa, grupos de menú con iconos, sucursal activa, usuario abajo
+Nav/TopBar
+buscador global de guía o pieza, selector de sucursal, notificaciones, ayuda, avatar
+Nav/BottomBar
+Android y PWA: 4 o 5 destinos con icono y etiqueta
+Label/Preview
+vista previa de etiqueta 10 × 15 cm (sección 2.6)
+Chat/Bubble
+entrante, saliente, sistema; con hora y estado de lectura
+2.5 Plantillas de página
+Web interna (LOG, ADMIN, AIR, BACK): Nav/Sidebar a la izquierda, Nav/TopBar arriba, área de contenido con título (h1), migas de pan, botón principal a la derecha del título, y debajo filtros, contenido y paginación.
+Web con panel lateral: igual a la anterior, pero al seleccionar una fila se abre un panel de detalle de 480 de ancho a la derecha sin salir de la lista.
+PWA del cliente: en móvil, barra superior con logo y campana, contenido y Nav/BottomBar (Inicio, Enviar, Mis envíos, Pagos, Perfil); en escritorio, menú lateral con las mismas opciones.
+Android del mensajero: barra superior con título, Status/SyncBadge y menú; contenido; botón de acción principal fijo abajo (56 dp); Nav/BottomBar (Tablero, Ruta, Escanear, Chat, Más).
+Enlace del destinatario: página de una sola columna, sin menú, con el logo de la empresa arriba y el número de guía, pensada para abrirse desde WhatsApp.
+2.6 Etiqueta de pieza 10 × 15 cm
+Dibujarla como componente, porque se muestra en varias pantallas y es el diseño que se imprime.
+Franja superior (alto 20 %): logo de la empresa a la izquierda; a la derecha el código de ruteo en tipografía muy grande, por ejemplo VVI · CBB · Z07 (ciudad destino, hub de tránsito, zona de reparto).
+Bloque central: código de barras Code 128 a todo el ancho con el código de la pieza debajo en mono (SCB-00012345-1/2) y un QR de 25 mm a la derecha con el mismo valor.
+Datos: destinatario (nombre, celular parcial, dirección corta y referencia), remitente (nombre y ciudad), servicio, peso tarifable, fecha.
+Marcas en recuadro negro con texto blanco: COLLECT Bs 85,00, COD Bs 1.200,00, VALIOSO, FRÁGIL, según corresponda.
+3. Inventario de pantallas
+Son 89 pantallas: 67 del MVP (F1), 15 de F2 y 7 de StageAIR en F3. Los tamaños de frame están en la sección 1.
+ID
+Pantalla
+Frame
+Fase
+CLI-01
+Ingreso con OTP
+Móvil + escritorio
+F1
+CLI-02
+Registro de cliente
+Móvil + escritorio
+F1
+CLI-03
+Inicio del cliente
+Móvil + escritorio
+F1
+CLI-04
+Cotizador
+Móvil + escritorio
+F1
+CLI-05
+Pre-guía · 1 Remitente y recojo
+Móvil + escritorio
+F1
+CLI-06
+Pre-guía · 2 Destinatario
+Móvil + escritorio
+F1
+CLI-07
+Pre-guía · 3 Piezas y servicio
+Móvil + escritorio
+F1
+CLI-08
+Pre-guía · 4 Pago y confirmación
+Móvil + escritorio
+F1
+CLI-09
+Etiquetas de la pre-guía
+Móvil + escritorio
+F1
+CLI-10
+Solicitar recojo
+Móvil + escritorio
+F1
+CLI-11
+Mis envíos
+Móvil + escritorio
+F1
+CLI-12
+Detalle del envío
+Móvil + escritorio
+F1
+CLI-13
+Carga masiva desde Excel
+Escritorio
+F2
+CLI-14
+Libreta de direcciones y destinatarios
+Móvil + escritorio
+F1
+CLI-15
+Pagos, facturas y estado de cuenta
+Móvil + escritorio
+F1
+CLI-16
+Reclamos
+Móvil + escritorio
+F2
+CLI-17
+Crear devolución
+Móvil + escritorio
+F2
+CLI-18
+Perfil, usuarios y notificaciones
+Móvil + escritorio
+F1
+DST-01
+Conversación de WhatsApp
+WhatsApp
+F1
+DST-02
+Seguimiento del destinatario
+Móvil
+F1
+DST-03
+Verificación del destinatario
+Móvil
+F1
+DST-04
+Cambiar fecha de entrega
+Móvil
+F1
+DST-05
+Cambiar lugar de entrega
+Móvil
+F1
+DST-06
+Autorizar a otra persona e instrucciones
+Móvil
+F1
+DST-07
+Confirmación del cambio y pago de recargo
+Móvil
+F1
+DST-08
+Calificar la entrega
+Móvil
+F1
+TRK-01
+Tracking público
+Móvil + escritorio
+F1
+MSG-01
+Ingreso y registro del dispositivo
+Android
+F1
+MSG-02
+Inicio de jornada
+Android
+F1
+MSG-03
+Tablero del día
+Android
+F1
+MSG-04
+Bolsa de recojos
+Android
+F1
+MSG-05
+Carga del vehículo
+Android
+F1
+MSG-06
+Rutero
+Android
+F1
+MSG-07
+Detalle de parada
+Android
+F1
+MSG-08
+Escáner
+Android
+F1
+MSG-09
+Entrega y prueba de entrega
+Android
+F1
+MSG-10
+Cobro
+Android
+F1
+MSG-11
+Entrega fallida
+Android
+F1
+MSG-12
+Recojo con validación
+Android
+F1
+MSG-13
+Recojo sin pre-guía
+Android
+F1
+MSG-14
+Impresión de etiquetas
+Android
+F1
+MSG-15
+Chat
+Android
+F2
+MSG-16
+Cierre de jornada
+Android
+F1
+MSG-17
+Avisos y puntaje
+Android
+F2
+MSG-18
+Sincronización
+Android
+F1
+LOG-01
+Torre de control
+Escritorio
+F1
+LOG-02
+Excepciones
+Escritorio
+F1
+LOG-03
+Recojos y asignación
+Escritorio
+F1
+LOG-04
+Planificación de rutas de entrega
+Escritorio
+F1
+LOG-05
+Zonas de reparto
+Escritorio
+F1
+LOG-06
+Lecturas de almacén
+Escritorio + lector
+F1
+LOG-07
+Re-peso y ajuste
+Escritorio
+F2
+LOG-08
+Consolidación
+Escritorio + lector
+F1
+LOG-09
+Despachos y manifiestos
+Escritorio
+F1
+LOG-10
+Recepción y desconsolidación
+Escritorio + lector
+F1
+LOG-11
+Red de hubs y tramos
+Escritorio
+F1
+LOG-12
+Búsqueda y detalle interno de guía
+Escritorio
+F1
+LOG-13
+Solicitudes de cambio del destinatario
+Escritorio
+F1
+LOG-14
+Devoluciones y custodia
+Escritorio
+F2
+LOG-15
+Incidencias y reclamos
+Escritorio
+F2
+AIR-01
+Aceptación en mostrador
+Escritorio
+F3
+AIR-02
+Inspección de seguridad
+Escritorio
+F3
+AIR-03
+Vuelos
+Escritorio
+F3
+AIR-04
+Planificación de carga del vuelo
+Escritorio
+F3
+AIR-05
+Armado de ULD
+Escritorio + lector
+F3
+AIR-06
+Manifiesto de carga y cierre
+Escritorio
+F3
+AIR-07
+Llegada y entrega en aeropuerto
+Escritorio
+F3
+ADM-01
+Tablero gerencial
+Escritorio
+F2
+ADM-02
+Empresa y parámetros
+Escritorio
+F1
+ADM-03
+Sucursales y hubs
+Escritorio
+F1
+ADM-04
+Usuarios y roles
+Escritorio
+F1
+ADM-05
+Personal y mensajeros
+Escritorio
+F1
+ADM-06
+Flota y mantenimiento
+Escritorio
+F2
+ADM-07
+Servicios
+Escritorio
+F1
+ADM-08
+Tarifarios
+Escritorio
+F1
+ADM-09
+Recargos
+Escritorio
+F1
+ADM-10
+Clientes
+Escritorio
+F1
+ADM-11
+Caja y arqueos
+Escritorio
+F1
+ADM-12
+Cuentas corrientes y cortes
+Escritorio
+F2
+ADM-13
+Facturación ERPbo
+Escritorio
+F1
+ADM-14
+Liquidaciones COD
+Escritorio
+F2
+ADM-15
+Plantillas de WhatsApp y notificaciones
+Escritorio
+F1
+ADM-16
+Reglas de excepción y SLA
+Escritorio
+F2
+ADM-17
+Reportes
+Escritorio
+F2
+ADM-18
+Numeración de guías
+Escritorio
+F1
+BCK-01
+Empresas
+Escritorio
+F1
+BCK-02
+Ficha de empresa
+Escritorio
+F1
+BCK-03
+Monitoreo
+Escritorio
+F2
+BCK-04
+Catálogos globales y plantillas
+Escritorio
+F1
+4. StageCLI — Portal del cliente (PWA)
+El cliente debe poder enviar un paquete en menos de 2 minutos desde el celular. Se diseña primero la versión móvil (390 × 844) y luego la de escritorio (1440 × 1024), que reorganiza los mismos bloques en dos columnas.
+CLI-01 · Ingreso con OTP
+Objetivo: entrar sin contraseña usando un código enviado por WhatsApp o SMS.
+Estructura: logo de la empresa centrado arriba; título "Ingresa a tu cuenta"; campo; botón; enlace a registro abajo. En escritorio, columna izquierda con imagen de marca (40 %) y formulario a la derecha.
+Contenido y campos: Form/Input teléfono* (+591, 8 dígitos) con pestaña alternativa "Usar correo"; casilla "Recordarme en este equipo".
+Acciones: "Enviar código" (primario L, ancho total) → muestra Form/OTP en la misma pantalla con texto "Te enviamos un código por WhatsApp al +591 7•••• 4521" y "Reenviar en 0:45". Código correcto → CLI-03. Enlace "¿No tienes cuenta? Regístrate" → CLI-02.
+Estados: normal, enviando, código incorrecto (campo en rojo con "Código incorrecto. Te quedan 2 intentos"), bloqueado 15 minutos.
+CLI-02 · Registro de cliente
+Objetivo: alta de persona natural o empresa en un solo paso, con datos para facturar.
+Estructura: selector segmentado "Persona" / "Empresa" arriba; formulario en una columna; aceptación de términos; botón.
+Campos (persona): nombre completo*, tipo de documento* (CI, Pasaporte, CE), número*, complemento, celular* (verificado por OTP), correo, ciudad*.
+Campos (empresa): razón social*, NIT*, nombre de contacto*, celular*, correo*, ciudad*, rubro (lista).
+Bloque "Datos para tu factura": NIT o CI y razón social, prellenados y editables.
+Bloque "Tu dirección de recojo": Map/Picker compacto (alto 200) + calle*, número, referencia; se guarda como dirección predeterminada.
+Acciones: "Crear cuenta" → verificación OTP → CLI-03 con un Feedback/Toast "Bienvenido".
+Estados: normal, NIT duplicado ("Este NIT ya tiene una cuenta. ¿Quieres unirte a ella?"), errores de campo.
+CLI-03 · Inicio del cliente
+Objetivo: ver de un vistazo qué envíos están en movimiento y empezar uno nuevo.
+Estructura móvil: saludo "Hola, Carla"; botón grande acento "Enviar un paquete"; fila de 3 accesos (Cotizar, Solicitar recojo, Rastrear); tarjeta "En camino hoy" con los envíos en estado RUT; lista "Envíos activos" (máx. 5) con Status/Chip, destino y fecha estimada; tarjeta de saldo si el cliente tiene crédito.
+Estructura escritorio: 4 Data/KPICard (Activos, Entregados este mes, Con incidencia, Saldo por pagar); debajo, tabla de envíos activos a la izquierda (8 columnas) y panel de accesos rápidos y avisos a la derecha (4 columnas).
+Campo de rastreo: buscador "Ingresa un número de guía" que abre CLI-12.
+Estados: sin envíos (Feedback/EmptyState "Todavía no enviaste nada" + botón "Enviar mi primer paquete"), crédito bloqueado (Feedback/Banner rojo "Tu cuenta tiene saldo vencido de Bs 1.240,00. Paga para seguir enviando a crédito").
+CLI-04 · Cotizador
+Objetivo: precio y plazo antes de registrar.
+Campos: origen* (ciudad o punto en mapa), destino* (ciudad o punto en mapa), tipo de envío (Sobre, Paquete, Carga), cantidad de piezas, Form/Dimensions por pieza, valor declarado (solo si elige Valioso con seguro).
+Resultado: lista de tarjetas por servicio disponible (Express, Estándar, Mismo día, Valioso con seguro), cada una con precio total en grande, fecha estimada ("Llega el jueves 21"), desglose plegable (flete, recargos, combustible, seguro) y botón "Enviar con este servicio" → CLI-05 con los datos cargados.
+Reglas: mostrar el peso tarifable calculado y una nota "Cobramos el mayor entre el peso real y el volumétrico" con icono de ayuda que explica el cálculo.
+Estados: sin cobertura ("No llegamos a esa zona todavía"), zona extendida (chip ámbar "Recargo zona extendida").
+CLI-05 · Pre-guía · 1 Remitente y recojo
+Estructura: Form/Stepper (1 Remitente · 2 Destinatario · 3 Piezas · 4 Pago); contenido; barra inferior fija con "Siguiente".
+Campos: remitente (precargado con el usuario; editable si es usuario dependiente de empresa: selector de área), dirección de recojo* (lista de direcciones guardadas como tarjetas seleccionables + "Nueva dirección" que abre Map/Picker a pantalla completa), forma de entrega al courrier*: "Recójanlo en mi dirección" o "Lo llevo a una sucursal" (lista de sucursales con horario y distancia).
+Si elige recojo: fecha* y franja* (mañana o tarde) con Form/DatePicker; nota para el mensajero.
+Reglas: si la hora pasó la hora de corte de recojos del día, la primera fecha disponible es mañana y se explica en una línea de ayuda.
+CLI-06 · Pre-guía · 2 Destinatario
+Campos: buscador de destinatarios frecuentes (Form/Combobox con "+ Nuevo destinatario"); nombre*, celular* (se usa para WhatsApp; texto de ayuda "Le enviaremos el seguimiento por WhatsApp"), CI (obligatorio si el servicio es Valioso), empresa, correo.
+Dirección de entrega: dirección guardada del destinatario o nueva: Map/Picker, calle, número, piso o departamento, zona, referencia*, botón "Grabar indicaciones de voz" (máx. 60 s), foto de la fachada opcional.
+Opción: "Entregar en sucursal" (el destinatario retira) → lista de sucursales de destino.
+Casilla: "Guardar en mis destinatarios" (marcada por defecto).
+Reglas: al soltar el pin, se muestra la zona de reparto detectada ("Zona Z07 – Equipetrol") o un aviso si está fuera de cobertura.
+CLI-07 · Pre-guía · 3 Piezas y servicio
+Bloque piezas: lista de piezas, cada una como tarjeta con tipo de embalaje (íconos: sobre, caja, bolsa, tubo), Form/Dimensions, descripción del contenido; botón "+ Agregar pieza" y "Duplicar" para piezas iguales; total de piezas y peso tarifable en vivo.
+Bloque servicio: tarjetas seleccionables (las mismas del cotizador) con precio y fecha estimada recalculados.
+Si elige "Valioso con seguro": se expande un panel con valor declarado* (Bs), descripción detallada del contenido*, casilla "Declaro que el contenido es veraz"*, y la prima calculada ("Seguro: 1,5 % · Bs 75,00"). Mensajes: "El mensajero tomará fotos al recoger" y "Solo se entregará al destinatario con su CI".
+Bloque opciones: "Cobrar el envío al destinatario (por cobrar)"; "Cobrar el valor de la mercadería al destinatario (contra entrega)" con monto*; "Permitir que el destinatario cambie fecha o lugar" (activado por defecto; desactivado y bloqueado si el servicio no lo permite).
+Estados: pieza excede límites ("Más de 70 kg: elige el servicio Carga"), carga restringida.
+CLI-08 · Pre-guía · 4 Pago y confirmación
+Resumen: tarjeta con remitente → destinatario, servicio, piezas, fecha estimada; desglose de importes (flete, recargos, combustible, seguro, total).
+Medio de pago:* QR (muestra el QR a pantalla completa con monto, cuenta regresiva de 10 min y estado "Esperando pago…" que cambia solo a "Pago recibido"), pagar al mensajero en el recojo, por cobrar al destinatario, crédito (solo si el cliente tiene línea; muestra saldo disponible).
+Datos de factura: NIT o CI y razón social precargados, editables.
+Acciones: "Confirmar envío" → CLI-09. "Volver" mantiene los datos.
+Estados: pago QR vencido ("El QR venció. Generar otro"), crédito insuficiente.
+CLI-09 · Etiquetas de la pre-guía
+Contenido: confirmación "Tu envío SCB-00012345 está registrado" con check verde; Label/Preview de cada pieza en carrusel; instrucciones "Pega una etiqueta en cada paquete".
+Acciones: "Descargar etiquetas (PDF)", "No tengo impresora: el mensajero las imprime", "Compartir seguimiento por WhatsApp", "Enviar otro paquete", "Ir a mis envíos".
+CLI-10 · Solicitar recojo
+Objetivo: agrupar varias pre-guías en un solo recojo.
+Contenido: lista de pre-guías sin recojo, con casillas (todas marcadas); dirección de recojo; fecha y franja; cantidad aproximada de bultos; nota.
+Acciones: "Solicitar recojo" → confirmación con la franja y "Te avisaremos por WhatsApp cuando el mensajero esté en camino".
+Estados: sin pre-guías pendientes (permite pedir un recojo sin pre-guía: el mensajero registra en el lugar).
+CLI-11 · Mis envíos
+Estructura móvil: buscador; chips de filtro (Todos, Activos, Entregados, Con incidencia, Por cobrar); lista de tarjetas: número de guía (mono), destinatario, ciudad destino, Status/Chip, fecha estimada o de entrega, ícono de alerta si hay incidencia.
+Estructura escritorio: Data/Filters + Data/Table con columnas: Guía, Fecha, Destinatario, Destino, Servicio, Piezas, Estado, Fecha estimada, Total (Bs), acciones (Ver, Reimprimir etiqueta, Duplicar envío, Crear devolución, Reclamar). Exportar a Excel.
+Estados: vacío, cargando con filas esqueleto, sin resultados para el filtro.
+CLI-12 · Detalle del envío
+Cabecera: número de guía grande en mono con botón copiar; Status/Chip grande; fecha estimada o "Entregado el 21/11 a las 10:42".
+Bloque mapa: si está en RUT, Map/Live con el mensajero y la ventana horaria "Llega entre 10:00 y 12:00".
+Bloque timeline: Data/Timeline con los eventos públicos y, si el destinatario hizo cambios, eventos "El destinatario cambió la fecha al 22/11".
+Bloque piezas: lista con código de cada pieza y su estado (si difiere, la guía muestra "Entregado parcial").
+Bloque prueba de entrega: foto, firma, nombre y CI parcial de quien recibió, hora; botón "Descargar constancia de entrega (PDF)".
+Bloque importes: desglose, medio de pago, factura (enlace al PDF de ERPbo).
+Acciones: Reimprimir etiquetas, Compartir seguimiento, Crear devolución (→ CLI-17), Reclamar (→ CLI-16), Anular (solo antes del recojo, con modal de motivo).
+CLI-13 · Carga masiva desde Excel (F2)
+Paso 1: descargar plantilla Excel; zona para arrastrar el archivo.
+Paso 2 (validación): tabla con cada fila, columna de estado (✓ válida, ⚠ advertencia, ✕ error con mensaje: "Celular inválido", "Dirección sin punto en mapa: se geocodificará"); filtro "Solo errores"; edición en línea de la celda.
+Paso 3: resumen "120 guías válidas · Bs 4.380,00" y elegir medio de pago; "Crear guías" → barra de progreso → descarga de etiquetas en un solo PDF.
+CLI-14 · Libreta de direcciones y destinatarios
+Pestañas: "Mis direcciones" y "Mis destinatarios".
+Contenido: tarjetas con alias, dirección, miniatura de mapa y marca "Predeterminada"; destinatarios con nombre, celular, cantidad de direcciones y último envío.
+Acciones: nuevo, editar (Map/Picker + campos de CLI-06), eliminar con confirmación, "Enviar a este destinatario" → CLI-05 precargado.
+CLI-15 · Pagos, facturas y estado de cuenta
+Pestañas: Pagos, Facturas, Estado de cuenta (solo clientes a crédito).
+Pagos: lista con fecha, guía, medio, monto, estado.
+Facturas: número ERPbo, fecha, monto, estado; descargar PDF.
+Estado de cuenta: saldo actual grande, vencido en rojo, línea de crédito y disponible; tabla de movimientos (cargos y abonos) y cortes mensuales; botón "Pagar saldo con QR".
+CLI-16 · Reclamos (F2)
+Lista: número de reclamo, guía, tipo, monto reclamado, estado (Recibido, En revisión, Aprobado, Rechazado, Pagado), plazo de respuesta.
+Nuevo reclamo: guía* (buscador), tipo* (Pérdida, Daño, Demora, Faltante de piezas, Cobro incorrecto), descripción*, monto reclamado, fotos y documentos (mín. 1 foto para daño), datos bancarios para el pago.
+Detalle: línea de tiempo del reclamo y mensajes con el courrier.
+Reglas: si la guía es Valioso con seguro, mostrar el monto asegurado como tope.
+CLI-17 · Crear devolución (F2)
+Objetivo: generar una guía de retorno des
+
+[truncated: omitted lines 704-832 (14454 bytes, bytes 25565-40018)]
+
+dientes de subir; última sincronización; lista de errores con "Reintentar".
+Regla: al iniciar sesión otro usuario en el mismo celular, se exige sincronizar antes.
+7. StageLOG — Operación logística (web)
+StageLOG es la consola del supervisor y del almacén. Todas sus pantallas usan la plantilla web interna con el selector de sucursal en la barra superior; las pantallas de lectura (LOG-06, 08, 10) se diseñan también en una versión de alto contraste para lector de mano o monitor de almacén, con tipografía de 20 y el último código leído en grande.
+Menú lateral de StageLOG: Torre de control · Excepciones · Recojos · Rutas de entrega · Almacén (Lecturas, Re-peso, Consolidación) · Despachos · Recepción · Red de hubs · Cambios del destinatario · Devoluciones y custodia · Reclamos · Buscar guía.
+LOG-01 · Torre de control
+Objetivo: ver toda la operación del día en una pantalla.
+Fila de KPI (6 Data/KPICard): Recojos pendientes, Piezas en almacén, En ruta, Entregadas hoy, Entrega al primer intento %, Excepciones abiertas (rojo si > 0).
+Mapa (8 columnas): Map/Live de la ciudad con mensajeros (color por estado: en ruta, detenido más de 15 min, sin señal), zonas de reparto en contorno, sucursales y hubs. Al hacer clic en un mensajero, tarjeta flotante con nombre, ruta, avance "7 de 18", último GPS y botones "Llamar" y "Ver ruta".
+Panel derecho (4 columnas): lista de mensajeros activos con barra de avance; debajo, últimas 5 excepciones con enlace a LOG-02.
+Franja inferior: próximas salidas de transporte troncal con hora de corte y cuenta regresiva ("Bus CBB 18:00 · cierre en 1 h 20 min") y estado de consolidación.
+LOG-02 · Excepciones
+Objetivo: detectar piezas en riesgo antes de que se pierdan.
+Filtros: tipo (Sin lectura más de N horas, Lectura fuera de secuencia, Faltante en manifiesto, Sobrante, Riesgo de SLA, Dañada, Cambio de destinatario no aplicado), severidad, sucursal, responsable, estado.
+Tabla: severidad (punto de color), tipo, guía y pieza, último evento y hace cuánto, sucursal, responsable, estado (Abierta, En gestión, Cerrada), antigüedad.
+Panel de detalle (480): timeline completo de la pieza, regla que la disparó, campo de comentario, asignar responsable, acciones de resolución (Encontrada, Reprogramada, Convertir en reclamo, Declarar perdida).
+LOG-03 · Recojos y asignación
+Estructura: mapa a la izquierda (7 columnas) con recojos y mensajeros; lista a la derecha (5 columnas) con pestañas: En bolsa, Asignados, En curso, Completados, Fallidos.
+Tarjeta de recojo: cliente, dirección, franja, bultos, tiempo en bolsa (rojo si supera N minutos sin aceptar).
+Acciones: arrastrar un recojo sobre un mensajero en la lista o el mapa para asignarlo; asignación automática por cercanía; reprogramar; cancelar con motivo.
+LOG-04 · Planificación de rutas de entrega
+Paso 1: piezas disponibles para reparto hoy agrupadas por zona (tarjetas con cantidad y peso); excluye automáticamente las que tienen cambio de fecha.
+Paso 2: asignar zonas a mensajeros (tabla zona × mensajero con capacidad del vehículo en kg y m³ y ocupación en barra).
+Paso 3: "Optimizar rutas" → mapa con una ruta por color y tabla por mensajero: paradas, km, duración, hora estimada de fin, paradas fuera de ventana.
+Acciones: mover paradas entre rutas arrastrando, bloquear una ruta, "Publicar rutas" (envía a los celulares y dispara los WhatsApp del día con la ventana horaria).
+LOG-05 · Zonas de reparto
+Contenido: mapa a pantalla completa con herramientas de dibujo de polígono (dibujar, editar vértices, dividir, eliminar); panel lateral con lista de zonas: código, nombre, color, sucursal, "zona extendida" (interruptor), mensajeros habituales.
+Reglas: avisar si dos polígonos se superponen; mostrar cuántas direcciones históricas cambian de zona al editar.
+LOG-06 · Lecturas de almacén
+Selector de modo arriba (botones grandes): Llegada, Ubicar en estante, Salida, Inventario.
+Zona de lectura: campo con foco permanente para el lector (pistola); último código leído en tipografía de 32, resultado en color (OK verde, AJENA rojo, DUPLICADA ámbar) y sonido.
+Lista de sesión: lecturas en orden inverso con hora, pieza, guía, destino, ubicación.
+Modo Ubicar: primero se lee la ubicación (A-03-2) y luego las piezas.
+LOG-07 · Re-peso y ajuste (F2)
+Contenido: lectura de pieza; datos declarados frente a medidos (peso, largo, ancho, alto) en dos columnas; lectura automática de balanza conectada o ingreso manual; foto de la pieza en la balanza.
+Resultado: diferencia de peso tarifable e importe ("+ Bs 15,00"); acción "Registrar ajuste" (genera cargo al cliente o nota de débito vía ERPbo) o "Sin ajuste" con motivo.
+LOG-08 · Consolidación
+Columna izquierda: contenedores abiertos (sacas, bultos) por destino o próximo hub, con cantidad de piezas, peso y hora de corte del transporte.
+Centro: contenedor activo con su código grande, lista de piezas leídas y botón "Cerrar contenedor" (pide precinto y peso, imprime etiqueta del contenedor).
+Reglas: al leer una pieza cuyo siguiente tramo no coincide con el destino del contenedor, alerta roja "Esta pieza va a SRE por el hub CBB; no corresponde a esta saca".
+Acción: "Nuevo contenedor" (tipo, destino).
+LOG-09 · Despachos y manifiestos
+Lista: despachos del día con transportista, tramo (origen → destino), salida, contenedores, peso, estado.
+Crear despacho: transportista*, itinerario o vuelo*, vehículo o guía del transportista, salida*; agregar contenedores leyendo su código; costo.
+Manifiesto: vista previa imprimible (tabla de contenedores y piezas sueltas, totales, firmas de entrega y de transportista); "Emitir manifiesto" → captura de firma de quien recibe en tablet o PDF para firmar.
+Estados: abierto, emitido, en tránsito, arribado, con diferencias.
+LOG-10 · Recepción y desconsolidación
+Paso 1: elegir manifiesto entrante (lista con origen, transportista, llegada estimada).
+Paso 2: leer cada contenedor y pieza; tabla de control con tres columnas de color: Esperado, Recibido, Diferencia; al final, faltantes y sobrantes destacados.
+Paso 3: "Cerrar recepción" (crea excepciones por faltante o daño); si el destino final es otro hub, las piezas pasan a consolidación de su siguiente tramo.
+LOG-11 · Red de hubs y tramos
+Objetivo: definir por dónde viaja una pieza entre sucursales y hubs.
+Vista mapa: nodos (sucursales como círculos, hubs como cuadrados grandes) y líneas de tramo con grosor según frecuencia.
+Vista tabla de tramos: origen, destino, transportista, días, salida, corte, tránsito, costo, activo.
+Simulador de ruta: origen y destino → muestra el camino calculado ("LPZ → HUB CBB → SCZ"), tiempo total, fecha estimada si se registra ahora y código de ruteo de la etiqueta.
+Acciones: nuevo tramo, editar itinerario, desactivar tramo (muestra cuántas guías activas lo usan).
+LOG-12 · Búsqueda y detalle interno de guía
+Búsqueda: por guía, pieza, celular, CI, nombre o manifiesto.
+Detalle (pestañas): Resumen (partes, servicio, importes, flags), Piezas (estado, ubicación, contenedor), Tracking interno (todos los eventos con usuario, dispositivo, GPS y evidencias ampliables, incluidos los anulados en gris), Ruta planificada (tramos con estado y ETA), Cambios del destinatario, Cobros y factura, Notificaciones enviadas (WhatsApp con estado entregado o leído), Auditoría.
+Acciones con permiso: registrar evento manual (con motivo), anular evento, anular guía, reimprimir, crear incidencia.
+LOG-13 · Solicitudes de cambio del destinatario
+Tabla: guía, tipo (Fecha, Lugar, Retiro en sucursal, Persona autorizada, Instrucción), antes → después, canal (WhatsApp, Web, Call center), estado (Aplicada, Pendiente aprobación del remitente, Rechazada), recargo, hora.
+Acciones: aprobar o rechazar pendientes (en nombre del remitente si llamó), ver en mapa la nueva dirección.
+LOG-14 · Devoluciones y custodia (F2)
+Pestañas: "En devolución" (guías tras intentos fallidos o rechazo, con estado del retorno) y "En custodia" (no reclamadas: días en custodia, vencimiento, cargo acumulado por almacenaje, acción al vencer: Devolver, Destruir, Rematar).
+Acciones: iniciar devolución, extender plazo, registrar retiro en sucursal.
+LOG-15 · Incidencias y reclamos (F2)
+Tablero kanban: columnas Recibido, En revisión, Aprobado, Rechazado, Pagado; tarjetas con guía, tipo, monto y días restantes de plazo.
+Detalle: evidencias del cliente, tracking de la guía, póliza si es Valioso, monto aprobado, resolución y mensaje al cliente.
+8. StageAIR — Carga aérea doméstica (F3)
+StageAIR usa la misma plantilla web interna que StageLOG, con un menú propio: Aceptación · Inspección · Vuelos · Planificación · ULD · Manifiestos · Llegadas. La AWB se muestra siempre como prefijo-número en mono, por ejemplo 930-12345675.
+AIR-01 · Aceptación en mostrador
+Objetivo: recibir carga de un expedidor y emitir la AWB doméstica.
+Estructura: formulario en dos columnas con resumen fijo a la derecha (piezas, peso real, volumétrico, tarifable, importe).
+Bloque expedidor: buscador de cliente (marca "Expedidor conocido" con fecha de vencimiento si aplica) o alta rápida.
+Bloque consignatario: nombre*, CI o NIT*, celular* (recibe WhatsApp de llegada), aeropuerto destino*.
+Bloque carga: tipo de carga* (General, Perecible, Valores, Animales vivos, Restos humanos), naturaleza y cantidad de mercancía*, piezas con peso y medidas (con lectura de balanza), instrucciones de manejo (chips: Frágil, Este lado arriba, Refrigerar).
+Bloque vuelo: vuelo sugerido con capacidad libre; alternativa manual.
+Acciones: "Emitir AWB" → imprime AWB y etiquetas de pieza; si el tipo es restringido, pasa primero a AIR-02.
+Estados: mercancía peligrosa (bloqueo con mensaje "No se acepta en esta versión"), sin capacidad en el vuelo elegido.
+AIR-02 · Inspección de seguridad
+Contenido: cola de AWB pendientes de inspección; detalle con método* (Rayos X, Manual, Detección de trazas, Canino), resultado* (Aprobada, Rechazada, Requiere apertura), inspector, fotos, observaciones.
+Regla: una AWB sin inspección aprobada no se puede asignar a vuelo; mostrar candado en AIR-04.
+AIR-03 · Vuelos
+Vista calendario o tabla: vuelo, fecha, ruta, salida y llegada programadas, matrícula, capacidad kg y m³, reservado, disponible (barra de ocupación), cierre de carga, estado.
+Acciones: crear vuelo, importar programación (CSV), cambiar estado, ver manifiesto.
+AIR-04 · Planificación de carga del vuelo
+Cabecera: vuelo elegido con cuenta regresiva al cierre de carga y barras grandes de capacidad (kg y m³) con lo reservado y lo confirmado.
+Izquierda: AWB aceptadas sin vuelo y sacas de courrier interlínea (marcadas con el logo del courrier) con prioridad, peso y antigüedad.
+Derecha: AWB asignadas al vuelo.
+Acciones: arrastrar de izquierda a derecha; "Desembarcar" (mover a otro vuelo con motivo); alerta roja cuando se supera la capacidad.
+AIR-05 · Armado de ULD
+Contenido: ULD activo (código, tipo pallet o contenedor, tara, peso máximo); lectura de piezas y sacas; peso acumulado en barra; "Cerrar ULD" con precinto.
+AIR-06 · Manifiesto de carga y cierre
+Contenido: vista imprimible del manifiesto por vuelo: AWB, piezas, peso, naturaleza, origen y destino, ULD; totales; firmas del agente y de la tripulación o rampa.
+Acciones: "Cerrar vuelo" (bloquea cambios), "Marcar despegue" (genera evento VUE para todas las piezas y, en interlínea, para las guías del courrier).
+AIR-07 · Llegada y entrega en aeropuerto
+Pestaña Llegadas: vuelos arribados, recepción por lectura con control de faltantes como en LOG-10; WhatsApp automático al consignatario.
+Pestaña Entregas: buscador por AWB o CI; detalle con días en almacén y cargo por almacenaje calculado; cobro (efectivo o QR); captura de CI, foto y firma del que retira.
+Pestaña Interlínea: sacas para entregar al courrier destino, con firma de su mensajero.
+9. StageADMIN — Administración de la empresa (web)
+StageADMIN concentra configuración, finanzas y reportes. Las pantallas de catálogo siguen un mismo patrón: lista con Data/Table y filtros, botón "Nuevo" arriba a la derecha y formulario en panel lateral de 480 (o página completa cuando el formulario es largo). Toda modificación de tarifas, recargos, servicios y permisos muestra "Último cambio por… el…" y un enlace al historial de auditoría.
+Menú lateral de StageADMIN: Tablero · Empresa · Sucursales y hubs · Usuarios y roles · Personal · Flota · Servicios · Tarifarios · Recargos · Clientes · Caja y arqueos · Cuentas corrientes · Facturación · Liquidaciones COD · WhatsApp y notificaciones · Excepciones y SLA · Reportes · Numeración.
+ADM-01 · Tablero gerencial (F2)
+Filtros: rango de fechas, sucursal, servicio, cliente.
+KPI (8 tarjetas): envíos, ventas Bs, entrega a tiempo %, entrega al primer intento %, tasa de daño o pérdida %, reclamos abiertos, costo por parada, calificación promedio.
+Gráficos: envíos por día (líneas, con comparación al período anterior); entregas a tiempo por sucursal (barras horizontales ordenadas); motivos de entrega fallida (barras); top 10 clientes por volumen (tabla); cambios hechos por destinatarios por tipo (barras).
+ADM-02 · Empresa y parámetros
+Pestañas: Datos (nombre, razón social, NIT, sigla de 3 letras de solo lectura, logo, color primario con vista previa en vivo del menú y de la etiqueta), Operación (hora de corte de recojos, hora de corte de autogestión del destinatario, intentos máximos de entrega, radio permitido del POD en metros, días de custodia, límite de recojos simultáneos por mensajero, radio de la bolsa de recojos), Integraciones (estado de ERPbo, QR, WhatsApp y mapas con indicador verde o rojo y "Probar conexión").
+ADM-03 · Sucursales y hubs
+Tabla: abreviatura, nombre, tipo (Oficina, Hub, Almacén, Aeropuerto, Agencia), ciudad, teléfono, horario de hoy, activa.
+Formulario: datos, ubicación en Map/Picker, horarios por día (tabla de 7 filas con desde y hasta), almacenes y ubicaciones (sublista), indicador "Es hub de tránsito".
+ADM-04 · Usuarios y roles
+Pestaña Usuarios: nombre, login, tipo, roles, sucursales, último acceso, estado; acciones: invitar, bloquear, restablecer acceso, ver dispositivos.
+Pestaña Roles: lista de roles; al editar, matriz de permisos agrupada por módulo (CLI, MESSENGER, LOG, AIR, ADMIN) con casillas y descripción de cada permiso.
+Pestaña Dispositivos: celulares de mensajeros con estado (pendiente de aprobación, activo, revocado); aprobar o revocar.
+ADM-05 · Personal y mensajeros
+Tabla: nombre, tipo, sucursal, celular, vehículo habitual, zonas, puntaje, estado.
+Ficha: datos personales y documento, usuario vinculado, zonas habituales (chips sobre mini mapa), historial de jornadas (fecha, entregas, km, diferencia de caja), calificaciones.
+ADM-06 · Flota y mantenimiento (F2)
+Tabla de vehículos: placa, tipo, sucursal, capacidad kg y m³, km actual, próximo mantenimiento, estado.
+Ficha: inspecciones diarias (checklist con fallas en rojo), kilometraje por jornada (gráfico), mantenimientos (fecha, tipo, costo, taller), alertas de documentos por vencer.
+ADM-07 · Servicios
+Tabla: código, nombre, ámbito, horas comprometidas, seguro (sí o no), visible al cliente, activo.
+Formulario por secciones: General (código, nombre, ámbito, tipo de carga, horas comprometidas, factor volumétrico); Seguro (interruptor "Incluye seguro"; si se activa: tasa %, prima mínima, valor máximo asegurable, aseguradora); Reglas (exige foto en recojo, exige CI en entrega); Autogestión del destinatario (permite cambiar fecha, permite cambiar lugar, requiere aprobación del remitente para cambio de lugar, máximo de días para reprogramar).
+Nota de ayuda junto al interruptor de seguro: "Solo los servicios con seguro cobran prima. Úsalo para el servicio Valioso con seguro".
+ADM-08 · Tarifarios
+Lista: nombre, servicio, tipo de cliente, método (Matriz o Distancia), vigencia, activo.
+Editor Matriz: grilla origen (filas) × destino (columnas) con las 9 ciudades; al hacer clic en una celda, panel con rangos de peso (desde, hasta, importe base, importe por kg adicional) editables en tabla; copiar rangos a otras celdas; importar o exportar Excel.
+Editor Distancia: tabla de tramos de km (desde, hasta, base, por km, por kg, peso mínimo).
+Simulador fijo a la derecha: origen, destino, peso → precio resultante con desglose.
+ADM-09 · Recargos
+Tabla: código, nombre, tipo (Porcentaje o Monto), valor vigente, condición, activo.
+Recargo por combustible: historial de vigencias (desde, hasta, valor %) con gráfico de línea y "Nueva vigencia" (la nueva cierra automáticamente la anterior).
+Condiciones: constructor simple ("si pieza mayor a 120 cm de largo", "si zona extendida", "si entrega en sábado").
+ADM-10 · Clientes
+Tabla: código, nombre o razón social, NIT o CI, tipo, modalidad de pago, saldo, estado, último envío.
+Ficha (pestañas): Datos, Facturación, Crédito (límite, días, saldo, vencido; bloqueo manual), Tarifa especial, Usuarios dependientes, Direcciones, Envíos, Reclamos, Seguridad aérea (expedidor conocido, vencimiento).
+ADM-11 · Caja y arqueos
+Vista del día por sucursal: jornadas de mensajeros con efectivo esperado, entregado y diferencia (rojo si negativa); botón "Arquear" por fila con modal (conteo por denominación opcional, monto entregado, observación).
+Pagos QR del día: lista con referencia, guía, monto, hora y estado de conciliación.
+ADM-12 · Cuentas corrientes y cortes (F2)
+Clientes con crédito: saldo, vencido, días de mora, último pago.
+Corte mensual: seleccionar período → previsualizar guías por cliente → "Generar cortes y facturas" (envía a ERPbo) → estado por cliente.
+Detalle de cuenta: movimientos (cargo, abono, ajuste) con saldo acumulado.
+ADM-13 · Facturación ERPbo
+Tabla: guía o corte, cliente, NIT, monto, estado (Pendiente, Enviada, Emitida, Rechazada), número y CUF de ERPbo, fecha.
+Acciones: reintentar enviadas con error, ver respuesta de ERPbo (JSON en panel), descargar PDF, anular (envía anulación a ERPbo).
+Banner si ERPbo no responde: "Las facturas se encolan y se enviarán automáticamente".
+ADM-14 · Liquidaciones COD (F2)
+Lista: cliente, período, guías, total cobrado, comisión, neto, estado (Borrador, Aprobada, Pagada).
+Detalle: guías incluidas; "Aprobar" y "Marcar pagada" con comprobante.
+ADM-15 · Plantillas de WhatsApp y notificaciones
+Lista por evento: Registrado, Día de entrega con ventana, En camino, A 2 paradas, Entregado, Intento fallido, Cambio confirmado, Cambio pendiente de aprobación, Llegada a aeropuerto.
+Editor: canal, nombre de la plantilla aprobada por Meta, texto con variables insertables ({nombre}, {guia}, {ventana}, {enlace}), botones (hasta 3) y vista previa en un teléfono simulado al lado; estado de aprobación en Meta.
+Estadística: enviados, entregados, leídos y clics en botones por plantilla.
+ADM-16 · Reglas de excepción y SLA (F2)
+Tabla: regla, tipo, condición (por ejemplo "sin lectura en 24 h en almacén"), severidad, responsable por defecto, notificar a (rol), activa.
+SLA por servicio: horas comprometidas y umbral de riesgo ("alertar al 80 % del plazo").
+ADM-17 · Reportes (F2)
+Catálogo de reportes en tarjetas: Envíos por período, Productividad por mensajero, Entregas a tiempo, Motivos de no entrega, Ventas por cliente, Cobros por medio, Reporte ATT.
+Al abrir uno: filtros, vista previa de tabla, exportar Excel o PDF, programar envío por correo.
+ADM-18 · Numeración de guías
+Tabla de rangos: tipo (Guía, AWB, Contenedor, Manifiesto), sucursal o dispositivo, desde, hasta, siguiente, consumido % (barra), activo.
+Acciones: asignar nuevo rango, alerta cuando un rango supera el 80 %.
+10. StageBACK — Plataforma (web, solo el equipo de STAGE-CARGO)
+StageBACK usa la plantilla web interna con una barra superior de otro color (neutral/900) para que nunca se confunda con la consola de una empresa. El cobro del SaaS queda fuera de esta versión.
+BCK-01 · Empresas
+Tabla: sigla, nombre, tipo de operador (Courrier, Aerolínea, Mixto), sucursales, usuarios, guías del mes, estado (Activa, En implementación, Suspendida), fecha de alta.
+Acciones: nueva empresa, entrar como soporte (modo solo lectura con banner rojo "Estás viendo SCB como soporte" y registro en auditoría).
+BCK-02 · Ficha de empresa
+Asistente de alta en 4 pasos: Datos (nombre, sigla única validada en vivo, NIT, tipo de operador, prefijo AWB si es aerolínea); Primera sucursal; Administrador (nombre, celular, correo; se le envía invitación por WhatsApp); Configuración inicial (copiar catálogos y plantillas por defecto, estados visibles).
+Ficha posterior: datos, límites (usuarios, sucursales, almacenamiento), integraciones habilitadas, historial de cambios.
+BCK-03 · Monitoreo (F2)
+Contenido: por empresa, guías por hora (gráfico), errores de API, colas pendientes (notificaciones, facturas ERPbo), dispositivos sin sincronizar más de 2 horas, uso de almacenamiento; semáforo general.
+BCK-04 · Catálogos globales y plantillas
+Pestañas: Ciudades (código IATA, nombre, departamento, centro en mapa), Estados de tracking (nombre interno, público, visibilidad por defecto, orden), Motivos de no entrega globales, Plantillas de notificación por defecto, Tipos de carga y embalaje.
+11. Flujos de prototipo
+Estos nueve flujos cubren el recorrido completo de un envío y son los que conviene conectar primero en Figma, en la página 08 Flujos, con transición "Smart animate" entre pasos de un mismo formulario y "Push" entre pantallas.
+Flujo A · El cliente envía un paquete
+CLI-01 → CLI-03 → botón "Enviar un paquete".
+CLI-05 → CLI-06 → CLI-07 (elige Valioso con seguro) → CLI-08 (paga con QR).
+CLI-09 (descarga etiquetas) → CLI-12.
+Flujo B · El mensajero hace el recojo
+MSG-03 → MSG-04 (acepta el recojo) → MSG-06 → MSG-07.
+MSG-12 (escanea, pesa; el peso cambia y el cliente acepta) → MSG-10 → "Recojo completado" → MSG-03.
+Flujo C · Almacén origen y despacho por hub
+LOG-06 (modo Llegada) → LOG-08 (pieza a la saca del hub CBB) → "Cerrar contenedor".
+LOG-09 (crear despacho al hub, emitir manifiesto).
+En el hub: LOG-10 (recepción) → LOG-08 (consolidar al destino final) → LOG-09.
+Flujo D · Recepción en destino y salida a reparto
+LOG-10 → LOG-04 (planificar y publicar rutas; se envía DST-01 mensaje 2).
+MSG-05 (carga del vehículo) → MSG-06.
+Flujo E · El destinatario cambia la fecha
+DST-01 (botón "Cambiar fecha") → DST-02 → DST-04 → DST-07.
+En paralelo: MSG-03 muestra la tarjeta ámbar "El destinatario cambió la fecha"; LOG-13 lista el cambio como Aplicado.
+Flujo F · El destinatario cambia el lugar con recargo
+DST-02 → DST-05 (Otra dirección; aparece recargo) → DST-03 (código) → DST-07 (paga QR) → éxito.
+Variante Valioso: DST-07 muestra "Pendiente de aprobación del remitente" → LOG-13 (aprobar).
+Flujo G · Entrega exitosa con contra entrega
+MSG-06 → MSG-07 → MSG-08 → MSG-09 (receptor, foto, firma) → MSG-10 (QR) → confirmación.
+DST-01 mensaje 4 → DST-08 (califica); CLI-12 muestra la constancia.
+Flujo H · Entrega fallida y excepción
+MSG-07 → MSG-11 (Ausente, foto) → MSG-03 con tarjeta roja.
+DST-01 variante intento fallido → DST-04 (elige nueva fecha).
+Si no responde en 24 h: LOG-02 muestra la excepción → LOG-14 (pasa a custodia).
+Flujo I · Cierre del día
+MSG-16 (descarga, efectivo, km) → ADM-11 (el cajero arquea) → ADM-13 (facturas enviadas a ERPbo).
+12. Datos de ejemplo
+Usar siempre estos datos ficticios en los mockups para que todas las pantallas cuenten la misma historia. Montos en bolivianos con coma decimal y punto de miles (Bs 1.200,00); fechas dd/mm/aaaa; horas en 24 h; celulares +591 con 8 dígitos.
+Empresa: Stage Courier Bolivia · sigla SCB · logo de texto "SCB" en primary/600.
+Sucursales y hubs
+Abreviatura
+Nombre
+Tipo
+Ciudad
+LPZ
+La Paz Central
+Oficina
+La Paz
+EAL
+El Alto
+Oficina
+La Paz
+CBB
+Hub Cochabamba
+Hub
+Cochabamba
+SCZ
+Santa Cruz Equipetrol
+Oficina
+Santa Cruz
+SCN
+Hub Santa Cruz Norte
+Hub
+Santa Cruz
+SRE
+Sucre
+Oficina
+Sucre
+Personas
+Rol
+Nombre
+Dato
+Cliente empresa
+Tienda Kantuta SRL
+NIT 1023456027, usuaria Carla Rojas, +591 71234521
+Cliente persona
+Marco Quispe
+CI 6543210 LP
+Destinataria
+Ana Flores
++591 76543298, Calle Los Pinos 245, Equipetrol, Santa Cruz, referencia "Edificio Torre Sol, puerta de vidrio"
+Persona autorizada
+Rosa Vaca
+CI 4567890 SC, vecina
+Mensajero
+Juan Mamani
+Moto 2345-KLM, zona Z07 Equipetrol
+Mensajero
+Luis Choque
+Furgón 3456-PQR, zona Z03 Centro
+Supervisora
+Patricia Gutiérrez
+Sucursal SCZ
+Cajero
+Diego Arce
+Sucursal LPZ
+Envíos
+Guía
+Servicio
+Ruta
+Piezas
+Estado
+Importe
+Particularidad
+SCB-00012345
+Valioso con seguro
+LPZ → CBB → SCZ
+2
+En camino
+Bs 150,00 (seguro Bs 75,00, valor declarado Bs 5.000,00)
+Solo entrega con CI
+SCB-00012346
+Estándar
+LPZ → SCZ
+1
+En tránsito
+Bs 45,00
+COD Bs 1.200,00
+SCB-00012377
+Express
+LPZ → SRE
+3
+Reprogramado
+Bs 98,00
+El destinatario cambió la fecha al 22/11
+SCB-00012390
+Mismo día
+SCZ → SCZ
+1
+Entregado
+Bs 25,00
+Por cobrar, entregado a Rosa Vaca (autorizada)
+SCB-00012401
+Estándar
+CBB → LPZ
+1
+Intento fallido
+Bs 40,00
+Motivo: Ausente
+930-12345675
+AWB carga aérea
+LPB → VVI
+4
+Aceptada
+Bs 620,00
+Perecible, vuelo SC 302 del 21/11
+Otros valores: saca SCB-S-000123 (destino hub CBB, 24 piezas, 38,5 kg); manifiesto 2026-004512; zona Z07 Equipetrol; recargo por combustible 4,5 % vigente desde 01/11/2026; código de ruteo de etiqueta VVI · CBB · Z07.
+
+--- stderr ---
+
+
+Use `read` on the stdout/stderr paths above for the full output.
