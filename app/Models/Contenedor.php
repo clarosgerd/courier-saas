@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Contenedor extends Model
 {
@@ -40,5 +41,10 @@ class Contenedor extends Model
     {
         return $this->belongsToMany(Pieza::class, 'contenedor_pieza')
             ->withPivot(['agregada_en', 'retirada_en']);
+    }
+
+    public function inspeccionesSeguridad(): HasMany
+    {
+        return $this->hasMany(InspeccionSeguridad::class);
     }
 }

@@ -1477,6 +1477,46 @@ o `cuenta_corriente_mov` de fases anteriores que tampoco necesitaron PL/pgSQL pr
   registra valor anterior/nuevo, una guía solo admite una custodia vigente a la vez, cerrar una
   custodia permite abrir otra sobre la misma guía).
 
+## Migración al dominio STAGE-CARGO — Fase 10: StageAIR, carga aérea (20/11/2026)
+
+`vuelo`+`vuelo_reserva` (sección 11b del `.sql`) con `fn_valida_seguridad_vuelo()` real, e
+`inspeccion_seguridad` (sección 14b del `.sql`). **Última fase del plan de 10 -- la migración al
+dominio STAGE-CARGO queda completa** (quedan solo los 4 puntos de wiring de aplicación listados
+abajo en "Explícitamente NO hecho todavía", que son decisiones de producto, no técnicas).
+
+- `fn_valida_seguridad_vuelo()` (trigger `BEFORE INSERT OR UPDATE OF estado ON vuelo_reserva`):
+  una reserva solo puede pasar a `CONFIRMADA`/`EMBARCADA` si la guía tiene una `inspeccion_seguridad`
+  con `resultado='APROBADA'`, **o** el cliente es "expedidor conocido" vigente
+  (`cliente.expedidor_conocido`/`expedidor_conocido_vence`, columnas que ya existían desde la fase
+  1 sin que nada las usara todavía) -- verificado con test en ambas ramas (inspección aprobada, y
+  expedidor conocido sin inspección), y con el rechazo cuando ninguna de las dos aplica.
+- `inspeccion_seguridad` tiene el mismo CHECK `num_nonnulls(guia_id, contenedor_id) = 1` que ya se
+  usó en `manifiesto_item` (fase 6) -- una inspección es de una guía o de un contenedor, nunca de
+  ambas ni de ninguna.
+- **Cierra el FK diferido `despacho.vuelo_id`** (quedó sin constraint desde la fase 6 porque
+  `vuelo` todavía no existía) con una migración `Schema::table('despacho', ...)` aparte, igual
+  patrón que `add_deferred_tarifa_foreign_keys` de la fase 3. Es el último FK diferido que quedaba
+  abierto en todo el plan.
+- Mismo bug de timestamps ya conocido (EventoTracking/fase 8/fase 9): `vuelo`, `vuelo_reserva` e
+  `inspeccion_seguridad` no tienen `created_at`/`updated_at` reales -- los 3 llevan
+  `public $timestamps = false;` desde que se escribieron, sin que hiciera falta que el smoke test
+  lo atrapara esta vez (ya se sabía qué buscar).
+- **Flakiness de infraestructura de tests encontrada (no es un bug de esta fase ni del dominio)**:
+  el primer intento de correr `StageAirDomainTest.php` falló 1/6 con
+  `SQLSTATE[55006]: Object in use` al `DROP DATABASE` en el `tearDown()` -- Postgres reportó una
+  sesión todavía usando esa base justo después de `tenancy()->end()`. Eso dejó 2 filas de tenant
+  huérfanas en `central_db_testing` (sin su base de datos físicamente borrada), que en la corrida
+  siguiente chocaron contra el `UNIQUE` de `tenants.id`. Se limpiaron a mano con
+  `pg_terminate_backend()` sobre `pg_stat_activity` antes del `DROP DATABASE`; tras eso, 3 corridas
+  seguidas del archivo pasaron 6/6 sin volver a fallar. Si esto se repite seguido en sesiones
+  futuras, considerar que `CreatesTenants::cleanupTenants()` llame algo como
+  `pg_terminate_backend` antes de `Tenant::delete()`, no solo `tenancy()->end()`.
+- **Verificado contra el tenant real de la demo**: la migración de esquema corrió limpia.
+- Tests nuevos: `tests/Feature/StageAirDomainTest.php` (6: vuelo se crea programado y admite
+  reservas, confirmar sin inspección ni expedidor conocido se rechaza, inspección aprobada habilita
+  confirmar, expedidor conocido vigente también habilita confirmar sin inspección, inspección exige
+  guía o contenedor, despacho se asocia a su vuelo vía el FK recién cerrado).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1539,15 +1579,15 @@ o `cuenta_corriente_mov` de fases anteriores que tampoco necesitaron PL/pgSQL pr
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fase 10 (ver plan en `rippling-watching-stallman.md` y las secciones de
-  Fase 1-9 arriba — la fase 9, control y posventa, ya está hecha): StageAIR (carga aérea, F3 del
-  documento guía) — `vuelo`+`vuelo_reserva`, `inspeccion_seguridad`, y el cierre del FK diferido
-  `despacho.vuelo_id` (abierto desde la fase 6). No arrancada todavía. También quedan pendientes 4
-  integraciones de aplicación cuyo esquema/funciones ya existen pero nada las llama todavía: el
-  seguro opcional (`guia_seguro`, fase 3), `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, el
-  cutover de `ManifestController`/`SettlementController` hacia los modelos más ricos de las fases
-  6-7 (decisión de producto, no solo técnica), y toda la capa de autogestión del destinatario de la
-  fase 8 (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
+- **Migración al dominio STAGE-CARGO (10 fases) — COMPLETA** (20/11, ver plan en
+  `rippling-watching-stallman.md` y las secciones de Fase 1-10 arriba). Todo el esquema y las
+  funciones PL/pgSQL del `.sql` están migrados y verificados contra el tenant real de la demo.
+  Quedan pendientes 4 integraciones de **aplicación** (wiring de un controller/Action real a algo
+  que ya existe en el esquema) — son decisiones de producto, no trabajo técnico que falte: el
+  seguro opcional (`guia_seguro`, fase 3) en `CreateGuiaAction`; `fn_confirmar_preguia` (fase 5),
+  también en `CreateGuiaAction`; el cutover de `ManifestController`/`SettlementController` hacia
+  los modelos más ricos de las fases 6-7; y toda la capa de autogestión del destinatario de la fase
+  8 (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
   controller/Action real todavía.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan

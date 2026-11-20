@@ -270,6 +270,16 @@ class Guia extends Model
         return $this->hasMany(Custodia::class);
     }
 
+    public function vueloReservas(): HasMany
+    {
+        return $this->hasMany(VueloReserva::class);
+    }
+
+    public function inspeccionesSeguridad(): HasMany
+    {
+        return $this->hasMany(InspeccionSeguridad::class);
+    }
+
     /**
      * fn_confirmar_preguia() real de Postgres (fase 5) -- junta esta guía a
      * una solicitud_recojo existente que cubra la ventana pedida, o crea una

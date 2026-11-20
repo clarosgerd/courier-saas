@@ -45,6 +45,11 @@ class Despacho extends Model
         return $this->belongsTo(Vehiculo::class);
     }
 
+    public function vuelo(): BelongsTo
+    {
+        return $this->belongsTo(Vuelo::class);
+    }
+
     public function sucursalOrigen(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'sucursal_origen_id');
