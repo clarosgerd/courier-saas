@@ -127,7 +127,7 @@ class GuiaDomainTest extends TestCase
         $evento->delete();
     }
 
-    public function test_rango_numeracion_sirve_un_numero_distinto_por_sucursal(): void
+    public function test_sin_rango_configurado_todas_las_sucursales_comparten_el_mismo_correlativo_global(): void
     {
         $tenant = $this->createTenant('test-rango-sucursal');
         tenancy()->initialize($tenant);
@@ -135,12 +135,30 @@ class GuiaDomainTest extends TestCase
         $sucursalA = Branch::create(['name' => 'A', 'city' => 'Santa Cruz', 'address' => 'x']);
         $sucursalB = Branch::create(['name' => 'B', 'city' => 'La Paz', 'address' => 'y']);
 
+        // Bug real encontrado en la fase 4: si el resguardo "sin rango todavía"
+        // creara uno DISTINTO por cada sucursal, las dos arrancarían en 1 y
+        // chocarían contra el UNIQUE (tipo, numero) de `guia` (que no es por
+        // sucursal). Por eso, sin una banda específica ya configurada a mano,
+        // todas comparten un único correlativo global -- sigue siendo único.
         $numeroA1 = RangoNumeracion::reservarNumero('GUIA', $sucursalA->id);
         $numeroB1 = RangoNumeracion::reservarNumero('GUIA', $sucursalB->id);
         $numeroA2 = RangoNumeracion::reservarNumero('GUIA', $sucursalA->id);
 
-        $this->assertSame($numeroA1, $numeroA2 - 1);
-        $this->assertSame(1, $numeroB1); // rango propio de B, no comparte correlativo con A
+        $this->assertSame([1, 2, 3], [$numeroA1, $numeroB1, $numeroA2]);
+    }
+
+    public function test_un_rango_especifico_ya_configurado_para_una_sucursal_se_usa_antes_que_el_global(): void
+    {
+        $tenant = $this->createTenant('test-rango-sucursal-configurado');
+        tenancy()->initialize($tenant);
+
+        $sucursalA = Branch::create(['name' => 'A', 'city' => 'Santa Cruz', 'address' => 'x']);
+        // Banda administrada a mano, sin superponerse con el rango global (1..99999999).
+        RangoNumeracion::create(['tipo' => 'GUIA', 'sucursal_id' => $sucursalA->id, 'desde' => 100000000, 'hasta' => 199999999, 'siguiente' => 100000000]);
+
+        $numero = RangoNumeracion::reservarNumero('GUIA', $sucursalA->id);
+
+        $this->assertSame(100000000, $numero);
     }
 
     public function test_migracion_de_shipments_resuelve_cliente_por_merchant_o_por_celular(): void

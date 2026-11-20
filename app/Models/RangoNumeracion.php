@@ -28,8 +28,18 @@ class RangoNumeracion extends Model
      * Reserva el siguiente número del rango activo de `$tipo` para la
      * sucursal dada (o cualquiera activo del mismo tipo si no hay uno
      * específico), bloqueando la fila para que 2 guías concurrentes no
-     * reciban el mismo número. Si no existe ningún rango, se crea uno por
-     * defecto (1..99 999 999) la primera vez que se necesita.
+     * reciban el mismo número.
+     *
+     * Bug real encontrado con el primer test que usó 2 sucursales (fase 4):
+     * si el resguardo de "no existe ningún rango" crea uno DISTINTO por cada
+     * sucursal, los dos arrancan en el mismo `siguiente=1` -- y `numero` es
+     * único por `tipo` en toda la guía, no por sucursal, así que la segunda
+     * guía de la segunda sucursal choca con la primera de la primera. Rangos
+     * por sucursal tienen que tener bandas sin superponerse (una decisión de
+     * negocio real, administrable), así que el resguardo automático solo
+     * crea un rango GLOBAL (`sucursal_id = NULL`), nunca uno por sucursal --
+     * asignar bandas específicas por sucursal queda para cuando se
+     * administren a mano.
      */
     public static function reservarNumero(string $tipo = 'GUIA', ?int $sucursalId = null): int
     {
@@ -43,7 +53,7 @@ class RangoNumeracion extends Model
                 ->first();
 
             if (! $rango) {
-                $rango = static::create(['tipo' => $tipo, 'sucursal_id' => $sucursalId, 'desde' => 1, 'hasta' => 99999999, 'siguiente' => 1]);
+                $rango = static::create(['tipo' => $tipo, 'sucursal_id' => null, 'desde' => 1, 'hasta' => 99999999, 'siguiente' => 1]);
             }
 
             if ($rango->siguiente > $rango->hasta) {

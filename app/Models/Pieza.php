@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -74,5 +75,21 @@ class Pieza extends Model
     public function eventos(): HasMany
     {
         return $this->hasMany(EventoTracking::class)->oldest('ocurrido_en');
+    }
+
+    public function ubicacion(): BelongsTo
+    {
+        return $this->belongsTo(UbicacionAlmacen::class, 'ubicacion_id');
+    }
+
+    public function contenedorActual(): BelongsTo
+    {
+        return $this->belongsTo(Contenedor::class, 'contenedor_id');
+    }
+
+    public function contenedores(): BelongsToMany
+    {
+        return $this->belongsToMany(Contenedor::class, 'contenedor_pieza')
+            ->withPivot(['agregada_en', 'retirada_en']);
     }
 }

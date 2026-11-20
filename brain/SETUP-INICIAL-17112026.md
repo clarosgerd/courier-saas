@@ -1300,6 +1300,33 @@ tarifas (`rates`/`RateResolver`/4 estrategias, T17) por `servicio`/`tarifario`/`
   cubra el peso, recargo porcentaje sobre COD condicional, recargo monto fijo por sobredimensión,
   override del tarifario del cliente).
 
+## Migración al dominio STAGE-CARGO — Fase 4: almacén y consolidación (20/11/2026)
+
+`almacen`/`zona_almacen`/`ubicacion_almacen`, `contenedor`+`contenedor_pieza` (sacas/pallets/ULD, se
+leen igual que una pieza), `inventario`+`inventario_item` (con sus 2 funciones reales de Postgres:
+`fn_inventario_abrir()`/`fn_inventario_leer()`), y `lectura` (sección 11 del `.sql`). Cierra los 2 FK
+que `pieza` dejó diferidos en la fase 2 (`contenedor_id`/`ubicacion_id`).
+
+- `lectura.id` es UUID (como `pieza`/`evento_tracking`): la genera el lector de mano o la app del
+  mensajero sin conexión. El resto de las tablas de esta fase son bigint (catálogos/registros
+  administrados, sin ese requisito).
+- `ruta_id`/`acta_id` de `lectura` quedan sin FK (fase 5, `ruta`/`acta_vehiculo` no existen
+  todavía); `usuario_id`/`dispositivo_id` del `.sql` → `user_id` (RBAC propio no migrado, fase 1).
+- **Bug real encontrado y corregido, más serio que los anteriores** (no estaba en el código nuevo de
+  esta fase, sino en `RangoNumeracion::reservarNumero()` de la fase 2, expuesto recién ahora con el
+  primer test que usa 2 sucursales reales): el resguardo de "no existe ningún rango todavía" creaba
+  uno DISTINTO por cada sucursal, y los dos arrancaban en `siguiente=1` -- pero `guia.numero` es
+  único por `tipo` en toda la guía, **no por sucursal**, así que la primera guía de la segunda
+  sucursal choca contra la primera de la primera (`UNIQUE (tipo, numero)` real). Fix: el resguardo
+  automático ahora solo crea un rango GLOBAL (`sucursal_id = NULL`) compartido por todas las
+  sucursales sin banda propia; una banda específica por sucursal (sin superponerse con las demás)
+  sigue siendo posible, pero es una configuración administrada a mano, no algo que el sistema pueda
+  inventar solo de forma segura. El test de la fase 2 que validaba el comportamiento viejo
+  (`GuiaDomainTest`) se corrigió para reflejar esto -- validaba, sin saberlo, el bug.
+- **Verificado contra el tenant real de la demo**: las 4 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/AlmacenDomainTest.php` (3: ubicar y consolidar una pieza en un
+  contenedor, abrir inventario + leer OK/FALTANTE/DESCONOCIDA, el CHECK de `lectura`).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1362,13 +1389,13 @@ tarifas (`rates`/`RateResolver`/4 estrategias, T17) por `servicio`/`tarifario`/`
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 4-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1/2/3 arriba — la fase 3, tarifas reales, ya está hecha): almacén y consolidación,
-  operación de campo (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación
-  ampliados, WhatsApp y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea,
-  F3). Ninguna arrancada todavía. También queda pendiente wirear el seguro opcional
-  (`guia_seguro`) en `CreateGuiaAction` -- el esquema y los triggers ya existen desde la fase 3,
-  falta el flujo de la aplicación.
+- Migración a STAGE-CARGO, fases 5-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1/2/3/4 arriba — la fase 4, almacén y consolidación, ya está hecha): operación de campo
+  (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
+  y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
+  arrancada todavía. También queda pendiente wirear el seguro opcional (`guia_seguro`) en
+  `CreateGuiaAction` -- el esquema y los triggers ya existen desde la fase 3, falta el flujo de la
+  aplicación.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
