@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
 use App\Models\BulkUploadLog;
+use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Guia;
 use App\Models\NotificationLog;
-use App\Models\Rate;
+use App\Models\Servicio;
+use App\Models\TarifaRango;
+use App\Models\Tarifario;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -180,16 +183,22 @@ class MerchantApiTest extends TestCase
         $this->assertSame('https://tienda.example.com/webhook', $log->recipient);
     }
 
-    public function test_tarifa_plana_sigue_funcionando_tras_el_retrofit_a_cliente_id(): void
+    public function test_tarifario_propio_del_cliente_sigue_funcionando_tras_la_fase_3(): void
     {
         $tenant = $this->createTenant('test-merchant-rate');
         tenancy()->initialize($tenant);
 
         $comercio = User::create(['name' => 'M', 'email' => 'm@test-merchant-rate.test', 'password' => bcrypt('x'), 'role' => 'merchant']);
-        $cliente = Cliente::firstOrCreate(['user_id' => $comercio->id], ['tipo_persona' => 'CORPORATIVO', 'nombre' => 'M', 'canal_alta' => 'ADMIN']);
-        Rate::create(['type' => 'flat', 'cliente_id' => $cliente->id, 'price' => 9.99]);
+        $servicio = Servicio::create(['codigo' => 'EXP', 'nombre' => 'Express', 'ambito' => 'NACIONAL']);
+        $tarifarioVip = Tarifario::create(['nombre' => 'VIP', 'servicio_id' => $servicio->id, 'metodo' => 'MATRIZ']);
+        $vvi = Ciudad::where('codigo', 'VVI')->first();
+        TarifaRango::create(['tarifario_id' => $tarifarioVip->id, 'ciudad_origen_id' => $vvi->id, 'ciudad_destino_id' => $vvi->id, 'importe_base' => 9.99]);
+        $cliente = Cliente::firstOrCreate(
+            ['user_id' => $comercio->id],
+            ['tipo_persona' => 'CORPORATIVO', 'nombre' => 'M', 'canal_alta' => 'ADMIN', 'tarifario_id' => $tarifarioVip->id],
+        );
 
-        $guia = (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, ...$this->datosBase()]);
+        $guia = (new CreateGuiaAction)->handle(['merchant_user_id' => $comercio->id, 'servicio_id' => $servicio->id, ...$this->datosBase()]);
 
         $this->assertSame('9.99', $guia->importe_flete);
     }

@@ -2,24 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cliente;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Support\Guias\ResuelveUbicacionGuia;
-use App\Support\Rates\RateResolver;
+use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * T52 del plan: endpoints publicos (sin login) para que la landing/WebAPP
- * cotice y rastree sin necesitar una cuenta. Fase 2b: retyped a Guia/Pieza.
+ * cotice y rastree sin necesitar una cuenta. Fase 2b: retyped a Guia/Pieza;
+ * fase 3: motor de tarifas real (TarifaResolver).
  */
 class PublicController extends Controller
 {
     /**
-     * Cotiza con el motor de tarifas real (T17) sin crear ningún envío --
-     * ni guía ni pieza: se armam en memoria con setRelation() para que
-     * RateResolver pueda leer ciudad/peso/medidas sin que nada exista en la
-     * BD (una Guia sin guardar no tiene id, así que piezas() real no
+     * Cotiza con el motor de tarifas real (fase 3) sin crear ningún envío --
+     * ni guía ni pieza: se arman en memoria con setRelation() para que
+     * TarifaResolver pueda leer ciudad/peso/medidas sin que nada exista en
+     * la BD (una Guia sin guardar no tiene id, así que piezas() real no
      * encontraría nada).
      */
     public function quote(Request $request): JsonResponse
@@ -28,6 +30,7 @@ class PublicController extends Controller
             'origin_city' => ['required', 'string'],
             'destination_city' => ['required', 'string'],
             'cliente_id' => ['nullable', 'integer', 'exists:cliente,id'],
+            'servicio_id' => ['nullable', 'integer', 'exists:servicio,id'],
             'weight_kg' => ['nullable', 'numeric', 'min:0'],
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
@@ -38,6 +41,7 @@ class PublicController extends Controller
 
         $guiaSinGuardar = new Guia([
             'cliente_id' => $data['cliente_id'] ?? null,
+            'servicio_id' => $data['servicio_id'] ?? null,
             'ciudad_origen_id' => $ubicacion->ciudadId($data['origin_city'], 'cotizador'),
             'ciudad_destino_id' => $ubicacion->ciudadId($data['destination_city'], 'cotizador'),
         ]);
@@ -47,8 +51,12 @@ class PublicController extends Controller
             'ancho_cm' => $data['width_cm'] ?? null,
             'alto_cm' => $data['height_cm'] ?? null,
         ])]));
+        if (! empty($data['cliente_id'])) {
+            $guiaSinGuardar->setRelation('cliente', Cliente::find($data['cliente_id']));
+        }
 
-        $precio = (new RateResolver)->resolve($guiaSinGuardar);
+        $calculo = (new TarifaResolver)->resolve($guiaSinGuardar);
+        $precio = $calculo['flete'] > 0 ? $calculo['flete'] + $calculo['recargos'] : null;
 
         return response()->json([
             'data' => [

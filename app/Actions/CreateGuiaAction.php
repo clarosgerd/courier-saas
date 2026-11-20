@@ -8,22 +8,22 @@ use App\Models\Cliente;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Support\Guias\ResuelveUbicacionGuia;
-use App\Support\Rates\RateResolver;
+use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Fase 2b del plan de migración a STAGE-CARGO -- reemplaza CreateShipmentAction
- * (T18). Crea 1 guia + su única pieza (el flujo real hoy sigue siendo "una
- * guía, un paquete"; nada impide más adelante extenderlo a N piezas, el
- * esquema ya lo soporta). El peso/medidas viven en la pieza, no en la guía
- * (a diferencia de `shipments`), así que la tarifa se calcula DESPUÉS de
- * crear la pieza, no antes (RateResolver necesita leerla).
+ * Reemplaza CreateShipmentAction (T18). Crea 1 guia + su única pieza (el
+ * flujo real hoy sigue siendo "una guía, un paquete"; nada impide más
+ * adelante extenderlo a N piezas, el esquema ya lo soporta). El peso/medidas
+ * viven en la pieza, no en la guía (a diferencia de `shipments`), así que la
+ * tarifa se calcula DESPUÉS de crear la pieza, no antes (TarifaResolver,
+ * fase 3, necesita leerla vía `fn_peso_tarifable`).
  */
 class CreateGuiaAction
 {
     public function __construct(
         private ResuelveUbicacionGuia $ubicacion = new ResuelveUbicacionGuia,
-        private RateResolver $tarifas = new RateResolver,
+        private TarifaResolver $tarifas = new TarifaResolver,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ class CreateGuiaAction
      *     origin_city: string, destination_city: string,
      *     weight_kg?: ?float, length_cm?: ?float, width_cm?: ?float, height_cm?: ?float,
      *     payment_type?: string, cod_amount?: float, courier_id?: ?int, branch_id?: ?int,
-     *     canal?: string, external_platform?: ?string, external_order_id?: ?string,
+     *     canal?: string, external_platform?: ?string, external_order_id?: ?string, servicio_id?: ?int,
      * } $data
      */
     public function handle(array $data): Guia
@@ -69,6 +69,7 @@ class CreateGuiaAction
             'courier_id' => $data['courier_id'] ?? null,
             'external_platform' => $data['external_platform'] ?? null,
             'external_order_id' => $data['external_order_id'] ?? null,
+            'servicio_id' => $data['servicio_id'] ?? null,
         ]);
 
         $pieza = Pieza::create([
@@ -80,8 +81,21 @@ class CreateGuiaAction
             'alto_cm' => $data['height_cm'] ?? null,
         ]);
 
-        $flete = $this->tarifas->resolve($guia->fresh(['piezas'])) ?? 0;
-        $guia->update(['importe_flete' => $flete, 'importe_total' => $flete]);
+        $calculo = $this->tarifas->resolve($guia->fresh(['piezas', 'cliente', 'servicio', 'sucursalOrigen']));
+        $guia->update([
+            'importe_flete' => $calculo['flete'],
+            'importe_recargos' => $calculo['recargos'],
+            'importe_total' => round($calculo['flete'] + $calculo['recargos'], 2),
+            'peso_volumetrico_kg' => $calculo['peso_volumetrico_kg'],
+            'peso_tarifable_kg' => $calculo['peso_tarifable_kg'],
+        ]);
+
+        if ($calculo['flete'] > 0) {
+            $guia->cargos()->create(['concepto' => 'FLETE', 'importe' => $calculo['flete']]);
+        }
+        foreach ($calculo['detalle_recargos'] as $recargo) {
+            $guia->cargos()->create(['concepto' => $recargo['concepto'], 'importe' => $recargo['importe']]);
+        }
 
         $guia->eventos()->create([
             'pieza_id' => $pieza->id,

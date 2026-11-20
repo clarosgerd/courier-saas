@@ -1248,6 +1248,58 @@ que **toda la API/capa de negocio activa opere sobre `guia`/`pieza`/`evento_trac
   congelado de `shipments` o el aislamiento de tenants, no lógica de negocio activa -- `Shipment::
   create()` sigue funcionando para eso. Suite completa: 67/67, 282 assertions.
 
+## Migración al dominio STAGE-CARGO — Fase 3: tarifas reales (20/11/2026)
+
+El usuario pidió seguir con las fases 3-10 de una vez (en vez de fase por fase como antes) -- se
+siguen haciendo una por una, cada una verificada y commiteada por separado, pero sin parar a
+preguntar entre medio. Esta es la más grande de las que quedan: reemplaza por completo el motor de
+tarifas (`rates`/`RateResolver`/4 estrategias, T17) por `servicio`/`tarifario`/`tarifa_rango`/
+`tarifa_distancia`/`recargo`(+`recargo_vigencia`) reales (sección 6-7 del `.sql`).
+
+- **`app/Support/Rates/` se borró completo** (`RateResolver`, `RateStrategy`, y las 4 estrategias) --
+  cero referencias activas verificado con grep antes de borrar. `Rate`/`rates` quedan **congelados**
+  igual que `shipments` (el modelo sigue existiendo para `AuditLogController` y lectura histórica,
+  nada vuelve a escribir ahí).
+- **`TarifaResolver` nuevo** (`app/Support/Tarifas/`): usa `fn_peso_tarifable()` (función real de
+  Postgres, no reescrita en PHP) para el peso tarifable, resuelve el `tarifario` aplicable (con el
+  mismo criterio que "se aplica la tarifa especial del cliente si la tiene" de la sección 6.3:
+  `cliente.tarifario_id` es ese override, pisa cualquier otra cosa; si no, busca el tarifario del
+  `servicio` de la guía, primero el específico del `tipo_cliente`, si no el general), calcula por
+  `MATRIZ` (rango de peso por par de ciudades) o por `DISTANCIA`, y aplica los `recargo` activos
+  según su `condicion` (JSONB).
+- **Limitación real documentada, no resuelta**: el método `DISTANCIA` necesita una distancia en
+  kilómetros; el documento guía pide ruteo real por calles (OSRM/VROOM), que es infraestructura de
+  ruteo aparte, fuera de alcance de este backend. `TarifaResolver` usa distancia en línea recta
+  (`ST_Distance` de PostGIS) entre el punto de la sucursal de origen y `guia.punto_entrega` -- si
+  falta cualquiera de los 2 (lo normal hoy, ninguna pantalla todavía captura esos puntos), un
+  tarifario por distancia simplemente no resuelve (igual que "sin tarifa configurada").
+- **2 extensiones propias al `condicion` JSONB del `.sql`** (que solo documentaba `dia_semana`/
+  `largo_cm_mayor`/`zona_extendida`): `solo_cod` (el recargo solo aplica si `modalidad_pago=COD`) y
+  `sobre: "monto_cod"` (el % se calcula sobre el monto a cobrar, no sobre el flete) -- necesarios
+  para expresar el recargo por COD de la sección 6.3 con el mismo mecanismo genérico, sin agregar
+  una columna o una tabla aparte solo para ese caso.
+- **Los 2 triggers de seguro que quedaron pendientes en la fase 2** (`fn_guia_valida_seguro`,
+  `fn_valida_seguro_electronico`) se migraron acá, ahora que `servicio.admite_seguro` existe.
+  Verificado con un test real: asegurar una guía de un servicio con `admite_seguro=false` revienta.
+  La aplicación (`CreateGuiaAction`) todavía NO ofrece asegurar una guía al crearla -- el trigger ya
+  protege la base si algún código lo intenta, pero no hay ningún flujo que lo use todavía.
+- **Los 2 FK que quedaron diferidos se cerraron**: `guia.servicio_id` (desde la fase 2) y
+  `cliente.tarifario_id` (desde la fase 1).
+- **Bug real encontrado y corregido, sistemático en los 7 modelos nuevos de esta fase**: ninguno
+  tenía `protected $table` explícito -- Eloquent pluraliza en inglés (`Servicio`→`servicios`,
+  `Tarifario`→`tarifarios`, etc.), que no coincide con los nombres reales de tabla (singulares, como
+  el resto del dominio en español). Se encontró con el primer test real ("relation servicios does
+  not exist"), no leyendo el código. Se auditaron también los modelos de las fases 1-2 por el mismo
+  bug -- ninguno lo tenía, todos ya declaraban `$table` explícito.
+- **2 tests existentes que dependían del motor de tarifas viejo se migraron** (no solo los nuevos):
+  el de "tarifa plana por comercio" en `MerchantApiTest` ahora prueba `cliente.tarifario_id`, y el
+  del cotizador público en `PublicEndpointsTest` ahora siembra `servicio`/`tarifario`/`tarifa_rango`
+  reales en vez de un `Rate`.
+- **Verificado contra el tenant real de la demo**: las 5 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/TarifaResolverTest.php` (5: matriz por rango de peso, sin rango que
+  cubra el peso, recargo porcentaje sobre COD condicional, recargo monto fijo por sobredimensión,
+  override del tarifario del cliente).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1310,12 +1362,13 @@ que **toda la API/capa de negocio activa opere sobre `guia`/`pieza`/`evento_trac
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 3-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1/Fase 2 arriba — la fase 2, guía+pieza, ya está hecha): tarifas reales
-  (`fn_peso_tarifable`, matriz/distancia), almacén y consolidación, operación de campo
-  (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación ampliados, WhatsApp
-  y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna
-  arrancada todavía.
+- Migración a STAGE-CARGO, fases 4-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1/2/3 arriba — la fase 3, tarifas reales, ya está hecha): almacén y consolidación,
+  operación de campo (rutas/tareas/recojos), transporte troncal y manifiestos, cobros/facturación
+  ampliados, WhatsApp y autogestión del destinatario, reclamos/custodia, y StageAIR (carga aérea,
+  F3). Ninguna arrancada todavía. También queda pendiente wirear el seguro opcional
+  (`guia_seguro`) en `CreateGuiaAction` -- el esquema y los triggers ya existen desde la fase 3,
+  falta el flujo de la aplicación.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.

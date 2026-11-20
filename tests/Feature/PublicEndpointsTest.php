@@ -4,13 +4,16 @@ namespace Tests\Feature;
 
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
+use App\Models\Ciudad;
 use App\Models\Guia;
-use App\Models\Rate;
+use App\Models\Servicio;
+use App\Models\TarifaRango;
+use App\Models\Tarifario;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
-/** T52 del plan: cotizador y tracking publicos (sin login), con rate limiting. Fase 2b: retyped a Guia. */
+/** T52 del plan: cotizador y tracking publicos (sin login), con rate limiting. Fase 3: motor de tarifas real. */
 class PublicEndpointsTest extends TestCase
 {
     use CreatesTenants;
@@ -27,18 +30,21 @@ class PublicEndpointsTest extends TestCase
         $tenant = $this->createTenant('test-public-quote');
         tenancy()->initialize($tenant);
 
-        Rate::create(['type' => 'zone', 'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz', 'price' => 15.00, 'active' => true]);
+        $servicio = Servicio::create(['codigo' => 'EXP', 'nombre' => 'Express', 'ambito' => 'NACIONAL']);
+        $tarifario = Tarifario::create(['nombre' => 'General', 'servicio_id' => $servicio->id, 'metodo' => 'MATRIZ']);
+        $vvi = Ciudad::where('codigo', 'VVI')->first();
+        TarifaRango::create(['tarifario_id' => $tarifario->id, 'ciudad_origen_id' => $vvi->id, 'ciudad_destino_id' => $vvi->id, 'importe_base' => 15.00]);
 
         tenancy()->end();
 
         $this->postJson('http://test-public-quote.courier-saas.test/api/public/quote', [
-            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
+            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz', 'servicio_id' => $servicio->id,
         ])->assertOk()->assertJson([
             'data' => ['price' => 15, 'tiene_tarifa_configurada' => true],
         ]);
 
         $this->postJson('http://test-public-quote.courier-saas.test/api/public/quote', [
-            'origin_city' => 'Santa Cruz', 'destination_city' => 'La Paz',
+            'origin_city' => 'Santa Cruz', 'destination_city' => 'La Paz', 'servicio_id' => $servicio->id,
         ])->assertOk()->assertJson([
             'data' => ['price' => null, 'tiene_tarifa_configurada' => false],
         ]);

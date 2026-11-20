@@ -100,6 +100,11 @@ class Cliente extends Model
         return $this->belongsTo(TipoCliente::class);
     }
 
+    public function tarifario(): BelongsTo
+    {
+        return $this->belongsTo(Tarifario::class);
+    }
+
     public function aprobadoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'aprobado_por');

@@ -198,6 +198,11 @@ class Guia extends Model
         return $this->belongsTo(Settlement::class);
     }
 
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class);
+    }
+
     public function piezas(): HasMany
     {
         return $this->hasMany(Pieza::class)->orderBy('nro_pieza');
