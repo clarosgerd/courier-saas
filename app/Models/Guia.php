@@ -235,6 +235,11 @@ class Guia extends Model
         return $this->hasMany(Tarea::class);
     }
 
+    public function tramos(): HasMany
+    {
+        return $this->hasMany(GuiaTramo::class)->orderBy('orden');
+    }
+
     /**
      * fn_confirmar_preguia() real de Postgres (fase 5) -- junta esta guía a
      * una solicitud_recojo existente que cubra la ventana pedida, o crea una

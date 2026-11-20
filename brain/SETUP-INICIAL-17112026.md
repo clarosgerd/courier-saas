@@ -1354,6 +1354,35 @@ fase, no una fase aparte.
   duplicar, `fn_confirmar_preguia` completo, ciclo tarea+ruta+acta+intento de entrega, CHECK de
   estrellas de `calificacion`).
 
+## Migración al dominio STAGE-CARGO — Fase 6: transporte troncal y manifiestos (20/11/2026)
+
+`transportista`+`itinerario`, `despacho`+`manifiesto`(+`manifiesto_item`+`despacho_manifiesto`), y
+`guia_tramo` con `fn_plan_tramos()` (red de hubs, CTE recursivo), más `fn_recepcion_teorica()`/
+`fn_recepcion_fisica_cerrar()` (sección 12 del `.sql`).
+
+- **Decisión real, no un olvido**: esto NO reemplaza a `Manifest`/`manifests` (T19, fase 2b) --
+  `ManifestController`/`DispatchManifestAction`/etc. siguen siendo los activos en la API hoy. El
+  `manifiesto` nuevo es más rico (agrupa por destino final, viaja por varios `despacho` con
+  transbordo, items son `contenedor` O `pieza`, no solo guías) pero construirlo tal cual hubiera
+  significado repetir el tamaño de la fase 2b (nuevas Actions, cortar controllers, migrar tests) --
+  mismo criterio que `guia_seguro` (fase 3) o `fn_confirmar_preguia` (fase 5): el esquema y las
+  funciones quedan listos y probados contra infraestructura real, el cutover de `ManifestController`
+  hacia este modelo es una decisión de producto aparte (¿vale la pena el transbordo real hoy, con 1
+  solo courrier piloto?), no algo para asumir en esta pasada.
+- `transportista.tenant_vinculado_id` (interlínea con otra empresa que también use STAGE-CARGO)
+  **no puede ser un FK real**: cada tenant es su propia base (DB-por-tenant), no hay forma de
+  referenciar una fila de otra base desde acá. Queda como el id (string) del tenant vinculado, sin
+  constraint -- documentado, no resuelto de otra forma.
+- `despacho.vuelo_id` queda sin FK (fase 10, StageAIR, `vuelo` no existe todavía).
+- Mismo bug que ya se encontró en la fase 5 (`dias_semana`), ahora en `itinerario`: se aplicó el fix
+  conocido (mutator/accessor manuales en vez del cast `'array'`) desde el primer intento, sin
+  repetir el error.
+- **Verificado contra el tenant real de la demo**: las 3 migraciones de esquema corrieron limpias.
+- Tests nuevos: `tests/Feature/TransporteTroncalDomainTest.php` (3: `fn_plan_tramos` elige el camino
+  más rápido por un hub en vez de uno directo más lento, `fn_recepcion_teorica` marca transbordo
+  cuando el destino final no es la sucursal de este despacho, `fn_recepcion_fisica_cerrar` marca
+  FALTANTE lo que nunca se leyó).
+
 ## Explícitamente NO hecho todavía (fuera de alcance de esta tanda)
 
 - El resto de las fases del charter: `REVOKE` a nivel de rol Postgres sobre `activity_log` (la
@@ -1416,13 +1445,14 @@ fase, no una fase aparte.
 - `invoices` (T05) es solo esquema — T25 (SIN) sigue bloqueado, nada escribe ahí.
 - `min_weight`/`max_weight` de `rates` y `payment_method`/`merchant_id` de `shipments` (T05) no
   se agregaron — ver razones en la sección de T05.
-- Migración a STAGE-CARGO, fases 6-10 (ver plan en `rippling-watching-stallman.md` y las secciones
-  de Fase 1-5 arriba — la fase 5, operación de campo, ya está hecha): transporte troncal y
-  manifiestos, cobros/facturación ampliados, WhatsApp y autogestión del destinatario,
-  reclamos/custodia, y StageAIR (carga aérea, F3). Ninguna arrancada todavía. También quedan
-  pendientes 2 integraciones de aplicación cuyo esquema/funciones ya existen pero nada las llama
-  todavía: el seguro opcional (`guia_seguro`, fase 3) y `fn_confirmar_preguia` (fase 5) en
-  `CreateGuiaAction`.
+- Migración a STAGE-CARGO, fases 7-10 (ver plan en `rippling-watching-stallman.md` y las secciones
+  de Fase 1-6 arriba — la fase 6, transporte troncal y manifiestos, ya está hecha):
+  cobros/facturación ampliados, WhatsApp y autogestión del destinatario, reclamos/custodia, y
+  StageAIR (carga aérea, F3). Ninguna arrancada todavía. También quedan pendientes 3 integraciones
+  de aplicación cuyo esquema/funciones ya existen pero nada las llama todavía: el seguro opcional
+  (`guia_seguro`, fase 3), `fn_confirmar_preguia` (fase 5) en `CreateGuiaAction`, y el cutover de
+  `ManifestController` hacia el `manifiesto`/`despacho` más rico de la fase 6 (decisión de producto,
+  no solo técnica).
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
