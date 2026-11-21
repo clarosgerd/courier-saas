@@ -10,6 +10,200 @@
         }
     ],
     "paths": {
+        "/empresas": {
+            "get": {
+                "operationId": "central.empresas.index",
+                "tags": [
+                    "Empresa"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "central.empresas.store",
+                "summary": "Alta real de una empresa + su primer admin (T39). La contrase\u00f1a\ntemporal sale UNA sola vez en esta respuesta -- igual criterio que\n`EnlaceDestinatario`/`webhook_token`: nunca se vuelve a poder leer en\nclaro despu\u00e9s de esto, el admin la cambia en su primer login",
+                "tags": [
+                    "Empresa"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "slug": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                        "maxLength": 50
+                                    },
+                                    "plan_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "status": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "trial",
+                                            "active",
+                                            "suspended",
+                                            null
+                                        ]
+                                    },
+                                    "custom_domain": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    },
+                                    "admin_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "admin_email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 150
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "slug",
+                                    "admin_nombre",
+                                    "admin_email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tenant": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "slug": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "plan_id": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "slug",
+                                                        "status",
+                                                        "plan_id"
+                                                    ]
+                                                },
+                                                "dominio": {
+                                                    "type": "string"
+                                                },
+                                                "admin": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "email"
+                                                    ]
+                                                },
+                                                "password_temporal": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tenant",
+                                                "dominio",
+                                                "admin",
+                                                "password_temporal"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "central.login",
