@@ -1582,13 +1582,14 @@ abajo en "Explícitamente NO hecho todavía", que son decisiones de producto, no
 - **Migración al dominio STAGE-CARGO (10 fases) — COMPLETA** (20/11, ver plan en
   `rippling-watching-stallman.md` y las secciones de Fase 1-10 arriba). Todo el esquema y las
   funciones PL/pgSQL del `.sql` están migrados y verificados contra el tenant real de la demo.
-  El seguro opcional ya se conectó (ver sección siguiente). Quedan pendientes 3 integraciones de
-  **aplicación** (wiring de un controller/Action real a algo que ya existe en el esquema) — son
-  decisiones de producto, no trabajo técnico que falte: `fn_confirmar_preguia` (fase 5) en
-  `CreateGuiaAction`; el cutover de `ManifestController`/`SettlementController` hacia los modelos
-  más ricos de las fases 6-7; y toda la capa de autogestión del destinatario de la fase 8
-  (`EnlaceDestinatario`/`SolicitudCambioEntrega`/notificaciones WhatsApp) sin wiring a ningún
-  controller/Action real todavía.
+  El seguro opcional, `fn_confirmar_preguia` y el cutover de `ManifestController` ya se conectaron
+  (ver secciones siguientes). El usuario decidió explícitamente **no** cortar `SettlementController`
+  todavía (ver esa sección) -- ni `arqueo` (caja por sucursal/turno) ni `liquidacion_cod` (pago al
+  cliente/comercio, dirección de plata opuesta) cumplen el rol real de "cierre de cash de un
+  mensajero" que hace `Settlement` hoy; ese concepto de negocio hay que diseñarlo antes de poder
+  cortar algo. La autogestión del destinatario (fase 8) ya se conectó también (ver sección más
+  abajo) -- **las 4 integraciones de aplicación identificadas tras completar las 10 fases quedan
+  resueltas** (3 cutovers/wiring reales + 1 decisión explícita de no cortar Settlement todavía).
 
 ## Wiring de aplicación: seguro opcional en `CreateGuiaAction` (20/11/2026)
 
@@ -1632,6 +1633,40 @@ tras completar las 10 fases.
   tarifa activa se rechaza sin tocar la BD, valor sobre el tope de la categoría se rechaza).
   Verificado con tinker contra un tenant real antes de escribir los tests (6 escenarios: 2 felices,
   4 de rechazo).
+
+## Wiring de aplicación: `fn_confirmar_preguia` en `CreateGuiaAction` (20/11/2026)
+
+Conecta `fn_confirmar_preguia()` (función real de Postgres desde la fase 5, sin que nada la
+llamara) a `CreateGuiaAction` -- segundo de los 4 puntos de wiring pendientes.
+
+- Si `direccion_recojo_id` viene en los datos, `CreateGuiaAction::confirmarPreguia()` llama a
+  `Guia::confirmarPreguia()` (ya existía, solo nada la invocaba) pasando `recojo_ventana_desde`/
+  `recojo_ventana_hasta` convertidos a `Carbon` -- la función junta la guía a una `solicitud_recojo`
+  existente que cubra esa ventana (mismo cliente+dirección) o crea una nueva, y pasa `guia.estado`
+  a `RAS`.
+- **Conectado solo en `MerchantController::storeShipment`, no en `GuiaController::apiStore`** --
+  decisión real tomada acá: `apiStore` es el flujo de mostrador (`canal=MOSTRADOR`), donde la guía
+  arranca en `REC` porque el cliente ya trajo el paquete en persona; pedir un recojo ahí es una
+  contradicción y la función lo rechaza (`estado <> 'PRE'`). El flujo de comercio/e-commerce
+  (`canal=API`, arranca en `PRE`) es donde "el courier pasa a recoger a mi dirección" tiene sentido
+  real. `direccion_recojo_id` se valida con `Rule::exists('direccion','id')->where('cliente_id',
+  ...)` scoped al propio comercio -- nunca puede pedir un recojo en la dirección de otro cliente.
+- **La función hace su propio `UPDATE guia`/`INSERT evento_tracking` por SQL directo** (no pasa por
+  Eloquent) -- mismo patrón ya documentado en la fase 8 (trigger que reescribe una fila sin que
+  Eloquent se entere): `confirmarPreguia()` llama `$guia->refresh()` después de invocar la función,
+  sin eso el objeto en memoria se queda con `estado=PRE` aunque la BD ya diga `RAS`.
+- **No se duplicó en PHP la regla de precondición (`estado` debe ser `PRE`, debe haber al menos
+  una `pieza`)** -- se deja que la función la haga cumplir, mismo criterio que `asegurar()`.
+- Verificado con tinker contra un tenant real antes de escribir los tests (4 escenarios: confirma y
+  pasa a RAS, dos guías con ventana compatible reusan la misma `solicitud_recojo` y acumulan
+  `piezas_estimadas`, sin dirección de recojo no cambia nada, y MOSTRADOR+recojo se rechaza).
+- Tests nuevos en `tests/Feature/CreateGuiaActionTest.php` (+4). Un detalle encontrado al escribir
+  el primer test: el orden de `guia->eventos` para dos eventos creados en el mismo segundo
+  (`Guía creada` + el `RAS` que inserta la función) no es determinístico -- `eventos()` ordena solo
+  por `ocurrido_en` sin un desempate por `id`/`created_at`, así que el test verifica el conjunto de
+  estados (`assertEqualsCanonicalizing`), no el orden exacto. No es un bug de esta fase, es una
+  propiedad preexistente de la relación que conviene tener en cuenta si alguna vez hace falta un
+  orden estable de verdad.
 - Fase 2b — RESUELTA (20/11), ver su sección arriba. `shipments` queda congelado como histórico.
 - Migración de datos reales del sistema legado (`Courrier.sql`/MySQL) que las 2 empresas operan
   hoy — sigue pendiente como "Fase 0.5" (auditoría del sistema actual), nunca iniciada.
@@ -1642,7 +1677,119 @@ tras completar las 10 fases.
 - App Android nativa de StageMESSENGER — cliente aparte, consumiría la misma API REST; nada
   empezado.
 
+## Cutover de `ManifestController` a `manifiesto`/`despacho`/`manifiesto_item` (20/11/2026)
+
+Decisión explícita del usuario (vía pregunta, dos decisiones separadas): cutover **completo** de
+`ManifestController` hacia los modelos de la fase 6, pero **sin** cortar `SettlementController`
+todavía (ver el hallazgo de esa sección más abajo). Reemplaza `Manifest`/`manifests` (T19).
+
+- **No es un reemplazo 1:1 de modelo** -- `Manifest` ligaba la guía directo (`guia.manifest_id`);
+  `manifiesto_item` no tiene `guia_id`, solo `pieza_id`/`contenedor_id`. Una guía entra al
+  manifiesto vía su (única, hoy) pieza. `Manifiesto::guias()` por eso no es una relación Eloquent
+  real, es un método que junta `items.pieza.guia` a mano.
+- **Contrato de API nuevo a propósito** (rompe el viejo, es lo que pide un cutover real):
+  `sucursal_origen_id`/`sucursal_destino_id` reales en vez de `origin_city`/`destination_city`/
+  `origin_department`/`destination_department` como texto libre. La regla de negocio
+  "interdepartamental" se preserva igual, solo que ahora compara vía
+  `sucursal.ciudad.departamento` en vez de los campos de texto del manifiesto viejo.
+  `courier_id` (un `user`) desaparece -- el nuevo modelo despacha con `transportista_id`
+  (`transportista`, una empresa/flota, no necesariamente un usuario del sistema) + `vehiculo_id`
+  opcional, concepto que no existía antes de la fase 6.
+- **Recepción en 2 pasos reales, no 1** -- `fn_recepcion_teorica()` ("todo lo que salió, llegó",
+  pasa todo de CARGADO a RECIBIDO_TEORICO) y `fn_recepcion_fisica_cerrar()` (cierra, convierte en
+  FALTANTE lo que nadie escaneó). Entre medio hay un paso granular que `Manifest` viejo no tenía
+  ni podía tener (no existía el concepto de pieza individual): `ReceiveManifiestoItemAction` marca
+  una pieza puntual como físicamente escaneada. Verificado con test explícito el caso "nadie
+  escaneó" -- el item queda FALTANTE y el manifiesto pasa a CON_DIFERENCIAS.
+- **Sin motor de consolidación/transbordo multi-tramo en esta primera vuelta** -- `despacho_manifiesto`
+  soporta que un manifiesto viaje por varios `despacho` (hubs intermedios, `orden`), y
+  `fn_plan_tramos()` (fase 6) ya sabe planificar esa ruta, pero `DispatchManifiestoAction` de este
+  cutover solo crea **un** despacho directo (origen→destino del manifiesto, `orden=1`). Consolidar
+  por hub es una funcionalidad real aparte, no bloqueaba este cutover.
+- **`Manifest`/`manifests` queda congelado, no borrado** -- a diferencia de otros casos de esta
+  sesión donde "nada lo usaba todavía", acá `shipments.manifest_id` (histórico congelado de la fase
+  2b) y `guia.manifest_id` siguen con FK real a esa tabla; borrarla las rompería. Mismo criterio que
+  `shipments`/`Shipment`.
+- `RangoNumeracion::reservarNumero()` (fase 2) ahora también genera `manifiesto.numero` (el tipo
+  `'MANIFIESTO'` ya estaba en el CHECK desde la fase 2, sin uso) y `despacho.numero` (tipo
+  `'DESPACHO'` nuevo, agregado al CHECK en esta migración).
+- `AddGuiaToManifiestoAction::handle()` es idempotente: agregar la misma guía dos veces al mismo
+  manifiesto no duplica el `manifiesto_item` -- verificado con test explícito (bug potencial real
+  si alguna UI reintenta el POST sin deshabilitar el botón).
+- Las 4 Actions viejas (`CreateManifestAction`/`AddGuiaToManifestAction`/`DispatchManifestAction`/
+  `ReceiveManifestAction`) se borraron -- nada más las usaba. `ManifestLifecycleTest.php` se
+  reescribió completo contra el flujo nuevo (5 tests: ciclo completo con ruta rechazada,
+  idempotencia al agregar, ciclo despacho→recepción teórica→item escaneado→recepción física,
+  item nunca escaneado queda FALTANTE, no se puede despachar vacío).
+- Verificado: 8 rutas nuevas (`route:list --path=manifests`), migración del nuevo tipo de
+  `rango_numeracion` corrida contra el tenant real de la demo, 5/5 tests nuevos.
+
+## Wiring de aplicación: autogestión del destinatario (20/11/2026)
+
+Conecta `enlace_destinatario`+`solicitud_cambio_entrega` (fase 8, con `fn_valida_cambio_destinatario()`
+real) a controllers de verdad -- último de los 4 puntos de wiring pendientes tras completar las 10
+fases. A diferencia de los wirings anteriores de esta sesión (que solo agregaban tests contra la
+Action), esta vez los tests golpean las **rutas HTTP reales** (`getJson`/`postJson` contra el
+dominio del tenant), porque la superficie nueva es justamente pública.
+
+- **`DestinatarioController` (público, sin Sanctum)** -- la identidad la da el token de
+  `enlace_destinatario` (pensado para mandarse por WhatsApp al celular real del destinatario), no
+  una sesión. `GET /api/destinatario/{token}` muestra la guía (mismo criterio de privacidad que
+  `PublicController::tracking()`) + qué cambios admite el servicio. `POST .../cambios` **solo
+  acepta `FECHA`/`INSTRUCCION`**.
+- **Por qué solo esos 2 tipos en el endpoint público -- decisión de seguridad, no de negocio**:
+  `fn_valida_cambio_destinatario()` exige `verificado_otp=true` para `DIRECCION`/
+  `RETIRO_SUCURSAL`/`AUTORIZADO` (salvo canal CALLCENTER), y este proyecto no tiene ningún
+  proveedor de OTP real (no hay envío/verificación de código en ningún lado). Aceptar un
+  `verificado_otp` que mande el propio request público sería fabricar una verificación falsa --
+  eso sí sería un hueco de seguridad real introducido por este wiring, no una regla de negocio
+  para traducir. Verificado con test explícito: pedir `DIRECCION` por el endpoint público da 422
+  **sin tocar la BD** (ni se crea la `solicitud_cambio_entrega`).
+- **Los otros 3 tipos quedan solo para el lado interno** -- 2 endpoints nuevos en `GuiaController`
+  (autenticados, Sanctum):
+  - `POST /shipments/{guia}/enlace-destinatario` -- genera un enlace nuevo (`EnlaceDestinatario::
+    generarPara()`, ya existía desde la fase 8), devuelve el token en claro **una sola vez** (mismo
+    criterio que `IdempotencyKey`/`webhook_token`: nunca se guarda sin hashear). Mandarlo por
+    WhatsApp de verdad sigue sin estar conectado (no hay proveedor configurado) -- por ahora el
+    agente lo copia a mano.
+  - `POST /shipments/{guia}/cambios-entrega` -- cualquier tipo, canal `CALLCENTER` siempre (el
+    único que la función deja pasar sin `verificado_otp`): se asume que el agente ya verificó la
+    identidad por teléfono antes de registrar el cambio.
+- **`RegistrarCambioEntregaAction`** -- compartida por ambos controllers (varía solo el canal y
+  qué tipos deja pasar cada uno antes de llegar a la Action). Hace `->refresh()` después de
+  `create()`, mismo motivo ya documentado en `SolicitudCambioEntrega` (trigger `BEFORE INSERT` que
+  reescribe `estado`, Eloquent no se entera solo). Verificado con test real de extremo a extremo vía
+  HTTP: un cambio de `DIRECCION` en una guía asegurada, registrado por CALLCENTER (sin OTP), igual
+  queda en `PENDIENTE_APROBACION` -- confirma que el `->refresh()` funciona también cuando la
+  respuesta sale por JSON, no solo en el objeto PHP en memoria.
+- **`EnlaceDestinatario::resolverToken()` ahora incrementa `usos`/`ultimo_uso`** -- esas columnas
+  existían desde la fase 8 sin que nada las escribiera.
+- **Lo que queda explícitamente sin conectar, documentado para no repetir la pregunta**: enviar la
+  notificación real por WhatsApp (ni el link del enlace ni las plantillas de `notificacion`/
+  `plantilla_notificacion` se mandan todavía a ningún proveedor -- no hay ninguno configurado);
+  ingesta de `mensaje_entrante` (webhook entrante de WhatsApp) -- necesita elegir un proveedor
+  (Meta Cloud API/Twilio/360dialog) antes de poder construir la verificación de firma, mismo tipo
+  de decisión que `QR_PROVIDER` en otro proyecto; y un flujo de aprobar/rechazar una
+  `solicitud_cambio_entrega` que quedó en `PENDIENTE_APROBACION`/`PENDIENTE_PAGO` (hoy nada
+  resuelve esos estados -- quedan esperando para siempre sin un endpoint que los cierre).
+- Tests nuevos: `tests/Feature/DestinatarioAutogestionTest.php` (7, todos contra rutas HTTP reales:
+  ver guía por token, token inválido/vencido da 404, cambio de fecha por autoservicio se aplica
+  directo, autoservicio rechaza DIRECCION sin tocar la BD, un agente genera un enlace y funciona de
+  punta a punta, un agente registra DIRECCION por CALLCENTER sin OTP, DIRECCION en guía asegurada
+  queda pendiente de aprobación incluso por CALLCENTER).
+
 ## Pendiente de decisión (recordar para la próxima sesión)
+
+**`SettlementController`/cierre de cash del mensajero** (20/11) -- el usuario decidió explícitamente
+dejar `Settlement` activo por ahora, no cortarlo. El hallazgo real que motivó la pregunta: ni
+`arqueo` (cierre de caja por sucursal+turno, `sucursal_id` obligatorio) ni `liquidacion_cod` (pago
+de la empresa al cliente/comercio por el COD cobrado en su nombre -- dirección de plata opuesta a
+"el mensajero le debe plata a la empresa") cumplen el rol real de `Settlement` hoy ("junta las
+guías COD entregadas de un mensajero en un período, suma lo cobrado, las marca liquidadas"). `pago`
+(ledger genérico por guía, con `cobrado_por`) podría ser la base de un futuro cierre de mensajero
+(sumar `pago` por `cobrado_por`+rango de `jornada`, cerrarlo con un `arqueo` ligado a esa
+`jornada` vía `jornada.user_id`), pero eso es diseñar un concepto de negocio nuevo, no traducir
+código -- queda para cuando el usuario quiera encararlo.
 
 La revisión técnica del charter recomendaba **single-tenant o multi-tenant trivial** en Fase 1-2
 (sin provisioning automático ni Admin SaaS hasta tener un 3er cliente confirmado). La guía de

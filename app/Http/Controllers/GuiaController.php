@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
+use App\Actions\RegistrarCambioEntregaAction;
+use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -124,5 +126,55 @@ class GuiaController extends Controller
         ]);
 
         return response()->json(['data' => $action->handle($guia, $data)]);
+    }
+
+    /**
+     * Genera un enlace de autogestión nuevo para la guía (fase 8) -- el
+     * token en claro solo sale UNA vez, en esta respuesta (igual criterio
+     * que `IdempotencyKey`/`webhook_token`, nunca se guarda en claro). Quien
+     * lo manda por WhatsApp es un proceso aparte, todavía sin proveedor
+     * configurado -- esto solo genera el token para que el agente lo copie
+     * a mano mientras tanto.
+     */
+    public function enlaceDestinatario(Request $request, Guia $guia): JsonResponse
+    {
+        $data = $request->validate(['celular' => ['required', 'string']]);
+
+        [$enlace, $token] = EnlaceDestinatario::generarPara($guia, $data['celular']);
+
+        return response()->json(['data' => ['id' => $enlace->id, 'expira_en' => $enlace->expira_en, 'token' => $token]], 201);
+    }
+
+    /**
+     * Registro manual de un cambio de entrega por un agente (fase 8) --
+     * canal CALLCENTER siempre, el único que `fn_valida_cambio_destinatario()`
+     * deja pasar sin `verificado_otp` para DIRECCION/RETIRO_SUCURSAL/
+     * AUTORIZADO: se asume que el agente ya verificó la identidad por
+     * teléfono. El autoservicio público (`DestinatarioController`) solo
+     * puede FECHA/INSTRUCCION -- este endpoint es el único camino para los
+     * otros 3 tipos hasta que exista un proveedor de OTP real.
+     */
+    public function registrarCambioEntrega(Request $request, Guia $guia, RegistrarCambioEntregaAction $action): JsonResponse
+    {
+        $data = $request->validate([
+            'tipo' => ['required', Rule::in(['FECHA', 'DIRECCION', 'RETIRO_SUCURSAL', 'AUTORIZADO', 'INSTRUCCION'])],
+            'nueva_fecha' => ['required_if:tipo,FECHA', 'date'],
+            'nueva_direccion_id' => ['required_if:tipo,DIRECCION', 'integer', 'exists:direccion,id'],
+            'sucursal_retiro_id' => ['required_if:tipo,RETIRO_SUCURSAL', 'integer', 'exists:branches,id'],
+            'autorizado_nombre' => ['required_if:tipo,AUTORIZADO', 'string'],
+            'autorizado_doc' => ['required_if:tipo,AUTORIZADO', 'string'],
+            'autorizado_relacion' => ['nullable', 'string'],
+            'instrucciones' => ['nullable', 'string'],
+            'audio_url' => ['nullable', 'string'],
+            'recargo' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        if ($data['tipo'] === 'INSTRUCCION' && empty($data['instrucciones']) && empty($data['audio_url'])) {
+            throw ValidationException::withMessages(['instrucciones' => ['Escribí la instrucción o adjuntá un audio.']]);
+        }
+
+        $cambio = $action->handle($guia, $data, 'CALLCENTER');
+
+        return response()->json(['data' => $cambio], 201);
     }
 }

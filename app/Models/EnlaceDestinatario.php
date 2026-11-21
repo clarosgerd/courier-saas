@@ -45,11 +45,16 @@ class EnlaceDestinatario extends Model
         return [$enlace, $token];
     }
 
+    /** Cada resolución exitosa cuenta como un uso -- `usos`/`ultimo_uso` existían desde la fase 8 sin que nada los escribiera. */
     public static function resolverToken(string $token): ?self
     {
-        return static::where('token_hash', hash('sha256', $token))
+        $enlace = static::where('token_hash', hash('sha256', $token))
             ->where('revocado', false)
             ->where('expira_en', '>=', now())
             ->first();
+
+        $enlace?->increment('usos', 1, ['ultimo_uso' => now()]);
+
+        return $enlace;
     }
 }
