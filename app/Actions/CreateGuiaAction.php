@@ -11,6 +11,7 @@ use App\Models\Pieza;
 use App\Support\Guias\ResuelveUbicacionGuia;
 use App\Support\Seguros\SeguroResolver;
 use App\Support\Tarifas\TarifaResolver;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +45,7 @@ class CreateGuiaAction
      *         aseguradora?: ?string, nro_certificado?: ?string,
      *         items?: list<array{articulo: string, marca?: ?string, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>,
      *     },
+     *     direccion_recojo_id?: ?int, recojo_ventana_desde?: ?string, recojo_ventana_hasta?: ?string,
      * } $data
      */
     public function handle(array $data): Guia
@@ -79,6 +81,7 @@ class CreateGuiaAction
             'external_platform' => $data['external_platform'] ?? null,
             'external_order_id' => $data['external_order_id'] ?? null,
             'servicio_id' => $data['servicio_id'] ?? null,
+            'direccion_recojo_id' => $data['direccion_recojo_id'] ?? null,
         ]);
 
         $pieza = Pieza::create([
@@ -117,6 +120,10 @@ class CreateGuiaAction
             'user_id' => Auth::id(),
             'descripcion' => 'Guía creada',
         ]);
+
+        if (! empty($data['direccion_recojo_id'])) {
+            $this->confirmarPreguia($guia, $data);
+        }
 
         GuiaCreated::dispatch($guia);
         GenerateGuiaLabel::dispatch($guia);
@@ -167,6 +174,30 @@ class CreateGuiaAction
         });
 
         $guia->cargos()->create(['concepto' => 'SEGURO', 'importe' => $calculo['prima']]);
+    }
+
+    /**
+     * `fn_confirmar_preguia()` real de Postgres (fase 5) -- junta la guía a
+     * una `solicitud_recojo` existente que cubra la ventana pedida, o crea
+     * una nueva, y pasa la guía a RAS. No tiene sentido si `canal=MOSTRADOR`
+     * (el cliente ya trajo el paquete, `estado` arranca en REC, no PRE) --
+     * no se duplica esa validación en PHP, se deja que la función la
+     * rechace igual que `tg_guia_valida_seguro` en `asegurar()`.
+     *
+     * La función hace `UPDATE guia SET estado = 'RAS' ...` por su cuenta
+     * (no pasa por Eloquent) e inserta su propio `evento_tracking` --
+     * `$guia->refresh()` es obligatorio después de llamarla, mismo motivo
+     * documentado en `SolicitudCambioEntrega` (fase 8): nada que escriba la
+     * BD por su cuenta, sea trigger o función, se refleja solo en el objeto
+     * en memoria.
+     */
+    private function confirmarPreguia(Guia $guia, array $data): void
+    {
+        $guia->confirmarPreguia(
+            Carbon::parse($data['recojo_ventana_desde']),
+            Carbon::parse($data['recojo_ventana_hasta']),
+        );
+        $guia->refresh();
     }
 
     private function resolverCliente(array $data): Cliente

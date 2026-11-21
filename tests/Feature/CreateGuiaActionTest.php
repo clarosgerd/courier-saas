@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
+use App\Models\Ciudad;
+use App\Models\Cliente;
+use App\Models\Direccion;
 use App\Models\EventoTracking;
 use App\Models\Guia;
 use App\Models\Servicio;
+use App\Models\SolicitudRecojo;
 use App\Models\TarifaSeguro;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -205,6 +209,96 @@ class CreateGuiaActionTest extends TestCase
                 'categoria' => 'ELECTRONICO', 'valor_asegurado' => 9000, 'contenido' => 'Equipo',
                 'items' => [['articulo' => 'Equipo', 'modelo' => 'Y1', 'serie_imei' => '999', 'estado' => 'NUEVO', 'valor_unitario' => 9000]],
             ],
+        ]);
+    }
+
+    private function direccionDeRecojo(int $clienteId): Direccion
+    {
+        $ciudad = Ciudad::first();
+
+        return Direccion::create(['cliente_id' => $clienteId, 'ciudad_id' => $ciudad->id, 'calle' => 'Av. Principal', 'punto' => [-63.18, -17.78]]);
+    }
+
+    /**
+     * Wiring de `fn_confirmar_preguia()` (fase 5) a `CreateGuiaAction`,
+     * segundo punto de wiring de aplicación pendiente tras completar las 10
+     * fases -- la función ya existía desde la fase 5, pero nada la llamaba.
+     */
+    public function test_direccion_de_recojo_confirma_la_preguia_y_pasa_la_guia_a_ras(): void
+    {
+        $tenant = $this->createTenant('test-guia-preguia-confirma');
+        tenancy()->initialize($tenant);
+
+        $cliente = Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => 'Ana', 'celular' => '70000001', 'canal_alta' => 'WEB']);
+        $direccion = $this->direccionDeRecojo($cliente->id);
+        $lunes = now()->next('Monday');
+
+        $guia = (new CreateGuiaAction)->handle([
+            ...$this->datosBase(), 'sender_phone' => '70000001',
+            'direccion_recojo_id' => $direccion->id,
+            'recojo_ventana_desde' => $lunes->copy()->setTime(9, 0), 'recojo_ventana_hasta' => $lunes->copy()->setTime(12, 0),
+        ]);
+
+        $this->assertSame('RAS', $guia->estado);
+        $this->assertEqualsCanonicalizing(['PRE', 'RAS'], $guia->eventos->pluck('estado')->all());
+        $this->assertSame(1, $guia->solicitudesRecojo()->count());
+    }
+
+    public function test_dos_guias_con_ventana_compatible_comparten_la_misma_solicitud_de_recojo(): void
+    {
+        $tenant = $this->createTenant('test-guia-preguia-reusa');
+        tenancy()->initialize($tenant);
+
+        $cliente = Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => 'Ana', 'celular' => '70000001', 'canal_alta' => 'WEB']);
+        $direccion = $this->direccionDeRecojo($cliente->id);
+        $lunes = now()->next('Monday');
+        $datosRecojo = [
+            'sender_phone' => '70000001', 'direccion_recojo_id' => $direccion->id,
+        ];
+
+        $guia1 = (new CreateGuiaAction)->handle([
+            ...$this->datosBase(), ...$datosRecojo,
+            'recojo_ventana_desde' => $lunes->copy()->setTime(9, 0), 'recojo_ventana_hasta' => $lunes->copy()->setTime(12, 0),
+        ]);
+        $guia2 = (new CreateGuiaAction)->handle([
+            ...$this->datosBase(), ...$datosRecojo,
+            'recojo_ventana_desde' => $lunes->copy()->setTime(10, 0), 'recojo_ventana_hasta' => $lunes->copy()->setTime(11, 0),
+        ]);
+
+        $solicitudId = $guia1->solicitudesRecojo()->first()->id;
+        $this->assertSame($solicitudId, $guia2->solicitudesRecojo()->first()->id);
+        $this->assertSame(2, SolicitudRecojo::find($solicitudId)->piezas_estimadas);
+    }
+
+    public function test_sin_direccion_de_recojo_la_guia_no_cambia_de_estado(): void
+    {
+        $tenant = $this->createTenant('test-guia-preguia-sin-direccion');
+        tenancy()->initialize($tenant);
+
+        $guia = (new CreateGuiaAction)->handle($this->datosBase());
+
+        $this->assertSame('PRE', $guia->estado);
+        $this->assertSame(1, $guia->eventos()->count());
+        $this->assertSame(0, $guia->solicitudesRecojo()->count());
+    }
+
+    public function test_pedir_recojo_para_una_guia_de_mostrador_se_rechaza(): void
+    {
+        $tenant = $this->createTenant('test-guia-preguia-mostrador');
+        tenancy()->initialize($tenant);
+
+        $cliente = Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => 'Ana', 'celular' => '70000001', 'canal_alta' => 'MOSTRADOR']);
+        $direccion = $this->direccionDeRecojo($cliente->id);
+
+        // MOSTRADOR arranca en REC (el cliente ya trajo el paquete), no PRE
+        // -- fn_confirmar_preguia exige PRE y rechaza con una excepción real.
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('ya fue confirmada');
+
+        (new CreateGuiaAction)->handle([
+            ...$this->datosBase(), 'sender_phone' => '70000001', 'canal' => 'MOSTRADOR',
+            'direccion_recojo_id' => $direccion->id,
+            'recojo_ventana_desde' => now()->addDay(), 'recojo_ventana_hasta' => now()->addDay()->addHours(2),
         ]);
     }
 }

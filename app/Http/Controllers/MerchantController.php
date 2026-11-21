@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * T62 del plan -- API para comercios (`user` con `role=merchant`). Fase 2b:
@@ -31,8 +32,18 @@ class MerchantController extends Controller
         return response()->json(['data' => $guias]);
     }
 
+    /**
+     * `direccion_recojo_id` dispara `fn_confirmar_preguia()` (fase 5) dentro
+     * de `CreateGuiaAction` -- scoped a las propias direcciones del comercio
+     * (nunca una de otro cliente). Solo tiene sentido acá, no en
+     * `GuiaController::apiStore` (mostrador): ese canal es MOSTRADOR, la
+     * guía arranca en REC porque el cliente ya trajo el paquete, y la
+     * función rechaza pedir recojo para una guía que no está en PRE.
+     */
     public function storeShipment(Request $request, CreateGuiaAction $action): JsonResponse
     {
+        $clienteId = $this->clienteId();
+
         $data = $request->validate([
             'sender_name' => ['required', 'string'],
             'sender_phone' => ['required', 'string'],
@@ -47,6 +58,9 @@ class MerchantController extends Controller
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
             'cod_amount' => ['nullable', 'numeric', 'min:0'],
+            'direccion_recojo_id' => ['nullable', 'integer', Rule::exists('direccion', 'id')->where('cliente_id', $clienteId)],
+            'recojo_ventana_desde' => ['required_with:direccion_recojo_id', 'date'],
+            'recojo_ventana_hasta' => ['required_with:direccion_recojo_id', 'date', 'after:recojo_ventana_desde'],
         ]);
 
         $guia = $action->handle([...$data, 'merchant_user_id' => Auth::id(), 'canal' => 'API']);
