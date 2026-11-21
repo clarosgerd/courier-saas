@@ -366,6 +366,267 @@
                 }
             }
         },
+        "/destinatario/{token}": {
+            "get": {
+                "operationId": "tenant.destinatario.show",
+                "tags": [
+                    "Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "recipient_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": "string"
+                                                },
+                                                "puede_pedir_cambios": {
+                                                    "type": "boolean"
+                                                },
+                                                "permite_cambio_fecha": {
+                                                    "type": [
+                                                        "string",
+                                                        "boolean"
+                                                    ]
+                                                },
+                                                "max_dias_reprogramar": {
+                                                    "type": "string"
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "ocurrido_en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "ocurrido_en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "numero",
+                                                "estado",
+                                                "recipient_name",
+                                                "fecha_estimada",
+                                                "puede_pedir_cambios",
+                                                "permite_cambio_fecha",
+                                                "max_dias_reprogramar",
+                                                "events"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Este enlace no es v\u00e1lido o ya venci\u00f3."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/destinatario/{token}/cambios": {
+            "post": {
+                "operationId": "tenant.destinatario.cambios",
+                "tags": [
+                    "Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "FECHA",
+                                            "INSTRUCCION"
+                                        ]
+                                    },
+                                    "nueva_fecha": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "instrucciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "audio_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "canal": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "WEB",
+                                            "WHATSAPP",
+                                            null
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tipo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SolicitudCambioEntrega"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Este enlace no es v\u00e1lido o ya venci\u00f3."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/shipments": {
             "get": {
                 "operationId": "tenant.shipments.index",
@@ -504,6 +765,90 @@
                                             "integer",
                                             "null"
                                         ]
+                                    },
+                                    "seguro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "categoria": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "ELECTRONICO",
+                                                    "FRAGIL",
+                                                    "GENERAL"
+                                                ]
+                                            },
+                                            "valor_asegurado": {
+                                                "type": "number",
+                                                "minimum": 0.01
+                                            },
+                                            "contenido": {
+                                                "type": "string"
+                                            },
+                                            "aseguradora": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "nro_certificado": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "items": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "articulo": {
+                                                            "type": "string"
+                                                        },
+                                                        "marca": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "serie_imei": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "NUEVO",
+                                                                "USADO",
+                                                                "REACONDICIONADO"
+                                                            ]
+                                                        },
+                                                        "cantidad": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "minimum": 1
+                                                        },
+                                                        "valor_unitario": {
+                                                            "type": "number",
+                                                            "minimum": 0.01
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "articulo",
+                                                        "modelo",
+                                                        "serie_imei",
+                                                        "estado",
+                                                        "valor_unitario"
+                                                    ]
+                                                }
+                                            }
+                                        }
                                     }
                                 },
                                 "required": [
@@ -514,7 +859,8 @@
                                     "recipient_phone",
                                     "recipient_address",
                                     "origin_city",
-                                    "destination_city"
+                                    "destination_city",
+                                    "seguro"
                                 ]
                             }
                         }
@@ -768,6 +1114,206 @@
                 }
             }
         },
+        "/shipments/{guia}/enlace-destinatario": {
+            "post": {
+                "operationId": "tenant.shipments.enlace-destinatario",
+                "summary": "Genera un enlace de autogesti\u00f3n nuevo para la gu\u00eda (fase 8) -- el\ntoken en claro solo sale UNA vez, en esta respuesta (igual criterio\nque `IdempotencyKey`/`webhook_token`, nunca se guarda en claro). Quien\nlo manda por WhatsApp es un proceso aparte, todav\u00eda sin proveedor\nconfigurado -- esto solo genera el token para que el agente lo copie\na mano mientras tanto",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "celular": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "celular"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "expira_en": {
+                                                    "type": "string"
+                                                },
+                                                "token": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "expira_en",
+                                                "token"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/cambios-entrega": {
+            "post": {
+                "operationId": "tenant.shipments.cambios-entrega",
+                "summary": "Registro manual de un cambio de entrega por un agente (fase 8) --\ncanal CALLCENTER siempre, el \u00fanico que `fn_valida_cambio_destinatario()`\ndeja pasar sin `verificado_otp` para DIRECCION/RETIRO_SUCURSAL/\nAUTORIZADO: se asume que el agente ya verific\u00f3 la identidad por\ntel\u00e9fono. El autoservicio p\u00fablico (`DestinatarioController`) solo\npuede FECHA/INSTRUCCION -- este endpoint es el \u00fanico camino para los\notros 3 tipos hasta que exista un proveedor de OTP real",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "FECHA",
+                                            "DIRECCION",
+                                            "RETIRO_SUCURSAL",
+                                            "AUTORIZADO",
+                                            "INSTRUCCION"
+                                        ]
+                                    },
+                                    "nueva_fecha": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "nueva_direccion_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_retiro_id": {
+                                        "type": "integer"
+                                    },
+                                    "autorizado_nombre": {
+                                        "type": "string"
+                                    },
+                                    "autorizado_doc": {
+                                        "type": "string"
+                                    },
+                                    "autorizado_relacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "instrucciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "audio_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "recargo": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "tipo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SolicitudCambioEntrega"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/manifests": {
             "get": {
                 "operationId": "tenant.manifests.index",
@@ -785,7 +1331,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/Manifest"
+                                                "$ref": "#/components/schemas/Manifiesto"
                                             }
                                         }
                                     },
@@ -813,30 +1359,16 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "origin_city": {
-                                        "type": "string"
+                                    "sucursal_origen_id": {
+                                        "type": "integer"
                                     },
-                                    "destination_city": {
-                                        "type": "string"
-                                    },
-                                    "origin_department": {
-                                        "type": "string"
-                                    },
-                                    "destination_department": {
-                                        "type": "string"
-                                    },
-                                    "courier_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
+                                    "sucursal_destino_id": {
+                                        "type": "integer"
                                     }
                                 },
                                 "required": [
-                                    "origin_city",
-                                    "destination_city",
-                                    "origin_department",
-                                    "destination_department"
+                                    "sucursal_origen_id",
+                                    "sucursal_destino_id"
                                 ]
                             }
                         }
@@ -851,7 +1383,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Manifest"
+                                            "$ref": "#/components/schemas/Manifiesto"
                                         }
                                     },
                                     "required": [
@@ -870,7 +1402,7 @@
                 }
             }
         },
-        "/manifests/{manifest}": {
+        "/manifests/{manifiesto}": {
             "get": {
                 "operationId": "tenant.manifests.show",
                 "tags": [
@@ -878,10 +1410,10 @@
                 ],
                 "parameters": [
                     {
-                        "name": "manifest",
+                        "name": "manifiesto",
                         "in": "path",
                         "required": true,
-                        "description": "The manifest ID",
+                        "description": "The manifiesto ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -896,11 +1428,16 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Manifest"
+                                            "$ref": "#/components/schemas/Manifiesto"
+                                        },
+                                        "guias": {
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "guias"
                                     ]
                                 }
                             }
@@ -915,7 +1452,7 @@
                 }
             }
         },
-        "/manifests/{manifest}/shipments": {
+        "/manifests/{manifiesto}/shipments": {
             "post": {
                 "operationId": "tenant.manifests.add-shipment",
                 "tags": [
@@ -923,10 +1460,10 @@
                 ],
                 "parameters": [
                     {
-                        "name": "manifest",
+                        "name": "manifiesto",
                         "in": "path",
                         "required": true,
-                        "description": "The manifest ID",
+                        "description": "The manifiesto ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -982,7 +1519,7 @@
                 }
             }
         },
-        "/manifests/{manifest}/dispatch": {
+        "/manifests/{manifiesto}/dispatch": {
             "post": {
                 "operationId": "tenant.manifests.dispatch",
                 "tags": [
@@ -990,10 +1527,88 @@
                 ],
                 "parameters": [
                     {
-                        "name": "manifest",
+                        "name": "manifiesto",
                         "in": "path",
                         "required": true,
-                        "description": "The manifest ID",
+                        "description": "The manifiesto ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "transportista_id": {
+                                        "type": "integer"
+                                    },
+                                    "vehiculo_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "itinerario_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "transportista_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifiesto"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifiesto}/recepcion-teorica": {
+            "post": {
+                "operationId": "tenant.manifests.receive-teorica",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifiesto",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifiesto ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -1008,7 +1623,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Manifest"
+                                            "$ref": "#/components/schemas/Manifiesto"
                                         }
                                     },
                                     "required": [
@@ -1027,18 +1642,28 @@
                 }
             }
         },
-        "/manifests/{manifest}/receive": {
+        "/manifests/{manifiesto}/items/{item}/recibir": {
             "post": {
-                "operationId": "tenant.manifests.receive",
+                "operationId": "tenant.manifests.receive-item",
+                "summary": "Escaneo pieza por pieza durante el conteo f\u00edsico en destino -- `{item}` debe pertenecer al manifiesto de la URL",
                 "tags": [
                     "Manifest"
                 ],
                 "parameters": [
                     {
-                        "name": "manifest",
+                        "name": "manifiesto",
                         "in": "path",
                         "required": true,
-                        "description": "The manifest ID",
+                        "description": "The manifiesto ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "description": "The item ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -1053,7 +1678,52 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/Manifest"
+                                            "$ref": "#/components/schemas/ManifiestoItem"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/manifests/{manifiesto}/recepcion-fisica": {
+            "post": {
+                "operationId": "tenant.manifests.receive-fisica",
+                "tags": [
+                    "Manifest"
+                ],
+                "parameters": [
+                    {
+                        "name": "manifiesto",
+                        "in": "path",
+                        "required": true,
+                        "description": "The manifiesto ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Manifiesto"
                                         }
                                     },
                                     "required": [
@@ -1108,6 +1778,7 @@
             },
             "post": {
                 "operationId": "tenant.merchant.shipments.store",
+                "summary": "`direccion_recojo_id` dispara `fn_confirmar_preguia()` (fase 5) dentro\nde `CreateGuiaAction` -- scoped a las propias direcciones del comercio\n(nunca una de otro cliente). Solo tiene sentido ac\u00e1, no en\n`GuiaController::apiStore` (mostrador): ese canal es MOSTRADOR, la\ngu\u00eda arranca en REC porque el cliente ya trajo el paquete, y la\nfunci\u00f3n rechaza pedir recojo para una gu\u00eda que no est\u00e1 en PRE",
                 "tags": [
                     "Merchant"
                 ],
@@ -1176,6 +1847,20 @@
                                             "null"
                                         ],
                                         "minimum": 0
+                                    },
+                                    "direccion_recojo_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "recojo_ventana_desde": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "recojo_ventana_hasta": {
+                                        "type": "string",
+                                        "format": "date-time"
                                     }
                                 },
                                 "required": [
@@ -2357,14 +3042,23 @@
                 "maxItems": 0,
                 "title": "Guia"
             },
-            "Manifest": {
+            "Manifiesto": {
                 "type": "array",
                 "items": {
                     "type": "string"
                 },
                 "minItems": 0,
                 "maxItems": 0,
-                "title": "Manifest"
+                "title": "Manifiesto"
+            },
+            "ManifiestoItem": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "ManifiestoItem"
             },
             "Settlement": {
                 "type": "array",
@@ -2374,6 +3068,15 @@
                 "minItems": 0,
                 "maxItems": 0,
                 "title": "Settlement"
+            },
+            "SolicitudCambioEntrega": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "SolicitudCambioEntrega"
             }
         },
         "responses": {
