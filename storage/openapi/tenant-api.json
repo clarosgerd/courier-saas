@@ -10,6 +10,121 @@
         }
     ],
     "paths": {
+        "/jornada/arqueo": {
+            "post": {
+                "operationId": "tenant.jornada.arqueo.declarar",
+                "summary": "El mensajero declara el cierre de SU propia jornada de hoy -- nunca la de otro",
+                "tags": [
+                    "Arqueo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "importe_entregado": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "denominaciones": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "importe_entregado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "description": "`diferencia` es GENERATED ALWAYS AS ... STORED en Postgres --\nEloquent::create() no la trae de vuelta sola (mismo motivo de\nrefresh() ya documentado para columnas/triggers que escribe la BD).",
+                                            "$ref": "#/components/schemas/Arqueo"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/arqueos/{arqueo}/confirmar": {
+            "post": {
+                "operationId": "tenant.arqueos.confirmar",
+                "tags": [
+                    "Arqueo"
+                ],
+                "parameters": [
+                    {
+                        "name": "arqueo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The arqueo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Arqueo"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/audit-logs": {
             "get": {
                 "operationId": "tenant.audit-logs.index",
@@ -3014,6 +3129,15 @@
                     "updated_at"
                 ],
                 "title": "Activity"
+            },
+            "Arqueo": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                },
+                "minItems": 0,
+                "maxItems": 0,
+                "title": "Arqueo"
             },
             "BulkUploadLog": {
                 "type": "array",
