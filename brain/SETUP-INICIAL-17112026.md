@@ -1875,3 +1875,65 @@ instalación, el whiteboard y el sheet ya construidos (ver Claude Docs) asumen m
 automático completo desde el día uno. Este scaffold siguió esa decisión ya tomada (se creó
 `central_db` con ese nombre, patrón `stancl/tenancy`) — no se volvió a cuestionar acá, pero queda
 anotado por si en algún momento se quiere revisar.
+
+## StageBACK — alta real de empresa + admin inicial (T39) (21/11/2026)
+
+El usuario retomó explícitamente StageBACK (antes "Admin SaaS" en el Sheet, T38-T42, dejado
+pendiente el 19/11 por el cambio de stack Filament→Inertia.js -- ver esa sección). Arranca por el
+primer bloque pedido: alta real de una empresa + su primer admin, backend puro (sin tocar
+Inertia/Vue, consistente con todo lo demás de esta sesión).
+
+- **`CrearEmpresaAction`** -- a diferencia de `tenants:crear-prueba` (CLI, T04, solo QA: no crea
+  admin, no pone `name`/`plan`/`status`), esto es lo que un `super_admin` haría para un cliente
+  real. `Tenant::create()` ya dispara, síncrono (`TenancyServiceProvider`,
+  `shouldBeQueued(false)`), `CreateDatabase`+`MigrateDatabase` -- la BD del tenant sale completa
+  (esquema STAGE-CARGO + catálogos, sembrados directo en las migraciones) antes de que la Action
+  intente crear el admin adentro. `SeedDatabase` (el job) sigue comentado en
+  `TenancyServiceProvider` -- no hace falta, los catálogos (país/ciudad/motivo/estado_tracking)
+  se insertan directo en las migraciones de la fase 1, no en un Seeder aparte.
+- **No se puede hacer rollback de un `CREATE DATABASE`** con una transacción SQL normal -- si algo
+  falla después (dominio duplicado, admin inválido), la Action limpia a mano (borra el dominio y
+  el tenant, lo que dispara `DeleteDatabase`) para no dejar una empresa a medio dar de alta.
+- **La contraseña del admin sale UNA sola vez**, en la respuesta del alta -- mismo criterio que
+  `EnlaceDestinatario`/`webhook_token`: se genera random (`Str::password(16)`), nunca se vuelve a
+  poder leer después. No hay invitación por correo todavía (no hay flujo de reset de password
+  real en este proyecto) -- el `super_admin` se la pasa al cliente por fuera.
+- **Verificado de punta a punta con curl real** (no solo Pest): alta completa contra Postgres real,
+  confirmando que el admin generado puede loguearse de verdad en el subdominio nuevo con la
+  contraseña temporal devuelta.
+- **2 rutas nuevas**, ambas detrás de `auth:sanctum` en el dominio central: `POST /api/empresas`
+  (alta) y `GET /api/empresas` (listado con su plan, lo mínimo que pide "parámetros globales" del
+  4.6 -- el resto, catálogos/plantillas realmente centralizados y monitoreo, sigue sin construir).
+- **2 bugs reales de infraestructura de tests encontrados y corregidos en
+  `tests/Concerns/CreatesTenants.php`** (usado por *todos* los tests de este proyecto que crean
+  tenants reales, no solo este):
+  1. Si el último request real de un test fue contra el dominio de un tenant (ej. el login del
+     admin nuevo), el "default connection" del proceso se queda en `tenant` -- Laravel no lo
+     revierte solo al terminar un request simulado de test (sí lo hace en producción, vía el
+     ciclo de vida real de un request). Sin esto, la limpieza de `tearDown()` corría sus queries
+     sobre `tenants`/`domains` contra la BD del tenant por error (`relation "domains" does not
+     exist`). Fix: `tenancy()->end()` al entrar a `cleanupTenants()`, más usar
+     `DB::connection(config('tenancy.database.central_connection'))` explícito en vez de confiar
+     en "la default" para esas queries.
+  2. La flakiness de "Object in use" ya documentada (fase 10, StageAIR) resultó más seria de lo
+     que parecía: `Tenant::delete()` borra la fila de `tenants` (se confirma sola, sin
+     transacción) **antes** de disparar `TenantDeleted`→`DeleteDatabase` -- si ese job revienta
+     por la conexión todavía viva (Postgres remoto, el cierre del socket del lado del servidor
+     puede tardar un instante más que el `purgeTenantConnection()` del lado de PHP), la fila ya
+     quedó borrada pero la BD física queda huérfana. Reintentar con `Tenant::find($id)?->delete()`
+     no sirve (la segunda vuelta no encuentra fila, no reintenta el DROP) -- quedaron 3 BDs
+     huérfanas reales de sesiones anteriores encontradas y limpiadas a mano verificando esto
+     (`tenant_test-empresa-smoke`, `tenant_test-fase2b-smoke`, `tenant_test-alta-empresa`). Fix:
+     borrar la fila y mandar el `DROP DATABASE` por separado, cada uno con su propio reintento (3
+     intentos, `pg_terminate_backend` + una espera corta entre medio).
+- Tests nuevos: `tests/Feature/EmpresaOnboardingTest.php` (5: alta real crea la BD migrada + el
+  dominio + un admin que puede loguearse de verdad, slug repetido se rechaza sin tocar la BD, slug
+  con mayúsculas/espacios se rechaza, sin token de super_admin se rechaza, listar empresas incluye
+  el plan). Primer test de este proyecto contra el dominio **central** (hasta ahora todos los
+  tests eran contra un dominio de tenant).
+- **Explícitamente sin hacer todavía** (resto del 4.6 StageBACK): suspender/editar una empresa
+  existente, límites por plan realmente aplicados (hoy `plan_id` es solo un dato, nada lo hace
+  cumplir), catálogos/plantillas de notificación verdaderamente centralizados (hoy cada tenant
+  tiene su propia copia independiente, sembrada en su propia migración), monitoreo (uso/errores/
+  salud por empresa), página web pública de la empresa (F3, ni se esperaba todavía), invitación
+  por correo al admin en vez de contraseña temporal entregada a mano.

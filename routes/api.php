@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\EmpresaController;
 use App\Http\Controllers\Api\SuperAdminAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,5 +21,9 @@ Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->gro
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [SuperAdminAuthController::class, 'logout'])->name('logout');
         Route::get('/me', [SuperAdminAuthController::class, 'me'])->name('me');
+
+        // StageBACK -- empresas afiliadas (T39).
+        Route::get('/empresas', [EmpresaController::class, 'index'])->name('empresas.index');
+        Route::post('/empresas', [EmpresaController::class, 'store'])->name('empresas.store');
     });
 });

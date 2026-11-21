@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Actions\CrearEmpresaAction;
+use App\Http\Controllers\Controller;
+use App\Models\Tenant;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Solo alta +
+ * listado por ahora (lo pedido); suspender/editar/límites quedan para
+ * cuando haga falta.
+ */
+class EmpresaController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        return response()->json([
+            'data' => Tenant::with('plan')->orderBy('created_at', 'desc')
+                ->get(['id', 'name', 'slug', 'custom_domain', 'plan_id', 'status', 'created_at']),
+        ]);
+    }
+
+    /**
+     * Alta real de una empresa + su primer admin (T39). La contraseña
+     * temporal sale UNA sola vez en esta respuesta -- igual criterio que
+     * `EnlaceDestinatario`/`webhook_token`: nunca se vuelve a poder leer en
+     * claro después de esto, el admin la cambia en su primer login.
+     */
+    public function store(Request $request, CrearEmpresaAction $action): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'id'), Rule::unique('tenants', 'slug')],
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'status' => ['nullable', Rule::in(['trial', 'active', 'suspended'])],
+            'custom_domain' => ['nullable', 'string', 'max:150'],
+            'admin_nombre' => ['required', 'string', 'max:150'],
+            'admin_email' => ['required', 'email', 'max:150'],
+        ], [
+            'slug.regex' => 'El identificador solo puede tener minúsculas, números y guiones (ej. empresa-acme).',
+        ]);
+
+        $resultado = $action->handle($data);
+
+        return response()->json([
+            'data' => [
+                'tenant' => $resultado['tenant']->only(['id', 'name', 'slug', 'status', 'plan_id']),
+                'dominio' => $resultado['dominio'],
+                'admin' => $resultado['admin']->only(['id', 'name', 'email']),
+                'password_temporal' => $resultado['password_temporal'],
+            ],
+        ], 201);
+    }
+}

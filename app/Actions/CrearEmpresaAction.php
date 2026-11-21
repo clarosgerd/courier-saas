@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Support\Str;
+use Stancl\Tenancy\Database\Models\Domain;
+
+/**
+ * StageBACK (T39 del Sheet, "Admin SaaS") -- alta real de una empresa: a
+ * diferencia de `tenants:crear-prueba` (CLI, solo QA, no crea admin),
+ * esto es lo que un `super_admin` haría para dar de alta un cliente real
+ * pagando. `Tenant::create()` ya dispara, de forma síncrona
+ * (`TenancyServiceProvider`), `CreateDatabase`+`MigrateDatabase` -- la BD
+ * del tenant sale completa (esquema STAGE-CARGO + catálogos, sembrados
+ * directo en las migraciones, sección 18 del .sql) antes de que esta
+ * Action intente crear el admin adentro.
+ */
+class CrearEmpresaAction
+{
+    /**
+     * @param  array{name: string, slug: string, admin_nombre: string, admin_email: string, plan_id?: ?int, status?: ?string, custom_domain?: ?string}  $data
+     * @return array{tenant: Tenant, dominio: string, admin: User, password_temporal: string}
+     */
+    public function handle(array $data): array
+    {
+        $tenant = Tenant::create([
+            'id' => $data['slug'],
+            'name' => $data['name'],
+            'slug' => $data['slug'],
+            'plan_id' => $data['plan_id'] ?? null,
+            'status' => $data['status'] ?? 'trial',
+            'custom_domain' => $data['custom_domain'] ?? null,
+        ]);
+
+        $dominio = $data['slug'].'.'.parse_url(config('app.url'), PHP_URL_HOST);
+
+        try {
+            $tenant->domains()->create(['domain' => $dominio]);
+
+            $passwordTemporal = Str::password(16);
+
+            tenancy()->initialize($tenant);
+            try {
+                $admin = User::create([
+                    'name' => $data['admin_nombre'],
+                    'email' => $data['admin_email'],
+                    'password' => $passwordTemporal,
+                    'role' => 'admin',
+                ]);
+            } finally {
+                tenancy()->end();
+            }
+        } catch (\Throwable $e) {
+            // No se puede "hacer rollback" de un CREATE DATABASE con una
+            // transacción SQL -- si algo falla después de crear la BD del
+            // tenant (dominio duplicado, admin inválido), se limpia a mano
+            // para no dejar una empresa a medio dar de alta.
+            Domain::where('domain', $dominio)->delete();
+            $tenant->delete();
+
+            throw $e;
+        }
+
+        return ['tenant' => $tenant, 'dominio' => $dominio, 'admin' => $admin, 'password_temporal' => $passwordTemporal];
+    }
+}
