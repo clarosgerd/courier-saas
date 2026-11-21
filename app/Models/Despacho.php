@@ -30,6 +30,16 @@ class Despacho extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (Despacho $despacho) {
+            // 'DESPACHO' agregado al CHECK de rango_numeracion.tipo en el
+            // cutover de ManifestController (antes solo tenía GUIA/AWB/
+            // CONTENEDOR/MANIFIESTO).
+            $despacho->numero ??= RangoNumeracion::reservarNumero('DESPACHO', $despacho->sucursal_origen_id);
+        });
+    }
+
     public function transportista(): BelongsTo
     {
         return $this->belongsTo(Transportista::class);

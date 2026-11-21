@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * T19 del plan. Congelado (no deleted on purpose) desde el cutover de
+ * `ManifestController` a `Manifiesto`/`Despacho`/`ManifiestoItem` (fase 6 de
+ * STAGE-CARGO, decisión del usuario posterior a las 10 fases): el
+ * controller ya no lo usa, pero `shipments.manifest_id`
+ * (`Shipment::manifest()`, histórico congelado) y `guia.manifest_id`
+ * (`Guia::manifest()`) siguen referenciando esta tabla -- borrarla rompería
+ * esas FK. Mismo criterio que `shipments`/`Shipment`: se queda como esquema
+ * inerte, no se le escribe nada nuevo.
+ */
 class Manifest extends Model
 {
     use LogsActivity;

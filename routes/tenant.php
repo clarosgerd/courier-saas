@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
@@ -51,6 +52,14 @@ Route::middleware([
         Route::get('/tracking/{numero}', [PublicController::class, 'tracking'])->name('tracking');
     });
 
+    // Autogestión del destinatario (fase 8) -- público, identidad por token
+    // de `enlace_destinatario` (enviado al celular real por WhatsApp), no
+    // por sesión. Mismo throttle que el resto de lo público.
+    Route::middleware('throttle:30,1')->prefix('destinatario')->name('destinatario.')->group(function () {
+        Route::get('/{token}', [DestinatarioController::class, 'show'])->name('show');
+        Route::post('/{token}/cambios', [DestinatarioController::class, 'store'])->name('cambios');
+    });
+
     // T67: intake de pedidos Shopify/WooCommerce -- publico (esas plataformas no
     // pueden loguearse como un usuario), el webhookToken en la URL identifica al
     // comercio y la firma HMAC de cada plataforma lo autentica de verdad.
@@ -88,14 +97,28 @@ Route::middleware([
             ->middleware(['role:admin,despachador,mensajero', 'idempotent'])
             ->name('shipments.record-event');
 
-        // Manifiestos y bodega (T19) -- solo despachador/admin maneja esto.
+        // Autogestión del destinatario (fase 8), lado interno: generar un
+        // enlace nuevo y registrar a mano un cambio que pidieron por
+        // teléfono (canal CALLCENTER, el único que no exige verificado_otp
+        // para DIRECCION/RETIRO_SUCURSAL/AUTORIZADO).
+        Route::post('/shipments/{guia}/enlace-destinatario', [GuiaController::class, 'enlaceDestinatario'])
+            ->middleware('role:admin,operador,despachador')
+            ->name('shipments.enlace-destinatario');
+        Route::post('/shipments/{guia}/cambios-entrega', [GuiaController::class, 'registrarCambioEntrega'])
+            ->middleware('role:admin,operador')
+            ->name('shipments.cambios-entrega');
+
+        // Manifiestos y bodega (T19, cutover a manifiesto/despacho/manifiesto_item
+        // en la fase 6 de STAGE-CARGO) -- solo despachador/admin maneja esto.
         Route::middleware('role:admin,despachador')->prefix('manifests')->name('manifests.')->group(function () {
             Route::get('/', [ManifestController::class, 'index'])->name('index');
             Route::post('/', [ManifestController::class, 'store'])->name('store');
-            Route::get('/{manifest}', [ManifestController::class, 'show'])->name('show');
-            Route::post('/{manifest}/shipments', [ManifestController::class, 'addShipment'])->name('add-shipment');
-            Route::post('/{manifest}/dispatch', [ManifestController::class, 'dispatch'])->name('dispatch');
-            Route::post('/{manifest}/receive', [ManifestController::class, 'receive'])->name('receive');
+            Route::get('/{manifiesto}', [ManifestController::class, 'show'])->name('show');
+            Route::post('/{manifiesto}/shipments', [ManifestController::class, 'addShipment'])->name('add-shipment');
+            Route::post('/{manifiesto}/dispatch', [ManifestController::class, 'dispatch'])->name('dispatch');
+            Route::post('/{manifiesto}/recepcion-teorica', [ManifestController::class, 'receiveTeorica'])->name('receive-teorica');
+            Route::post('/{manifiesto}/items/{item}/recibir', [ManifestController::class, 'receiveItem'])->name('receive-item');
+            Route::post('/{manifiesto}/recepcion-fisica', [ManifestController::class, 'receiveFisica'])->name('receive-fisica');
         });
 
         // Liquidaciones COD (T22) -- cierra cajero, aprueba solo admin (separacion
