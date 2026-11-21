@@ -29,5 +29,6 @@ Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->gro
         Route::patch('/empresas/{tenant}', [EmpresaController::class, 'update'])->name('empresas.update');
         Route::post('/empresas/{tenant}/suspender', [EmpresaController::class, 'suspender'])->name('empresas.suspender');
         Route::post('/empresas/{tenant}/reactivar', [EmpresaController::class, 'reactivar'])->name('empresas.reactivar');
+        Route::get('/empresas/{tenant}/uso', [EmpresaController::class, 'uso'])->name('empresas.uso');
     });
 });

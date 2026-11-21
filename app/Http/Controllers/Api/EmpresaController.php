@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\ActualizarEmpresaAction;
+use App\Actions\CalcularUsoEmpresaAction;
 use App\Actions\CrearEmpresaAction;
 use App\Actions\ReactivarEmpresaAction;
 use App\Actions\SuspenderEmpresaAction;
@@ -13,9 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Límites por
- * plan realmente aplicados, catálogos/plantillas centralizados y
- * monitoreo siguen sin construir.
+ * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Catálogos/
+ * plantillas centralizados y monitoreo siguen sin construir.
  */
 class EmpresaController extends Controller
 {
@@ -86,5 +86,15 @@ class EmpresaController extends Controller
     public function reactivar(Tenant $tenant, ReactivarEmpresaAction $action): JsonResponse
     {
         return response()->json(['data' => $action->handle($tenant)->only(['id', 'status'])]);
+    }
+
+    /**
+     * "Límites" (4.6) -- solo mide y reporta, no bloquea (decisión del
+     * usuario: "el cobro del SaaS se definirá después", sin un modelo de
+     * cobro cerrado no corresponde bloquear la operación real de nadie).
+     */
+    public function uso(Tenant $tenant, CalcularUsoEmpresaAction $action): JsonResponse
+    {
+        return response()->json(['data' => $action->handle($tenant)]);
     }
 }

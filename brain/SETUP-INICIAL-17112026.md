@@ -1984,3 +1984,41 @@ dominio propio, branding -- nunca `status`/`slug`/`id`), `SuspenderEmpresaAction
   permitidos y deja auditoría real (`attribute_changes`, verificado con viejo/nuevo valor),
   suspender bloquea el login y reactivar lo restaura, no se puede suspender dos veces ni reactivar
   una que no está suspendida, ver una empresa puntual incluye el plan. Suite completa 144/144.
+
+## StageBACK — límites por plan: medir y reportar, nunca bloquear (21/11/2026)
+
+Cierra el último punto pendiente del bloque "empresas afiliadas" (4.6). Decisión explícita del
+usuario (vía pregunta): **"Solo medir y mostrar uso"** -- el charter deja dicho que "el cobro del
+SaaS se definirá después", así que sin un modelo de cobro cerrado todavía, bloquear la operación
+real de una empresa (ej. no dejarla crear más guías) por algo que ni se le factura sería peor que
+no medir nada. Los límites **nunca** bloquean `CreateGuiaAction` ni ninguna otra operación de
+tenant -- solo se exponen como dato.
+
+- **`CalcularUsoEmpresaAction`** -- cruza al contexto del tenant (`tenancy()->initialize($tenant)`)
+  para contar `guia` creadas en el mes calendario actual (mismo patrón ya usado en
+  `CrearEmpresaAction` para crear el admin inicial dentro del tenant recién migrado), y compara
+  contra `Plan.included_shipments`/`Plan.extra_shipment_price` (modelo de cuota mensual + precio
+  por excedente, no un tope duro). Devuelve `periodo`, `plan` (o `null` si la empresa no tiene uno
+  asignado), `guias_creadas`, `excedente` y `cargo_excedente_estimado` -- estos 2 últimos quedan en
+  `null` (no en `0`) cuando no hay plan, para distinguir "sin excedente" de "no se puede calcular".
+- **`GET /empresas/{tenant}/uso`** (`EmpresaController::uso()`), ruta central nueva en
+  `routes/api.php`, mismo grupo `auth:sanctum` que el resto de StageBACK.
+- Verificado con curl real contra un tenant real con plan asignado y guías reales creadas en el
+  mes, y por separado contra uno sin plan asignado -- ambos casos devuelven el JSON esperado.
+- **Bug de infraestructura de tests, tercera variante de la misma familia ya documentada arriba**
+  (guard sanctum cacheado): esta vez el `user_id` cacheado por un login real de un test method
+  ANTERIOR se cuela en `Auth::id()` de un test method DISTINTO dentro de la misma clase --
+  PHPUnit corre todos los tests de una clase en un solo proceso PHP, así que el guard `sanctum`
+  resuelto una vez por `postJson('/api/login', ...)` en un test queda cacheado para los que corren
+  después, no solo dentro del mismo test. Acá se manifestó como un `FOREIGN KEY violation` real
+  (`cliente_aprobado_por_foreign`): `Cliente::booted()` usa `Auth::id() ??=` para `aprobado_por`, y
+  ese id apuntaba a un usuario que no existe en la BD del tenant nuevo de este test. Mismo fix ya
+  conocido (`Auth::forgetGuards()`), primera vez que se ve filtrar entre test *methods* y no solo
+  dentro de uno.
+- Smoke test manual con `QUEUE_CONNECTION=sync` vía tinker (Redis/Docker no estaba levantado en el
+  momento de la verificación manual) -- no es un cambio de código, solo el mismo override que ya
+  usa `phpunit.xml` en tiempo de test, reusado acá para el chequeo manual.
+- 2 tests nuevos en `EmpresaOnboardingTest.php`: uso con plan asignado calcula excedente y cargo
+  estimado correctamente, uso sin plan asignado sigue contando guías pero no calcula excedente.
+  Suite completa de este archivo: 11/11. Pint sin cambios de fondo (solo `fully_qualified_strict_types`/
+  `ordered_imports` en el archivo de test).

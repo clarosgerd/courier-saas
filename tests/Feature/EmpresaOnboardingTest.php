@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateGuiaAction;
 use App\Models\Plan;
 use App\Models\SuperAdmin;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
@@ -210,5 +212,76 @@ class EmpresaOnboardingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', 'test-ver-empresa')
             ->assertJsonPath('data.name', 'Empresa de prueba');
+    }
+
+    /**
+     * "Límites" (4.6) -- solo mide y reporta, no bloquea (decisión del
+     * usuario). El conteo real vive en la BD propia del tenant, no en
+     * `central_db` -- `CalcularUsoEmpresaAction` cruza a su contexto para
+     * contar `guia`.
+     */
+    public function test_el_uso_mide_las_guias_del_mes_contra_el_plan_y_calcula_el_excedente(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $plan = Plan::create(['name' => 'Básico uso', 'monthly_price' => 199, 'included_shipments' => 2, 'extra_shipment_price' => 1.5]);
+        $datos = $this->crearEmpresaDePrueba($token, 'test-uso-empresa');
+        $this->createdTenantIds[] = 'test-uso-empresa';
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->patchJson('http://courier-saas.test/api/empresas/test-uso-empresa', ['plan_id' => $plan->id])
+            ->assertOk();
+
+        // El guard sanctum sigue cacheando el usuario de un login real
+        // anterior (ya documentado en el test de suspender) -- acá se cuela
+        // en Auth::id() de OTRO test method (PHPUnit corre toda la clase en
+        // un solo proceso), y Cliente::booted() lo usa para aprobado_por,
+        // apuntando a un user_id que no existe en esta BD de tenant nueva.
+        Auth::forgetGuards();
+
+        tenancy()->initialize(Tenant::find('test-uso-empresa'));
+        for ($i = 0; $i < 3; $i++) {
+            (new CreateGuiaAction)->handle([
+                'sender_name' => 'A', 'sender_phone' => (string) (70000000 + $i), 'sender_address' => 'x',
+                'recipient_name' => 'B', 'recipient_phone' => '2', 'recipient_address' => 'y',
+                'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
+            ]);
+        }
+        tenancy()->end(); // sin esto, CalcularUsoEmpresaAction reusa este mismo objeto Tenant (ver el bug ya documentado en el test de suspender).
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('http://courier-saas.test/api/empresas/test-uso-empresa/uso')
+            ->assertOk()
+            ->assertJsonPath('data.guias_creadas', 3)
+            ->assertJsonPath('data.plan.included_shipments', 2)
+            ->assertJsonPath('data.excedente', 1)
+            ->assertJsonPath('data.cargo_excedente_estimado', 1.5);
+    }
+
+    public function test_el_uso_sin_plan_asignado_no_calcula_excedente_pero_igual_cuenta_las_guias(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-uso-sin-plan');
+        $this->createdTenantIds[] = 'test-uso-sin-plan';
+
+        // Mismo bug de guard sanctum cacheado entre test methods (ver el
+        // test anterior) -- Cliente::booted() usa Auth::id() para
+        // aprobado_por y puede apuntar a un user_id de otra BD de tenant.
+        Auth::forgetGuards();
+
+        tenancy()->initialize(Tenant::find('test-uso-sin-plan'));
+        (new CreateGuiaAction)->handle([
+            'sender_name' => 'A', 'sender_phone' => '70000000', 'sender_address' => 'x',
+            'recipient_name' => 'B', 'recipient_phone' => '2', 'recipient_address' => 'y',
+            'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz',
+        ]);
+        tenancy()->end();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('http://courier-saas.test/api/empresas/test-uso-sin-plan/uso')
+            ->assertOk()
+            ->assertJsonPath('data.guias_creadas', 1)
+            ->assertJsonPath('data.plan', null)
+            ->assertJsonPath('data.excedente', null)
+            ->assertJsonPath('data.cargo_excedente_estimado', null);
     }
 }
