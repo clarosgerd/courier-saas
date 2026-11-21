@@ -1931,9 +1931,56 @@ Inertia/Vue, consistente con todo lo demás de esta sesión).
   con mayúsculas/espacios se rechaza, sin token de super_admin se rechaza, listar empresas incluye
   el plan). Primer test de este proyecto contra el dominio **central** (hasta ahora todos los
   tests eran contra un dominio de tenant).
-- **Explícitamente sin hacer todavía** (resto del 4.6 StageBACK): suspender/editar una empresa
-  existente, límites por plan realmente aplicados (hoy `plan_id` es solo un dato, nada lo hace
-  cumplir), catálogos/plantillas de notificación verdaderamente centralizados (hoy cada tenant
-  tiene su propia copia independiente, sembrada en su propia migración), monitoreo (uso/errores/
-  salud por empresa), página web pública de la empresa (F3, ni se esperaba todavía), invitación
-  por correo al admin en vez de contraseña temporal entregada a mano.
+- Suspender/editar una empresa existente ya se conectó (ver sección siguiente). **Explícitamente
+  sin hacer todavía** (resto del 4.6 StageBACK): límites por plan realmente aplicados (hoy
+  `plan_id` es solo un dato, nada lo hace cumplir), catálogos/plantillas de notificación
+  verdaderamente centralizados (hoy cada tenant tiene su propia copia independiente, sembrada en
+  su propia migración), monitoreo (uso/errores/salud por empresa), página web pública de la
+  empresa (F3, ni se esperaba todavía), invitación por correo al admin en vez de contraseña
+  temporal entregada a mano.
+
+## StageBACK — suspender/editar una empresa existente (21/11/2026)
+
+Completa el resto del bloque "empresas afiliadas" (4.6): `ActualizarEmpresaAction` (nombre, plan,
+dominio propio, branding -- nunca `status`/`slug`/`id`), `SuspenderEmpresaAction`/
+`ReactivarEmpresaAction` (transiciones separadas, cada una con su guarda de estado), y
+`RejectSuspendedTenant` (middleware nuevo).
+
+- **"Suspender" bloquea de verdad, no es solo un dato** -- decisión explícita, consistente con
+  "no dejar features a medias": `RejectSuspendedTenant` va en la cadena de middleware de
+  `routes/tenant.php` (grupos `web` y `api`), justo después de `InitializeTenancyByDomain` --
+  bloquea **hasta el login**, no solo las rutas autenticadas. Verificado con curl real contra
+  Postgres real: login antes de suspender funciona, después da 403, tras reactivar vuelve a
+  funcionar.
+- **`LogsActivity` agregado a `Tenant`** (T39/T41, el bloqueo de `subject_id` bigint vs `Tenant.id`
+  string ya se había resuelto en la fase 2 de STAGE-CARGO sin que nadie lo usara todavía).
+  `logFillable()` no sirve -- el `Tenant` base de stancl/tenancy usa `$guarded = []` a propósito
+  (sin `$fillable` declarado, por sus columnas "virtuales" vía `data` JSON) -- se usa `logOnly()`
+  con las 5 columnas reales a mano.
+- **Falso positivo real perdiendo tiempo, anotado para no repetirlo**: verificando que el audit
+  trail funcionara, `$activity->properties` daba `[]` siempre, pareciendo un bug real de
+  interacción entre `VirtualColumn` (stancl/tenancy) y el hook `updating` de
+  `spatie/laravel-activitylog`. **No era un bug** -- esta versión de `activity_log` tiene DOS
+  columnas JSON, `properties` (vieja, la que lee `Activity::getProperty()`) y `attribute_changes`
+  (la que realmente escribe `withChanges()`). Hay que leer `$activity->attribute_changes`, no
+  `->properties`.
+- **Bug real de entorno encontrado y corregido**: la migración central que ensancha
+  `activity_log.subject_id`/`causer_id` a `string` (fase 2 de STAGE-CARGO, 20/11) nunca se había
+  corrido contra `central_db_testing` -- solo contra el `central_db` de desarrollo. Nadie lo había
+  notado porque este es el primer modelo central (`Tenant`) en usar `LogsActivity`; sin esto, el
+  primer INSERT a `activity_log` en los tests reventaba (`invalid input syntax for type bigint`).
+  Corrido manualmente contra la BD de testing.
+- **Segundo hallazgo real de infraestructura de tests, distinto a los 2 ya documentados de
+  `CreatesTenants`**: `Tenancy::initialize()` (stancl/tenancy) se salta la re-resolución del
+  tenant si ya está "initialized" con el **mismo id** -- optimización inofensiva en producción
+  (un request real = un proceso nuevo cada vez), pero en un test de Pest que golpea el dominio del
+  **mismo tenant** dos veces, con un cambio real al medio (ej. suspenderlo desde el dominio
+  central), la segunda vez reusa el objeto `Tenant` ya resuelto la primera vez -- nunca ve el
+  cambio. Hace falta un `tenancy()->end()` explícito entre ambos requests para forzar la
+  re-resolución. Confirmado con curl real que el código de producción no tiene este problema (cada
+  request HTTP real es un proceso nuevo) -- es puramente un artefacto de cómo Pest simula varios
+  requests dentro del mismo proceso.
+- Tests nuevos (sumados a `EmpresaOnboardingTest.php`, ya existente): editar actualiza los campos
+  permitidos y deja auditoría real (`attribute_changes`, verificado con viejo/nuevo valor),
+  suspender bloquea el login y reactivar lo restaura, no se puede suspender dos veces ni reactivar
+  una que no está suspendida, ver una empresa puntual incluye el plan. Suite completa 144/144.

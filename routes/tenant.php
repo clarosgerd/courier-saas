@@ -12,6 +12,7 @@ use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StoreWebhookController;
+use App\Http\Middleware\RejectSuspendedTenant;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -32,16 +33,20 @@ Route::middleware([
     'web',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
+    RejectSuspendedTenant::class,
 ])->group(function () {
     Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
 });
 
 // API de la empresa courier (login + endpoints protegidos) -- stateless, por eso 'api'
 // y no 'web'. InitializeTenancyByDomain resuelve el tenant igual, sin sesion.
+// RejectSuspendedTenant va antes de cualquier ruta (hasta el /login) -- StageBACK, "suspender
+// una empresa" (4.6) tiene que bloquear de verdad, no ser solo un dato.
 Route::middleware([
     'api',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
+    RejectSuspendedTenant::class,
 ])->prefix('api')->name('tenant.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login');
 

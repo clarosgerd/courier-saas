@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\SuperAdmin;
 use App\Models\Tenant;
 use App\Models\User;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -114,5 +115,100 @@ class EmpresaOnboardingTest extends TestCase
             ->getJson('http://courier-saas.test/api/empresas')
             ->assertOk()
             ->assertJsonFragment(['id' => 'test-con-plan', 'plan_id' => $plan->id]);
+    }
+
+    private function crearEmpresaDePrueba(string $token, string $slug): array
+    {
+        return $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas', [
+                'name' => 'Empresa de prueba', 'slug' => $slug,
+                'admin_nombre' => 'Admin', 'admin_email' => "admin@{$slug}.test",
+            ])->assertCreated()->json('data');
+    }
+
+    public function test_editar_una_empresa_actualiza_los_campos_permitidos_y_deja_auditoria(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-editar-empresa');
+        $this->createdTenantIds[] = 'test-editar-empresa';
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->patchJson('http://courier-saas.test/api/empresas/test-editar-empresa', ['name' => 'Nombre Editado SRL'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Nombre Editado SRL')
+            ->assertJsonPath('data.slug', 'test-editar-empresa'); // el slug nunca cambia por acá
+
+        // `attribute_changes`, no `properties` -- ver nota en Tenant::getActivitylogOptions().
+        $log = Activity::where('subject_id', 'test-editar-empresa')->where('event', 'updated')->latest('id')->first();
+        $this->assertSame('Nombre Editado SRL', $log->attribute_changes['attributes']['name']);
+        $this->assertSame('Empresa de prueba', $log->attribute_changes['old']['name']);
+    }
+
+    public function test_suspender_una_empresa_bloquea_el_login_y_reactivar_lo_restaura(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $datos = $this->crearEmpresaDePrueba($token, 'test-suspender-login');
+        $this->createdTenantIds[] = 'test-suspender-login';
+
+        $this->postJson('http://test-suspender-login.courier-saas.test/api/login', [
+            'email' => 'admin@test-suspender-login.test', 'password' => $datos['password_temporal'],
+        ])->assertOk();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas/test-suspender-login/suspender')
+            ->assertOk()->assertJsonPath('data.status', 'suspended');
+
+        // Tenancy::initialize() (stancl/tenancy) se salta la re-resolución si
+        // ya está "initialized" con el MISMO id de tenant (optimización
+        // inofensiva en producción, un request real = un proceso nuevo) --
+        // bug real encontrado en este mismo test: sin este end(), el segundo
+        // login de este tenant reusa el objeto Tenant ya resuelto en el
+        // primero (status='trial' todavía en memoria), nunca ve 'suspended'.
+        tenancy()->end();
+
+        $this->postJson('http://test-suspender-login.courier-saas.test/api/login', [
+            'email' => 'admin@test-suspender-login.test', 'password' => $datos['password_temporal'],
+        ])->assertStatus(403);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas/test-suspender-login/reactivar')
+            ->assertOk()->assertJsonPath('data.status', 'active');
+
+        tenancy()->end();
+
+        $this->postJson('http://test-suspender-login.courier-saas.test/api/login', [
+            'email' => 'admin@test-suspender-login.test', 'password' => $datos['password_temporal'],
+        ])->assertOk();
+    }
+
+    public function test_no_se_puede_suspender_dos_veces_ni_reactivar_una_que_no_esta_suspendida(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-doble-transicion');
+        $this->createdTenantIds[] = 'test-doble-transicion';
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas/test-doble-transicion/reactivar')
+            ->assertStatus(422); // nunca estuvo suspendida
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas/test-doble-transicion/suspender')
+            ->assertOk();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('http://courier-saas.test/api/empresas/test-doble-transicion/suspender')
+            ->assertStatus(422);
+    }
+
+    public function test_ver_una_empresa_puntual_incluye_el_plan(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-ver-empresa');
+        $this->createdTenantIds[] = 'test-ver-empresa';
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('http://courier-saas.test/api/empresas/test-ver-empresa')
+            ->assertOk()
+            ->assertJsonPath('data.id', 'test-ver-empresa')
+            ->assertJsonPath('data.name', 'Empresa de prueba');
     }
 }

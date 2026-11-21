@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\ActualizarEmpresaAction;
 use App\Actions\CrearEmpresaAction;
+use App\Actions\ReactivarEmpresaAction;
+use App\Actions\SuspenderEmpresaAction;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -10,9 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Solo alta +
- * listado por ahora (lo pedido); suspender/editar/límites quedan para
- * cuando haga falta.
+ * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Límites por
+ * plan realmente aplicados, catálogos/plantillas centralizados y
+ * monitoreo siguen sin construir.
  */
 class EmpresaController extends Controller
 {
@@ -22,6 +25,11 @@ class EmpresaController extends Controller
             'data' => Tenant::with('plan')->orderBy('created_at', 'desc')
                 ->get(['id', 'name', 'slug', 'custom_domain', 'plan_id', 'status', 'created_at']),
         ]);
+    }
+
+    public function show(Tenant $tenant): JsonResponse
+    {
+        return response()->json(['data' => $tenant->load('plan')]);
     }
 
     /**
@@ -54,5 +62,29 @@ class EmpresaController extends Controller
                 'password_temporal' => $resultado['password_temporal'],
             ],
         ], 201);
+    }
+
+    /** Edita una empresa existente -- nunca `status` (ver `suspender()`/`reactivar()`) ni `slug`/`id`. */
+    public function update(Request $request, Tenant $tenant, ActualizarEmpresaAction $action): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:150'],
+            'plan_id' => ['sometimes', 'nullable', 'integer', 'exists:plans,id'],
+            'custom_domain' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'branding_config' => ['sometimes', 'nullable', 'array'],
+        ]);
+
+        return response()->json(['data' => $action->handle($tenant, $data)->only(['id', 'name', 'slug', 'status', 'plan_id', 'custom_domain', 'branding_config'])]);
+    }
+
+    /** Bloquea la empresa de verdad (`RejectSuspendedTenant`), no solo guarda un estado. */
+    public function suspender(Tenant $tenant, SuspenderEmpresaAction $action): JsonResponse
+    {
+        return response()->json(['data' => $action->handle($tenant)->only(['id', 'status'])]);
+    }
+
+    public function reactivar(Tenant $tenant, ReactivarEmpresaAction $action): JsonResponse
+    {
+        return response()->json(['data' => $action->handle($tenant)->only(['id', 'status'])]);
     }
 }

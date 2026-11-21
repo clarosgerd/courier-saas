@@ -25,5 +25,9 @@ Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->gro
         // StageBACK -- empresas afiliadas (T39).
         Route::get('/empresas', [EmpresaController::class, 'index'])->name('empresas.index');
         Route::post('/empresas', [EmpresaController::class, 'store'])->name('empresas.store');
+        Route::get('/empresas/{tenant}', [EmpresaController::class, 'show'])->name('empresas.show');
+        Route::patch('/empresas/{tenant}', [EmpresaController::class, 'update'])->name('empresas.update');
+        Route::post('/empresas/{tenant}/suspender', [EmpresaController::class, 'suspender'])->name('empresas.suspender');
+        Route::post('/empresas/{tenant}/reactivar', [EmpresaController::class, 'reactivar'])->name('empresas.reactivar');
     });
 });

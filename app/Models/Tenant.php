@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
@@ -10,7 +12,33 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    use HasDatabase, HasDomains;
+    use HasDatabase, HasDomains, LogsActivity;
+
+    /**
+     * T39/T41 -- el charter pide auditar altas/cambios de tenant en
+     * `central_db.activity_log` (bloqueado hasta la fase 2 de STAGE-CARGO,
+     * que ensanchó `subject_id`/`causer_id` a string -- `Tenant.id` es
+     * string, no bigint, ver esa sección). `logFillable()` no sirve acá:
+     * el `Tenant` base de stancl/tenancy usa `$guarded = []` a propósito
+     * (sus columnas "virtuales" via `data` JSON), nunca declara `$fillable`
+     * -- se loguean las columnas reales a mano.
+     *
+     * Falso positivo encontrado verificando esto (anotado para no volver a
+     * perder tiempo con lo mismo): `activity_log` tiene DOS columnas JSON,
+     * `properties` (vieja) y `attribute_changes` (la que realmente usa
+     * `withChanges()` en esta versión de `spatie/laravel-activitylog`) --
+     * `Activity::$properties`/`getProperty()` siguen leyendo la columna
+     * vieja (vacía siempre acá), mientras que el diff real (`{"attributes":
+     * {...}, "old": {...}}`) queda en `attribute_changes`. No es un bug de
+     * esta migración ni de `VirtualColumn` -- hay que leer
+     * `$activity->attribute_changes`, no `->properties`.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'slug', 'plan_id', 'status', 'custom_domain'])
+            ->logOnlyDirty()->dontLogEmptyChanges();
+    }
 
     /**
      * Sin este override, VirtualColumn (stancl/tenancy) mete TODO menos 'id' adentro
