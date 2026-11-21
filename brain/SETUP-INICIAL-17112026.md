@@ -1778,18 +1778,56 @@ dominio del tenant), porque la superficie nueva es justamente pública.
   punta a punta, un agente registra DIRECCION por CALLCENTER sin OTP, DIRECCION en guía asegurada
   queda pendiente de aprobación incluso por CALLCENTER).
 
-## Pendiente de decisión (recordar para la próxima sesión)
+## Diseño nuevo: "cierre de mensajero" sobre `pago`+`jornada` (21/11/2026)
 
-**`SettlementController`/cierre de cash del mensajero** (20/11) -- el usuario decidió explícitamente
-dejar `Settlement` activo por ahora, no cortarlo. El hallazgo real que motivó la pregunta: ni
-`arqueo` (cierre de caja por sucursal+turno, `sucursal_id` obligatorio) ni `liquidacion_cod` (pago
-de la empresa al cliente/comercio por el COD cobrado en su nombre -- dirección de plata opuesta a
-"el mensajero le debe plata a la empresa") cumplen el rol real de `Settlement` hoy ("junta las
-guías COD entregadas de un mensajero en un período, suma lo cobrado, las marca liquidadas"). `pago`
-(ledger genérico por guía, con `cobrado_por`) podría ser la base de un futuro cierre de mensajero
-(sumar `pago` por `cobrado_por`+rango de `jornada`, cerrarlo con un `arqueo` ligado a esa
-`jornada` vía `jornada.user_id`), pero eso es diseñar un concepto de negocio nuevo, no traducir
-código -- queda para cuando el usuario quiera encararlo.
+El usuario pidió seguir con esta opción (de las 3 que se le plantearon para `SettlementController`
+el 20/11). A diferencia de **todos** los wirings anteriores de esta sesión, esto **no** era
+traducir una función de Postgres que ya existiera -- `pago`/`arqueo`/`jornada` (fases 5 y 7) no
+tenían ninguna aplicación arriba, ni falta un controller: faltaba el concepto de negocio entero.
+`Settlement`/`SettlementController` (T22) sigue activo en paralelo, sin tocarse (decisión previa
+del usuario).
+
+- **Hueco real encontrado antes de poder diseñar nada**: `jornada` no tenía ningún "abrir turno" en
+  la aplicación -- ni un controller, ni un seed, nada creaba una fila todavía (solo tests). Se
+  resolvió con el mismo criterio de resguardo que `ResuelveUbicacionGuia`/`RangoNumeracion::
+  reservarNumero()`: `ResuelveJornadaDelDia::paraCourier()` hace `firstOrCreate` por
+  `user_id`+`fecha` (hoy) en vez de exigir un paso explícito de "clock in" -- no se construyó esa
+  pantalla, no hacía falta para este alcance.
+- **El pago en sí tampoco se creaba nunca** -- la pieza central de todo el diseño:
+  `RecordGuiaEventoAction` (T45, la acción real que usa el mensajero al entregar) ahora crea un
+  `pago` (`concepto='COD'`, `medio='EFECTIVO'`, `estado='CONFIRMADO'` directo porque la plata ya
+  está en la mano, no "pendiente") cuando `estado=ENT` y la guía es COD con `monto_cod > 0`. Es
+  `firstOrCreate` por `guia_id`+`concepto` -- idempotente, verificado con test (marcar ENT dos
+  veces no duplica el pago).
+- **`DeclararArqueoAction`** (mensajero): calcula `importe_esperado` sumando los `pago` CONFIRMADO
+  de esa jornada (nunca un número que mande el cliente), crea el `arqueo`, pasa la `jornada` a
+  CERRADA. **`ConfirmarArqueoAction`** (cajero/admin, actor distinto a propósito -- misma
+  separación de funciones que `ApproveSettlementAction`, "prevención de fraude interno"): si
+  `diferencia` (columna GENERATED de Postgres) es 0, pasa a CONFIRMADO y la jornada a CUADRADA; si
+  no, queda CON_DIFERENCIA y la jornada se queda en CERRADA (sin cuadrar -- abrir un
+  reclamo/ajuste por la diferencia es un paso aparte, fuera de este alcance).
+- **Mismo gotcha de columna generada ya documentado para `Arqueo`**: `diferencia` es
+  `GENERATED ALWAYS AS (importe_entregado - importe_esperado) STORED` -- `Eloquent::create()` no
+  la trae de vuelta sola, `DeclararArqueoAction` hace `->refresh()` antes de devolver el arqueo.
+- **2 endpoints nuevos** (`ArqueoController`): `POST /jornada/arqueo` (rol mensajero/admin, resuelve
+  la jornada de HOY del propio `Auth::id()` -- nunca la de otro) y
+  `POST /arqueos/{arqueo}/confirmar` (rol cajero/admin).
+- **Hallazgo nuevo de infraestructura de tests (no es un bug de producción)**: escribir un test que
+  hace un login real por HTTP como un usuario, y DESPUÉS otro login real como un usuario
+  DISTINTO dentro del mismo test, falla -- el guard `sanctum` cachea el usuario resuelto la primera
+  vez y, aunque el segundo `Bearer` sea válido y de otro usuario, sigue devolviendo el primero
+  (confirmado isolando el caso: mismo token nuevo y válido, pero `EnsureRole` seguía viendo el rol
+  del primer actor). Ningún test anterior de este proyecto había necesitado 2 logins reales
+  distintos en un mismo test (todos los que usan Bearer solo tienen un actor). Fix:
+  `Auth::forgetGuards()` antes de loguear al segundo actor. Si se repite en sesiones futuras con
+  más de 2 actores en un test, va ahí.
+- Tests nuevos: `tests/Feature/CierreMensajeroTest.php` (6, todos contra rutas HTTP reales: entregar
+  COD crea el pago y la jornada, dos guías COD el mismo día comparten jornada, declarar+confirmar
+  sin diferencia cuadra la jornada, declarar menos de lo esperado queda CON_DIFERENCIA y no cuadra,
+  sin jornada abierta hoy no se puede declarar, no se puede declarar/confirmar dos veces).
+  Verificado con tinker contra un tenant real (7 escenarios) antes de escribir los tests.
+- Sin migraciones nuevas -- `pago`/`arqueo`/`jornada` ya existían desde las fases 5 y 7, esto es
+  puro wiring de aplicación sobre esquema ya migrado.
 
 La revisión técnica del charter recomendaba **single-tenant o multi-tenant trivial** en Fase 1-2
 (sin provisioning automático ni Admin SaaS hasta tener un 3er cliente confirmado). La guía de

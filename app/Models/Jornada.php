@@ -45,4 +45,14 @@ class Jornada extends Model
     {
         return $this->hasMany(ActaVehiculo::class);
     }
+
+    public function pagos(): HasMany
+    {
+        return $this->hasMany(Pago::class);
+    }
+
+    public function arqueos(): HasMany
+    {
+        return $this->hasMany(Arqueo::class);
+    }
 }

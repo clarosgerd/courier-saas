@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\GuiaController;
@@ -107,6 +108,17 @@ Route::middleware([
         Route::post('/shipments/{guia}/cambios-entrega', [GuiaController::class, 'registrarCambioEntrega'])
             ->middleware('role:admin,operador')
             ->name('shipments.cambios-entrega');
+
+        // "Cierre de mensajero" sobre pago+jornada -- diseño nuevo (no una
+        // traduccion de una funcion de Postgres existente), ver
+        // DeclararArqueoAction. Settlement/SettlementController (T22) sigue
+        // activo en paralelo, sin tocarse.
+        Route::post('/jornada/arqueo', [ArqueoController::class, 'declarar'])
+            ->middleware('role:admin,mensajero')
+            ->name('jornada.arqueo.declarar');
+        Route::post('/arqueos/{arqueo}/confirmar', [ArqueoController::class, 'confirmar'])
+            ->middleware('role:admin,cajero')
+            ->name('arqueos.confirmar');
 
         // Manifiestos y bodega (T19, cutover a manifiesto/despacho/manifiesto_item
         // en la fase 6 de STAGE-CARGO) -- solo despachador/admin maneja esto.
