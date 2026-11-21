@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\WhatsApp\LogWhatsAppSender;
+use App\Support\WhatsApp\MetaWhatsAppSender;
+use App\Support\WhatsApp\WhatsAppSender;
 use Dedoc\Scramble\Scramble;
 use Illuminate\Routing\Route;
 use Illuminate\Support\ServiceProvider;
@@ -14,7 +17,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Autogestión del destinatario (fase 8) -- 'log' por defecto hasta
+        // que haya credenciales reales de Meta (WHATSAPP_DRIVER=meta).
+        $this->app->bind(WhatsAppSender::class, function () {
+            if (config('services.whatsapp.driver') !== 'meta') {
+                return new LogWhatsAppSender;
+            }
+
+            return new MetaWhatsAppSender(
+                token: (string) config('services.whatsapp.meta.token'),
+                phoneNumberId: (string) config('services.whatsapp.meta.phone_number_id'),
+                apiVersion: (string) config('services.whatsapp.meta.api_version'),
+                baseUrl: (string) config('services.whatsapp.meta.base_url'),
+            );
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
 use App\Actions\RegistrarCambioEntregaAction;
+use App\Jobs\SendWhatsAppEnlace;
 use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
 use Illuminate\Http\JsonResponse;
@@ -131,16 +132,19 @@ class GuiaController extends Controller
     /**
      * Genera un enlace de autogestión nuevo para la guía (fase 8) -- el
      * token en claro solo sale UNA vez, en esta respuesta (igual criterio
-     * que `IdempotencyKey`/`webhook_token`, nunca se guarda en claro). Quien
-     * lo manda por WhatsApp es un proceso aparte, todavía sin proveedor
-     * configurado -- esto solo genera el token para que el agente lo copie
-     * a mano mientras tanto.
+     * que `IdempotencyKey`/`webhook_token`, nunca se guarda en claro). Lo
+     * manda por WhatsApp en cola (`SendWhatsAppEnlace`, Meta Cloud API --
+     * `WHATSAPP_DRIVER=log` por defecto si no hay credenciales reales
+     * configuradas). El link apunta al propio endpoint de la API
+     * (`/api/destinatario/{token}`, JSON) -- todavía no existe una página
+     * bonita para el destinatario, eso depende del frontend que se elija.
      */
     public function enlaceDestinatario(Request $request, Guia $guia): JsonResponse
     {
         $data = $request->validate(['celular' => ['required', 'string']]);
 
         [$enlace, $token] = EnlaceDestinatario::generarPara($guia, $data['celular']);
+        SendWhatsAppEnlace::dispatch($data['celular'], (string) $guia->numero, url("/api/destinatario/{$token}"));
 
         return response()->json(['data' => ['id' => $enlace->id, 'expira_en' => $enlace->expira_en, 'token' => $token]], 201);
     }

@@ -1829,6 +1829,46 @@ del usuario).
 - Sin migraciones nuevas -- `pago`/`arqueo`/`jornada` ya existían desde las fases 5 y 7, esto es
   puro wiring de aplicación sobre esquema ya migrado.
 
+## Autogestión del destinatario por WhatsApp — salida real (21/11/2026)
+
+Decisión del usuario (2 preguntas): **Meta Cloud API** como proveedor, **solo salida** en esta
+vuelta (sin webhook de entrada todavía -- eso necesita la firma de Meta y queda para cuando se
+encare `mensaje_entrante`). Conecta el "mandarlo por WhatsApp" que había quedado explícitamente
+pendiente en el wiring de autogestión del destinatario (20/11).
+
+- **`WhatsAppSender`** (interfaz, `app/Support/WhatsApp/`) con 2 drivers, elegidos por
+  `WHATSAPP_DRIVER` (`config('services.whatsapp')`, bindeado en `AppServiceProvider::register()`):
+  `log` (default -- mismo criterio que el driver `log` de Mail, no revienta nada sin credenciales)
+  y `meta` (`MetaWhatsAppSender`, llama de verdad a `POST /{api_version}/{phone_number_id}/messages`
+  de la Graph API).
+- **Solo manda plantillas, nunca texto libre** -- un mensaje iniciado por la empresa (no una
+  respuesta dentro de la ventana de 24h de servicio al cliente) tiene que usar una plantilla ya
+  aprobada en Meta Business Manager. El nombre de la plantilla es configurable
+  (`WHATSAPP_PLANTILLA_ENLACE_DESTINATARIO`), pero el **contenido/aprobación de la plantilla es un
+  paso operativo en Meta Business Manager, no algo que este código controle o pueda probar**.
+- **Celular boliviano -> E.164**: Meta exige el número completo sin "+" (`59170000000`); los
+  celulares de esta BD se guardan como los tipea el mensajero (8 dígitos, sin código de país) --
+  `MetaWhatsAppSender::normalizarCelular()` antepone `591` si no lo trae ya. Hardcodeado a Bolivia
+  a propósito, mismo criterio que el resto del proyecto.
+- **`GuiaController::enlaceDestinatario()`** ahora despacha `SendWhatsAppEnlace` (Job, en cola --
+  mismo criterio que `GenerateGuiaLabel`: una llamada a un proveedor externo no bloquea la
+  respuesta HTTP) con el link apuntando a `/api/destinatario/{token}` -- **sigue siendo la URL de
+  la API (JSON), no existe todavía una página bonita para el destinatario** (depende de la
+  decisión de frontend, que sigue sin tomarse). Es un placeholder honesto, no un error.
+- **Un envío fallido a Meta no rompe el flujo** -- el enlace se genera igual, el fallo solo queda
+  logueado (`Log::error`). Mandar el WhatsApp es best-effort; la autogestión en sí (el token/link)
+  ya es válida apenas se crea, sin depender de que WhatsApp confirme la entrega.
+- **Explícitamente sin conectar todavía** (anotado para no repetir la pregunta): el webhook de
+  entrada (`mensaje_entrante`, botones/texto/audio del destinatario) -- necesita la verificación de
+  firma `X-Hub-Signature-256` de Meta, que es un desarrollo aparte con su propio riesgo (firma mal
+  verificada = cualquiera puede inyectar mensajes falsos); mandar la notificación por WhatsApp en
+  otros puntos del flujo (cambios de estado, confirmación de cambio de entrega) -- este wiring solo
+  cubre el punto pedido (generar el enlace); y la plantilla real en Meta Business Manager, que el
+  usuario tiene que crear y mandar a aprobar aparte.
+- Tests nuevos: `tests/Feature/WhatsAppEnlaceDestinatarioTest.php` (4: driver `log` no llama a nada
+  externo, Meta Cloud API recibe la plantilla+celular normalizado correctos, un fallo de Meta no
+  rompe el flujo y solo queda logueado, normalización de celular boliviano a E.164).
+
 La revisión técnica del charter recomendaba **single-tenant o multi-tenant trivial** en Fase 1-2
 (sin provisioning automático ni Admin SaaS hasta tener un 3er cliente confirmado). La guía de
 instalación, el whiteboard y el sheet ya construidos (ver Claude Docs) asumen multi-tenant

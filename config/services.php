@@ -35,4 +35,31 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | WhatsApp (autogestión del destinatario, fase 8 de STAGE-CARGO)
+    |--------------------------------------------------------------------------
+    |
+    | 'driver' => 'log' (default) escribe en el log en vez de llamar a un
+    | proveedor real -- mismo criterio que el driver 'log' de Mail, para no
+    | romper nada mientras no haya credenciales. 'meta' llama a la Cloud API
+    | de Meta directo (requiere una cuenta de WhatsApp Business verificada +
+    | un número + un token de Meta for Developers). Los mensajes iniciados
+    | por la empresa (no una respuesta dentro de la ventana de 24h) tienen
+    | que usar una plantilla ya aprobada en Meta Business Manager -- el
+    | nombre de esa plantilla se configura abajo, el texto/formato se aprueba
+    | aparte, no es algo que el código controle.
+    |
+    */
+    'whatsapp' => [
+        'driver' => env('WHATSAPP_DRIVER', 'log'),
+        'meta' => [
+            'token' => env('WHATSAPP_META_TOKEN'),
+            'phone_number_id' => env('WHATSAPP_META_PHONE_NUMBER_ID'),
+            'api_version' => env('WHATSAPP_META_API_VERSION', 'v21.0'),
+            'base_url' => env('WHATSAPP_META_BASE_URL', 'https://graph.facebook.com'),
+        ],
+        'plantilla_enlace_destinatario' => env('WHATSAPP_PLANTILLA_ENLACE_DESTINATARIO', 'enlace_destinatario'),
+    ],
+
 ];
