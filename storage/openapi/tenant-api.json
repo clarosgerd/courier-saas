@@ -2600,7 +2600,7 @@
         "/public/tracking/{numero}": {
             "get": {
                 "operationId": "tenant.public.tracking",
-                "summary": "Rastreo p\u00fablico por n\u00famero de gu\u00eda -- solo lo que un cliente necesita ver, nada interno",
+                "summary": "Rastreo p\u00fablico por n\u00famero de gu\u00eda o c\u00f3digo de pieza -- solo lo que un\ncliente necesita ver, nada interno (4.7 del documento gu\u00eda: \"consulta\n     * por n\u00famero de gu\u00eda o pieza\")",
                 "tags": [
                     "Public"
                 ],
@@ -2615,6 +2615,214 @@
                     }
                 ],
                 "responses": {
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "No se encontr\u00f3 ninguna gu\u00eda o pieza con ese n\u00famero."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "digito_verif": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "Estado/eventos de la PIEZA, no de la guia -- cada pieza puede\nestar en un punto distinto del recorrido."
+                                                        },
+                                                        "origin_city": {
+                                                            "type": "string"
+                                                        },
+                                                        "destination_city": {
+                                                            "type": "string"
+                                                        },
+                                                        "recipient_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "events": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "ocurrido_en": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "estado",
+                                                                    "ocurrido_en"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "pieza_codigo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "numero",
+                                                        "digito_verif",
+                                                        "estado",
+                                                        "origin_city",
+                                                        "destination_city",
+                                                        "recipient_name",
+                                                        "events",
+                                                        "pieza_codigo"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "digito_verif": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origin_city": {
+                                                            "type": "string"
+                                                        },
+                                                        "destination_city": {
+                                                            "type": "string"
+                                                        },
+                                                        "recipient_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Sin telefonos/direcciones completas ni quien causo cada evento\n(staff interno) -- esto es publico, sin login."
+                                                        },
+                                                        "events": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "ocurrido_en": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "estado",
+                                                                    "ocurrido_en"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "piezas": {
+                                                            "type": "array",
+                                                            "description": "Para armar la \"tabla por pieza\" cuando una guia con varias piezas\ntiene estados que difieren entre si (spec de pantallas, TRK-01).",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "estado"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "numero",
+                                                        "digito_verif",
+                                                        "estado",
+                                                        "origin_city",
+                                                        "destination_city",
+                                                        "recipient_name",
+                                                        "events",
+                                                        "piezas"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/public/branding": {
+            "get": {
+                "operationId": "tenant.public.branding",
+                "summary": "Branding/dominio de la empresa actual (resuelta por dominio, sin login)\n-- para una futura landing (4.6, \"mini-sitio\", F3). `branding_config`/\n`custom_domain` ya son columnas reales de `Tenant`, nada sensible (eso\nvive en `sin_credentials`/`qr_gateway_config`, que nunca se exponen\naca). `tenant($clave)` en vez de `tenant()->only()`: mas seguro sobre\nun modelo con columnas \"virtuales\" via stancl/virtualcolumn",
+                "tags": [
+                    "Public"
+                ],
+                "responses": {
                     "200": {
                         "description": "",
                         "content": {
@@ -2625,79 +2833,19 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "numero": {
-                                                    "type": "string"
-                                                },
-                                                "digito_verif": {
-                                                    "type": "string"
-                                                },
-                                                "estado": {
-                                                    "type": "string"
-                                                },
-                                                "origin_city": {
-                                                    "type": "string"
-                                                },
-                                                "destination_city": {
-                                                    "type": "string"
-                                                },
-                                                "recipient_name": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Sin telefonos/direcciones completas ni quien causo cada evento\n(staff interno) -- esto es publico, sin login."
-                                                },
-                                                "events": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "estado": {
-                                                                "type": "string"
-                                                            },
-                                                            "ocurrido_en": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "estado",
-                                                            "ocurrido_en"
-                                                        ]
-                                                    }
-                                                }
+                                                "name": {},
+                                                "custom_domain": {},
+                                                "branding_config": {}
                                             },
                                             "required": [
-                                                "numero",
-                                                "digito_verif",
-                                                "estado",
-                                                "origin_city",
-                                                "destination_city",
-                                                "recipient_name",
-                                                "events"
+                                                "name",
+                                                "custom_domain",
+                                                "branding_config"
                                             ]
                                         }
                                     },
                                     "required": [
                                         "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "No se encontr\u00f3 ninguna gu\u00eda con ese n\u00famero."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
