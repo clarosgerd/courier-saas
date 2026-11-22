@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\CatalogoCentralController;
 use App\Http\Controllers\Api\EmpresaController;
 use App\Http\Controllers\Api\SuperAdminAuthController;
 use Illuminate\Support\Facades\Route;
@@ -30,5 +31,12 @@ Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->gro
         Route::post('/empresas/{tenant}/suspender', [EmpresaController::class, 'suspender'])->name('empresas.suspender');
         Route::post('/empresas/{tenant}/reactivar', [EmpresaController::class, 'reactivar'])->name('empresas.reactivar');
         Route::get('/empresas/{tenant}/uso', [EmpresaController::class, 'uso'])->name('empresas.uso');
+
+        // StageBACK -- catálogos/plantillas realmente centralizados (4.6).
+        Route::get('/catalogos', [CatalogoCentralController::class, 'tipos'])->name('catalogos.tipos');
+        Route::get('/catalogos/{tipo}', [CatalogoCentralController::class, 'index'])->name('catalogos.index');
+        Route::post('/catalogos/{tipo}', [CatalogoCentralController::class, 'store'])->name('catalogos.store');
+        Route::patch('/catalogos/{tipo}/{clave}', [CatalogoCentralController::class, 'update'])->name('catalogos.update');
+        Route::post('/catalogos/{tipo}/sincronizar', [CatalogoCentralController::class, 'sincronizar'])->name('catalogos.sincronizar');
     });
 });

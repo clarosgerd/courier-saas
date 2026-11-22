@@ -2022,3 +2022,64 @@ tenant -- solo se exponen como dato.
   estimado correctamente, uso sin plan asignado sigue contando guías pero no calcula excedente.
   Suite completa de este archivo: 11/11. Pint sin cambios de fondo (solo `fully_qualified_strict_types`/
   `ordered_imports` en el archivo de test).
+
+## StageBACK — catálogos/plantillas realmente centralizados: push on-demand (21/11/2026)
+
+Cierra el último punto del bloque "empresas afiliadas" (4.6). Hasta ahora `pais`/`ciudad`/
+`tipo_documento`/`estado_tracking`/`motivo_no_entrega`/`tipo_carga`/`tipo_embalaje` eran copias
+independientes sembradas directo en la migración de cada tenant -- si StageBACK quería agregar una
+ciudad o corregir una descripción, no había forma de propagarlo a las empresas ya existentes sin
+tocar cada BD a mano. `plantilla_notificacion` ni siquiera tenía semilla: cada tenant arrancaba
+vacío. Decisión del usuario (vía pregunta): **push on-demand** -- el maestro vive en `central_db`,
+StageBACK lo edita ahí, y una acción explícita lo empuja a todas las empresas. Se descartaron las
+otras 2 opciones: "solo semilla para tenants nuevos" (no resuelve a los ya existentes) y "lectura
+en vivo desde central" (acopla cada request de un tenant a `central_db` por un beneficio chico,
+dado que estos datos casi no cambian).
+
+- **Migración central nueva** (`2026_11_21_140000_create_catalogos_centrales_tables.php`, fuera de
+  `database/migrations/tenant/`) -- crea las 8 tablas maestras en `central_db` con **los mismos
+  nombres** que sus contrapartes de tenant (viven en bases distintas, no hay colisión real; permite
+  reusar una sola clave de registro para central y tenant). Sembrada con los mismos valores que ya
+  tenían las migraciones de tenant, para que el maestro arranque exactamente en sync con las
+  empresas existentes. Corrida contra `central_db` y `central_db_testing` (la lección de la sección
+  de "suspender/editar" de arriba: una migración central nueva hay que correrla contra las dos a
+  mano). `estado_tracking_tenant` (override *por empresa*, fase 2) queda afuera a propósito -- es
+  lo opuesto de "centralizado".
+- **`CatalogoCentralRegistry`** (`app/Support/`) -- un registro estático (`tipo` → `pk`, `unique_by`,
+  `columnas`) para los 8 catálogos/plantilla, evita escribir 8 Controllers/Actions casi idénticos.
+  `pk` es la clave con la que el CRUD central direcciona una fila (`codigo` o `id`, según la tabla);
+  `unique_by` es la clave **natural** con la que se empareja la misma fila entre central y cada
+  tenant durante la sincronización -- nunca el `id` autoincremental: cada tenant puede asignarle un
+  id físico distinto a la misma fila sin que importe (nada del dominio referencia el id de *otro*
+  lado, solo el propio -- `guia.ciudad_origen_id` de cada tenant apunta a la fila local de esa
+  misma empresa).
+- **`SincronizarCatalogoCentralAction`** -- lee el maestro de `central_db` (conexión central
+  explícita vía `config('tenancy.database.central_connection')`, para no depender de qué conexión
+  esté activa en el momento en que se la invoque) y hace `upsert()` (nunca `DELETE`) en cada tenant
+  (uno puntual o `Tenant::all()`). **Nunca borra del lado del tenant**: un código ya puede estar
+  referenciado por FK en datos reales (`guia.ciudad_origen_id`, `pieza.tipo_carga`, etc.) -- una
+  baja centralizada de verdad queda fuera de esta iteración, es una operación manual aparte.
+- **`CatalogoCentralController`** -- CRUD genérico sobre el registro: `GET /catalogos` (tipos
+  disponibles), `GET/POST /catalogos/{tipo}`, `PATCH /catalogos/{tipo}/{clave}`,
+  `POST /catalogos/{tipo}/sincronizar`. Sin `DELETE` a propósito, simétrico con que la
+  sincronización tampoco borra. Validación deliberadamente liviana (no hay panel admin todavía,
+  API pura): `unique_by` es `required` + `Rule::unique` en el alta, el resto `nullable` -- una
+  columna `NOT NULL` sin default que se omita la rechaza Postgres, no una regla de Laravel; una
+  omisión así hoy da un 500 con traza en vez de un 422 prolijo, aceptado conscientemente por ahora.
+- **`CrearEmpresaAction` ahora sincroniza los 8 catálogos sobre el tenant recién creado**, justo
+  después de crear el admin y antes del `catch` de limpieza -- así la empresa nueva nace con el
+  estado *vigente* del maestro central (no con lo que decía la migración el día que se escribió) y
+  con `plantilla_notificacion` ya poblada, que su propia migración deja vacía.
+- **Verificado de punta a punta con curl/tinker reales contra Postgres real**: edité el maestro
+  (agregué una ciudad, cambié un nombre público de estado), sincronicé contra `empresa-demo`, y el
+  tenant recibió exactamente ese cambio; probé alta+conflicto+edición+404 de `plantilla_notificacion`
+  y `tipo_carga` por HTTP con un token real de `super_admin`; confirmé que una empresa nueva nace
+  con la plantilla del maestro en vez de 0. Todo limpiado después (fila de prueba, tenant de
+  humo, token temporal).
+- Tests nuevos: `tests/Feature/CatalogoCentralTest.php` (8: lista tipos, sin token rechaza, alta de
+  empresa nace sincronizada, sincronizar empuja un alta a **todas** las empresas existentes,
+  sincronizar nunca borra una fila que el tenant ya tenía y el central no tiene, editar una fila,
+  editar clave inexistente da 404, clave natural repetida se rechaza). Un intento de corrida tuvo 1
+  falla por timeout transitorio de red contra el Postgres remoto (192.168.0.12) -- reproducido
+  aparte y en una corrida completa limpia después, confirmando que no es un bug real. Suite completa
+  del proyecto verificada sin regresiones tras esto.

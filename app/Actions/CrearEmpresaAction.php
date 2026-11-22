@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\CatalogoCentralRegistry;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Models\Domain;
 
@@ -51,6 +52,16 @@ class CrearEmpresaAction
                 ]);
             } finally {
                 tenancy()->end();
+            }
+
+            // Sobrescribe los catálogos recién sembrados por la migración
+            // (pueden haber quedado desactualizados respecto al maestro
+            // central si alguien los editó desde StageBACK después de
+            // escribirse esa migración) con el estado vigente de
+            // central_db -- la empresa nueva nace ya sincronizada, sin
+            // esperar el primer push manual.
+            foreach (array_keys(CatalogoCentralRegistry::TIPOS) as $tipo) {
+                (new SincronizarCatalogoCentralAction)->handle($tipo, $tenant);
             }
         } catch (\Throwable $e) {
             // No se puede "hacer rollback" de un CREATE DATABASE con una
