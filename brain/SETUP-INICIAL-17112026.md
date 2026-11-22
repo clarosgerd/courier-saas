@@ -2083,3 +2083,43 @@ dado que estos datos casi no cambian).
   falla por timeout transitorio de red contra el Postgres remoto (192.168.0.12) -- reproducido
   aparte y en una corrida completa limpia después, confirmando que no es un bug real. Suite completa
   del proyecto verificada sin regresiones tras esto.
+
+## StageBACK — monitoreo general: errores y salud por empresa (22/11/2026)
+
+Último punto de "monitoreo" (4.6: "uso, errores y salud de cada empresa") -- `uso` ya estaba hecho
+(sección de arriba). Sin APM/error-tracking externo en el proyecto (sin Sentry/Bugsnag), la fuente
+de verdad para "errores" es `failed_jobs`, que resultó estar en mejor forma de lo esperado para
+esto.
+
+- **Hallazgo real que simplifica todo**: la conexión `'failed'` de `config/queue.php` resuelve
+  siempre a la conexión nombrada `'pgsql'` (nunca a `'tenant'` -- `env('DB_CONNECTION', 'sqlite')`
+  en el config, y stancl/tenancy nunca reconfigura la conexión *nombrada* `'pgsql'`, solo crea una
+  conexión *aparte* llamada `'tenant'` y cambia cuál es la default). Eso ya centraliza
+  `failed_jobs` de todas las empresas en una sola tabla de `central_db`, sin que haga falta ningún
+  cambio de infraestructura. Y mejor todavía: `QueueTenancyBootstrapper` (stancl/tenancy) ya inyecta
+  `tenant_id` en el payload de cualquier job despachado con tenancy activa (`getPayload()` del
+  bootstrapper) -- un fallo real ya viene identificado con la empresa, sin instrumentación nueva.
+- **Bug real encontrado al intentar explotar esto por SQL**: filtrar con
+  `payload::jsonb ->> 'tenant_id'` revienta contra datos reales --
+  `SQLSTATE[22P05]: Untranslatable character ... \u0000 cannot be converted to text` -- porque
+  cualquier listener/job que serializa un modelo Eloquent en su payload lleva los bytes NUL que PHP
+  antepone a las propiedades privadas/protegidas al serializar (`\0ClassName\0propiedad`), y el
+  parser `jsonb` de Postgres no los acepta (limitación conocida de Postgres, no de este proyecto).
+  `json_decode()` de PHP no tiene ese problema -- la fix fue traer `payload`/`exception`/`failed_at`
+  como texto plano y filtrar/decodificar en PHP, no en SQL.
+- **`EvaluarSaludEmpresaAction`** -- `bd_alcanzable` (abre y cierra una conexión real a la BD del
+  tenant, `false` si el tenant no existe o la BD no responde, nunca lanza), `jobs_fallidos_total`,
+  `jobs_fallidos_24h` y `ultimo_error` (mensaje + fecha del fallo más reciente, o `null`).
+- **`GET /empresas/{tenant}/salud`** (`EmpresaController::salud()`), mismo patrón que `/uso` --
+  sin endpoint agregado para "todas las empresas a la vez": se mantiene simétrico con `/uso`, que
+  tampoco lo tiene; un futuro dashboard de StageBACK puede recorrer `/empresas` y pedir `/salud`
+  por fila, igual que haría con `/uso`.
+- Verificado con tinker/curl reales: contra `empresa-demo` sin fallos (bd_alcanzable=true, todo en
+  0); insertando una fila real en `failed_jobs` con `tenant_id` de una empresa y confirmando que
+  solo esa empresa la ve (otra empresa cualquiera sigue en 0); contra un tenant inexistente
+  (`bd_alcanzable=false`, sin excepción) -- este último caso no tiene test Pest porque la ruta usa
+  binding de modelo (404 antes de llegar al controller si el tenant no existe en absoluto), la
+  verificación quedó solo a nivel de Action vía tinker.
+- 2 tests nuevos en `EmpresaOnboardingTest.php` (sin fallos devuelve ceros; cuenta solo los fallos
+  de la empresa correcta y distingue últimas 24h de uno más viejo, insertando filas directo en
+  `failed_jobs` en vez de forzar un job real a fallar). Suite completa del archivo: 13/13.

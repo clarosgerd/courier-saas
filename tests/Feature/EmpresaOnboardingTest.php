@@ -8,6 +8,8 @@ use App\Models\SuperAdmin;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
@@ -283,5 +285,68 @@ class EmpresaOnboardingTest extends TestCase
             ->assertJsonPath('data.plan', null)
             ->assertJsonPath('data.excedente', null)
             ->assertJsonPath('data.cargo_excedente_estimado', null);
+    }
+
+    /**
+     * "Monitoreo" (4.6) -- errores y salud. `failed_jobs` es central
+     * (`QueueTenancyBootstrapper` de stancl/tenancy inyecta `tenant_id` en
+     * el payload de cualquier job despachado con tenancy activa), así que
+     * se simula insertando filas ahí directamente en vez de forzar un job
+     * real a fallar.
+     */
+    public function test_la_salud_de_una_empresa_sin_fallos_devuelve_bd_alcanzable_y_cero_errores(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-salud-sin-fallos');
+        $this->createdTenantIds[] = 'test-salud-sin-fallos';
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('http://courier-saas.test/api/empresas/test-salud-sin-fallos/salud')
+            ->assertOk()
+            ->assertJsonPath('data.bd_alcanzable', true)
+            ->assertJsonPath('data.jobs_fallidos_total', 0)
+            ->assertJsonPath('data.jobs_fallidos_24h', 0)
+            ->assertJsonPath('data.ultimo_error', null);
+    }
+
+    public function test_la_salud_cuenta_solo_los_fallos_de_esa_empresa_y_distingue_las_ultimas_24h(): void
+    {
+        $token = $this->tokenSuperAdmin();
+        $this->crearEmpresaDePrueba($token, 'test-salud-propios');
+        $this->crearEmpresaDePrueba($token, 'test-salud-ajenos');
+        $this->createdTenantIds[] = 'test-salud-propios';
+        $this->createdTenantIds[] = 'test-salud-ajenos';
+
+        DB::table('failed_jobs')->insert([
+            [
+                'uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default',
+                'payload' => json_encode(['tenant_id' => 'test-salud-propios']),
+                'exception' => "Exception: fallo reciente\n#0 {main}", 'failed_at' => now(),
+            ],
+            [
+                'uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default',
+                'payload' => json_encode(['tenant_id' => 'test-salud-propios']),
+                'exception' => "Exception: fallo viejo\n#0 {main}", 'failed_at' => now()->subDays(2),
+            ],
+            [
+                'uuid' => (string) Str::uuid(), 'connection' => 'redis', 'queue' => 'default',
+                'payload' => json_encode(['tenant_id' => 'test-salud-ajenos']),
+                'exception' => "Exception: no es mio\n#0 {main}", 'failed_at' => now(),
+            ],
+        ]);
+
+        try {
+            $this->withHeader('Authorization', "Bearer {$token}")
+                ->getJson('http://courier-saas.test/api/empresas/test-salud-propios/salud')
+                ->assertOk()
+                ->assertJsonPath('data.jobs_fallidos_total', 2)
+                ->assertJsonPath('data.jobs_fallidos_24h', 1)
+                ->assertJsonPath('data.ultimo_error.mensaje', 'Exception: fallo reciente');
+        } finally {
+            DB::table('failed_jobs')->whereIn('payload', [
+                json_encode(['tenant_id' => 'test-salud-propios']),
+                json_encode(['tenant_id' => 'test-salud-ajenos']),
+            ])->delete();
+        }
     }
 }

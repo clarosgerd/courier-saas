@@ -31,6 +31,7 @@ Route::domain(parse_url(config('app.url'), PHP_URL_HOST))->name('central.')->gro
         Route::post('/empresas/{tenant}/suspender', [EmpresaController::class, 'suspender'])->name('empresas.suspender');
         Route::post('/empresas/{tenant}/reactivar', [EmpresaController::class, 'reactivar'])->name('empresas.reactivar');
         Route::get('/empresas/{tenant}/uso', [EmpresaController::class, 'uso'])->name('empresas.uso');
+        Route::get('/empresas/{tenant}/salud', [EmpresaController::class, 'salud'])->name('empresas.salud');
 
         // StageBACK -- catálogos/plantillas realmente centralizados (4.6).
         Route::get('/catalogos', [CatalogoCentralController::class, 'tipos'])->name('catalogos.tipos');

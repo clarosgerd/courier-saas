@@ -852,6 +852,89 @@
                 }
             }
         },
+        "/empresas/{tenant}/salud": {
+            "get": {
+                "operationId": "central.empresas.salud",
+                "summary": "\"Monitoreo\" (4.6) -- errores y salud de la empresa (`uso` ya cubre\nla parte de uso). `bd_alcanzable` abre y cierra una conexi\u00f3n real a\nla BD del tenant; los fallos vienen de `failed_jobs` (central,\nidentificados por `tenant_id` en el payload)",
+                "tags": [
+                    "Empresa"
+                ],
+                "parameters": [
+                    {
+                        "name": "tenant",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tenant ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "bd_alcanzable": {
+                                                    "type": "boolean"
+                                                },
+                                                "jobs_fallidos_total": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "jobs_fallidos_24h": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "ultimo_error": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "mensaje",
+                                                        "fecha"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "bd_alcanzable",
+                                                "jobs_fallidos_total",
+                                                "jobs_fallidos_24h",
+                                                "ultimo_error"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "central.login",

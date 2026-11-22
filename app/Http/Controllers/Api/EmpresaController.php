@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\ActualizarEmpresaAction;
 use App\Actions\CalcularUsoEmpresaAction;
 use App\Actions\CrearEmpresaAction;
+use App\Actions\EvaluarSaludEmpresaAction;
 use App\Actions\ReactivarEmpresaAction;
 use App\Actions\SuspenderEmpresaAction;
 use App\Http\Controllers\Controller;
@@ -14,8 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * StageBACK -- "empresas afiliadas" (4.6 del documento guía). Catálogos/
- * plantillas centralizados y monitoreo siguen sin construir.
+ * StageBACK -- "empresas afiliadas" (4.6 del documento guía).
  */
 class EmpresaController extends Controller
 {
@@ -94,6 +94,17 @@ class EmpresaController extends Controller
      * cobro cerrado no corresponde bloquear la operación real de nadie).
      */
     public function uso(Tenant $tenant, CalcularUsoEmpresaAction $action): JsonResponse
+    {
+        return response()->json(['data' => $action->handle($tenant)]);
+    }
+
+    /**
+     * "Monitoreo" (4.6) -- errores y salud de la empresa (`uso` ya cubre
+     * la parte de uso). `bd_alcanzable` abre y cierra una conexión real a
+     * la BD del tenant; los fallos vienen de `failed_jobs` (central,
+     * identificados por `tenant_id` en el payload).
+     */
+    public function salud(Tenant $tenant, EvaluarSaludEmpresaAction $action): JsonResponse
     {
         return response()->json(['data' => $action->handle($tenant)]);
     }
