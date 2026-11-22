@@ -55,7 +55,10 @@ Route::middleware([
     // contra el motor de tarifas y el lookup por tracking_number).
     Route::middleware('throttle:30,1')->prefix('public')->name('public.')->group(function () {
         Route::post('/quote', [PublicController::class, 'quote'])->name('quote');
-        Route::get('/tracking/{numero}', [PublicController::class, 'tracking'])->name('tracking');
+        // where('.+') -- un codigo de pieza (Pieza::codigo, ej. "EMP-00000123-1/2") lleva un "/"
+        // literal; sin esto Laravel solo captura hasta el primer "/" como {numero}.
+        Route::get('/tracking/{numero}', [PublicController::class, 'tracking'])->where('numero', '.+')->name('tracking');
+        Route::get('/branding', [PublicController::class, 'branding'])->name('branding');
     });
 
     // Autogestión del destinatario (fase 8) -- público, identidad por token

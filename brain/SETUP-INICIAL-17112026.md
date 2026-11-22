@@ -2123,3 +2123,55 @@ esto.
 - 2 tests nuevos en `EmpresaOnboardingTest.php` (sin fallos devuelve ceros; cuenta solo los fallos
   de la empresa correcta y distingue últimas 24h de uno más viejo, insertando filas directo en
   `failed_jobs` en vez de forzar un job real a fallar). Suite completa del archivo: 13/13.
+
+## StageBACK — Página web pública (F3): endurecer la API pública, sin construir la vista (22/11/2026)
+
+Último punto de StageBACK (4.6). Pregunta al usuario sobre alcance: construir la vista en sí
+implicaría tocar frontend por primera vez en todo el proyecto (decisión de stack pendiente para
+StageADMIN/StageCLI/etc.), así que eligió explícitamente **"solo completar/endurecer la API
+pública"** -- nada de vista HTML/Blade/SPA todavía. El motor (`PublicController::quote()`/
+`tracking()`, T52) ya existía; se cerraron 3 huecos reales entre eso y lo que pide el charter
+(4.7)/la spec de pantallas (TRK-01) para que una futura landing tenga todo lo que necesita.
+
+- **Abreviar el nombre del destinatario** -- `abreviarNombre()` nuevo en `PublicController`: 1 sola
+  palabra se devuelve igual, 2+ se devuelve `"{primera} {inicial de la segunda, mb_substr}."` (ej.
+  "Ana Fernández López" → "Ana F."). Aplicado en `tracking()`, tanto para el hit por guía como por
+  pieza.
+- **Buscar por número de pieza, no solo de guía** (charter 4.7: "consulta por número de guía o
+  pieza"). `tracking(string $numero)`: si es puramente numérico, intenta primero `Guia` (como
+  antes) y ahora además agrega `'piezas' => [...]` con el código/estado de cada pieza (para la
+  "tabla por pieza" que pide la spec cuando una guía con varias piezas tiene estados distintos). Si
+  no hubo match de guía, intenta `Pieza::where('codigo', $numero)` (con `whereHas('guia', tipo
+  COURRIER)` para que una pieza de un AWB no se filtre por este endpoint) -- en ese caso
+  `estado`/`events` salen de la PIEZA, no de la guía (`numero`/`digito_verif`/ciudades/destinatario
+  siguen saliendo de `$pieza->guia`), más `'pieza_codigo'` para que quede claro el nivel de la
+  respuesta.
+  - **Bug real de ruteo encontrado y corregido**: `Pieza.codigo` lleva un `/` literal (formato
+    `"SIGLA-00000001-1/2"`) -- Laravel/Symfony no capturan un `/` dentro de un solo segmento
+    `{numero}` por defecto (solo llega hasta el primer `/`, el resto 404). Hubo que agregar
+    `->where('numero', '.+')` a la ruta para que el parámetro absorba el resto del path.
+- **`GET /api/public/branding`** -- nuevo, expone `name`/`custom_domain`/`branding_config` del
+  tenant actual (resuelto por dominio, sin login) para que una futura landing pinte logo/colores.
+  Estas 3 columnas ya eran reales en `Tenant` (`getCustomColumns()`), nada que construir del lado
+  de datos. Usa el helper `tenant($clave)` (no `tenant()->only()`, más seguro sobre un modelo con
+  columnas "virtuales" vía stancl/virtualcolumn). Decisión documentada, no un gap nuevo: hereda el
+  mismo comportamiento que ya tenían `quote()`/`tracking()` -- `RejectSuspendedTenant` corre para
+  todo el grupo `api` (incluido `prefix('public')`), así que una empresa suspendida ya no puede
+  cargar ni esto ni el cotizador/tracking hoy. Fijado con un test explícito para que cambiarlo a
+  futuro sea un diff visible.
+- **Bug real de test encontrado al verificar `branding`**: `jsonb` de Postgres no garantiza el
+  orden de las claves al guardar/leer un objeto -- un primer intento con `assertSame()` sobre el
+  array de `branding_config` falló por orden, no por contenido (`===` de PHP para arrays compara
+  también el orden). Fix: `assertEquals()`, no `assertSame()`, para comparar arrays asociativos.
+- Verificado con tinker real contra un tenant de humo con una guía de 2 piezas en estados distintos
+  (RUT/ENT): llamando a los métodos del controller directamente (no por HTTP) porque Redis/Docker
+  no estaba levantado y el request HTTP real pasa por `throttle` (que necesita `CACHE_STORE=redis`
+  del `.env` real) -- mismo tipo de limitación ya documentada para el queue driver, pero esta vez
+  del lado de cache/throttle en vez de colas. Los tests Pest sí cubren el camino HTTP completo
+  (`CACHE_STORE=array` en `phpunit.xml`, sin depender de Redis).
+- 7 tests nuevos en `tests/Feature/PublicEndpointsTest.php` (abrevia nombre de 2+ palabras / deja
+  igual 1 palabra, tabla por pieza con estados distintos, lookup por código de pieza con su propio
+  estado, 404 actualizado menciona "pieza", branding expone los 3 campos y nunca
+  `sin_credentials`/`qr_gateway_config`, branding 403 si la empresa está suspendida) + 1 test
+  existente ampliado (ahora también verifica `recipient_name` sin abreviar para un nombre de una
+  palabra y el array `piezas`). Suite completa del archivo: 9/9.

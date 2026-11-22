@@ -68,31 +68,109 @@ class PublicController extends Controller
         ]);
     }
 
-    /** Rastreo público por número de guía -- solo lo que un cliente necesita ver, nada interno. */
+    /**
+     * Rastreo público por número de guía o código de pieza -- solo lo que un
+     * cliente necesita ver, nada interno (4.7 del documento guía: "consulta
+     * por número de guía o pieza").
+     */
     public function tracking(string $numero): JsonResponse
     {
-        $guia = Guia::with('ciudadOrigen:id,nombre', 'ciudadDestino:id,nombre')
-            ->where('numero', (int) $numero)->where('tipo', 'COURRIER')->first();
+        $numero = trim($numero);
 
-        if (! $guia) {
-            return response()->json(['message' => 'No se encontró ninguna guía con ese número.'], 404);
+        if (ctype_digit($numero)) {
+            $guia = Guia::with('ciudadOrigen:id,nombre', 'ciudadDestino:id,nombre')
+                ->where('numero', (int) $numero)->where('tipo', 'COURRIER')->first();
+
+            if ($guia) {
+                return response()->json([
+                    'data' => [
+                        'numero' => $guia->numero,
+                        'digito_verif' => $guia->digito_verif,
+                        'estado' => $guia->estado,
+                        'origin_city' => $guia->ciudadOrigen?->nombre,
+                        'destination_city' => $guia->ciudadDestino?->nombre,
+                        // Sin telefonos/direcciones completas ni quien causo cada evento
+                        // (staff interno) -- esto es publico, sin login.
+                        'recipient_name' => $this->abreviarNombre($guia->destinatario['nombre'] ?? null),
+                        'events' => $guia->eventos()->get(['estado', 'ocurrido_en'])->map(fn ($e) => [
+                            'estado' => $e->estado,
+                            'ocurrido_en' => $e->ocurrido_en,
+                        ]),
+                        // Para armar la "tabla por pieza" cuando una guia con varias piezas
+                        // tiene estados que difieren entre si (spec de pantallas, TRK-01).
+                        'piezas' => $guia->piezas->map(fn ($p) => [
+                            'codigo' => $p->codigo,
+                            'estado' => $p->estado,
+                        ]),
+                    ],
+                ]);
+            }
         }
 
+        // No matcheo como guia (o el string no era puramente numerico) -- se
+        // prueba como codigo de pieza. whereHas('guia', tipo COURRIER) evita
+        // que una pieza de un AWB se filtre por este endpoint.
+        $pieza = Pieza::with('guia.ciudadOrigen:id,nombre', 'guia.ciudadDestino:id,nombre')
+            ->whereHas('guia', fn ($q) => $q->where('tipo', 'COURRIER'))
+            ->where('codigo', $numero)->first();
+
+        if ($pieza) {
+            $guia = $pieza->guia;
+
+            return response()->json([
+                'data' => [
+                    'numero' => $guia->numero,
+                    'digito_verif' => $guia->digito_verif,
+                    // Estado/eventos de la PIEZA, no de la guia -- cada pieza puede
+                    // estar en un punto distinto del recorrido.
+                    'estado' => $pieza->estado,
+                    'origin_city' => $guia->ciudadOrigen?->nombre,
+                    'destination_city' => $guia->ciudadDestino?->nombre,
+                    'recipient_name' => $this->abreviarNombre($guia->destinatario['nombre'] ?? null),
+                    'events' => $pieza->eventos()->get(['estado', 'ocurrido_en'])->map(fn ($e) => [
+                        'estado' => $e->estado,
+                        'ocurrido_en' => $e->ocurrido_en,
+                    ]),
+                    'pieza_codigo' => $pieza->codigo,
+                ],
+            ]);
+        }
+
+        return response()->json(['message' => 'No se encontró ninguna guía o pieza con ese número.'], 404);
+    }
+
+    /**
+     * Branding/dominio de la empresa actual (resuelta por dominio, sin login)
+     * -- para una futura landing (4.6, "mini-sitio", F3). `branding_config`/
+     * `custom_domain` ya son columnas reales de `Tenant`, nada sensible (eso
+     * vive en `sin_credentials`/`qr_gateway_config`, que nunca se exponen
+     * aca). `tenant($clave)` en vez de `tenant()->only()`: mas seguro sobre
+     * un modelo con columnas "virtuales" via stancl/virtualcolumn.
+     */
+    public function branding(): JsonResponse
+    {
         return response()->json([
             'data' => [
-                'numero' => $guia->numero,
-                'digito_verif' => $guia->digito_verif,
-                'estado' => $guia->estado,
-                'origin_city' => $guia->ciudadOrigen?->nombre,
-                'destination_city' => $guia->ciudadDestino?->nombre,
-                // Sin telefonos/direcciones completas ni quien causo cada evento
-                // (staff interno) -- esto es publico, sin login.
-                'recipient_name' => $guia->destinatario['nombre'] ?? null,
-                'events' => $guia->eventos()->get(['estado', 'ocurrido_en'])->map(fn ($e) => [
-                    'estado' => $e->estado,
-                    'ocurrido_en' => $e->ocurrido_en,
-                ]),
+                'name' => tenant('name'),
+                'custom_domain' => tenant('custom_domain'),
+                'branding_config' => tenant('branding_config'),
             ],
         ]);
+    }
+
+    /** "Ana Fernández López" -> "Ana F." -- nunca el nombre completo en un endpoint publico. */
+    private function abreviarNombre(?string $nombre): ?string
+    {
+        if (! $nombre) {
+            return $nombre;
+        }
+
+        $palabras = array_values(array_filter(explode(' ', trim($nombre))));
+
+        if (count($palabras) < 2) {
+            return $nombre;
+        }
+
+        return $palabras[0].' '.mb_strtoupper(mb_substr($palabras[1], 0, 1)).'.';
     }
 }
