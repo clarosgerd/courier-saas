@@ -2219,3 +2219,47 @@ por cada tabla/filtro interactivo).
   central no toca tenancy para nada y que una empresa suspendida sigue bloqueada (403) también en
   este endpoint. Todo el código de humo (componente, ruta, vista, test) se borró después de
   confirmar -- no queda en el repo.
+
+## Frontend StageBACK + StageWeb — Paso 2: login + layout + rutas protegidas (22/11/2026)
+
+- **Guard nuevo `super_admin_web`** en `config/auth.php` (driver `session`, provider `super_admins`
+  -- ya existía). No toca `super_admin` (sanctum, sigue siendo el que usa `routes/api.php`). Nombre
+  explícito (no `web`) para no chocar con un futuro guard de sesión del lado del tenant.
+  `bootstrap/app.php`: `$middleware->redirectGuestsTo(fn () => route('stageback.login'))`.
+- **`App\Livewire\StageBack\Auth\Login`** -- `Auth::guard('super_admin_web')->attempt(...)` directo
+  contra `SuperAdmin`, sesión real de PHP (nunca token sanctum).
+- **Bug real de Livewire encontrado de inmediato** (afecta a CUALQUIER componente full-page, no
+  solo a este): un componente Livewire solo puede tener **un** elemento raíz HTML. Poner
+  `<x-layouts.stageback>{{ contenido }}</x-layouts.stageback>` (con el `<!doctype html>` completo
+  adentro) como la vista del propio componente revienta con
+  `MultipleRootElementsDetectedException`. La forma correcta: el atributo
+  `#[Layout('components.layouts.stageback')]` en la clase del componente, y la vista del componente
+  reducida a un solo `<div>` -- Livewire envuelve ESE div con el layout por fuera, sin que el layout
+  cuente como parte del árbol que Livewire rastrea. Aplica a los 6 componentes de este paso
+  (`Login`, `Empresas/Index`, `Empresas/Show`, `Empresas/CrearWizard`, `Monitoreo/Index`,
+  `Catalogos/Index`).
+- **`routes/web.php`** -- envuelto en `Route::domain(parse_url(config('app.url'), PHP_URL_HOST))`
+  (igual que `routes/api.php`), sin esto la ruta nueva "robaría" el request de cualquier subdominio
+  de tenant antes de que `routes/tenant.php` lo vea. `/login` (`guest:super_admin_web`), `/logout`
+  (POST, `auth:super_admin_web`), y bajo `auth:super_admin_web`: `/` redirige a `/empresas`,
+  `/empresas`, `/empresas/nueva`, `/empresas/{tenant}`, `/monitoreo`, `/catalogos`.
+- **`Empresas/Index` (BCK-01) ya con contenido real** (no placeholder): reusa la misma query que
+  `EmpresaController::index()` (`Tenant::with('plan')`), filtro en vivo por nombre/estado
+  (`wire:model.live`). v1 muestra solo lo que el backend ya tiene (nombre, sigla vía
+  `Tenant::siglaOperativa()`, plan, estado, alta) -- sucursales/usuarios/guías del mes por fila
+  quedan para una agregación cacheada futura, sin botón "entrar como soporte" (decisión del
+  usuario, fase aparte). `Empresas/Show`, `Empresas/CrearWizard`, `Monitoreo/Index`,
+  `Catalogos/Index` quedan como placeholders explícitos ("pendiente -- paso N del plan") hasta sus
+  pasos correspondientes.
+- **Regresión real encontrada al correr la suite completa**: `tests/Feature/ExampleTest.php` (el
+  test default que trae cualquier `laravel new`) asumía que `GET /` devuelve 200 -- ahora
+  redirige (302) a `/empresas`→`/login`. No era un bug, era una suposición que dejó de valer por el
+  cambio legítimo de rutas; se borró el archivo (nunca probó nada específico de este proyecto).
+- **Sin verificación visual con navegador real para este paso**: no hay ninguna herramienta de
+  browser real conectada en esta sesión (Pencil no está conectado a la app de escritorio, sin
+  Chrome-in-browser habilitado) -- la cobertura de este paso queda en los tests Pest
+  (`assertSee`/flujo de login-logout completo), no en una inspección visual pixel a pixel. Pendiente
+  cuando haya forma de verlo en un navegador real.
+- Tests nuevos: `tests/Feature/StageBack/LoginTest.php` (3: ruta protegida sin sesión redirige,
+  credenciales correctas/incorrectas, logout cierra sesión). Suite completa del proyecto: 163/163
+  tras borrar `ExampleTest.php`.

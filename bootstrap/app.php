@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class, 'idempotent' => EnsureIdempotency::class]);
+        // StageBACK -- unica ruta "web" con sesion de todo el proyecto hasta ahora.
+        $middleware->redirectGuestsTo(fn () => route('stageback.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

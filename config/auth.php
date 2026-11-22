@@ -49,6 +49,14 @@ return [
             'driver' => 'sanctum',
             'provider' => 'super_admins',
         ],
+
+        // StageBACK (frontend Livewire, dominio central) -- sesion real de PHP, no token.
+        // Nombre explicito 'super_admin_web' (no 'web') para no chocar con un futuro guard
+        // de sesion del lado del tenant (provider 'users', hoy sin uso).
+        'super_admin_web' => [
+            'driver' => 'session',
+            'provider' => 'super_admins',
+        ],
     ],
 
     /*
