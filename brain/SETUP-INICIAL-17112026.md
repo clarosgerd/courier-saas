@@ -2175,3 +2175,47 @@ pública"** -- nada de vista HTML/Blade/SPA todavía. El motor (`PublicControlle
   `sin_credentials`/`qr_gateway_config`, branding 403 si la empresa está suspendida) + 1 test
   existente ampliado (ahora también verifica `recipient_name` sin abreviar para un nombre de una
   palabra y el array `piezas`). Suite completa del archivo: 9/9.
+
+## Frontend StageBACK + StageWeb — Paso 1: instalar Livewire (22/11/2026)
+
+Primer frontend real del proyecto (todo lo anterior era API pura). Stack decidido con el usuario:
+**Blade + Livewire + Tailwind** (el repo solo tenía el starter kit default de Laravel -- Tailwind
+v4 + Vite, cero React/Vue/Inertia/Livewire -- confirmado en `package.json`/`vite.config.js`). Se
+descartó una SPA (tooling nuevo que el proyecto no tiene) y JS vanilla a mano (mucho trabajo manual
+por cada tabla/filtro interactivo).
+
+- `composer require livewire/livewire` -- instaló **v4.4.9** (no v3 como se asumió al planear; la
+  convención `--class` de `php artisan make:livewire` sigue dando el layout clásico
+  `app/Livewire/X.php` + `resources/views/livewire/x.blade.php`, que es el que se usa en todo este
+  plan -- v4 por default genera "single-file components" bajo `resources/views/components/⚡...`,
+  no es lo que se quiere acá).
+- **Bug de infraestructura real, el más delicado de instalar Livewire**: esta app sirve StageBACK
+  (dominio central) y StageWeb (dominio de cada tenant) desde el mismo único endpoint
+  `POST /livewire/update` que Livewire registra solo. Sin nada más, ese endpoint corre con el
+  middleware group `web` a secas -- nunca pasa por `InitializeTenancyByDomain`. Una isla reactiva
+  de StageWeb (cotizador/tracking) en `empresa-x.courier-saas.test` dispararía ese POST contra la
+  conexión **central**, no contra `tenant_empresa-x`. Fix: `App\Http\Middleware\
+  InitializeTenancyForLivewireUpdate` (deja pasar tal cual si el Host está en
+  `config('tenancy.central_domains')`, si no delega en `InitializeTenancyByDomain` real +
+  bloqueo de suspendida, nunca reimplementa esa lógica), registrado vía
+  `Livewire::setUpdateRoute()` en `AppServiceProvider::boot()`.
+- **Por qué `setUpdateRoute()` y no una ruta aparte**: Livewire arma la URL que el JS del navegador
+  va a llamar en base a cuál ruta encuentra registrada con nombre `*livewire.update` -- si se llama
+  a `setUpdateRoute()` desde el `boot()` de un provider de la *app* (no de un paquete), corre antes
+  que el `boot()` del propio mecanismo `HandleRequests` de Livewire (los providers de la app
+  bootean antes que los auto-descubiertos), así que Livewire nunca llega a registrar su ruta
+  default -- confirmado con `php artisan route:list --path=update -v`: una sola ruta, con el
+  middleware correcto en la cadena.
+- **Verificación real de punta a punta** (no solo lectura de código): un componente Livewire de
+  humo (`SmokeTenancyCheck`, borrado después) con un botón que vuelve a leer `tenant('name')`.
+  Primer intento de probarlo con `curl` a mano replicando el protocolo de Livewire (snapshot +
+  checksum + token CSRF) dio 419 -- **no era un bug real**: `VerifyCsrfToken::runningUnitTests()`
+  de Laravel salta la verificación de CSRF dentro de tests, así que la forma correcta de probar
+  esto es con un test Pest real golpeando la ruta real (`$this->postJson($updateUri, [...])`
+  reusando el `wire:snapshot`/`data-update-uri` que trae la carga inicial de la página), no
+  replicando el handshake HTTP a mano. Con eso: confirmado que un `wire:click` real en el dominio
+  de un tenant de prueba actualiza el componente y `tenant('name')` adentro de `clickear()` devuelve
+  el tenant correcto; confirmado por separado (llamando al middleware directo) que el dominio
+  central no toca tenancy para nada y que una empresa suspendida sigue bloqueada (403) también en
+  este endpoint. Todo el código de humo (componente, ruta, vista, test) se borró después de
+  confirmar -- no queda en el repo.

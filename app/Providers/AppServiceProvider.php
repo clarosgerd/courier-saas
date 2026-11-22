@@ -2,13 +2,16 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\InitializeTenancyForLivewireUpdate;
 use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
 use Dedoc\Scramble\Scramble;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +42,23 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureApiDocs();
+        $this->configureLivewireUpdateRoute();
+    }
+
+    /**
+     * Esta app sirve StageBACK (dominio central) y StageWeb (dominio de
+     * cada tenant) desde el mismo endpoint `/livewire/update` -- hay que
+     * resolver el tenant según el Host antes de procesar la actualización
+     * del componente, ver `InitializeTenancyForLivewireUpdate`. Llamar a
+     * esto en `boot()` de un provider de la app (no de un paquete) hace que
+     * corra antes que el `boot()` del propio `HandleRequests` de Livewire
+     * (los providers de la app bootean antes que los auto-descubiertos), así
+     * que Livewire nunca llega a registrar su ruta default sin esto.
+     */
+    private function configureLivewireUpdateRoute(): void
+    {
+        Livewire::setUpdateRoute(fn ($handle, $path) => RouteFacade::post($path, $handle)
+            ->middleware(['web', InitializeTenancyForLivewireUpdate::class]));
     }
 
     /**
