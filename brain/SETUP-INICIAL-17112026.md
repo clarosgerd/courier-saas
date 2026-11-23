@@ -2296,3 +2296,26 @@ por cada tabla/filtro interactivo).
   suspender/reactivar cambian el estado, suspender dos veces no revienta y muestra el error, la
   ruta real `/empresas/{tenant}` muestra la ficha). Suite completa del proyecto verificada sin
   regresiones.
+
+## Frontend StageBACK — Paso 5: wizard de alta de 4 pasos (BCK-02) (22/11/2026)
+
+- **Refactor**: `CrearEmpresaAction::rules()`/`::messages()` (métodos estáticos) reusados por
+  `EmpresaController::store()` (API) y `Empresas\CrearWizard` (Livewire) -- antes estaban inline en
+  el controller. No funcional, cubierto por `EmpresaOnboardingTest.php` tal cual (13/13 sin
+  cambios).
+- **`App\Livewire\StageBack\Empresas\CrearWizard`** -- 4 pasos: Datos (nombre/slug/dominio propio),
+  Plan (plan/estado inicial), Administrador (nombre/correo), Confirmación (resumen + alta real).
+  **Decisión explícita, no fabricar algo sin backend**: la spec de pantallas (BCK-02) menciona un
+  paso "Primera sucursal" que no existe -- `CrearEmpresaAction` no crea ninguna sucursal hoy. Se
+  mantienen los 4 pasos pero sin ese contenido inventado; el cuarto paso (plan+estado) ocupa su
+  lugar.
+  - Validación por paso (`reglasDelPaso()`) reusa el mismo `CrearEmpresaAction::rules()`
+    completo, solo recortado a los campos de cada paso -- nunca duplica las reglas.
+  - La contraseña temporal del admin se muestra una sola vez al terminar (mismo criterio ya
+    establecido en todo el proyecto para secretos de un solo uso), con link directo a la ficha de
+    la empresa recién creada.
+- Tests nuevos: `tests/Feature/StageBack/EmpresaCrearWizardTest.php` (4: recorre los 4 pasos y
+  crea una empresa real con admin que puede loguearse -- mismas aserciones de fondo que
+  `EmpresaOnboardingTest`, disparadas por el componente; slug repetido se rechaza sin crear nada;
+  slug con formato inválido se rechaza; la ruta real `/empresas/nueva` está protegida y
+  renderiza). Suite completa del proyecto verificada sin regresiones.

@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\CatalogoCentralRegistry;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Stancl\Tenancy\Database\Models\Domain;
 
 /**
@@ -75,5 +76,30 @@ class CrearEmpresaAction
         }
 
         return ['tenant' => $tenant, 'dominio' => $dominio, 'admin' => $admin, 'password_temporal' => $passwordTemporal];
+    }
+
+    /**
+     * Reusada por `EmpresaController::store()` (API) y `Empresas\CrearWizard` (StageBACK Livewire).
+     * Mensajes aparte (`messages()`) porque `slug.regex` necesita texto en español, no el genérico
+     * de Laravel.
+     */
+    public static function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'id'), Rule::unique('tenants', 'slug')],
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'status' => ['nullable', Rule::in(['trial', 'active', 'suspended'])],
+            'custom_domain' => ['nullable', 'string', 'max:150'],
+            'admin_nombre' => ['required', 'string', 'max:150'],
+            'admin_email' => ['required', 'email', 'max:150'],
+        ];
+    }
+
+    public static function messages(): array
+    {
+        return [
+            'slug.regex' => 'El identificador solo puede tener minúsculas, números y guiones (ej. empresa-acme).',
+        ];
     }
 }

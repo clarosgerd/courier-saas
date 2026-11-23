@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * StageBACK -- "empresas afiliadas" (4.6 del documento guía).
@@ -40,17 +39,7 @@ class EmpresaController extends Controller
      */
     public function store(Request $request, CrearEmpresaAction $action): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'slug' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'id'), Rule::unique('tenants', 'slug')],
-            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
-            'status' => ['nullable', Rule::in(['trial', 'active', 'suspended'])],
-            'custom_domain' => ['nullable', 'string', 'max:150'],
-            'admin_nombre' => ['required', 'string', 'max:150'],
-            'admin_email' => ['required', 'email', 'max:150'],
-        ], [
-            'slug.regex' => 'El identificador solo puede tener minúsculas, números y guiones (ej. empresa-acme).',
-        ]);
+        $data = $request->validate(CrearEmpresaAction::rules(), CrearEmpresaAction::messages());
 
         $resultado = $action->handle($data);
 
