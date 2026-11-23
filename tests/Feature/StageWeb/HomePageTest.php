@@ -4,6 +4,7 @@ namespace Tests\Feature\StageWeb;
 
 use App\Models\Branch;
 use App\Models\Servicio;
+use Illuminate\Support\Facades\Vite;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -50,6 +51,20 @@ class HomePageTest extends TestCase
             ->assertOk()
             ->assertSee('Todavía no hay servicios publicados')
             ->assertSee('Todavía no hay sucursales publicadas');
+    }
+
+    public function test_el_css_de_vite_se_sirve_desde_public_y_no_desde_el_storage_del_tenant(): void
+    {
+        $this->createTenant('test-stageweb-assets');
+        tenancy()->end();
+
+        // Forzar el build compilado aunque haya un `npm run dev` corriendo (public/hot).
+        Vite::useHotFile(storage_path('framework/testing/sin-vite-dev.hot'));
+
+        $this->get('http://test-stageweb-assets.courier-saas.test/')
+            ->assertOk()
+            ->assertSee('/build/assets/', false)
+            ->assertDontSee('/tenancy/assets/', false);
     }
 
     public function test_una_empresa_suspendida_bloquea_tambien_su_sitio_publico(): void

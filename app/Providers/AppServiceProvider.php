@@ -9,6 +9,7 @@ use App\Support\WhatsApp\WhatsAppSender;
 use Dedoc\Scramble\Scramble;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -43,6 +44,18 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureApiDocs();
         $this->configureLivewireUpdateRoute();
+        $this->configureViteAssetPaths();
+    }
+
+    /**
+     * Con `asset_helper_tenancy` activo, dentro de un tenant `asset()` apunta a
+     * `/tenancy/assets/...` (archivos del storage de ESE tenant) -- y `@vite` usa
+     * `asset()`, así que el CSS/JS compilado de StageWeb daba 404. El build de
+     * Vite vive en `public/` y es el mismo para todos: va por `global_asset()`.
+     */
+    private function configureViteAssetPaths(): void
+    {
+        Vite::createAssetPathsUsing(fn (string $path, ?bool $secure = null) => global_asset($path));
     }
 
     /**
