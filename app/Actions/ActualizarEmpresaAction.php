@@ -20,4 +20,15 @@ class ActualizarEmpresaAction
 
         return $tenant;
     }
+
+    /** Reusada por `EmpresaController::update()` (API) y `Empresas\Show` (StageBACK Livewire). */
+    public static function rules(): array
+    {
+        return [
+            'name' => ['sometimes', 'string', 'max:150'],
+            'plan_id' => ['sometimes', 'nullable', 'integer', 'exists:plans,id'],
+            'custom_domain' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'branding_config' => ['sometimes', 'nullable', 'array'],
+        ];
+    }
 }

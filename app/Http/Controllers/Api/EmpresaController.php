@@ -67,12 +67,7 @@ class EmpresaController extends Controller
     /** Edita una empresa existente -- nunca `status` (ver `suspender()`/`reactivar()`) ni `slug`/`id`. */
     public function update(Request $request, Tenant $tenant, ActualizarEmpresaAction $action): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:150'],
-            'plan_id' => ['sometimes', 'nullable', 'integer', 'exists:plans,id'],
-            'custom_domain' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'branding_config' => ['sometimes', 'nullable', 'array'],
-        ]);
+        $data = $request->validate(ActualizarEmpresaAction::rules());
 
         return response()->json(['data' => $action->handle($tenant, $data)->only(['id', 'name', 'slug', 'status', 'plan_id', 'custom_domain', 'branding_config'])]);
     }

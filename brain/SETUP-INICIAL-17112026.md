@@ -2263,3 +2263,36 @@ por cada tabla/filtro interactivo).
 - Tests nuevos: `tests/Feature/StageBack/LoginTest.php` (3: ruta protegida sin sesión redirige,
   credenciales correctas/incorrectas, logout cierra sesión). Suite completa del proyecto: 163/163
   tras borrar `ExampleTest.php`.
+
+## Frontend StageBACK — Paso 4: ficha de empresa completa (BCK-02) (22/11/2026)
+
+- **Refactor chico primero** (lo pedía el plan antes del wizard de alta, pero `Show` también
+  necesita las mismas reglas de "editar"): `ActualizarEmpresaAction::rules()` (método estático)
+  reusado por `EmpresaController::update()` (API) y `Empresas\Show` (Livewire) -- antes estaban
+  solo inline en el controller. No funcional, cubierto por `EmpresaOnboardingTest.php` tal cual
+  (13/13 sin cambios).
+- **`App\Livewire\StageBack\Empresas\Show`** -- editar (nombre/plan/dominio propio, mismas reglas
+  que la API), suspender/reactivar (`SuspenderEmpresaAction`/`ReactivarEmpresaAction`, con
+  `wire:confirm` antes de ejecutar), historial (`Activity::forSubject($tenant)`, mismo patrón ya
+  probado en `EmpresaOnboardingTest.php`: leer `attribute_changes`, no `properties`).
+- **Bug real de aislamiento entre test *runs*, no del componente**: `central_db_testing` es
+  compartida (no se recrea por corrida) -- un test que reusa el mismo id de tenant entre corridas
+  (`test-show-editar`) deja filas viejas en `activity_log` (`cleanupTenants()` borra el tenant y su
+  BD física, pero no sus registros de auditoría central, que quedan huérfanos). Una corrida
+  posterior con el MISMO id puede generar una fila nueva con el mismo `created_at` (al segundo) que
+  una vieja, y `Activity::latest()->first()` (ordena solo por `created_at`) puede devolver la fila
+  equivocada no-determinísticamente. Fix doble: (1) `Show::render()` ahora ordena
+  `orderByDesc('created_at')->orderByDesc('id')` -- `id` nunca empata, mejora real aplicable
+  también en producción, no solo en tests; (2) el test limpia sus propias filas de
+  `activity_log` en `tearDown()`, mismo criterio que `cleanupTenants()` ya aplica a los tenants.
+  Confirmado determinístico corriendo el archivo 2 veces seguidas.
+- **Vuelta a aparecer en la suite completa** -- el fix de arriba solo tocó la query de
+  `Show::render()`; la propia aserción del test (`Activity::forSubject($tenant)->latest()->first()`)
+  seguía sin el desempate por `id`, y ese test crea 2 `activity_log` para el mismo tenant (el
+  `$tenant->update(['name' => 'Nombre Original'])` del setup + el de `guardar()`) que empatan en
+  `created_at` igual. Mismo fix aplicado a la query del test (`orderByDesc('id')`, no `latest()` a
+  secas) -- confirmado corriendo el archivo 3 veces seguidas.
+- Tests nuevos: `tests/Feature/StageBack/EmpresaShowTest.php` (4: editar deja auditoría real,
+  suspender/reactivar cambian el estado, suspender dos veces no revienta y muestra el error, la
+  ruta real `/empresas/{tenant}` muestra la ficha). Suite completa del proyecto verificada sin
+  regresiones.
