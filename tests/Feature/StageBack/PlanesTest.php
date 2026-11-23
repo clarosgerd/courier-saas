@@ -7,10 +7,12 @@ use App\Livewire\Producto\Registro;
 use App\Livewire\StageBack\Empresas\Show;
 use App\Livewire\StageBack\Planes\Index;
 use App\Livewire\StageBack\Solicitudes\Index as SolicitudesIndex;
+use App\Mail\PlanCambiado;
 use App\Models\Plan;
 use App\Models\SolicitudEmpresa;
 use App\Models\SuperAdmin;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -142,6 +144,35 @@ class PlanesTest extends TestCase
         (new AprobarSolicitudEmpresaAction)->handle($solicitud, $this->actingAsSuperAdmin());
 
         $this->assertNull(Tenant::findOrFail('test-plan-sin')->plan_id);
+    }
+
+    public function test_cambiar_el_plan_desde_la_ficha_avisa_a_los_admins_activos(): void
+    {
+        $this->actingAsSuperAdmin();
+        $basico = $this->plan('Test Plan Aviso A');
+        $pro = $this->plan('Test Plan Aviso B', ['features' => ['Hasta 5 sucursales']]);
+        $tenant = $this->createTenant('test-plan-aviso');
+        $tenant->run(function () {
+            User::create(['name' => 'Admin', 'email' => 'admin@plan-aviso.test', 'password' => 'Clave2026x', 'role' => 'admin']);
+            User::create(['name' => 'Baja', 'email' => 'baja@plan-aviso.test', 'password' => 'Clave2026x', 'role' => 'admin', 'is_active' => false]);
+        });
+        tenancy()->end();
+        $tenant->update(['plan_id' => $basico->id]);
+
+        Livewire::test(Show::class, ['tenant' => $tenant->fresh()])
+            ->call('editar')->set('planId', $pro->id)->call('guardar')
+            ->assertSee('Se avisó por correo a admin@plan-aviso.test');
+
+        Mail::assertSent(PlanCambiado::class, fn (PlanCambiado $m) => $m->hasTo('admin@plan-aviso.test')
+            && ! $m->hasTo('baja@plan-aviso.test')
+            && $m->anterior?->id === $basico->id && $m->nuevo?->id === $pro->id
+            && str_contains($m->render(), 'Hasta 5 sucursales'));
+
+        // Guardar sin tocar el plan no vuelve a avisar.
+        Mail::fake();
+        Livewire::test(Show::class, ['tenant' => $tenant->fresh()])
+            ->call('editar')->set('name', 'Otro nombre')->call('guardar');
+        Mail::assertNothingSent();
     }
 
     public function test_la_ficha_muestra_el_uso_del_mes_contra_el_plan(): void

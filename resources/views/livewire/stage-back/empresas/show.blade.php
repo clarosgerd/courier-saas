@@ -26,6 +26,10 @@
         </div>
     </div>
 
+    @if ($avisoPlan)
+        <p class="mb-4 rounded bg-green-50 px-3 py-2 text-sm text-green-800">{{ $avisoPlan }}</p>
+    @endif
+
     @if ($error)
         <p class="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $error }}</p>
     @endif

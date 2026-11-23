@@ -7,12 +7,14 @@ use App\Actions\CalcularUsoEmpresaAction;
 use App\Actions\ReactivarEmpresaAction;
 use App\Actions\RegenerarPasswordAdminAction;
 use App\Actions\SuspenderEmpresaAction;
+use App\Mail\PlanCambiado;
 use App\Models\Plan;
 use App\Models\SolicitudEmpresa;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\UrlEmpresa;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -37,6 +39,8 @@ class Show extends Component
     public string $customDomain = '';
 
     public ?string $error = null;
+
+    public ?string $avisoPlan = null;
 
     /** @var ?array{email: string, password_temporal: string, correo_enviado: bool} */
     public ?array $passwordRegenerada = null;
@@ -74,13 +78,39 @@ class Show extends Component
             'customDomain' => ActualizarEmpresaAction::rules()['custom_domain'],
         ], [], ['planId' => 'plan', 'customDomain' => 'dominio propio']);
 
+        $planAnterior = $this->tenant->plan;
+        $this->avisoPlan = null;
+
         $this->tenant = (new ActualizarEmpresaAction)->handle($this->tenant, [
             'name' => $data['name'],
             'plan_id' => $data['planId'],
             'custom_domain' => $data['customDomain'] ?: null,
         ])->load('plan');
 
+        if ($planAnterior?->id !== $this->tenant->plan_id) {
+            $this->avisarCambioDePlan($planAnterior);
+        }
+
         $this->editando = false;
+    }
+
+    /** Avisa a los admins activos de la empresa. Si el correo falla, el cambio ya quedó hecho igual. */
+    private function avisarCambioDePlan(?Plan $planAnterior): void
+    {
+        $destinatarios = $this->administradores()?->where('is_active', true)->pluck('email') ?? collect();
+        if ($destinatarios->isEmpty()) {
+            $this->avisoPlan = 'Plan actualizado. La empresa no tiene administradores activos a quienes avisar.';
+
+            return;
+        }
+
+        try {
+            Mail::to($destinatarios->all())->send(new PlanCambiado($this->tenant, $planAnterior, $this->tenant->plan));
+            $this->avisoPlan = 'Plan actualizado. Se avisó por correo a '.$destinatarios->implode(', ').'.';
+        } catch (\Throwable $e) {
+            report($e);
+            $this->avisoPlan = 'Plan actualizado, pero no se pudo enviar el aviso por correo.';
+        }
     }
 
     public function suspender(): void
