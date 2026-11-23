@@ -5,9 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Tarifario extends Model
 {
+    // StageADMIN (ADM-07/08): "Último cambio por… el…" en cada pantalla de configuración.
+    use LogsActivity;
+
     protected $table = 'tarifario';
 
     public const UPDATED_AT = 'updated_at';
@@ -59,5 +64,10 @@ class Tarifario extends Model
         return $query->where('activo', true)
             ->where('vigente_desde', '<=', now())
             ->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', now()));
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

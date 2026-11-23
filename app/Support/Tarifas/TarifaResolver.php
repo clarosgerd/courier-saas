@@ -95,11 +95,23 @@ class TarifaResolver
 
     private function calcularPorMatriz(Tarifario $tarifario, Guia $guia, float $pesoTarifable): ?float
     {
+        return $this->fleteMatriz($tarifario, (int) $guia->ciudad_origen_id, (int) $guia->ciudad_destino_id, $pesoTarifable);
+    }
+
+    /**
+     * Flete de un tarifario MATRIZ para una ruta y un peso ya tarifable -- público para el
+     * simulador del editor de tarifarios (StageADMIN), que prueba un tarifario puntual (aunque
+     * todavía no esté vigente) sin armar una guía.
+     */
+    public function fleteMatriz(Tarifario $tarifario, int $ciudadOrigenId, int $ciudadDestinoId, float $pesoTarifable): ?float
+    {
         $rango = TarifaRango::where('tarifario_id', $tarifario->id)
-            ->where('ciudad_origen_id', $guia->ciudad_origen_id)
-            ->where('ciudad_destino_id', $guia->ciudad_destino_id)
+            ->where('ciudad_origen_id', $ciudadOrigenId)
+            ->where('ciudad_destino_id', $ciudadDestinoId)
             ->where('peso_desde', '<=', $pesoTarifable)
             ->where(fn ($q) => $q->whereNull('peso_hasta')->orWhere('peso_hasta', '>=', $pesoTarifable))
+            // En la frontera (hasta 1 kg / desde 1 kg) gana el rango de abajo: "hasta" es inclusivo.
+            ->orderBy('peso_desde')
             ->first();
 
         if (! $rango) {
@@ -118,9 +130,16 @@ class TarifaResolver
             return null;
         }
 
+        return $this->fleteDistancia($tarifario, $km, $pesoTarifable);
+    }
+
+    /** Flete de un tarifario DISTANCIA para km ya calculados -- público por la misma razón que `fleteMatriz()`. */
+    public function fleteDistancia(Tarifario $tarifario, float $km, float $pesoTarifable): ?float
+    {
         $tramo = TarifaDistancia::where('tarifario_id', $tarifario->id)
             ->where('km_desde', '<=', $km)
             ->where(fn ($q) => $q->whereNull('km_hasta')->orWhere('km_hasta', '>=', $km))
+            ->orderBy('km_desde')
             ->first();
 
         if (! $tramo) {

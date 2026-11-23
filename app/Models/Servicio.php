@@ -5,9 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Servicio extends Model
 {
+    // StageADMIN (ADM-07/08): "Último cambio por… el…" en cada pantalla de configuración.
+    use LogsActivity;
+
     // Sin esto, Eloquent pluraliza en inglés ("servicios") -- bug real encontrado
     // con el primer test de esta fase ("relation servicios does not exist"), la
     // tabla real se llama "servicio", singular como el resto del dominio.
@@ -45,5 +50,10 @@ class Servicio extends Model
     public function tarifarios(): HasMany
     {
         return $this->hasMany(Tarifario::class);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

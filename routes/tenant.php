@@ -18,6 +18,9 @@ use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\RejectSuspendedTenant;
 use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
 use App\Livewire\Empresa\Login as EmpresaLogin;
+use App\Livewire\Empresa\Servicios\Index as ServiciosIndex;
+use App\Livewire\Empresa\Tarifarios\Editor as TarifarioEditor;
+use App\Livewire\Empresa\Tarifarios\Index as TarifariosIndex;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -55,7 +58,13 @@ Route::middleware([
     })->middleware('auth:web')->name('empresa.logout');
     Route::middleware('auth:web')->group(function () {
         Route::get('/password', EmpresaCambiarPassword::class)->name('empresa.password');
-        Route::get('/panel', PanelController::class)->middleware(EnsurePasswordCambiada::class)->name('empresa.panel');
+        Route::middleware(EnsurePasswordCambiada::class)->group(function () {
+            Route::get('/panel', PanelController::class)->name('empresa.panel');
+            // StageADMIN · ADM-07 / ADM-08
+            Route::get('/panel/servicios', ServiciosIndex::class)->name('empresa.servicios');
+            Route::get('/panel/tarifarios', TarifariosIndex::class)->name('empresa.tarifarios');
+            Route::get('/panel/tarifarios/{tarifario}', TarifarioEditor::class)->name('empresa.tarifarios.editor');
+        });
     });
 
     Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
