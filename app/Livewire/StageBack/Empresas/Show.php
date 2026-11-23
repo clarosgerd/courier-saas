@@ -3,6 +3,7 @@
 namespace App\Livewire\StageBack\Empresas;
 
 use App\Actions\ActualizarEmpresaAction;
+use App\Actions\CalcularUsoEmpresaAction;
 use App\Actions\ReactivarEmpresaAction;
 use App\Actions\RegenerarPasswordAdminAction;
 use App\Actions\SuspenderEmpresaAction;
@@ -114,6 +115,22 @@ class Show extends Component
         }
     }
 
+    /**
+     * Uso del mes contra el plan (solo medición: el cobro del SaaS queda fuera de esta versión).
+     * `null` si la BD de la empresa no responde, mismo criterio que `administradores()`.
+     */
+    private function uso(): ?array
+    {
+        try {
+            return (new CalcularUsoEmpresaAction)->handle($this->tenant);
+        } catch (\Throwable $e) {
+            tenancy()->end();
+            report($e);
+
+            return null;
+        }
+    }
+
     private function accionDeEstado(\Closure $accion): void
     {
         $this->error = null;
@@ -134,6 +151,7 @@ class Show extends Component
             'sitioUrl' => UrlEmpresa::para($dominio),
             'panelUrl' => UrlEmpresa::para($dominio, '/login'),
             'administradores' => $this->administradores(),
+            'uso' => $this->uso(),
             'solicitud' => SolicitudEmpresa::with('revisor')->where('tenant_id', $this->tenant->id)->latest()->first(),
             'planes' => Plan::orderBy('name')->get(),
             // orderByDesc('id') como desempate de created_at -- dos cambios seguidos pueden

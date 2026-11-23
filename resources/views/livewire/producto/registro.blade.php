@@ -61,6 +61,32 @@
                     </div>
                 </div>
 
+                @if ($planes->isNotEmpty())
+                    <fieldset>
+                        <legend class="block text-xs font-semibold text-muted">Plan que te interesa <span class="font-normal">(opcional, lo confirmamos al aprobar)</span></legend>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            @foreach ($planes as $plan)
+                                <button type="button" wire:key="plan-{{ $plan->id }}" wire:click="$set('planId', {{ $plan->id }})" @class([
+                                    'flex flex-col rounded-lg border px-3 py-2.5 text-left text-sm',
+                                    'border-primary bg-primary/5 ring-1 ring-primary' => $planId === $plan->id,
+                                    'border-line hover:border-primary/50' => $planId !== $plan->id,
+                                ])>
+                                    <span class="font-bold text-ink">{{ $plan->name }} · Bs {{ number_format((float) $plan->monthly_price, 0, ',', '.') }}/mes</span>
+                                    <span class="text-xs text-muted">{{ number_format($plan->included_shipments, 0, ',', '.') }} guías/mes incluidas</span>
+                                </button>
+                            @endforeach
+                            <button type="button" wire:click="$set('planId', null)" @class([
+                                'flex items-center rounded-lg border px-3 py-2.5 text-left text-sm',
+                                'border-primary bg-primary/5 ring-1 ring-primary' => $planId === null,
+                                'border-line hover:border-primary/50' => $planId !== null,
+                            ])>
+                                <span class="font-bold text-ink">Todavía no sé</span>
+                            </button>
+                        </div>
+                        @error('planId') <p class="mt-1 text-xs text-brand-red">{{ $message }}</p> @enderror
+                    </fieldset>
+                @endif
+
                 <div>
                     <label for="mensaje" class="block text-xs font-semibold text-muted">Algo que debamos saber <span class="font-normal">(opcional)</span></label>
                     <textarea wire:model="mensaje" id="mensaje" rows="3"

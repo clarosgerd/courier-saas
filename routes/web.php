@@ -7,6 +7,7 @@ use App\Livewire\StageBack\Empresas\CrearWizard as EmpresaCrearWizard;
 use App\Livewire\StageBack\Empresas\Index as EmpresasIndex;
 use App\Livewire\StageBack\Empresas\Show as EmpresaShow;
 use App\Livewire\StageBack\Monitoreo\Index as MonitoreoIndex;
+use App\Livewire\StageBack\Planes\Index as PlanesIndex;
 use App\Livewire\StageBack\Solicitudes\Index as SolicitudesIndex;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,7 @@ Route::domain('admin.'.$dominioCentral)->name('stageback.')->group(function () {
         Route::get('/empresas/nueva', EmpresaCrearWizard::class)->name('empresas.crear');
         Route::get('/empresas/{tenant}', EmpresaShow::class)->name('empresas.show');
         Route::get('/solicitudes', SolicitudesIndex::class)->name('solicitudes.index');
+        Route::get('/planes', PlanesIndex::class)->name('planes.index');
         Route::get('/monitoreo', MonitoreoIndex::class)->name('monitoreo.index');
         Route::get('/catalogos', CatalogosIndex::class)->name('catalogos.index');
     });

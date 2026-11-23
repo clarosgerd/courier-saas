@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Aprobar = el alta real, vía `CrearEmpresaAction` tal cual (mismo camino que el wizard de
  * StageBACK): crea la BD del tenant, el subdominio {slug}.courier-saas.test y el admin con
- * contraseña temporal. La empresa nace en `trial`, sin plan -- el super admin lo asigna después
- * desde la ficha, igual que con cualquier otra empresa.
+ * contraseña temporal. La empresa nace en `trial` con el plan que eligió quien se registró, o el
+ * que el super admin indique al aprobar (puede ser ninguno).
  */
 class AprobarSolicitudEmpresaAction
 {
@@ -24,13 +24,16 @@ class AprobarSolicitudEmpresaAction
      *
      * @throws ValidationException si el slug ya no está libre (otra empresa lo tomó mientras la solicitud esperaba)
      */
-    public function handle(SolicitudEmpresa $solicitud, SuperAdmin $revisor): array
+    public function handle(SolicitudEmpresa $solicitud, SuperAdmin $revisor, ?int $planId = null): array
     {
         if ($solicitud->estado !== 'pendiente') {
             throw ValidationException::withMessages(['solicitud' => 'Esta solicitud ya fue revisada.']);
         }
 
+        $planId ??= $solicitud->plan_id;
+
         $datos = [
+            'plan_id' => $planId,
             'name' => $solicitud->nombre_empresa,
             'slug' => $solicitud->slug,
             'status' => 'trial',
@@ -43,6 +46,7 @@ class AprobarSolicitudEmpresaAction
 
         $solicitud->update([
             'estado' => 'aprobada',
+            'plan_id' => $planId,
             'tenant_id' => $resultado['tenant']->id,
             'revisado_por' => $revisor->id,
             'revisado_at' => now(),

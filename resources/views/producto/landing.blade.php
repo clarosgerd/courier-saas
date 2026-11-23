@@ -43,6 +43,44 @@
         </div>
     </section>
 
+    @php($planes = \App\Models\Plan::ofrecidos()->get())
+    @if ($planes->isNotEmpty())
+        <section id="planes" class="px-6 py-16">
+            <div class="mx-auto max-w-5xl">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-muted">Planes</span>
+                <h2 class="mt-2 text-2xl font-bold text-ink">Elegí el plan que va con tu volumen</h2>
+                <p class="mt-1 text-sm text-muted">Registrarse no tiene costo: el plan se confirma al aprobar tu alta.</p>
+                <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($planes as $plan)
+                        <div class="flex flex-col rounded-xl border border-line bg-white p-6">
+                            <h3 class="text-lg font-bold text-ink">{{ $plan->name }}</h3>
+                            @if ($plan->descripcion) <p class="mt-1 text-sm text-muted">{{ $plan->descripcion }}</p> @endif
+                            <div class="mt-4">
+                                <span class="text-3xl font-extrabold text-ink">Bs {{ number_format((float) $plan->monthly_price, 0, ',', '.') }}</span>
+                                <span class="text-sm text-muted">/mes</span>
+                            </div>
+                            <p class="mt-1 text-sm text-muted">
+                                {{ number_format($plan->included_shipments, 0, ',', '.') }} guías/mes incluidas ·
+                                Bs {{ number_format((float) $plan->extra_shipment_price, 2, ',', '.') }} por guía extra
+                            </p>
+                            @if ($plan->caracteristicas())
+                                <ul class="mt-4 flex-1 space-y-1.5 text-sm text-ink">
+                                    @foreach ($plan->caracteristicas() as $caracteristica)
+                                        <li class="flex gap-2"><span class="material-symbols-rounded icon text-[18px] text-brand-green">check</span>{{ $caracteristica }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            <a href="{{ route('producto.registro', ['plan' => $plan->id]) }}"
+                                class="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark">
+                                Empezar con {{ $plan->name }}
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section id="como-funciona" class="bg-[#f2f7fa] px-6 py-16">
         <div class="mx-auto max-w-5xl">
             <span class="text-xs font-extrabold uppercase tracking-widest text-muted">Cómo funciona</span>

@@ -4,12 +4,14 @@ namespace App\Livewire\Producto;
 
 use App\Actions\CrearEmpresaAction;
 use App\Mail\SolicitudRecibida;
+use App\Models\Plan;
 use App\Models\SolicitudEmpresa;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -37,6 +39,10 @@ class Registro extends Component
     public string $mensaje = '';
 
     public string $website = '';
+
+    /** Opcional: el que viene de la landing (?plan=) o el que elija acá. El super admin lo confirma al aprobar. */
+    #[Url(as: 'plan')]
+    public ?int $planId = null;
 
     public bool $slugEditado = false;
 
@@ -82,6 +88,7 @@ class Registro extends Component
             'telefono' => trim($this->telefono) ?: null,
             'ciudad' => trim($this->ciudad) ?: null,
             'mensaje' => trim($this->mensaje) ?: null,
+            'plan_id' => $this->planId,
             'ip' => request()->ip(),
         ]);
 
@@ -108,6 +115,7 @@ class Registro extends Component
             'telefono' => ['nullable', 'string', 'max:30'],
             'ciudad' => ['nullable', 'string', 'max:100'],
             'mensaje' => ['nullable', 'string', 'max:1000'],
+            'planId' => ['nullable', 'integer', Rule::exists('plans', 'id')->where('activo', true)->where('publico', true)],
         ];
     }
 
@@ -126,6 +134,7 @@ class Registro extends Component
             'slug' => 'subdominio',
             'contactoNombre' => 'nombre de contacto',
             'email' => 'correo',
+            'planId' => 'plan',
         ];
     }
 
@@ -133,6 +142,7 @@ class Registro extends Component
     {
         return view('livewire.producto.registro', [
             'dominioCentral' => parse_url(config('app.url'), PHP_URL_HOST),
+            'planes' => Plan::ofrecidos()->get(),
         ]);
     }
 }

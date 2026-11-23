@@ -11,7 +11,7 @@ class SolicitudEmpresa extends Model
     protected $table = 'solicitudes_empresa';
 
     protected $fillable = [
-        'nombre_empresa', 'slug', 'contacto_nombre', 'email', 'telefono', 'ciudad', 'mensaje',
+        'nombre_empresa', 'slug', 'contacto_nombre', 'email', 'telefono', 'ciudad', 'mensaje', 'plan_id',
         'estado', 'motivo_rechazo', 'tenant_id', 'revisado_por', 'revisado_at', 'ip',
     ];
 
@@ -23,6 +23,11 @@ class SolicitudEmpresa extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
     }
 
     public function revisor(): BelongsTo

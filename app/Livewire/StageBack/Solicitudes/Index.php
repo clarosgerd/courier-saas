@@ -4,6 +4,7 @@ namespace App\Livewire\StageBack\Solicitudes;
 
 use App\Actions\AprobarSolicitudEmpresaAction;
 use App\Mail\SolicitudRechazada;
+use App\Models\Plan;
 use App\Models\SolicitudEmpresa;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +28,9 @@ class Index extends Component
 
     public ?string $error = null;
 
+    /** @var array<int, ?int> plan con el que se aprueba cada pendiente; arranca en el que pidió quien se registró */
+    public array $planes = [];
+
     /** @var ?array{empresa: string, dominio: string, email: string, password_temporal: string, tenant_id: string, correo_enviado: bool} */
     public ?array $aprobada = null;
 
@@ -35,9 +39,10 @@ class Index extends Component
         $this->error = null;
         $this->aprobada = null;
         $solicitud = SolicitudEmpresa::findOrFail($id);
+        $planId = array_key_exists($id, $this->planes) ? $this->planes[$id] : $solicitud->plan_id;
 
         try {
-            $resultado = (new AprobarSolicitudEmpresaAction)->handle($solicitud, auth('super_admin_web')->user());
+            $resultado = (new AprobarSolicitudEmpresaAction)->handle($solicitud, auth('super_admin_web')->user(), $planId ? (int) $planId : null);
         } catch (ValidationException $e) {
             $this->error = collect($e->errors())->flatten()->first();
 
@@ -50,6 +55,7 @@ class Index extends Component
 
         $this->aprobada = [
             'empresa' => $resultado['tenant']->name,
+            'plan' => $resultado['tenant']->plan?->name,
             'dominio' => $resultado['dominio'],
             'email' => $resultado['admin']->email,
             'password_temporal' => $resultado['password_temporal'],
@@ -93,11 +99,20 @@ class Index extends Component
 
     public function render()
     {
+        $solicitudes = SolicitudEmpresa::with(['revisor', 'plan'])
+            ->when($this->estado, fn ($q) => $q->where('estado', $this->estado))
+            ->latest()
+            ->get();
+
+        foreach ($solicitudes->where('estado', 'pendiente') as $solicitud) {
+            if (! array_key_exists($solicitud->id, $this->planes)) {
+                $this->planes[$solicitud->id] = $solicitud->plan_id;
+            }
+        }
+
         return view('livewire.stage-back.solicitudes.index', [
-            'solicitudes' => SolicitudEmpresa::with('revisor')
-                ->when($this->estado, fn ($q) => $q->where('estado', $this->estado))
-                ->latest()
-                ->get(),
+            'solicitudes' => $solicitudes,
+            'listaPlanes' => Plan::where('activo', true)->orderBy('orden')->orderBy('name')->get(),
             'dominioCentral' => parse_url(config('app.url'), PHP_URL_HOST),
         ]);
     }

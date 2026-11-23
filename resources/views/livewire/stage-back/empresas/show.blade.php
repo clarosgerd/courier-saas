@@ -89,6 +89,45 @@
         </div>
     @endif
 
+    <div class="mb-6 rounded-lg bg-white p-6 shadow">
+        <div class="mb-4 flex items-baseline justify-between">
+            <h2 class="text-sm font-semibold uppercase text-gray-500">Uso de {{ now()->locale('es')->translatedFormat('F Y') }}</h2>
+            <span class="text-xs text-gray-500">Solo medición: el cobro del SaaS todavía no está activo.</span>
+        </div>
+        @if ($uso === null)
+            <p class="text-sm text-amber-700">No se pudo leer la base de datos de la empresa.</p>
+        @elseif (! $uso['plan'])
+            <p class="text-sm text-gray-700">
+                <strong>Sin plan asignado</strong> · {{ number_format($uso['guias_creadas'], 0, ',', '.') }} guías este mes.
+                <button wire:click="editar" class="ml-1 text-primary hover:underline">Asignar plan</button>
+            </p>
+        @else
+            @php
+                $incluidas = $uso['plan']['included_shipments'];
+                $porcentaje = $incluidas > 0 ? min(100, round($uso['guias_creadas'] * 100 / $incluidas)) : 100;
+            @endphp
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <div class="text-gray-900">
+                    <strong>{{ number_format($uso['guias_creadas'], 0, ',', '.') }} de {{ number_format($incluidas, 0, ',', '.') }} guías</strong>
+                    <span class="text-gray-500">incluidas en {{ $uso['plan']['name'] }}</span>
+                </div>
+                @if ($uso['excedente'] > 0)
+                    <div class="text-amber-700">
+                        +{{ number_format($uso['excedente'], 0, ',', '.') }} de excedente ·
+                        Bs {{ number_format($uso['cargo_excedente_estimado'], 2, ',', '.') }} estimado
+                        (Bs {{ number_format((float) $uso['plan']['extra_shipment_price'], 2, ',', '.') }} c/u)
+                    </div>
+                @else
+                    <div class="text-gray-500">Sin excedente</div>
+                @endif
+            </div>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
+                <div @class(['h-full rounded-full', 'bg-primary' => $uso['excedente'] === 0, 'bg-amber-500' => $uso['excedente'] > 0])
+                    style="width: {{ $porcentaje }}%"></div>
+            </div>
+        @endif
+    </div>
+
     @if ($passwordRegenerada)
         <div class="mb-6 rounded-lg bg-white p-6 shadow">
             @if ($passwordRegenerada['correo_enviado'])

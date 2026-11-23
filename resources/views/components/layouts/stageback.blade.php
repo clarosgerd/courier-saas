@@ -18,6 +18,7 @@
             ['prefix' => 'stageback.empresas.', 'route' => 'stageback.empresas.index', 'icon' => 'domain', 'label' => 'Empresas'],
             ['prefix' => 'stageback.solicitudes.', 'route' => 'stageback.solicitudes.index', 'icon' => 'how_to_reg', 'label' => 'Solicitudes',
                 'badge' => \App\Models\SolicitudEmpresa::pendientes()->count()],
+            ['prefix' => 'stageback.planes.', 'route' => 'stageback.planes.index', 'icon' => 'workspace_premium', 'label' => 'Planes'],
             ['prefix' => 'stageback.monitoreo.','route' => 'stageback.monitoreo.index', 'icon' => 'monitor_heart', 'label' => 'Monitoreo'],
             ['prefix' => 'stageback.catalogos.', 'route' => 'stageback.catalogos.index', 'icon' => 'category', 'label' => 'Catálogos globales'],
         ];

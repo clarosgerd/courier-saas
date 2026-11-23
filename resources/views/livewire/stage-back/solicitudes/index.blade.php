@@ -12,7 +12,7 @@
     @if ($aprobada)
         <div class="mb-6 max-w-2xl rounded-lg bg-white p-6 shadow">
             <p class="mb-4 rounded bg-green-50 px-3 py-2 text-sm text-green-800">
-                <strong>{{ $aprobada['empresa'] }}</strong> creada en <strong>{{ $aprobada['dominio'] }}</strong> (trial, sin plan).
+                <strong>{{ $aprobada['empresa'] }}</strong> creada en <strong>{{ $aprobada['dominio'] }}</strong> (trial, {{ $aprobada['plan'] ? 'plan '.$aprobada['plan'] : 'sin plan' }}).
             </p>
             @if ($aprobada['correo_enviado'])
                 <p class="mb-2 text-sm text-gray-700">
@@ -43,6 +43,7 @@
                 <tr>
                     <th class="px-4 py-2 text-left font-medium text-gray-500">Empresa</th>
                     <th class="px-4 py-2 text-left font-medium text-gray-500">Contacto</th>
+                    <th class="px-4 py-2 text-left font-medium text-gray-500">Plan</th>
                     <th class="px-4 py-2 text-left font-medium text-gray-500">Estado</th>
                     <th class="px-4 py-2 text-left font-medium text-gray-500">Recibida</th>
                     <th></th>
@@ -63,6 +64,20 @@
                             <div class="text-gray-500">{{ $solicitud->email }}</div>
                             @if ($solicitud->telefono || $solicitud->ciudad)
                                 <div class="text-gray-500">{{ collect([$solicitud->telefono, $solicitud->ciudad])->filter()->implode(' · ') }}</div>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
+                            @if ($solicitud->estado === 'pendiente')
+                                <select wire:model="planes.{{ $solicitud->id }}" aria-label="Plan para {{ $solicitud->nombre_empresa }}"
+                                    class="rounded border-gray-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
+                                    <option value="">Sin plan</option>
+                                    @foreach ($listaPlanes as $plan)
+                                        <option value="{{ $plan->id }}">{{ $plan->name }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="mt-1 text-xs text-gray-500">Pidió: {{ $solicitud->plan?->name ?? 'no eligió' }}</div>
+                            @else
+                                <span class="text-gray-700">{{ $solicitud->plan?->name ?? '—' }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">
@@ -113,7 +128,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">No hay solicitudes en este estado.</td>
+                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">No hay solicitudes en este estado.</td>
                     </tr>
                 @endforelse
             </tbody>
