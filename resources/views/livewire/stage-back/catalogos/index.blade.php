@@ -4,7 +4,7 @@
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach ($tipos as $tipo)
             <button wire:click="cambiarTipo('{{ $tipo }}')"
-                @class(['rounded px-3 py-1 text-sm', 'bg-gray-900 text-white' => $tipoActivo === $tipo, 'bg-gray-200 text-gray-600' => $tipoActivo !== $tipo])>
+                @class(['rounded px-3 py-1 text-sm', 'bg-primary text-white' => $tipoActivo === $tipo, 'bg-gray-200 text-gray-600' => $tipoActivo !== $tipo])>
                 {{ $tipo }}
             </button>
         @endforeach
@@ -19,7 +19,7 @@
 
     <div class="mb-4">
         <button wire:click="sincronizar" wire:confirm="¿Empujar el maestro de '{{ $tipoActivo }}' a todas las empresas?"
-            class="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">
+            class="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">
             Sincronizar a todas las empresas
         </button>
     </div>
@@ -42,7 +42,7 @@
                             @foreach ($config['columnas'] as $columna)
                                 <td class="px-3 py-1">
                                     <input wire:model="filaEditada.{{ $columna }}" type="text"
-                                        class="w-full rounded border-gray-300 text-sm shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                                        class="w-full rounded border-gray-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
                                 </td>
                             @endforeach
                             <td class="px-3 py-1 text-right whitespace-nowrap">
@@ -70,11 +70,11 @@
                 <div>
                     <label class="block text-xs text-gray-500">{{ $columna }}</label>
                     <input wire:model="nuevaFila.{{ $columna }}" type="text"
-                        class="mt-1 block w-full rounded border-gray-300 text-sm shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                        class="mt-1 block w-full rounded border-gray-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
                 </div>
             @endforeach
         </div>
-        <button wire:click="agregar" class="mt-4 rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">
+        <button wire:click="agregar" class="mt-4 rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">
             Agregar
         </button>
     </div>

@@ -7,18 +7,27 @@
     @vite(['resources/css/app.css'])
     @livewireStyles
 </head>
-<body class="bg-gray-100 font-sans antialiased">
-    <header class="bg-gray-900 text-white">
+<body class="bg-app-bg font-sans text-ink antialiased">
+    <header class="bg-backoffice text-white">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
             <span class="font-semibold">StageBACK</span>
-            <nav class="flex gap-4 text-sm">
-                <a href="{{ route('stageback.empresas.index') }}" class="hover:underline">Empresas</a>
-                <a href="{{ route('stageback.monitoreo.index') }}" class="hover:underline">Monitoreo</a>
-                <a href="{{ route('stageback.catalogos.index') }}" class="hover:underline">Catálogos</a>
+            <nav class="flex gap-1 text-sm">
+                @foreach ([
+                    'stageback.empresas.' => ['route' => 'stageback.empresas.index', 'label' => 'Empresas'],
+                    'stageback.monitoreo.' => ['route' => 'stageback.monitoreo.index', 'label' => 'Monitoreo'],
+                    'stageback.catalogos.' => ['route' => 'stageback.catalogos.index', 'label' => 'Catálogos'],
+                ] as $prefijo => $item)
+                    <a href="{{ route($item['route']) }}"
+                        @class([
+                            'rounded px-3 py-1.5',
+                            'bg-backoffice-active font-medium' => request()->routeIs($prefijo.'*'),
+                            'hover:bg-backoffice-active/60' => ! request()->routeIs($prefijo.'*'),
+                        ])>{{ $item['label'] }}</a>
+                @endforeach
             </nav>
             <form method="POST" action="{{ route('stageback.logout') }}">
                 @csrf
-                <button type="submit" class="text-sm hover:underline">Salir</button>
+                <button type="submit" class="rounded px-3 py-1.5 text-sm hover:bg-backoffice-active/60">Salir</button>
             </form>
         </div>
     </header>

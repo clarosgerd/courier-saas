@@ -12,7 +12,7 @@
             </p>
             <p class="mb-4 rounded bg-gray-100 px-3 py-2 font-mono text-sm text-gray-900">{{ $resultado['password_temporal'] }}</p>
             <a href="{{ route('stageback.empresas.show', $resultado['tenant']) }}"
-                class="inline-block rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">
+                class="inline-block rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">
                 Ver ficha de la empresa
             </a>
         </div>
@@ -21,7 +21,7 @@
             @foreach (['Datos', 'Plan', 'Administrador', 'Confirmación'] as $i => $etiqueta)
                 <span @class([
                     'rounded px-3 py-1',
-                    'bg-gray-900 text-white' => $paso === $i + 1,
+                    'bg-primary text-white' => $paso === $i + 1,
                     'bg-gray-200 text-gray-600' => $paso !== $i + 1,
                 ])>{{ $i + 1 }}. {{ $etiqueta }}</span>
             @endforeach
@@ -37,20 +37,20 @@
                     <div>
                         <label for="name" class="block text-sm font-medium text-gray-700">Nombre de la empresa</label>
                         <input wire:model="name" type="text" id="name" autofocus
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                         @error('name') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                     </div>
                     <div>
                         <label for="slug" class="block text-sm font-medium text-gray-700">Identificador (slug)</label>
                         <input wire:model="slug" type="text" id="slug" placeholder="empresa-acme"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                         <p class="mt-1 text-xs text-gray-500">Solo minúsculas, números y guiones. Define el subdominio.</p>
                         @error('slug') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                     </div>
                     <div>
                         <label for="customDomain" class="block text-sm font-medium text-gray-700">Dominio propio (opcional)</label>
                         <input wire:model="customDomain" type="text" id="customDomain" placeholder="www.empresa.com"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                         @error('customDomain') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -59,7 +59,7 @@
                     <div>
                         <label for="planId" class="block text-sm font-medium text-gray-700">Plan</label>
                         <select wire:model="planId" id="planId"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                             <option value="">Sin plan todavía</option>
                             @foreach ($planes as $plan)
                                 <option value="{{ $plan->id }}">{{ $plan->name }}</option>
@@ -70,7 +70,7 @@
                     <div>
                         <label for="status" class="block text-sm font-medium text-gray-700">Estado inicial</label>
                         <select wire:model="status" id="status"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                             <option value="trial">Trial</option>
                             <option value="active">Activa</option>
                         </select>
@@ -82,13 +82,13 @@
                     <div>
                         <label for="adminNombre" class="block text-sm font-medium text-gray-700">Nombre del administrador</label>
                         <input wire:model="adminNombre" type="text" id="adminNombre"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                         @error('adminNombre') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                     </div>
                     <div>
                         <label for="adminEmail" class="block text-sm font-medium text-gray-700">Correo del administrador</label>
                         <input wire:model="adminEmail" type="email" id="adminEmail"
-                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                            class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                         @error('adminEmail') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -111,9 +111,9 @@
                 @endif
 
                 @if ($paso < 4)
-                    <button wire:click="siguiente" class="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Siguiente</button>
+                    <button wire:click="siguiente" class="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">Siguiente</button>
                 @else
-                    <button wire:click="confirmar" class="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Crear empresa</button>
+                    <button wire:click="confirmar" class="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">Crear empresa</button>
                 @endif
             </div>
         </div>

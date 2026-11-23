@@ -2,15 +2,15 @@
     <div class="mb-6 flex items-center justify-between">
         <h1 class="text-xl font-semibold text-gray-900">Empresas</h1>
         <a href="{{ route('stageback.empresas.crear') }}"
-            class="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">
+            class="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">
             Nueva empresa
         </a>
     </div>
 
     <div class="mb-4 flex gap-3">
         <input wire:model.live.debounce.300ms="busqueda" type="text" placeholder="Buscar empresa por nombre"
-            class="w-64 rounded border-gray-300 text-sm shadow-sm focus:border-gray-500 focus:ring-gray-500">
-        <select wire:model.live="estado" class="rounded border-gray-300 text-sm shadow-sm focus:border-gray-500 focus:ring-gray-500">
+            class="w-64 rounded border-gray-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
+        <select wire:model.live="estado" class="rounded border-gray-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
             <option value="">Todos los estados</option>
             <option value="trial">Trial</option>
             <option value="active">Activa</option>

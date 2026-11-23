@@ -35,13 +35,13 @@
             <div>
                 <label for="name" class="block text-sm font-medium text-gray-700">Nombre</label>
                 <input wire:model="name" type="text" id="name"
-                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                 @error('name') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
             </div>
             <div>
                 <label for="planId" class="block text-sm font-medium text-gray-700">Plan</label>
                 <select wire:model="planId" id="planId"
-                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                     <option value="">Sin plan</option>
                     @foreach ($planes as $plan)
                         <option value="{{ $plan->id }}">{{ $plan->name }}</option>
@@ -52,11 +52,11 @@
             <div>
                 <label for="customDomain" class="block text-sm font-medium text-gray-700">Dominio propio</label>
                 <input wire:model="customDomain" type="text" id="customDomain" placeholder="www.empresa.com"
-                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500">
+                    class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-primary focus:ring-primary">
                 @error('customDomain') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
             </div>
             <div class="flex gap-2">
-                <button type="submit" class="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Guardar</button>
+                <button type="submit" class="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">Guardar</button>
                 <button type="button" wire:click="$set('editando', false)" class="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">Cancelar</button>
             </div>
         </form>

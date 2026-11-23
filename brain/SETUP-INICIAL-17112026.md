@@ -2372,3 +2372,40 @@ por cada tabla/filtro interactivo).
 **Con esto, StageBACK (4.6) queda completo en el alcance de esta sesión**: empresas (listar/alta/
 ficha/suspender/reactivar), catálogos centralizados, monitoreo. Sigue StageWeb (el mini-sitio
 público de cada empresa, F3) según el plan.
+
+## Fix de diseño: paleta real del prototipo Figma, no los grises default de Tailwind (23/11/2026)
+
+El usuario notó que StageBACK no usaba los mismos colores que el prototipo Figma Make -- correcto:
+todo lo construido hasta este punto usaba la paleta GRIS default de Tailwind (`bg-gray-900`, etc.),
+nunca se leyó la paleta real del diseño.
+
+- **Encontrada en `src/index.css` del prototipo Figma Make** (accedido vía MCP de Figma,
+  `fileKey IhLj0SrTJRQdWt8IpbnIZx`): `--primary: #0f4c81` (azul, usado por StageCLI/StageADMIN/
+  StageWeb), `--accent: #f28c28`, semánticos (`--green: #1e8e3e`, `--red: #d93025`,
+  `--amber: #f2a900`, `--purple: #7357d8`, `--blue: #1a73e8`), neutros (`--ink: #1f2933`,
+  `--muted: #647482`, `--line: #dce3e8`, `--bg: #f4f7f9`). Fuente real: Inter (no Instrument Sans,
+  que es el default del starter kit de Laravel -- se deja así por ahora, cambiar de fuente es una
+  decisión aparte, más visible que un ajuste de color).
+- **Hallazgo real importante, más allá del color**: StageBACK en el prototipo usa
+  `.internal-shell.backoffice { --module: #202d3a; }` -- un **sidebar izquierdo oscuro** (246px,
+  colapsable a 76px) con navy `#202d3a`, no una barra superior. Lo ya construido es una barra
+  superior (`<header>`), estructura distinta a la del diseño real. Se corrigió el COLOR del header
+  existente (`bg-backoffice` = `#202d3a`, en vez de rehacer la estructura a sidebar) -- rehacer la
+  estructura completa a sidebar es un cambio de layout más grande, no pedido explícitamente, queda
+  anotado para decidir aparte si se quiere ese nivel de fidelidad visual.
+- **`resources/css/app.css`** -- tokens nuevos en `@theme` (Tailwind v4): `--color-primary(-dark,
+  -50)`, `--color-accent`, `--color-backoffice(-active)`, `--color-brand-{green,red,amber,purple,
+  blue}` (prefijo `brand-` para no pisar la escala completa de Tailwind -- `green-100`, `green-800`,
+  etc. siguen existiendo tal cual), `--color-ink`, `--color-muted`, `--color-line`, `--color-app-bg`.
+- Reemplazo mecánico (`sed`, confirmado archivo por archivo) de `bg-gray-900`/`hover:bg-gray-800`
+  (botones primarios) → `bg-primary`/`hover:bg-primary-dark`, y `focus:border-gray-500
+  focus:ring-gray-500` → `focus:border-primary focus:ring-primary`, en las 5 vistas de StageBACK.
+  Header/nav del layout (`components/layouts/stageback.blade.php`) a `bg-backoffice`, con estado
+  activo real por ruta (`request()->routeIs(...)`) en vez de solo estático.
+- `npm run build` corrido para que Tailwind genere las clases nuevas de verdad (confirmado en el
+  CSS compilado: `.bg-backoffice{background-color:var(--color-backoffice)}`, etc.) -- sin esto el
+  cambio de `@theme` no tiene efecto, Tailwind v4 compila on-demand.
+- Sin verificación visual real (mismo motivo ya documentado: ninguna herramienta de browser
+  conectada en esta sesión) -- verificado que las clases correctas aparecen en el HTML real
+  servido (`curl` contra `/login`) y que la suite completa de StageBACK sigue en verde (19/19)
+  tras el cambio.

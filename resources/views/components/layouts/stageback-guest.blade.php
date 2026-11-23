@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css'])
     @livewireStyles
 </head>
-<body class="bg-gray-100 font-sans antialiased">
+<body class="bg-app-bg font-sans text-ink antialiased">
     {{ $slot }}
     @livewireScripts
 </body>
