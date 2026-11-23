@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /** Login de un usuario DE LA EMPRESA courier -- corre dentro de tenant.php, ya con el tenant inicializado. */
@@ -25,8 +26,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['Credenciales inválidas.']]);
         }
 
+        // Bloqueado desde StageADMIN (ADM-04): ni con la contraseña correcta.
+        if (! $user->is_active) {
+            throw ValidationException::withMessages(['email' => ['Tu usuario está bloqueado. Consultá con el administrador de tu empresa.']]);
+        }
+
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'role']),
+            'user' => $this->perfil($user),
             'token' => $user->createToken('api')->plainTextToken,
         ]);
     }
@@ -40,6 +48,38 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($request->user()->only(['id', 'name', 'email', 'role']));
+        return response()->json($this->perfil($request->user()));
+    }
+
+    /**
+     * Cambiar la contraseña propia. Obligatorio cuando `debe_cambiar_password` es true (usuario
+     * invitado o con acceso restablecido): la app lo ve en /login y /me y manda acá. Cierra las
+     * demás sesiones del usuario, deja abierta la actual.
+     */
+    public function cambiarPassword(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'actual' => ['required', 'string', 'current_password:sanctum'],
+            'nueva' => ['required', 'string', 'confirmed', 'different:actual', Password::min(10)->letters()->numbers()],
+        ], [
+            'actual.current_password' => 'La contraseña actual no es correcta.',
+            'nueva.different' => 'La contraseña nueva tiene que ser distinta de la actual.',
+        ]);
+
+        $user = $request->user();
+        $user->update(['password' => $datos['nueva'], 'debe_cambiar_password' => false]);
+        $user->tokens()->whereKeyNot($user->currentAccessToken()->id)->delete();
+
+        return response()->json($this->perfil($user));
+    }
+
+    private function perfil(User $user): array
+    {
+        return [
+            ...$user->only(['id', 'name', 'email', 'role']),
+            'debe_cambiar_password' => (bool) $user->debe_cambiar_password,
+            'sucursales' => $user->sucursales()->get(['branches.id', 'abreviatura', 'name'])
+                ->map(fn ($s) => ['id' => $s->id, 'abreviatura' => $s->abreviatura, 'nombre' => $s->name])->values(),
+        ];
     }
 }

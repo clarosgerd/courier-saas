@@ -7,8 +7,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -26,6 +28,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $role
  * @property bool $is_active
  * @property bool $debe_cambiar_password
+ * @property Carbon|null $last_login_at
  * @property string|null $webhook_url
  * @property string|null $webhook_token
  * @property string|null $shopify_webhook_secret
@@ -43,9 +46,25 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, LogsActivity, Notifiable;
 
+    /** Roles de la empresa (enum `users.role`) con su descripción -- los lista StageADMIN al invitar. */
+    public const ROLES = [
+        'admin' => 'Administrador: configura la empresa, usuarios, sucursales, servicios y tarifas.',
+        'operador' => 'Operador: crea guías y atiende a clientes.',
+        'despachador' => 'Despachador: arma manifiestos, despacha y recibe carga.',
+        'cajero' => 'Cajero: cobros, arqueos y liquidaciones.',
+        'mensajero' => 'Mensajero: recojos y entregas desde la app.',
+        'merchant' => 'Cliente e-commerce: carga sus envíos por portal o API.',
+    ];
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Sucursales asignadas (ADM-04); sin ninguna = trabaja en todas. */
+    public function sucursales(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class);
     }
 
     // password nunca se loguea (ni hasheada) -- no hace falta ver el valor para
@@ -68,6 +87,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'debe_cambiar_password' => 'boolean',
+            'last_login_at' => 'datetime',
             // Nunca en texto plano -- firman los webhooks de Shopify/WooCommerce (T67).
             'shopify_webhook_secret' => 'encrypted',
             'woocommerce_webhook_secret' => 'encrypted',

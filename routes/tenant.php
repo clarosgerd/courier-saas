@@ -12,6 +12,9 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
+use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsurePasswordCambiada;
@@ -112,6 +115,29 @@ Route::middleware([
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
+        Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
+
+        // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
+        Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+            Route::get('/empresa', [StageAdminEmpresa::class, 'show'])->name('empresa.show');
+            Route::patch('/empresa', [StageAdminEmpresa::class, 'update'])->name('empresa.update');
+            Route::post('/empresa/logo', [StageAdminEmpresa::class, 'subirLogo'])->name('empresa.logo');
+            Route::delete('/empresa/logo', [StageAdminEmpresa::class, 'quitarLogo'])->name('empresa.logo.destroy');
+
+            Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
+            Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');
+            Route::get('/sucursales/{sucursal}', [StageAdminSucursal::class, 'show'])->whereNumber('sucursal')->name('sucursales.show');
+            Route::patch('/sucursales/{sucursal}', [StageAdminSucursal::class, 'update'])->whereNumber('sucursal')->name('sucursales.update');
+
+            Route::get('/roles', [StageAdminUsuario::class, 'roles'])->name('roles.index');
+            Route::get('/usuarios', [StageAdminUsuario::class, 'index'])->name('usuarios.index');
+            Route::post('/usuarios', [StageAdminUsuario::class, 'store'])->name('usuarios.store');
+            Route::get('/usuarios/{usuario}', [StageAdminUsuario::class, 'show'])->whereNumber('usuario')->name('usuarios.show');
+            Route::patch('/usuarios/{usuario}', [StageAdminUsuario::class, 'update'])->whereNumber('usuario')->name('usuarios.update');
+            Route::post('/usuarios/{usuario}/bloquear', [StageAdminUsuario::class, 'bloquear'])->whereNumber('usuario')->name('usuarios.bloquear');
+            Route::post('/usuarios/{usuario}/desbloquear', [StageAdminUsuario::class, 'desbloquear'])->whereNumber('usuario')->name('usuarios.desbloquear');
+            Route::post('/usuarios/{usuario}/restablecer-acceso', [StageAdminUsuario::class, 'restablecerAcceso'])->whereNumber('usuario')->name('usuarios.restablecer');
+        });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])
             ->middleware('role:admin,operador,despachador,cajero')

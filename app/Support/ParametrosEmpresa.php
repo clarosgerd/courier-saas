@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Parametro;
+
+/**
+ * ADM-02 -- catálogo de los parámetros de la empresa guardados en `parametro` (BD del tenant).
+ * Solo se aceptan las claves de acá; lo que no se guardó todavía devuelve su default, así una
+ * empresa recién aprobada ya tiene valores razonables sin sembrar nada.
+ *
+ * Agrupados como las pestañas de la especificación: `datos` (lo fiscal; nombre/logo/color viven
+ * en el tenant central), `operacion` y `clientes`.
+ */
+class ParametrosEmpresa
+{
+    /** @var array<string, array<string, array{default: mixed, reglas: array, descripcion: string}>> */
+    public const CATALOGO = [
+        'datos' => [
+            'razon_social' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:200'], 'descripcion' => 'Razón social para facturación.'],
+            'nit' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:20'], 'descripcion' => 'NIT de la empresa.'],
+            'direccion' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:255'], 'descripcion' => 'Dirección de la casa matriz.'],
+            'telefono' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:20'], 'descripcion' => 'Teléfono de contacto.'],
+            'email' => ['default' => null, 'reglas' => ['nullable', 'email', 'max:150'], 'descripcion' => 'Correo de contacto.'],
+        ],
+        'operacion' => [
+            'hora_corte_recojos' => ['default' => '17:00', 'reglas' => ['required', 'date_format:H:i'], 'descripcion' => 'Hasta qué hora se aceptan recojos para el mismo día.'],
+            'hora_corte_autogestion' => ['default' => '20:00', 'reglas' => ['required', 'date_format:H:i'], 'descripcion' => 'Hasta qué hora el destinatario puede cambiar la entrega del día siguiente.'],
+            'intentos_max_entrega' => ['default' => 3, 'reglas' => ['required', 'integer', 'min:1', 'max:10'], 'descripcion' => 'Intentos de entrega antes de devolver al remitente.'],
+            'radio_pod_metros' => ['default' => 150, 'reglas' => ['required', 'integer', 'min:10', 'max:5000'], 'descripcion' => 'Distancia máxima entre el POD y la dirección de entrega.'],
+            'dias_custodia' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:365'], 'descripcion' => 'Días que se guarda un envío no retirado.'],
+            'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
+            'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
+        ],
+        'clientes' => [
+            'alta_persona' => ['default' => 'automatica', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes persona desde StageCLI: automática o requiere aprobación.'],
+            'alta_corporativo' => ['default' => 'aprobacion', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes corporativos desde StageCLI. Las altas por mostrador o ADMIN quedan activas al instante.'],
+        ],
+    ];
+
+    /** @return array<string, array<string, mixed>> agrupado por pestaña, con defaults donde no hay valor guardado */
+    public static function todos(): array
+    {
+        $guardados = Parametro::pluck('valor', 'clave')->all();
+
+        $resultado = [];
+        foreach (self::CATALOGO as $grupo => $claves) {
+            foreach ($claves as $clave => $def) {
+                $resultado[$grupo][$clave] = array_key_exists("{$grupo}.{$clave}", $guardados) ? $guardados["{$grupo}.{$clave}"] : $def['default'];
+            }
+        }
+
+        return $resultado;
+    }
+
+    public static function valor(string $grupo, string $clave): mixed
+    {
+        $def = self::CATALOGO[$grupo][$clave] ?? throw new \InvalidArgumentException("Parámetro desconocido: {$grupo}.{$clave}");
+        $fila = Parametro::find("{$grupo}.{$clave}");
+
+        return $fila ? $fila->valor : $def['default'];
+    }
+
+    /** Reglas de validación con prefijo de grupo (`operacion.dias_custodia`), todas opcionales: el PATCH es parcial. */
+    public static function reglas(): array
+    {
+        $reglas = [];
+        foreach (self::CATALOGO as $grupo => $claves) {
+            $reglas[$grupo] = ['sometimes', 'array:'.implode(',', array_keys($claves))];
+            foreach ($claves as $clave => $def) {
+                $reglas["{$grupo}.{$clave}"] = ['sometimes', ...$def['reglas']];
+            }
+        }
+
+        return $reglas;
+    }
+
+    /** @param  array<string, array<string, mixed>>  $datos  ya validados con `reglas()` */
+    public static function guardar(array $datos): void
+    {
+        foreach (self::CATALOGO as $grupo => $claves) {
+            foreach (array_intersect_key($datos[$grupo] ?? [], $claves) as $clave => $valor) {
+                Parametro::updateOrCreate(['clave' => "{$grupo}.{$clave}"], ['valor' => $valor]);
+            }
+        }
+    }
+}
