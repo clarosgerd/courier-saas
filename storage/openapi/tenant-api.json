@@ -2464,7 +2464,6 @@
         "/public/quote": {
             "post": {
                 "operationId": "tenant.public.quote",
-                "summary": "Cotiza con el motor de tarifas real (fase 3) sin crear ning\u00fan env\u00edo --\nni gu\u00eda ni pieza: se arman en memoria con setRelation() para que\nTarifaResolver pueda leer ciudad/peso/medidas sin que nada exista en\nla BD (una Guia sin guardar no tiene id, as\u00ed que piezas() real no\nencontrar\u00eda nada)",
                 "tags": [
                     "Public"
                 ],
@@ -2615,35 +2614,19 @@
                     }
                 ],
                 "responses": {
-                    "404": {
+                    "200": {
                         "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "No se encontr\u00f3 ninguna gu\u00eda o pieza con ese n\u00famero."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "null"
+                                                },
+                                                {
                                                     "type": "object",
                                                     "properties": {
                                                         "numero": {
@@ -2700,16 +2683,8 @@
                                                         "events",
                                                         "pieza_codigo"
                                                     ]
-                                                }
-                                            },
-                                            "required": [
-                                                "data"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "data": {
+                                                },
+                                                {
                                                     "type": "object",
                                                     "properties": {
                                                         "numero": {
@@ -2783,11 +2758,30 @@
                                                         "piezas"
                                                     ]
                                                 }
-                                            },
-                                            "required": [
-                                                "data"
                                             ]
                                         }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "No se encontr\u00f3 ninguna gu\u00eda o pieza con ese n\u00famero."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }

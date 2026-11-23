@@ -11,6 +11,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\RejectSuspendedTenant;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,8 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
     RejectSuspendedTenant::class,
 ])->group(function () {
+    // StageWeb (F3) -- mini-sitio público de esta empresa, resuelto por su propio dominio.
+    Route::get('/', [StageWebController::class, 'home'])->name('web.home');
     Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
 });
 
