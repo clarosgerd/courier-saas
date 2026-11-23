@@ -3,7 +3,9 @@
 namespace App\Livewire\StageBack\Solicitudes;
 
 use App\Actions\AprobarSolicitudEmpresaAction;
+use App\Mail\SolicitudRechazada;
 use App\Models\SolicitudEmpresa;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -25,7 +27,7 @@ class Index extends Component
 
     public ?string $error = null;
 
-    /** @var ?array{empresa: string, dominio: string, email: string, password_temporal: string, tenant_id: string} */
+    /** @var ?array{empresa: string, dominio: string, email: string, password_temporal: string, tenant_id: string, correo_enviado: bool} */
     public ?array $aprobada = null;
 
     public function aprobar(int $id): void
@@ -52,6 +54,7 @@ class Index extends Component
             'email' => $resultado['admin']->email,
             'password_temporal' => $resultado['password_temporal'],
             'tenant_id' => $resultado['tenant']->id,
+            'correo_enviado' => $resultado['correo_enviado'],
         ];
     }
 
@@ -70,12 +73,20 @@ class Index extends Component
     {
         $this->validate(['motivoRechazo' => ['required', 'string', 'max:500']], [], ['motivoRechazo' => 'motivo']);
 
-        SolicitudEmpresa::pendientes()->findOrFail($this->rechazandoId)->update([
+        $solicitud = SolicitudEmpresa::pendientes()->findOrFail($this->rechazandoId);
+        $solicitud->update([
             'estado' => 'rechazada',
             'motivo_rechazo' => $this->motivoRechazo,
             'revisado_por' => auth('super_admin_web')->id(),
             'revisado_at' => now(),
         ]);
+
+        try {
+            Mail::to($solicitud->email)->send(new SolicitudRechazada($solicitud));
+        } catch (\Throwable $e) {
+            report($e);
+            $this->error = "Solicitud rechazada, pero no se pudo enviar el correo a {$solicitud->email}.";
+        }
 
         $this->rechazandoId = null;
     }

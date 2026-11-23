@@ -2,10 +2,12 @@
 
 namespace App\Actions;
 
+use App\Mail\EmpresaAprobada;
 use App\Models\SolicitudEmpresa;
 use App\Models\SuperAdmin;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 class AprobarSolicitudEmpresaAction
 {
     /**
-     * @return array{tenant: Tenant, dominio: string, admin: User, password_temporal: string}
+     * @return array{tenant: Tenant, dominio: string, admin: User, password_temporal: string, correo_enviado: bool}
      *
      * @throws ValidationException si el slug ya no está libre (otra empresa lo tomó mientras la solicitud esperaba)
      */
@@ -45,6 +47,16 @@ class AprobarSolicitudEmpresaAction
             'revisado_por' => $revisor->id,
             'revisado_at' => now(),
         ]);
+
+        // La empresa ya existe: si el correo falla no se deshace nada -- StageBACK avisa y muestra
+        // la contraseña temporal para mandarla a mano.
+        try {
+            Mail::to($solicitud->email)->send(new EmpresaAprobada($solicitud, $resultado['dominio'], $resultado['password_temporal']));
+            $resultado['correo_enviado'] = true;
+        } catch (\Throwable $e) {
+            report($e);
+            $resultado['correo_enviado'] = false;
+        }
 
         return $resultado;
     }

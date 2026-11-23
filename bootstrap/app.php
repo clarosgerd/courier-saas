@@ -17,8 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class, 'idempotent' => EnsureIdempotency::class]);
-        // StageBACK -- unica ruta "web" con sesion de todo el proyecto hasta ahora.
-        $middleware->redirectGuestsTo(fn () => route('stageback.login'));
+        // Dos logins web con sesion: el panel de cada empresa (dominio del tenant) y StageBACK
+        // (admin.*). `auth` corre despues de InitializeTenancyByDomain, asi que se sabe en cual estamos.
+        $middleware->redirectGuestsTo(fn () => tenancy()->initialized ? route('empresa.login') : route('stageback.login'));
+        $middleware->redirectUsersTo(fn () => tenancy()->initialized ? route('empresa.panel') : route('stageback.empresas.index'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

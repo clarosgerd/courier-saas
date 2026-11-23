@@ -14,10 +14,17 @@
             <p class="mb-4 rounded bg-green-50 px-3 py-2 text-sm text-green-800">
                 <strong>{{ $aprobada['empresa'] }}</strong> creada en <strong>{{ $aprobada['dominio'] }}</strong> (trial, sin plan).
             </p>
-            <p class="mb-2 text-sm text-gray-700">
-                Contraseña temporal del administrador (<strong>{{ $aprobada['email'] }}</strong>) --
-                se muestra <strong>una sola vez</strong>, copiala y enviásela al contacto:
-            </p>
+            @if ($aprobada['correo_enviado'])
+                <p class="mb-2 text-sm text-gray-700">
+                    Se envió el acceso por correo a <strong>{{ $aprobada['email'] }}</strong>. Contraseña temporal
+                    (se muestra <strong>una sola vez</strong>, por si hace falta reenviarla):
+                </p>
+            @else
+                <p class="mb-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <strong>No se pudo enviar el correo</strong> a {{ $aprobada['email'] }}. Copiá la contraseña temporal
+                    (se muestra <strong>una sola vez</strong>) y enviásela a mano:
+                </p>
+            @endif
             <p class="mb-4 rounded bg-gray-100 px-3 py-2 font-mono text-sm text-gray-900">{{ $aprobada['password_temporal'] }}</p>
             <a href="{{ route('stageback.empresas.show', $aprobada['tenant_id']) }}"
                 class="inline-block rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark">

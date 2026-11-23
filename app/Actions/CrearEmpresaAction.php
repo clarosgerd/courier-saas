@@ -56,6 +56,7 @@ class CrearEmpresaAction
                     'email' => $data['admin_email'],
                     'password' => $passwordTemporal,
                     'role' => 'admin',
+                    'debe_cambiar_password' => true,
                 ]);
             } finally {
                 tenancy()->end();

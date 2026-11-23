@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DestinatarioController;
+use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
@@ -13,7 +14,11 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
+use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\RejectSuspendedTenant;
+use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
+use App\Livewire\Empresa\Login as EmpresaLogin;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -38,6 +43,21 @@ Route::middleware([
 ])->group(function () {
     // StageWeb (F3) -- mini-sitio público de esta empresa, resuelto por su propio dominio.
     Route::get('/', [StageWebController::class, 'home'])->name('web.home');
+
+    // Panel web de la empresa -- guard `web` (sesión) contra los `users` de ESTA empresa.
+    Route::get('/login', EmpresaLogin::class)->middleware('guest:web')->name('empresa.login');
+    Route::post('/logout', function () {
+        Auth::guard('web')->logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
+
+        return redirect()->route('empresa.login');
+    })->middleware('auth:web')->name('empresa.logout');
+    Route::middleware('auth:web')->group(function () {
+        Route::get('/password', EmpresaCambiarPassword::class)->name('empresa.password');
+        Route::get('/panel', PanelController::class)->middleware(EnsurePasswordCambiada::class)->name('empresa.panel');
+    });
+
     Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
 });
 

@@ -3,8 +3,10 @@
 namespace Tests\Feature\Producto;
 
 use App\Livewire\Producto\Registro;
+use App\Mail\SolicitudRecibida;
 use App\Models\SolicitudEmpresa;
 use App\Models\Tenant;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesTenants;
@@ -43,6 +45,8 @@ class RegistroTest extends TestCase
 
     public function test_enviar_el_formulario_crea_una_solicitud_pendiente_sin_crear_ninguna_empresa(): void
     {
+        Mail::fake();
+
         Livewire::test(Registro::class)
             ->set('nombreEmpresa', 'Courier Prueba Registro')
             ->set('slug', 'test-registro-ok')
@@ -58,6 +62,7 @@ class RegistroTest extends TestCase
         $this->assertSame('pendiente', $solicitud->estado);
         $this->assertSame('ana@ejemplo.com', $solicitud->email);
         $this->assertNull(Tenant::find('test-registro-ok'));
+        Mail::assertSent(SolicitudRecibida::class, fn (SolicitudRecibida $m) => $m->hasTo('ana@ejemplo.com'));
     }
 
     public function test_sugiere_el_subdominio_a_partir_del_nombre_hasta_que_lo_editan(): void

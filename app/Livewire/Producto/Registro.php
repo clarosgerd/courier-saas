@@ -3,7 +3,9 @@
 namespace App\Livewire\Producto;
 
 use App\Actions\CrearEmpresaAction;
+use App\Mail\SolicitudRecibida;
 use App\Models\SolicitudEmpresa;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -72,7 +74,7 @@ class Registro extends Component
         $this->validate();
         RateLimiter::hit($clave, 3600);
 
-        SolicitudEmpresa::create([
+        $solicitud = SolicitudEmpresa::create([
             'nombre_empresa' => trim($this->nombreEmpresa),
             'slug' => $this->slug,
             'contacto_nombre' => trim($this->contactoNombre),
@@ -82,6 +84,13 @@ class Registro extends Component
             'mensaje' => trim($this->mensaje) ?: null,
             'ip' => request()->ip(),
         ]);
+
+        // El acuse es cortesía: si el correo falla, la solicitud ya quedó guardada igual.
+        try {
+            Mail::to($solicitud->email)->send(new SolicitudRecibida($solicitud));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $this->enviada = true;
     }

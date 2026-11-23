@@ -37,6 +37,7 @@
         <div class="mx-auto flex max-w-5xl flex-col items-center gap-2 text-center text-sm text-muted">
             <span class="font-extrabold text-ink">{{ $marca }}</span>
             <p>Powered by Stage.</p>
+            <a href="{{ route('empresa.login') }}" class="text-xs text-muted hover:text-web-blue">Acceso del equipo</a>
         </div>
     </footer>
 
