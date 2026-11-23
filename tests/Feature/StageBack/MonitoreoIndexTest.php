@@ -86,7 +86,7 @@ class MonitoreoIndexTest extends TestCase
     {
         $this->actingAsSuperAdmin();
 
-        $this->get('http://courier-saas.test/monitoreo')
+        $this->get('http://admin.courier-saas.test/monitoreo')
             ->assertOk()
             ->assertSee('Monitoreo');
     }

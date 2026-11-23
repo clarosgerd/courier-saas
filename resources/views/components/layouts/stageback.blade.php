@@ -16,7 +16,9 @@
         // tabla de Empresas, no desde el menú.
         $navItems = [
             ['prefix' => 'stageback.empresas.', 'route' => 'stageback.empresas.index', 'icon' => 'domain', 'label' => 'Empresas'],
-            ['prefix' => 'stageback.monitoreo.', 'route' => 'stageback.monitoreo.index', 'icon' => 'monitor_heart', 'label' => 'Monitoreo'],
+            ['prefix' => 'stageback.solicitudes.', 'route' => 'stageback.solicitudes.index', 'icon' => 'how_to_reg', 'label' => 'Solicitudes',
+                'badge' => \App\Models\SolicitudEmpresa::pendientes()->count()],
+            ['prefix' => 'stageback.monitoreo.','route' => 'stageback.monitoreo.index', 'icon' => 'monitor_heart', 'label' => 'Monitoreo'],
             ['prefix' => 'stageback.catalogos.', 'route' => 'stageback.catalogos.index', 'icon' => 'category', 'label' => 'Catálogos globales'],
         ];
 
@@ -44,6 +46,9 @@
                         ])>
                         <span class="material-symbols-rounded icon text-[21px]">{{ $item['icon'] }}</span>
                         <span>{{ $item['label'] }}</span>
+                        @if (! empty($item['badge']))
+                            <span class="ml-auto rounded-full bg-accent px-2 text-[10px] font-extrabold text-white">{{ $item['badge'] }}</span>
+                        @endif
                     </a>
                 @endforeach
             </nav>

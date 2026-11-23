@@ -106,7 +106,7 @@ class CatalogosIndexTest extends TestCase
     {
         $this->actingAsSuperAdmin();
 
-        $this->get('http://courier-saas.test/catalogos')
+        $this->get('http://admin.courier-saas.test/catalogos')
             ->assertOk()
             ->assertSee('Catálogos');
     }

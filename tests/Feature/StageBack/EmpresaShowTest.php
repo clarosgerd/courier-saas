@@ -95,7 +95,7 @@ class EmpresaShowTest extends TestCase
         $tenant = $this->createTenant('test-show-ruta');
         $tenant->update(['name' => 'Empresa Ruta Real']);
 
-        $this->get("http://courier-saas.test/empresas/{$tenant->id}")
+        $this->get("http://admin.courier-saas.test/empresas/{$tenant->id}")
             ->assertOk()
             ->assertSee('Empresa Ruta Real');
     }

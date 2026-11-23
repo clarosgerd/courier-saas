@@ -28,6 +28,7 @@ return [
         '127.0.0.1',
         'localhost',
         'courier-saas.test',
+        'admin.courier-saas.test', // StageBACK (routes/web.php) -- nunca es un tenant
     ],
 
     /**

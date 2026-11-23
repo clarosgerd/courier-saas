@@ -15,7 +15,7 @@ class LoginTest extends TestCase
 {
     public function test_una_ruta_protegida_sin_sesion_redirige_al_login(): void
     {
-        $this->get('http://courier-saas.test/empresas')
+        $this->get('http://admin.courier-saas.test/empresas')
             ->assertRedirect(route('stageback.login'));
     }
 
@@ -41,7 +41,7 @@ class LoginTest extends TestCase
 
         $this->assertAuthenticatedAs($admin, 'super_admin_web');
 
-        $this->get('http://courier-saas.test/empresas')->assertOk();
+        $this->get('http://admin.courier-saas.test/empresas')->assertOk();
     }
 
     public function test_logout_cierra_la_sesion(): void
@@ -49,11 +49,11 @@ class LoginTest extends TestCase
         $admin = SuperAdmin::firstOrCreate(['email' => 'logout-test@central.test'], ['name' => 'Admin', 'password' => 'clave']);
         $this->actingAs($admin, 'super_admin_web');
 
-        $this->get('http://courier-saas.test/empresas')->assertOk();
+        $this->get('http://admin.courier-saas.test/empresas')->assertOk();
 
-        $this->post('http://courier-saas.test/logout')->assertRedirect(route('stageback.login'));
+        $this->post('http://admin.courier-saas.test/logout')->assertRedirect(route('stageback.login'));
 
         $this->assertGuest('super_admin_web');
-        $this->get('http://courier-saas.test/empresas')->assertRedirect(route('stageback.login'));
+        $this->get('http://admin.courier-saas.test/empresas')->assertRedirect(route('stageback.login'));
     }
 }

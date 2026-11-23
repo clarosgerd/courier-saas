@@ -22,6 +22,12 @@ use Stancl\Tenancy\Database\Models\Domain;
 class CrearEmpresaAction
 {
     /**
+     * El slug es el subdominio de la empresa ({slug}.courier-saas.test) -- estos los usa (o
+     * puede usar) la propia plataforma: `admin` ya es StageBACK (routes/web.php).
+     */
+    public const SLUGS_RESERVADOS = ['admin', 'www', 'api', 'app', 'mail', 'soporte', 'stage', 'registro'];
+
+    /**
      * @param  array{name: string, slug: string, admin_nombre: string, admin_email: string, plan_id?: ?int, status?: ?string, custom_domain?: ?string}  $data
      * @return array{tenant: Tenant, dominio: string, admin: User, password_temporal: string}
      */
@@ -87,7 +93,7 @@ class CrearEmpresaAction
     {
         return [
             'name' => ['required', 'string', 'max:150'],
-            'slug' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'id'), Rule::unique('tenants', 'slug')],
+            'slug' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::notIn(self::SLUGS_RESERVADOS), Rule::unique('tenants', 'id'), Rule::unique('tenants', 'slug')],
             'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
             'status' => ['nullable', Rule::in(['trial', 'active', 'suspended'])],
             'custom_domain' => ['nullable', 'string', 'max:150'],
@@ -100,6 +106,8 @@ class CrearEmpresaAction
     {
         return [
             'slug.regex' => 'El identificador solo puede tener minúsculas, números y guiones (ej. empresa-acme).',
+            'slug.not_in' => 'Ese identificador está reservado por la plataforma, elegí otro.',
+            'slug.unique' => 'Ese identificador ya lo usa otra empresa.',
         ];
     }
 }

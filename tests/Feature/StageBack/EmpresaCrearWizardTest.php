@@ -87,7 +87,7 @@ class EmpresaCrearWizardTest extends TestCase
     {
         $this->actingAsSuperAdmin();
 
-        $this->get('http://courier-saas.test/empresas/nueva')
+        $this->get('http://admin.courier-saas.test/empresas/nueva')
             ->assertOk()
             ->assertSee('Nueva empresa');
     }
