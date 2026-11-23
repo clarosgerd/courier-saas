@@ -9,8 +9,10 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                // Inter -- la fuente real del prototipo Figma Make (src/index.css), no el
+                // Instrument Sans default del starter kit de Laravel.
+                bunny('Inter', {
+                    weights: [400, 500, 600, 700, 800],
                 }),
             ],
         }),

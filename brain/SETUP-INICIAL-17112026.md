@@ -2409,3 +2409,35 @@ nunca se leyó la paleta real del diseño.
   conectada en esta sesión) -- verificado que las clases correctas aparecen en el HTML real
   servido (`curl` contra `/login`) y que la suite completa de StageBACK sigue en verde (19/19)
   tras el cambio.
+
+## Fix de diseño, parte 2: sidebar real (no solo color) + Inter + íconos (23/11/2026)
+
+El usuario pidió explícitamente que fuera "más fiel al diseño" -- no solo el color, la estructura
+completa. Se rehizo el layout de StageBACK como sidebar+topbar oscuro, igual que
+`.internal-shell.backoffice` del prototipo Figma Make (visto en detalle vía MCP de Figma: el
+componente `InternalApp`, sección `internalMenus.backoffice`/`internalCopy.backoffice`).
+
+- **`components/layouts/stageback.blade.php` reescrito por completo** -- sidebar fijo de 246px
+  (`bg-backoffice`, marca "StageBackOffice" + kicker "PLATAFORMA STAGE", nav con íconos Material
+  Symbols Rounded: `domain`/`monitor_heart`/`category`, estado activo real por ruta) + topbar
+  sticky de 64px (mismo `bg-backoffice`, sin la barra de búsqueda/selector de sucursal del
+  prototipo porque no aplican a StageBACK -- `module !== "backoffice"` en el propio código fuente
+  del prototipo ya las oculta para este módulo -- con el nombre/iniciales del `super_admin` real
+  logueado, no un nombre de ejemplo hardcodeado) + logout.
+  - **Decisión explícita, no copiada 1:1**: "Ficha de empresa" aparece como item de nav en el
+    prototipo (es una de las "páginas" de su estado interno de React); en esta app NO es un item
+    de nav persistente -- se llega desde una fila de la tabla de Empresas, consistente con cómo
+    ya funciona el ruteo real (`/empresas/{tenant}`), no con el modelo de "página activa" de una
+    SPA de una sola vista.
+- **Fuente real: Inter**, no Instrument Sans (default del starter kit de Laravel) --
+  `vite.config.js` (`bunny('Inter', ...)`, mismo mecanismo self-hosted que ya usaba Instrument
+  Sans, solo cambia el nombre).
+- **Íconos reales: Material Symbols Rounded** (Google Fonts, variable, ejes FILL/GRAD/opsz) --
+  sin paquete self-hosted equivalente para una fuente de íconos variable, se carga por `@import
+  url(...)` en `resources/css/app.css`. **Bug real de orden de `@import` encontrado al compilar**:
+  Tailwind v4 expande `@import 'tailwindcss'` a bloques `@layer` internamente: un `@import`
+  posterior a un `@layer` no es válido en CSS (warning real de Lightning CSS al correr
+  `npm run build`) -- hubo que poner el `@import` de Google Fonts ANTES de `@import 'tailwindcss'`,
+  no después, aunque intuitivamente "lo nuevo va al final" sea lo esperable.
+- Verificado con `npm run build` (sin warnings tras el fix de orden) + `curl` contra el HTML real
+  servido + suite completa de StageBACK (19/19) sin regresiones.

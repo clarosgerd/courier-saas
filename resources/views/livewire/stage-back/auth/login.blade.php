@@ -1,6 +1,9 @@
 <div class="flex min-h-screen items-center justify-center px-4">
         <div class="w-full max-w-sm rounded-lg bg-white p-8 shadow">
-            <h1 class="mb-6 text-center text-xl font-semibold text-gray-900">StageBACK</h1>
+            <div class="mb-6 flex flex-col items-center gap-2">
+                <span class="grid h-9 w-9 place-items-center rounded-[10px] bg-primary text-sm font-extrabold text-white">S</span>
+                <h1 class="text-center text-xl font-semibold text-ink">StageBackOffice</h1>
+            </div>
 
             @if ($error)
                 <p class="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $error }}</p>
