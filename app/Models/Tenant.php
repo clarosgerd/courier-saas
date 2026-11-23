@@ -73,6 +73,17 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     }
 
     /**
+     * El dominio con el que la empresa realmente resuelve (tabla `domains` de stancl/tenancy) --
+     * no `custom_domain`, que hoy es solo un dato (no se registra como dominio). Si no hubiera
+     * ninguno registrado, se deriva del slug igual que `CrearEmpresaAction`.
+     */
+    public function dominioPrincipal(): string
+    {
+        return $this->domains()->orderBy('id')->value('domain')
+            ?? ($this->slug ?? $this->id).'.'.parse_url(config('app.url'), PHP_URL_HOST);
+    }
+
+    /**
      * "EMP" de los códigos EMP-GUIA-PIEZA/TOTAL (sección 6.1 de STAGE-CARGO,
      * fase 2) -- el .sql original usa `tenant.sigla`, una columna de 3 letras
      * validada y única en toda la plataforma (es Admin SaaS, fuera de alcance

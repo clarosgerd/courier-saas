@@ -64,12 +64,101 @@
         <div class="mb-6 grid grid-cols-2 gap-4 rounded-lg bg-white p-6 shadow sm:grid-cols-4">
             <div>
                 <div class="text-xs uppercase text-gray-500">Dominio</div>
-                <div class="mt-1 text-sm text-gray-900">{{ $tenant->custom_domain ?? $tenant->slug.'.courier-saas.test' }}</div>
+                <div class="mt-1 text-sm text-gray-900">{{ $dominio }}</div>
+                <div class="mt-1 flex gap-3 text-xs">
+                    <a href="{{ $sitioUrl }}" target="_blank" class="inline-flex items-center gap-0.5 text-primary hover:underline">
+                        Sitio público <span class="material-symbols-rounded icon text-[14px]">open_in_new</span>
+                    </a>
+                    <a href="{{ $panelUrl }}" target="_blank" class="inline-flex items-center gap-0.5 text-primary hover:underline">
+                        Panel <span class="material-symbols-rounded icon text-[14px]">open_in_new</span>
+                    </a>
+                </div>
+            </div>
+            <div>
+                <div class="text-xs uppercase text-gray-500">Dominio propio</div>
+                <div class="mt-1 text-sm text-gray-900">{{ $tenant->custom_domain ?? '—' }}</div>
             </div>
             <div>
                 <div class="text-xs uppercase text-gray-500">Alta</div>
                 <div class="mt-1 text-sm text-gray-900">{{ $tenant->created_at->format('d/m/Y') }}</div>
             </div>
+            <div>
+                <div class="text-xs uppercase text-gray-500">Origen</div>
+                <div class="mt-1 text-sm text-gray-900">{{ $solicitud ? 'Registro público' : 'Alta desde StageBACK' }}</div>
+            </div>
+        </div>
+    @endif
+
+    @if ($passwordRegenerada)
+        <div class="mb-6 rounded-lg bg-white p-6 shadow">
+            @if ($passwordRegenerada['correo_enviado'])
+                <p class="mb-2 text-sm text-gray-700">
+                    Contraseña temporal nueva para <strong>{{ $passwordRegenerada['email'] }}</strong>, enviada por correo.
+                    Se muestra <strong>una sola vez</strong>:
+                </p>
+            @else
+                <p class="mb-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    <strong>No se pudo enviar el correo</strong> a {{ $passwordRegenerada['email'] }}. Copiá la contraseña
+                    temporal (se muestra <strong>una sola vez</strong>) y enviásela a mano:
+                </p>
+            @endif
+            <p class="rounded bg-gray-100 px-3 py-2 font-mono text-sm text-gray-900">{{ $passwordRegenerada['password_temporal'] }}</p>
+        </div>
+    @endif
+
+    <div class="mb-6 rounded-lg bg-white p-6 shadow">
+        <h2 class="mb-4 text-sm font-semibold uppercase text-gray-500">Administradores</h2>
+        @if ($administradores === null)
+            <p class="text-sm text-red-700">No se pudo leer la base de datos de esta empresa.</p>
+        @else
+            @forelse ($administradores as $admin)
+                <div wire:key="admin-{{ $admin->id }}" class="flex items-center justify-between border-b border-gray-100 py-2 text-sm last:border-0">
+                    <div>
+                        <span class="font-medium text-gray-900">{{ $admin->name }}</span>
+                        <span class="ml-1 text-gray-500">{{ $admin->email }}</span>
+                        @unless ($admin->is_active)
+                            <span class="ml-1 rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">inactivo</span>
+                        @endunless
+                        @if ($admin->debe_cambiar_password)
+                            <span class="ml-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">con contraseña temporal</span>
+                        @endif
+                    </div>
+                    <button wire:click="regenerarPassword({{ $admin->id }})"
+                        wire:confirm="Se genera una contraseña temporal nueva para {{ $admin->email }} y la actual deja de funcionar. ¿Continuar?"
+                        class="rounded border border-gray-300 px-3 py-1.5 text-xs hover:bg-gray-50">
+                        Regenerar contraseña
+                    </button>
+                </div>
+            @empty
+                <p class="text-sm text-gray-500">Esta empresa no tiene ningún administrador.</p>
+            @endforelse
+        @endif
+    </div>
+
+    @if ($solicitud)
+        <div class="mb-6 rounded-lg bg-white p-6 shadow">
+            <h2 class="mb-4 text-sm font-semibold uppercase text-gray-500">Solicitud de registro</h2>
+            <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                <div>
+                    <dt class="text-xs uppercase text-gray-500">Contacto</dt>
+                    <dd class="mt-1 text-gray-900">{{ $solicitud->contacto_nombre }}<br><span class="text-gray-500">{{ $solicitud->email }}</span></dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase text-gray-500">Teléfono · Ciudad</dt>
+                    <dd class="mt-1 text-gray-900">{{ collect([$solicitud->telefono, $solicitud->ciudad])->filter()->implode(' · ') ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase text-gray-500">Recibida</dt>
+                    <dd class="mt-1 text-gray-900">{{ $solicitud->created_at->format('d/m/Y H:i') }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase text-gray-500">Aprobada por</dt>
+                    <dd class="mt-1 text-gray-900">{{ $solicitud->revisor?->name ?? '—' }}<br><span class="text-gray-500">{{ $solicitud->revisado_at?->format('d/m/Y H:i') }}</span></dd>
+                </div>
+            </dl>
+            @if ($solicitud->mensaje)
+                <p class="mt-4 rounded bg-gray-50 px-3 py-2 text-sm text-gray-700">“{{ $solicitud->mensaje }}”</p>
+            @endif
         </div>
     @endif
 
@@ -79,6 +168,9 @@
             <div wire:key="activity-{{ $actividad->id }}" class="border-b border-gray-100 py-2 text-sm last:border-0">
                 <span class="text-gray-500">{{ $actividad->created_at->format('d/m/Y H:i') }}</span>
                 — <span class="font-medium">{{ $actividad->event }}</span>
+                @if (! $actividad->attribute_changes && $actividad->description !== $actividad->event)
+                    <span class="ml-1 text-gray-600">{{ $actividad->description }}</span>
+                @endif
                 @if ($actividad->attribute_changes)
                     @foreach ($actividad->attribute_changes['attributes'] ?? [] as $campo => $nuevo)
                         <span class="ml-1 text-gray-600">

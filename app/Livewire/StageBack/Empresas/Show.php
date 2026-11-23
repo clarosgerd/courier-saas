@@ -4,9 +4,14 @@ namespace App\Livewire\StageBack\Empresas;
 
 use App\Actions\ActualizarEmpresaAction;
 use App\Actions\ReactivarEmpresaAction;
+use App\Actions\RegenerarPasswordAdminAction;
 use App\Actions\SuspenderEmpresaAction;
 use App\Models\Plan;
+use App\Models\SolicitudEmpresa;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Support\UrlEmpresa;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -31,6 +36,21 @@ class Show extends Component
     public string $customDomain = '';
 
     public ?string $error = null;
+
+    /** @var ?array{email: string, password_temporal: string, correo_enviado: bool} */
+    public ?array $passwordRegenerada = null;
+
+    public function regenerarPassword(int $userId): void
+    {
+        $this->error = null;
+        $this->passwordRegenerada = null;
+
+        try {
+            $this->passwordRegenerada = (new RegenerarPasswordAdminAction)->handle($this->tenant, $userId, auth('super_admin_web')->user());
+        } catch (ValidationException $e) {
+            $this->error = collect($e->errors())->flatten()->first();
+        }
+    }
 
     public function mount(Tenant $tenant): void
     {
@@ -72,6 +92,28 @@ class Show extends Component
         $this->accionDeEstado(fn () => (new ReactivarEmpresaAction)->handle($this->tenant));
     }
 
+    /**
+     * Los admins viven en la BD de la empresa, no en central -- se abre su conexión solo para esto.
+     * `null` si esa BD no responde: la ficha se tiene que poder abrir igual (es justo donde se
+     * diagnostica una empresa con problemas).
+     *
+     * @return ?Collection<int, User>
+     */
+    private function administradores(): ?Collection
+    {
+        try {
+            return $this->tenant->run(fn () => User::where('role', 'admin')->orderBy('id')
+                ->get(['id', 'name', 'email', 'is_active', 'debe_cambiar_password', 'created_at']));
+        } catch (\Throwable $e) {
+            // Tenant::run() de stancl no tiene `finally`: si el callback explota, la tenancy queda
+            // inicializada y el resto de la ficha consultaría central contra la BD de la empresa.
+            tenancy()->end();
+            report($e);
+
+            return null;
+        }
+    }
+
     private function accionDeEstado(\Closure $accion): void
     {
         $this->error = null;
@@ -85,7 +127,14 @@ class Show extends Component
 
     public function render()
     {
+        $dominio = $this->tenant->dominioPrincipal();
+
         return view('livewire.stage-back.empresas.show', [
+            'dominio' => $dominio,
+            'sitioUrl' => UrlEmpresa::para($dominio),
+            'panelUrl' => UrlEmpresa::para($dominio, '/login'),
+            'administradores' => $this->administradores(),
+            'solicitud' => SolicitudEmpresa::with('revisor')->where('tenant_id', $this->tenant->id)->latest()->first(),
             'planes' => Plan::orderBy('name')->get(),
             // orderByDesc('id') como desempate de created_at -- dos cambios seguidos pueden
             // compartir el mismo segundo, y 'id' es el único orden que no depende del reloj.

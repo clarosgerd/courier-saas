@@ -2,10 +2,16 @@
 
 namespace Tests\Feature\StageBack;
 
+use App\Actions\CrearEmpresaAction;
 use App\Livewire\StageBack\Empresas\Show;
+use App\Mail\AccesoRestablecido;
 use App\Models\Plan;
+use App\Models\SolicitudEmpresa;
 use App\Models\SuperAdmin;
 use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\CreatesTenants;
@@ -98,5 +104,83 @@ class EmpresaShowTest extends TestCase
         $this->get("http://admin.courier-saas.test/empresas/{$tenant->id}")
             ->assertOk()
             ->assertSee('Empresa Ruta Real');
+    }
+
+    public function test_muestra_enlaces_administradores_y_la_solicitud_de_origen(): void
+    {
+        $revisor = $this->actingAsSuperAdmin();
+        $this->createdTenantIds[] = 'test-show-accesos';
+        $tenant = (new CrearEmpresaAction)->handle([
+            'name' => 'Empresa Accesos', 'slug' => 'test-show-accesos',
+            'admin_nombre' => 'Ana Admin', 'admin_email' => 'ana@accesos.test',
+        ])['tenant'];
+        SolicitudEmpresa::create([
+            'nombre_empresa' => 'Empresa Accesos', 'slug' => 'test-show-accesos', 'contacto_nombre' => 'Ana Admin',
+            'email' => 'ana@accesos.test', 'telefono' => '71234567', 'mensaje' => 'Somos 3 motos en Santa Cruz',
+            'estado' => 'aprobada', 'tenant_id' => $tenant->id, 'revisado_por' => $revisor->id, 'revisado_at' => now(),
+        ]);
+
+        Livewire::test(Show::class, ['tenant' => $tenant])
+            ->assertSee('http://test-show-accesos.courier-saas.test/login')
+            ->assertSee('ana@accesos.test')
+            ->assertSee('con contraseña temporal')
+            ->assertSee('Registro público')
+            ->assertSee('Somos 3 motos en Santa Cruz')
+            ->assertSee('71234567');
+
+        SolicitudEmpresa::where('tenant_id', $tenant->id)->delete();
+    }
+
+    public function test_regenerar_password_cambia_la_temporal_la_manda_por_correo_y_queda_en_el_historial(): void
+    {
+        Mail::fake();
+        $this->actingAsSuperAdmin();
+        $this->createdTenantIds[] = 'test-show-regenerar';
+        $resultado = (new CrearEmpresaAction)->handle([
+            'name' => 'Empresa Regenerar', 'slug' => 'test-show-regenerar',
+            'admin_nombre' => 'Beto Admin', 'admin_email' => 'beto@regenerar.test',
+        ]);
+        $tenant = $resultado['tenant'];
+        $adminId = $resultado['admin']->id;
+
+        // Simula que ya había elegido su propia contraseña.
+        $tenant->run(fn () => User::find($adminId)->update(['password' => 'PropiaClave2026', 'debe_cambiar_password' => false]));
+
+        $componente = Livewire::test(Show::class, ['tenant' => $tenant])
+            ->call('regenerarPassword', $adminId)
+            ->assertSet('error', null);
+        $nueva = $componente->get('passwordRegenerada')['password_temporal'];
+        $componente->assertSee($nueva);
+
+        $admin = $tenant->run(fn () => User::find($adminId));
+        $this->assertTrue(Hash::check($nueva, $admin->password));
+        $this->assertFalse(Hash::check('PropiaClave2026', $admin->password));
+        $this->assertTrue($admin->debe_cambiar_password);
+
+        Mail::assertSent(AccesoRestablecido::class, fn (AccesoRestablecido $m) => $m->hasTo('beto@regenerar.test')
+            && $m->passwordTemporal === $nueva
+            && $m->loginUrl === 'http://test-show-regenerar.courier-saas.test/login');
+
+        $log = Activity::forSubject($tenant)->where('event', 'password_regenerada')->firstOrFail();
+        $this->assertStringContainsString('beto@regenerar.test', $log->description);
+        $this->assertStringNotContainsString($nueva, $log->description);
+    }
+
+    public function test_regenerar_password_rechaza_usuarios_que_no_son_admin(): void
+    {
+        Mail::fake();
+        $this->actingAsSuperAdmin();
+        $tenant = $this->createTenant('test-show-no-admin');
+        $mensajeroId = $tenant->run(fn () => User::create([
+            'name' => 'Moto', 'email' => 'moto@no-admin.test', 'password' => 'ClaveMoto2026', 'role' => 'mensajero',
+        ])->id);
+        tenancy()->end();
+
+        Livewire::test(Show::class, ['tenant' => $tenant])
+            ->call('regenerarPassword', $mensajeroId)
+            ->assertSet('error', 'Ese usuario no es administrador de esta empresa.')
+            ->assertSet('passwordRegenerada', null);
+
+        Mail::assertNothingSent();
     }
 }

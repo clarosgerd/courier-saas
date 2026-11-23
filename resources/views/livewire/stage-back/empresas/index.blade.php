@@ -35,7 +35,7 @@
                     <tr wire:key="empresa-{{ $empresa->id }}">
                         <td class="px-4 py-2">
                             <div class="font-medium text-gray-900">{{ $empresa->name }}</div>
-                            <div class="text-gray-500">{{ $empresa->custom_domain ?? $empresa->slug.'.courier-saas.test' }}</div>
+                            <div class="text-gray-500">{{ $empresa->custom_domain ?? $empresa->slug.'.'.parse_url(config('app.url'), PHP_URL_HOST) }}</div>
                         </td>
                         <td class="px-4 py-2 font-mono text-gray-700">{{ $empresa->siglaOperativa() }}</td>
                         <td class="px-4 py-2 text-gray-700">{{ $empresa->plan?->name ?? '—' }}</td>
