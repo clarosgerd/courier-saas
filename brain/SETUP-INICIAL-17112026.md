@@ -2319,3 +2319,33 @@ por cada tabla/filtro interactivo).
   `EmpresaOnboardingTest`, disparadas por el componente; slug repetido se rechaza sin crear nada;
   slug con formato inválido se rechaza; la ruta real `/empresas/nueva` está protegida y
   renderiza). Suite completa del proyecto verificada sin regresiones.
+
+## Frontend StageBACK — Paso 6: catálogos centralizados (BCK-04) (23/11/2026)
+
+- **Refactor**: `CatalogoCentralController::reglas()` (antes privado, inline) pasó a
+  `CatalogoCentralRegistry::reglasPara()` (método estático), reusado por el controller de API y
+  `Catalogos\Index` (Livewire). No funcional, cubierto por `CatalogoCentralTest.php` tal cual
+  (8/8 sin cambios).
+- **`App\Livewire\StageBack\Catalogos\Index`** -- pestañas para los 8 tipos de
+  `CatalogoCentralRegistry::TIPOS`, tabla con edición inline, formulario para agregar fila, botón
+  "sincronizar" (`SincronizarCatalogoCentralAction`, push a todas las empresas). Todas las columnas
+  se editan como texto plano (el registro no sabe qué columna es booleana/numérica -- mismo
+  criterio ya aceptado para la API misma, "validación deliberadamente liviera, no hay panel admin
+  todavía" -- ahora que SÍ hay panel, se mantiene la misma simplicidad en vez de inventar
+  inferencia de tipos).
+- **2 bugs reales encontrados con el smoke test manual contra Postgres real** (ninguno aparece en
+  un request HTTP normal, donde el middleware de Laravel ya los resuelve solo):
+  1. Un campo booleano (`tipo_carga.restringida`) dejado vacío en el form llega como `''` literal
+     -- Postgres lo rechaza (`invalid input syntax for type boolean: ""`). Un request HTTP normal
+     se salva porque `ConvertEmptyStringsToNull` ya corre antes de llegar al controller; estos
+     arrays de Livewire nunca pasan por ese middleware.
+  2. Convertir el `''` a `null` explícito tampoco alcanza: la columna es `NOT NULL` con
+     `default(false)`, y un `NULL` explícito en el `INSERT` **pisa el default** -- Postgres lo
+     rechaza igual (`null value ... violates not-null constraint`). Hacía falta **quitar la clave
+     por completo** del array (no mandar nada), igual que un campo realmente omitido en un
+     request HTTP normal -- ahí sí entra el default de la columna. `limpiarVacios()` nuevo en el
+     componente (`array_filter`, no `array_map` a `null`).
+- Tests nuevos: `tests/Feature/StageBack/CatalogosIndexTest.php` (5: agregar fila con booleanos
+  omitidos aplica los defaults de Postgres correctamente, código vacío/repetido se rechaza sin
+  crear nada, editar una fila existente, sincronizar empuja a una empresa real, ruta protegida).
+  Suite completa del proyecto verificada sin regresiones.

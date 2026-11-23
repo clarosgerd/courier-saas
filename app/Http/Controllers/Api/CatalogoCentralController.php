@@ -8,7 +8,6 @@ use App\Support\CatalogoCentralRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 /**
  * StageBACK -- catálogos/plantillas realmente centralizados (4.6). El
@@ -36,7 +35,7 @@ class CatalogoCentralController extends Controller
     public function store(Request $request, string $tipo): JsonResponse
     {
         $config = $this->config($tipo);
-        $data = $request->validate($this->reglas($tipo, $config));
+        $data = $request->validate(CatalogoCentralRegistry::reglasPara($tipo));
 
         DB::table($tipo)->insert($data);
 
@@ -48,7 +47,7 @@ class CatalogoCentralController extends Controller
     public function update(Request $request, string $tipo, string $clave): JsonResponse
     {
         $config = $this->config($tipo);
-        $data = $request->validate($this->reglas($tipo, $config, paraActualizar: true));
+        $data = $request->validate(CatalogoCentralRegistry::reglasPara($tipo, paraActualizar: true));
 
         abort_if(! DB::table($tipo)->where($config['pk'], $clave)->exists(), 404);
 
@@ -69,24 +68,5 @@ class CatalogoCentralController extends Controller
     private function config(string $tipo): array
     {
         return CatalogoCentralRegistry::TIPOS[$tipo] ?? abort(404, "Catálogo desconocido: {$tipo}");
-    }
-
-    private function reglas(string $tipo, array $config, bool $paraActualizar = false): array
-    {
-        $reglas = [];
-
-        foreach ($config['columnas'] as $columna) {
-            if ($paraActualizar) {
-                $reglas[$columna] = ['sometimes', 'nullable'];
-
-                continue;
-            }
-
-            $reglas[$columna] = in_array($columna, $config['unique_by'], true)
-                ? ['required', Rule::unique($tipo, $columna)]
-                : ['nullable'];
-        }
-
-        return $reglas;
     }
 }

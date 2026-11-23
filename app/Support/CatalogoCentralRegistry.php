@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Validation\Rule;
+
 /**
  * StageBACK -- catálogos/plantillas realmente centralizados (4.6): el
  * maestro de cada uno vive en central_db (migración central homónima a la
@@ -64,4 +66,32 @@ class CatalogoCentralRegistry
             'columnas' => ['evento', 'canal', 'plantilla_ext', 'cuerpo', 'activa'],
         ],
     ];
+
+    /**
+     * Reusado por `CatalogoCentralController` (API) y `Catalogos\Index` (StageBACK Livewire) --
+     * antes vivía inline en el controller. Validación deliberadamente liviana (ver el controller):
+     * la clave natural es `required` + única al crear, el resto `nullable`; al editar, todo
+     * `sometimes`/`nullable` (una columna `NOT NULL` sin default que se omita la rechaza Postgres,
+     * no una regla de Laravel).
+     */
+    public static function reglasPara(string $tipo, bool $paraActualizar = false): array
+    {
+        $config = self::TIPOS[$tipo] ?? throw new \InvalidArgumentException("Catálogo desconocido: {$tipo}");
+
+        $reglas = [];
+
+        foreach ($config['columnas'] as $columna) {
+            if ($paraActualizar) {
+                $reglas[$columna] = ['sometimes', 'nullable'];
+
+                continue;
+            }
+
+            $reglas[$columna] = in_array($columna, $config['unique_by'], true)
+                ? ['required', Rule::unique($tipo, $columna)]
+                : ['nullable'];
+        }
+
+        return $reglas;
+    }
 }
