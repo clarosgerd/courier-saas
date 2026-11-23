@@ -2349,3 +2349,26 @@ por cada tabla/filtro interactivo).
   omitidos aplica los defaults de Postgres correctamente, código vacío/repetido se rechaza sin
   crear nada, editar una fila existente, sincronizar empuja a una empresa real, ruta protegida).
   Suite completa del proyecto verificada sin regresiones.
+
+## Frontend StageBACK — Paso 7 (último de StageBACK): monitoreo (BCK-03) (23/11/2026)
+
+- **`App\Livewire\StageBack\Monitoreo\Index`** -- tabla con una fila por empresa, llamando
+  `CalcularUsoEmpresaAction`/`EvaluarSaludEmpresaAction` directo (igual que hacen
+  `EmpresaController::uso()/salud()`), una vez por empresa en `render()`. v1 limitado a lo que el
+  backend ya calcula (guías del mes, excedente/cargo estimado, BD alcanzable, fallos 24h/total,
+  último error) -- la spec marca BCK-03 como F2 con mucho más (gráfico por hora, colas
+  pendientes, semáforo), eso queda para una iteración futura.
+- **Limitación real de rendimiento encontrada y documentada, no corregida en esta entrega**: cada
+  fila hace 2 conexiones reales al Postgres remoto del tenant (una por cada Action) más una
+  lectura completa de `failed_jobs` (central, sin filtro SQL -- ver el hallazgo de la sección de
+  "monitoreo general" del 22/11, `json_decode` en PHP por los bytes NUL). Medido con 1 sola
+  empresa real: ~1 segundo. Aceptable para la cantidad de empresas reales de hoy, pero esto
+  **no escala** a decenas de empresas sin alguna forma de cache/batch -- queda anotado como deuda
+  conocida, no una sorpresa para cuando haga falta optimizar.
+- Tests nuevos: `tests/Feature/StageBack/MonitoreoIndexTest.php` (3: muestra uso y salud reales de
+  una empresa con 2 guías creadas de verdad, un fallo real en `failed_jobs` aparece en la fila de
+  la empresa correcta, ruta protegida). Suite completa del proyecto verificada sin regresiones.
+
+**Con esto, StageBACK (4.6) queda completo en el alcance de esta sesión**: empresas (listar/alta/
+ficha/suspender/reactivar), catálogos centralizados, monitoreo. Sigue StageWeb (el mini-sitio
+público de cada empresa, F3) según el plan.
