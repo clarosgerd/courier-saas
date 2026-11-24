@@ -16,11 +16,18 @@ class Pago extends Model
     protected $fillable = [
         'cliente_id', 'guia_id', 'concepto', 'medio', 'importe', 'moneda', 'estado',
         'referencia_externa', 'cobrado_por', 'jornada_id', 'sucursal_id', 'pagado_en',
+        'conciliado_en', 'conciliado_por',
     ];
 
     protected function casts(): array
     {
-        return ['importe' => 'decimal:2', 'pagado_en' => 'datetime'];
+        return ['importe' => 'decimal:2', 'pagado_en' => 'datetime', 'conciliado_en' => 'datetime'];
+    }
+
+    /** ADM-11: cajero que concilió el pago QR contra el banco. */
+    public function conciliadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'conciliado_por');
     }
 
     public function cliente(): BelongsTo

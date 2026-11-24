@@ -12,6 +12,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
@@ -126,6 +127,15 @@ Route::middleware([
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
+
+        // StageADMIN · ADM-11 Caja y arqueos (admin, cajero).
+        Route::middleware('role:admin,cajero')->prefix('caja')->name('caja.')->group(function () {
+            Route::get('/dia', [StageAdminCaja::class, 'dia'])->name('dia');
+            Route::get('/bandeja', [StageAdminCaja::class, 'bandeja'])->name('bandeja');
+            Route::post('/jornadas/{jornada}/arquear', [StageAdminCaja::class, 'arquearJornada'])->whereNumber('jornada')->name('jornadas.arquear');
+            Route::post('/arqueos/{arqueo}/confirmar', [StageAdminCaja::class, 'confirmarArqueo'])->whereNumber('arqueo')->name('arqueos.confirmar');
+            Route::post('/pagos/{pago}/conciliar', [StageAdminCaja::class, 'conciliarPago'])->whereNumber('pago')->name('pagos.conciliar');
+        });
 
         // StageADMIN · ADM-20/21 Mostrador: atención al público en la sucursal (no solo admin).
         Route::middleware('role:admin,operador,cajero')->prefix('mostrador')->name('mostrador.')->group(function () {
