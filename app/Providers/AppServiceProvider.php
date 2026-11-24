@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Http\Middleware\InitializeTenancyForLivewireUpdate;
+use App\Support\Facturacion\FacturadorElectronico;
+use App\Support\Facturacion\FacturadorErpbo;
+use App\Support\Facturacion\FacturadorSimulado;
 use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
@@ -35,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
                 baseUrl: (string) config('services.whatsapp.meta.base_url'),
             );
         });
+
+        // StageADMIN · ADM-13 -- facturación electrónica vía ERPbo; 'simulado' hasta tener su API.
+        $this->app->bind(FacturadorElectronico::class, fn () => config('services.facturacion.driver') === 'erpbo'
+            ? new FacturadorErpbo
+            : new FacturadorSimulado);
     }
 
     /**

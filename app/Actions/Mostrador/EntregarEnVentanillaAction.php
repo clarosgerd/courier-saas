@@ -2,6 +2,7 @@
 
 namespace App\Actions\Mostrador;
 
+use App\Actions\Facturacion\FacturarCobroAction;
 use App\Events\GuiaStatusChanged;
 use App\Jobs\SendWhatsAppPlantilla;
 use App\Models\Branch;
@@ -90,6 +91,14 @@ class EntregarEnVentanillaAction
                     'referencia_externa' => $pagos === [] ? ($d['cobro']['referencia'] ?? null) : null,
                     'cobrado_por' => $cajero->id, 'sucursal_id' => $sucursal->id, 'pagado_en' => now(),
                 ]);
+            }
+
+            // ADM-13: un "por cobrar" se factura a quien paga al retirar (el COD no se factura: es la mercadería).
+            if (isset($pendiente['FLETE'])) {
+                (new FacturarCobroAction)->facturar($guia, $pendiente['FLETE'], $d['factura'] ?? null, [
+                    'nit_ci' => $guia->destinatario['documento'] ?? null,
+                    'razon_social' => $guia->destinatario['nombre'] ?? null,
+                ], $cajero);
             }
 
             $intento = IntentoEntrega::create([

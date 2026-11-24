@@ -51,6 +51,12 @@ return [
     | aparte, no es algo que el código controle.
     |
     */
+    // StageADMIN · ADM-13 -- facturación electrónica: 'simulado' (default, no vale ante el SIN) o
+    // 'erpbo' (pendiente de la documentación técnica de ERPbo).
+    'facturacion' => [
+        'driver' => env('FACTURACION_DRIVER', 'simulado'),
+    ],
+
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'meta' => [

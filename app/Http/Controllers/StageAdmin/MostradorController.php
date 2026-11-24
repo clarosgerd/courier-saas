@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Cliente;
 use App\Models\Contacto;
 use App\Models\EventoTracking;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Support\ParametrosEmpresa;
@@ -124,6 +125,8 @@ class MostradorController extends Controller
                 'medio' => $resultado['pago']->medio, 'importe' => (float) $resultado['pago']->importe, 'cambio' => $resultado['cambio'],
             ] : null,
             'etiqueta_url' => route('tenant.shipments.label', $guia),
+            // ADM-13: estado al momento de responder (con el driver simulado y cola sync ya viene EMITIDA).
+            'factura' => $resultado['factura'] ? $this->facturaResumen($resultado['factura']->fresh()) : null,
         ]], 201);
     }
 
@@ -226,6 +229,9 @@ class MostradorController extends Controller
             'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
             'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
             'cobro.referencia' => ['nullable', 'string', 'max:80'],
+            'factura' => ['nullable', 'array'],
+            'factura.nit_ci' => ['nullable', 'string', 'max:20'],
+            'factura.razon_social' => ['nullable', 'string', 'max:200'],
             'enviar_constancia' => ['sometimes', 'boolean'],
         ], [], ['receptor_doc' => 'CI de quien retira', 'piezas' => 'piezas leídas']);
 
@@ -283,6 +289,9 @@ class MostradorController extends Controller
             'seguro.items.*.cantidad' => ['nullable', 'integer', 'min:1'],
             'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
             ...($conCobro ? [
+                'factura' => ['nullable', 'array'],
+                'factura.nit_ci' => ['nullable', 'string', 'max:20'],
+                'factura.razon_social' => ['nullable', 'string', 'max:200'],
                 'cobro' => ['nullable', 'array'],
                 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
@@ -334,6 +343,14 @@ class MostradorController extends Controller
             'cantidad_cobros' => $pagos->count(),
             'cierres_hoy' => Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
                 ->where('realizado_en', '>=', today())->count(),
+        ];
+    }
+
+    private function facturaResumen(Factura $f): array
+    {
+        return [
+            'id' => $f->id, 'estado' => $f->estado, 'nit_ci' => $f->nit_ci, 'razon_social' => $f->razon_social,
+            'numero' => $f->erp_numero, 'cuf' => $f->erp_cuf, 'importe' => (float) $f->importe_total,
         ];
     }
 

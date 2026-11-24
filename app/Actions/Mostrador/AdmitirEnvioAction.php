@@ -3,6 +3,7 @@
 namespace App\Actions\Mostrador;
 
 use App\Actions\CreateGuiaAction;
+use App\Actions\Facturacion\FacturarCobroAction;
 use App\Models\Branch;
 use App\Models\Ciudad;
 use App\Models\Cliente;
@@ -35,6 +36,7 @@ class AdmitirEnvioAction
         private CreateGuiaAction $guias = new CreateGuiaAction,
         private TarifaResolver $tarifas = new TarifaResolver,
         private SeguroResolver $seguros = new SeguroResolver,
+        private FacturarCobroAction $facturacion = new FacturarCobroAction,
     ) {}
 
     /** Precio antes de admitir: flete + recargos + seguro, con el mismo motor que la guía real. */
@@ -114,6 +116,7 @@ class AdmitirEnvioAction
             ]);
 
             $pago = null;
+            $factura = null;
             $cambio = null;
             if ($cobraAhora > 0) {
                 $total = (float) $guia->importe_total; // lo que quedó en la guía (mismo cálculo que la cotización)
@@ -126,6 +129,13 @@ class AdmitirEnvioAction
                 if ($d['cobro']['medio'] === 'EFECTIVO') {
                     $cambio = round((float) $d['cobro']['recibido'] - $total, 2);
                 }
+
+                // ADM-13: el flete cobrado se factura al remitente (se envía a ERPbo en cola).
+                $factura = $this->facturacion->facturar($guia, $total, $d['factura'] ?? null, [
+                    'cliente_id' => $cliente->id,
+                    'nit_ci' => $cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : $cliente->nro_documento,
+                    'razon_social' => $cliente->razon_social ?: $cliente->nombre,
+                ], $cajero);
             }
 
             if ($modalidad === 'CREDITO') {
@@ -136,7 +146,7 @@ class AdmitirEnvioAction
                 ]);
             }
 
-            return ['guia' => $guia->fresh(['piezas', 'cargos']), 'pago' => $pago, 'cambio' => $cambio, 'cotizacion' => $cotizacion];
+            return ['guia' => $guia->fresh(['piezas', 'cargos']), 'pago' => $pago, 'cambio' => $cambio, 'cotizacion' => $cotizacion, 'factura' => $factura];
         });
     }
 

@@ -18,11 +18,15 @@ class Factura extends Model
     protected $fillable = [
         'cliente_id', 'nit_ci', 'razon_social', 'tipo', 'factura_origen_id', 'periodo',
         'importe_total', 'estado', 'erp_numero', 'erp_cuf', 'erp_url_pdf', 'erp_respuesta', 'emitida_en',
+        'intentos', 'ultimo_error', 'ultimo_intento_en', 'anulada_en', 'motivo_anulacion', 'created_by',
     ];
 
     protected function casts(): array
     {
-        return ['periodo' => 'date', 'importe_total' => 'decimal:2', 'erp_respuesta' => 'array', 'emitida_en' => 'datetime'];
+        return [
+            'periodo' => 'date', 'importe_total' => 'decimal:2', 'erp_respuesta' => 'array', 'emitida_en' => 'datetime',
+            'ultimo_intento_en' => 'datetime', 'anulada_en' => 'datetime', 'intentos' => 'integer',
+        ];
     }
 
     public function cliente(): BelongsTo

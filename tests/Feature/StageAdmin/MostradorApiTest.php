@@ -5,6 +5,7 @@ namespace Tests\Feature\StageAdmin;
 use App\Jobs\SendWhatsAppPlantilla;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Servicio;
 use App\Models\TarifaRango;
@@ -130,6 +131,10 @@ class MostradorApiTest extends StageAdminTestCase
         Bus::assertDispatched(SendWhatsAppPlantilla::class, fn ($j) => $j->claveConfig === 'plantilla_constancia_entrega' && $j->celular === '76543210');
 
         $this->como($tCaja)->getJson("{$m}/caja")->assertOk()->assertJsonPath('data.efectivo', 50);
+        // ADM-13: el "por cobrar" se facturó a quien pagó al retirar (datos del destinatario).
+        $this->assertTrue($this->tenant->run(fn () => Factura::where('nit_ci', '998877')->where('razon_social', 'Pedro Mamani')
+            ->where('estado', 'EMITIDA')->where('importe_total', 50)->exists()));
+        tenancy()->end();
         $this->como($tCaja)->getJson("{$m}/retiros")->assertOk()->assertJsonCount(0, 'data');
         $prepago->assertJsonPath('data.guia.modalidad_pago', 'PREPAGO');
     }

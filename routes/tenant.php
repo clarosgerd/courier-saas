@@ -17,6 +17,7 @@ use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
@@ -128,6 +129,16 @@ Route::middleware([
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
+
+        // StageADMIN · ADM-13 Facturación ERPbo (admin, cajero).
+        Route::middleware('role:admin,cajero')->prefix('facturas')->name('facturas.')->group(function () {
+            Route::get('/', [StageAdminFactura::class, 'index'])->name('index');
+            Route::get('/{factura}', [StageAdminFactura::class, 'show'])->whereNumber('factura')->name('show');
+            Route::patch('/{factura}', [StageAdminFactura::class, 'update'])->whereNumber('factura')->name('update');
+            Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
+            Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
+            Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
+        });
 
         // StageADMIN · ADM-11 Caja y arqueos (admin, cajero).
         Route::middleware('role:admin,cajero')->prefix('caja')->name('caja.')->group(function () {
