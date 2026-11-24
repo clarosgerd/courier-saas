@@ -13,7 +13,7 @@ class Notificacion extends Model
 
     protected $attributes = ['estado' => 'PENDIENTE'];
 
-    protected $fillable = ['guia_id', 'plantilla_id', 'canal', 'destino', 'contenido', 'estado', 'proveedor_id', 'error', 'enviada_en'];
+    protected $fillable = ['guia_id', 'plantilla_id', 'evento', 'canal', 'destino', 'contenido', 'estado', 'clics', 'proveedor_id', 'error', 'enviada_en'];
 
     protected function casts(): array
     {

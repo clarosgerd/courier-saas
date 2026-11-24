@@ -21,6 +21,7 @@ use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
+use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
@@ -219,6 +220,12 @@ Route::middleware([
             Route::get('/numeracion', [StageAdminNumeracion::class, 'index'])->name('numeracion.index');
             Route::post('/numeracion', [StageAdminNumeracion::class, 'store'])->name('numeracion.store');
             Route::patch('/numeracion/{rango}', [StageAdminNumeracion::class, 'update'])->whereNumber('rango')->name('numeracion.update');
+
+            // ADM-15 Plantillas de WhatsApp por evento (avisos al destinatario).
+            Route::get('/plantillas', [StageAdminPlantilla::class, 'index'])->name('plantillas.index');
+            Route::put('/plantillas/{evento}', [StageAdminPlantilla::class, 'guardar'])->name('plantillas.guardar');
+            Route::post('/plantillas/{evento}/vista-previa', [StageAdminPlantilla::class, 'vistaPrevia'])->name('plantillas.vista-previa');
+            Route::post('/plantillas/{evento}/probar', [StageAdminPlantilla::class, 'probar'])->name('plantillas.probar');
 
             // ADM-19 Almacenes, zonas y ubicaciones (las usan LOG-06/LOG-16 vía pieza.ubicacion_id).
             Route::get('/almacenes', [StageAdminAlmacen::class, 'arbol'])->name('almacenes.arbol');

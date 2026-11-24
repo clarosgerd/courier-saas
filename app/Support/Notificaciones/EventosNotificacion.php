@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Support\Notificaciones;
+
+use App\Models\Guia;
+use App\Support\UrlEmpresa;
+use Illuminate\Support\Carbon;
+
+/**
+ * ADM-15 -- eventos que avisan al destinatario por WhatsApp y las variables de sus plantillas.
+ *
+ * Variables del texto: {nombre}, {guia}, {ventana}, {enlace}. Meta no usa nombres sino posiciones
+ * ({{1}}, {{2}}…): al enviar, cada variable que aparece en el texto se manda en el ORDEN en que
+ * aparece. La plantilla en Meta tiene que tener esas mismas variables en ese orden.
+ *
+ * `automatico`: si hoy lo dispara la operación. Los demás se configuran, pero se activan cuando
+ * exista su disparador (ruteo de última milla, StageAIR).
+ */
+class EventosNotificacion
+{
+    public const EVENTOS = [
+        'REGISTRADO' => ['nombre' => 'Registrado', 'descripcion' => 'Se creó la guía.', 'automatico' => true],
+        'DIA_ENTREGA' => ['nombre' => 'Día de entrega con ventana', 'descripcion' => 'La mañana del día de entrega, con la ventana horaria.', 'automatico' => false],
+        'EN_CAMINO' => ['nombre' => 'En camino', 'descripcion' => 'El envío salió a reparto (estado RUT).', 'automatico' => true],
+        'A_2_PARADAS' => ['nombre' => 'A 2 paradas', 'descripcion' => 'El mensajero está a 2 entregas de distancia.', 'automatico' => false],
+        'ENTREGADO' => ['nombre' => 'Entregado', 'descripcion' => 'Se entregó el envío (estado ENT).', 'automatico' => true],
+        'INTENTO_FALLIDO' => ['nombre' => 'Intento fallido', 'descripcion' => 'No se pudo entregar (estado NEN).', 'automatico' => true],
+        'CAMBIO_CONFIRMADO' => ['nombre' => 'Cambio confirmado', 'descripcion' => 'El cambio que pidió el destinatario quedó aplicado.', 'automatico' => true],
+        'CAMBIO_PENDIENTE' => ['nombre' => 'Cambio pendiente de aprobación', 'descripcion' => 'El cambio pedido requiere aprobación de la empresa.', 'automatico' => true],
+        'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea llegó al aeropuerto de destino.', 'automatico' => false],
+    ];
+
+    /** Estado de tracking → evento que dispara. */
+    public const POR_ESTADO = ['RUT' => 'EN_CAMINO', 'ENT' => 'ENTREGADO', 'NEN' => 'INTENTO_FALLIDO'];
+
+    public const VARIABLES = [
+        'nombre' => 'Nombre del destinatario',
+        'guia' => 'Número de guía',
+        'ventana' => 'Ventana horaria de entrega (ej. 09:00–12:00)',
+        'enlace' => 'Enlace de seguimiento en el sitio de la empresa',
+    ];
+
+    /** @return array<string, string> valores de las variables para una guía */
+    public static function valores(Guia $guia): array
+    {
+        $desde = $guia->ventana_desde ?? $guia->ventana_solicitada_desde;
+        $hasta = $guia->ventana_hasta ?? $guia->ventana_solicitada_hasta;
+        $tz = config('app.timezone');
+
+        return [
+            'nombre' => (string) ($guia->destinatario['nombre'] ?? ''),
+            'guia' => (string) $guia->numero,
+            'ventana' => $desde && $hasta
+                ? Carbon::parse($desde)->setTimezone($tz)->format('H:i').'–'.Carbon::parse($hasta)->setTimezone($tz)->format('H:i')
+                : '',
+            'enlace' => UrlEmpresa::para(tenant()->dominioPrincipal(), '/?guia='.$guia->numero.'#tracking'),
+        ];
+    }
+
+    /** Variables del texto, en orden de aparición y sin repetir: el orden de los {{n}} de Meta. */
+    public static function variablesEnOrden(string $cuerpo): array
+    {
+        preg_match_all('/\{(\w+)\}/', $cuerpo, $m);
+
+        return array_values(array_unique(array_intersect($m[1], array_keys(self::VARIABLES))));
+    }
+
+    /** Variables usadas que no existen (para validar el editor). */
+    public static function variablesDesconocidas(string $cuerpo): array
+    {
+        preg_match_all('/\{(\w+)\}/', $cuerpo, $m);
+
+        return array_values(array_unique(array_diff($m[1], array_keys(self::VARIABLES))));
+    }
+
+    public static function renderizar(string $cuerpo, array $valores): string
+    {
+        return preg_replace_callback('/\{(\w+)\}/', fn ($x) => $valores[$x[1]] ?? $x[0], $cuerpo);
+    }
+
+    /** @return list<string> parámetros posicionales para Meta */
+    public static function parametros(string $cuerpo, array $valores): array
+    {
+        return array_map(fn ($v) => (string) ($valores[$v] ?? ''), self::variablesEnOrden($cuerpo));
+    }
+
+    /** Datos de ejemplo para la vista previa del editor. */
+    public static function ejemplo(): array
+    {
+        return [
+            'nombre' => 'Pedro Mamani',
+            'guia' => '100245',
+            'ventana' => '09:00–12:00',
+            'enlace' => UrlEmpresa::para(tenant()->dominioPrincipal(), '/?guia=100245#tracking'),
+        ];
+    }
+}

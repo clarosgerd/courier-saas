@@ -9,15 +9,16 @@ class PlantillaNotificacion extends Model
 {
     protected $table = 'plantilla_notificacion';
 
-    public $timestamps = false;
+    // Solo `updated_at` (ADM-15: "último cambio"); la tabla no tiene created_at.
+    public const CREATED_AT = null;
 
-    protected $attributes = ['activa' => true];
+    protected $attributes = ['activa' => true, 'estado_meta' => 'BORRADOR', 'idioma' => 'es'];
 
-    protected $fillable = ['evento', 'canal', 'plantilla_ext', 'cuerpo', 'activa'];
+    protected $fillable = ['evento', 'canal', 'plantilla_ext', 'idioma', 'cuerpo', 'botones', 'estado_meta', 'activa'];
 
     protected function casts(): array
     {
-        return ['activa' => 'boolean'];
+        return ['activa' => 'boolean', 'botones' => 'array'];
     }
 
     public function notificaciones(): HasMany

@@ -3,6 +3,7 @@
 namespace App\Livewire\StageWeb;
 
 use App\Support\Publico\TrackingPublicoResolver;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -11,7 +12,16 @@ use Livewire\Component;
  */
 class TrackingWidget extends Component
 {
+    /** `?guia=…` en la URL: el {enlace} de las notificaciones de WhatsApp (ADM-15) abre ya rastreado. */
+    #[Url(as: 'guia')]
     public string $numero = '';
+
+    public function mount(): void
+    {
+        if (trim($this->numero) !== '') {
+            $this->rastrear();
+        }
+    }
 
     public ?array $resultado = null;
 

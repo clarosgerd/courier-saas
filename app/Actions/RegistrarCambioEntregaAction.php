@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Guia;
 use App\Models\SolicitudCambioEntrega;
+use App\Support\Notificaciones\NotificadorGuia;
 
 /**
  * Wiring de aplicación de la fase 8 (autogestión del destinatario) --
@@ -23,7 +24,14 @@ class RegistrarCambioEntregaAction
     public function handle(Guia $guia, array $data, string $canal): SolicitudCambioEntrega
     {
         $cambio = SolicitudCambioEntrega::create([...$data, 'guia_id' => $guia->id, 'canal' => $canal]);
+        $cambio->refresh(); // el trigger decide el estado (APLICADA / PENDIENTE_APROBACION / PENDIENTE_PAGO)
 
-        return $cambio->refresh();
+        // ADM-15: avisar al destinatario si hay plantilla aprobada para el evento.
+        $evento = ['APLICADA' => 'CAMBIO_CONFIRMADO', 'PENDIENTE_APROBACION' => 'CAMBIO_PENDIENTE'][$cambio->estado] ?? null;
+        if ($evento) {
+            (new NotificadorGuia)->notificar($guia->fresh(), $evento);
+        }
+
+        return $cambio;
     }
 }
