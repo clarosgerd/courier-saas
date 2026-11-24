@@ -15,6 +15,9 @@
             "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
         },
         {
+            "name": "ADM-01 Tablero gerencial"
+        },
+        {
             "name": "ADM-02 Empresa y par\u00e1metros"
         },
         {
@@ -389,6 +392,409 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/tablero": {
+            "get": {
+                "operationId": "tenant.admin.tablero",
+                "tags": [
+                    "ADM-01 Tablero gerencial"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "servicio_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "periodo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "dias": {
+                                                            "type": "integer"
+                                                        },
+                                                        "anterior": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "desde": {
+                                                                    "type": "string"
+                                                                },
+                                                                "hasta": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "desde",
+                                                                "hasta"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "desde",
+                                                        "hasta",
+                                                        "dias",
+                                                        "anterior"
+                                                    ]
+                                                },
+                                                "kpis": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "envios": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "anterior": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "variacion_pct": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "anterior",
+                                                                "variacion_pct"
+                                                            ]
+                                                        },
+                                                        "ventas": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": "number"
+                                                                },
+                                                                "anterior": {
+                                                                    "type": "number"
+                                                                },
+                                                                "variacion_pct": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "anterior",
+                                                                "variacion_pct"
+                                                            ]
+                                                        },
+                                                        "entrega_a_tiempo_pct": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "medidas": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "medidas"
+                                                            ]
+                                                        },
+                                                        "entrega_primer_intento_pct": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "entregadas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "entregadas"
+                                                            ]
+                                                        },
+                                                        "dano_perdida_pct": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "reclamos": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "reclamos"
+                                                            ]
+                                                        },
+                                                        "reclamos_abiertos": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor"
+                                                            ]
+                                                        },
+                                                        "costo_por_parada": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": "null"
+                                                                },
+                                                                "nota": {
+                                                                    "type": "string",
+                                                                    "const": "No disponible: el sistema todav\u00eda no registra costos de flota (combustible, sueldos, mantenimiento)."
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor",
+                                                                "nota"
+                                                            ]
+                                                        },
+                                                        "calificacion_promedio": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "valor": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "valor"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "envios",
+                                                        "ventas",
+                                                        "entrega_a_tiempo_pct",
+                                                        "entrega_primer_intento_pct",
+                                                        "dano_perdida_pct",
+                                                        "reclamos_abiertos",
+                                                        "costo_por_parada",
+                                                        "calificacion_promedio"
+                                                    ]
+                                                },
+                                                "graficos": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "envios_por_dia": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "fecha": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "envios": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "envios_periodo_anterior": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "fecha",
+                                                                    "envios",
+                                                                    "envios_periodo_anterior"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "a_tiempo_por_sucursal": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "sucursal_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "sucursal": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "entregadas": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "a_tiempo_pct": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "sucursal_id",
+                                                                    "sucursal",
+                                                                    "entregadas",
+                                                                    "a_tiempo_pct"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "motivos_fallidos": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "motivo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "intentos": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "motivo",
+                                                                    "intentos"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "top_clientes": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "cliente_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "envios": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "ventas": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "cliente_id",
+                                                                    "codigo",
+                                                                    "nombre",
+                                                                    "envios",
+                                                                    "ventas"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "cambios_destinatario": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "tipo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "cambios": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "tipo",
+                                                                    "cambios"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "envios_por_dia",
+                                                        "a_tiempo_por_sucursal",
+                                                        "motivos_fallidos",
+                                                        "top_clientes",
+                                                        "cambios_destinatario"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "periodo",
+                                                "kpis",
+                                                "graficos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }

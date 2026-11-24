@@ -28,6 +28,7 @@ use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
+use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
@@ -191,6 +192,7 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+            Route::get('/tablero', StageAdminTablero::class)->name('tablero');
             Route::get('/empresa', [StageAdminEmpresa::class, 'show'])->name('empresa.show');
             Route::patch('/empresa', [StageAdminEmpresa::class, 'update'])->name('empresa.update');
             Route::post('/empresa/logo', [StageAdminEmpresa::class, 'subirLogo'])->name('empresa.logo');
