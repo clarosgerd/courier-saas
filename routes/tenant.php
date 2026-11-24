@@ -13,6 +13,7 @@ use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
@@ -173,6 +174,11 @@ Route::middleware([
             Route::post('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'store'])->name('reglas-excepcion.store');
             Route::patch('/reglas-excepcion/{regla}', [StageAdminReglaExcepcion::class, 'update'])->whereNumber('regla')->name('reglas-excepcion.update');
             Route::get('/sla', [StageAdminReglaExcepcion::class, 'sla'])->name('sla');
+
+            // ADM-18 Numeración: rangos que consume RangoNumeracion::reservarNumero().
+            Route::get('/numeracion', [StageAdminNumeracion::class, 'index'])->name('numeracion.index');
+            Route::post('/numeracion', [StageAdminNumeracion::class, 'store'])->name('numeracion.store');
+            Route::patch('/numeracion/{rango}', [StageAdminNumeracion::class, 'update'])->whereNumber('rango')->name('numeracion.update');
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])

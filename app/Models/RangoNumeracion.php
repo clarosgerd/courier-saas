@@ -16,7 +16,7 @@ class RangoNumeracion extends Model
 
     protected function casts(): array
     {
-        return ['activo' => 'boolean'];
+        return ['activo' => 'boolean', 'desde' => 'integer', 'hasta' => 'integer', 'siguiente' => 'integer'];
     }
 
     public function sucursal(): BelongsTo
@@ -44,20 +44,27 @@ class RangoNumeracion extends Model
     public static function reservarNumero(string $tipo = 'GUIA', ?int $sucursalId = null): int
     {
         return DB::transaction(function () use ($tipo, $sucursalId) {
+            // StageADMIN (ADM-18): los rangos agotados se saltean -- "asignar nuevo rango" agrega uno
+            // y el viejo queda como historial. Entre los usables: primero el de la sucursal, después
+            // el global; dentro de cada uno, el de banda más baja.
             $rango = static::where('tipo', $tipo)->where('activo', true)
+                ->whereColumn('siguiente', '<=', 'hasta')
                 ->where(function ($query) use ($sucursalId) {
                     $query->where('sucursal_id', $sucursalId)->orWhereNull('sucursal_id');
                 })
-                ->orderByRaw('sucursal_id is null') // prioriza el rango específico de la sucursal
+                ->orderByRaw('sucursal_id is null')
+                ->orderBy('desde')
                 ->lockForUpdate()
                 ->first();
 
             if (! $rango) {
+                // El resguardo automático solo vale para una empresa que TODAVÍA no tiene ningún
+                // rango de este tipo: si ya hubo rangos (agotados o desactivados), crear 1..99999999
+                // volvería a entregar números ya usados.
+                if (static::where('tipo', $tipo)->exists()) {
+                    throw new \RuntimeException("No hay ningún rango de numeración '{$tipo}' disponible: asigná uno nuevo en StageADMIN → Numeración.");
+                }
                 $rango = static::create(['tipo' => $tipo, 'sucursal_id' => null, 'desde' => 1, 'hasta' => 99999999, 'siguiente' => 1]);
-            }
-
-            if ($rango->siguiente > $rango->hasta) {
-                throw new \RuntimeException("Rango de numeración '{$tipo}' agotado (hasta {$rango->hasta})");
             }
 
             $numero = $rango->siguiente;
@@ -65,5 +72,17 @@ class RangoNumeracion extends Model
 
             return $numero;
         });
+    }
+
+    public function consumidoPct(): float
+    {
+        $total = $this->hasta - $this->desde + 1;
+
+        return $total > 0 ? round(($this->siguiente - $this->desde) * 100 / $total, 1) : 100.0;
+    }
+
+    public function disponibles(): int
+    {
+        return max(0, $this->hasta - $this->siguiente + 1);
     }
 }
