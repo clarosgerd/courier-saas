@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,8 +12,10 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /** Login de un usuario DE LA EMPRESA courier -- corre dentro de tenant.php, ya con el tenant inicializado. */
+#[Group('Autenticación', description: 'Login con email y contraseña → token Bearer (Sanctum). Usuarios invitados entran con contraseña temporal y debe_cambiar_password = true.', weight: 0)]
 class AuthController extends Controller
 {
+    /** @unauthenticated */
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([

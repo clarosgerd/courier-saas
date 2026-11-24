@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\VehiculoAsignacion;
 use App\Support\UltimoCambio;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,6 +30,7 @@ use Illuminate\Validation\ValidationException;
  * inspecciones y documentos por vencer son F2 en la spec (todavía sin tablas).
  * Sin borrar: un vehículo tiene jornadas y rutas, se desactiva.
  */
+#[Group('ADM-06 Flota, capacidad y asignación', weight: 6)]
 class VehiculoController extends Controller
 {
     public function __construct(private AsignarVehiculoAction $asignaciones) {}
@@ -61,6 +64,20 @@ class VehiculoController extends Controller
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($vehiculo), detalle: true)]);
     }
 
+    #[BodyParameter('placa', type: 'string', description: 'Se normaliza a mayúsculas sin espacios; única.', required: true)]
+    #[BodyParameter('tipo_transporte', type: 'string', description: 'Código de GET /admin/vehiculos → meta.tipos_transporte (MOTO, FURGON, CAMION...).', required: true)]
+    #[BodyParameter('sucursal_id', type: 'int', required: true)]
+    #[BodyParameter('descripcion', type: 'string|null')]
+    #[BodyParameter('marca', type: 'string|null')]
+    #[BodyParameter('modelo', type: 'string|null')]
+    #[BodyParameter('anio', type: 'int|null')]
+    #[BodyParameter('es_propio', type: 'bool')]
+    #[BodyParameter('activo', type: 'bool')]
+    #[BodyParameter('capacidad_kg', type: 'float', description: 'Peso máximo de carga.', required: true)]
+    #[BodyParameter('caja_largo_cm', type: 'float|null')]
+    #[BodyParameter('caja_ancho_cm', type: 'float|null')]
+    #[BodyParameter('caja_alto_cm', type: 'float|null')]
+    #[BodyParameter('capacidad_m3', type: 'float|null', description: 'Obligatorio si no vienen las tres medidas de la caja (con las tres se calcula).')]
     public function store(Request $request): JsonResponse
     {
         $datos = $this->validar($request);
@@ -69,6 +86,20 @@ class VehiculoController extends Controller
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($vehiculo->id), detalle: true)], 201);
     }
 
+    #[BodyParameter('placa', type: 'string', description: 'Se normaliza a mayúsculas sin espacios; única.')]
+    #[BodyParameter('tipo_transporte', type: 'string', description: 'Código de GET /admin/vehiculos → meta.tipos_transporte (MOTO, FURGON, CAMION...).')]
+    #[BodyParameter('sucursal_id', type: 'int')]
+    #[BodyParameter('descripcion', type: 'string|null')]
+    #[BodyParameter('marca', type: 'string|null')]
+    #[BodyParameter('modelo', type: 'string|null')]
+    #[BodyParameter('anio', type: 'int|null')]
+    #[BodyParameter('es_propio', type: 'bool')]
+    #[BodyParameter('activo', type: 'bool')]
+    #[BodyParameter('capacidad_kg', type: 'float', description: 'Peso máximo de carga.')]
+    #[BodyParameter('caja_largo_cm', type: 'float|null')]
+    #[BodyParameter('caja_ancho_cm', type: 'float|null')]
+    #[BodyParameter('caja_alto_cm', type: 'float|null')]
+    #[BodyParameter('capacidad_m3', type: 'float|null', description: 'Obligatorio si no vienen las tres medidas de la caja (con las tres se calcula).')]
     public function update(Request $request, Vehiculo $vehiculo): JsonResponse
     {
         $vehiculo->update($this->validar($request, $vehiculo));

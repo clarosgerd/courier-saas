@@ -10,6 +10,10 @@ use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
 use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\Facades\Vite;
@@ -91,19 +95,56 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureApiDocs(): void
     {
+        // Todas las APIs usan token Bearer (Sanctum); los endpoints sin login lo declaran con `@unauthenticated`.
+        // Idempotente: las APIs registradas heredan los transformadores de la configuración por defecto.
+        $bearer = function (OpenApi $document) {
+            if (empty($document->security)) {
+                $document->secure(SecurityScheme::http('bearer')->as('bearer')->setDescription('Token de POST /api/login (Sanctum).'));
+            }
+        };
+        // Rutas que no pasan por auth:sanctum (login, cotizador/tracking públicos, destinatario, webhooks): sin seguridad.
+        $sinLogin = function (Operation $operation, RouteInfo $routeInfo) {
+            if (! collect($routeInfo->route->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'auth:sanctum'))) {
+                $operation->security = [];
+            }
+        };
+
         Scramble::configure()
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), 'tenant.'))
-            ->withDocumentTransformers(function ($document) {
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
                 $document->info->title = 'Courier API (tenant)';
+                $bearer($document);
 
                 return $document;
             });
 
         Scramble::registerApi('admin-saas')
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), 'central.'))
+            ->withOperationTransformers($sinLogin)
             ->expose('docs/admin-saas', 'docs/admin-saas.json')
-            ->withDocumentTransformers(function ($document) {
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
                 $document->info->title = 'Admin SaaS API';
+                $bearer($document);
+
+                return $document;
+            });
+
+        // StageADMIN: el panel de la empresa como API (apps React/Android) -- solo lo que usa esa app.
+        Scramble::registerApi('stageadmin')
+            ->routes(fn (Route $route) => in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password'], true)
+                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.']))
+            ->expose('docs/stageadmin', 'docs/stageadmin.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageADMIN API';
+                $document->info->description = "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n"
+                    ."- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n"
+                    ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n"
+                    ."- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*` y `/facturas/*` admin y cajero (403 si no).\n"
+                    .'- Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
 
                 return $document;
             });

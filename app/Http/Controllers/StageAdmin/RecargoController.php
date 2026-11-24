@@ -7,6 +7,7 @@ use App\Models\Recargo;
 use App\Models\RecargoVigencia;
 use App\Support\Tarifas\RecargoCondicion;
 use App\Support\UltimoCambio;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,7 @@ use Illuminate\Validation\ValidationException;
  * agrega una nueva y cierra la anterior el día previo -- el historial queda para el gráfico.
  * Sin borrar: un recargo ya cobrado figura por su código en guías viejas; se desactiva.
  */
+#[Group('ADM-09 Recargos', weight: 9)]
 class RecargoController extends Controller
 {
     public function index(Request $request): JsonResponse

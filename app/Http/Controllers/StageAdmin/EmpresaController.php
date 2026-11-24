@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Support\ParametrosEmpresa;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
  * alta de clientes viven en `parametro` de la BD de la empresa (`ParametrosEmpresa`). La sigla
  * es de solo lectura (se deriva del subdominio, ver `Tenant::siglaOperativa()`).
  */
+#[Group('ADM-02 Empresa y parámetros', weight: 2)]
 class EmpresaController extends Controller
 {
     public function show(): JsonResponse

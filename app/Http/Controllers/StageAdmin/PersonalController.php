@@ -10,6 +10,7 @@ use App\Models\Tarea;
 use App\Models\TipoDocumento;
 use App\Models\User;
 use App\Models\VehiculoAsignacion;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,7 @@ use Illuminate\Validation\Rule;
  * Puntaje = promedio de estrellas de sus calificaciones. Zonas habituales: pendiente hasta que
  * existan las zonas de reparto.
  */
+#[Group('ADM-05 Personal y mensajeros', weight: 5)]
 class PersonalController extends Controller
 {
     private const ROLES_PERSONAL = ['admin', 'operador', 'despachador', 'cajero', 'mensajero'];

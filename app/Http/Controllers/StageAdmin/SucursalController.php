@@ -5,6 +5,8 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,7 @@ use Illuminate\Validation\Validator;
  * `horarios` reemplaza todas las franjas cuando viene en el cuerpo; puede haber varias por día
  * (turno partido) pero no superpuestas. Un día sin franjas = cerrado.
  */
+#[Group('ADM-03 Sucursales y hubs', weight: 3)]
 class SucursalController extends Controller
 {
     public function index(Request $request): JsonResponse
@@ -47,6 +50,18 @@ class SucursalController extends Controller
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($sucursal))]);
     }
 
+    #[BodyParameter('abreviatura', type: 'string', description: '2 a 6 letras o números, única (ej. SCZ1).', required: true)]
+    #[BodyParameter('nombre', type: 'string', required: true)]
+    #[BodyParameter('tipo', type: '\'OFICINA\'|\'HUB\'|\'ALMACEN\'|\'AEROPUERTO\'|\'AGENCIA\'', required: true)]
+    #[BodyParameter('ciudad_id', type: 'int', description: 'Ciudad del catálogo (GET /admin/catalogos).', required: true)]
+    #[BodyParameter('direccion', type: 'string', required: true)]
+    #[BodyParameter('telefono', type: 'string|null')]
+    #[BodyParameter('email', type: 'string|null')]
+    #[BodyParameter('lat', type: 'float|null', description: 'Latitud; va junto con lng.')]
+    #[BodyParameter('lng', type: 'float|null', description: 'Longitud; va junto con lat.')]
+    #[BodyParameter('activa', type: 'bool')]
+    #[BodyParameter('es_hub_transito', type: 'bool')]
+    #[BodyParameter('horarios', type: 'list<array{dia_semana: int, desde: string, hasta: string}>', description: 'Reemplaza todas las franjas. dia_semana 1 = lunes ... 7 = domingo; desde/hasta HH:MM; sin superponerse.')]
     public function store(Request $request): JsonResponse
     {
         $datos = $this->validar($request);
@@ -61,6 +76,18 @@ class SucursalController extends Controller
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($id))], 201);
     }
 
+    #[BodyParameter('abreviatura', type: 'string', description: '2 a 6 letras o números, única (ej. SCZ1).')]
+    #[BodyParameter('nombre', type: 'string')]
+    #[BodyParameter('tipo', type: '\'OFICINA\'|\'HUB\'|\'ALMACEN\'|\'AEROPUERTO\'|\'AGENCIA\'')]
+    #[BodyParameter('ciudad_id', type: 'int', description: 'Ciudad del catálogo (GET /admin/catalogos).')]
+    #[BodyParameter('direccion', type: 'string')]
+    #[BodyParameter('telefono', type: 'string|null')]
+    #[BodyParameter('email', type: 'string|null')]
+    #[BodyParameter('lat', type: 'float|null', description: 'Latitud; va junto con lng.')]
+    #[BodyParameter('lng', type: 'float|null', description: 'Longitud; va junto con lat.')]
+    #[BodyParameter('activa', type: 'bool')]
+    #[BodyParameter('es_hub_transito', type: 'bool')]
+    #[BodyParameter('horarios', type: 'list<array{dia_semana: int, desde: string, hasta: string}>', description: 'Reemplaza todas las franjas. dia_semana 1 = lunes ... 7 = domingo; desde/hasta HH:MM; sin superponerse.')]
     public function update(Request $request, int $sucursal): JsonResponse
     {
         $branch = Branch::findOrFail($sucursal);

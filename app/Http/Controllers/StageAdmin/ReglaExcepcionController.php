@@ -7,6 +7,8 @@ use App\Models\Excepcion;
 use App\Models\ReglaExcepcion;
 use App\Models\Servicio;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -21,6 +23,7 @@ use Illuminate\Validation\Rule;
  * el umbral de riesgo ("alertar al 80 % del plazo") es `parametros.umbral_pct` de una regla
  * RIESGO_SLA. `GET /sla` junta las dos cosas para la pestaña de la app.
  */
+#[Group('ADM-16 Reglas de excepción y SLA', weight: 16)]
 class ReglaExcepcionController extends Controller
 {
     public const TIPOS = [
@@ -54,6 +57,13 @@ class ReglaExcepcionController extends Controller
         return response()->json(['data' => $this->json($regla->loadCount(['excepciones as abiertas_count' => fn ($q) => $q->where('estado', '<>', 'CERRADA')]))], 201);
     }
 
+    #[BodyParameter('codigo', type: 'string')]
+    #[BodyParameter('tipo', type: 'string', description: 'Uno de GET /admin/reglas-excepcion → tipos.')]
+    #[BodyParameter('descripcion', type: 'string')]
+    #[BodyParameter('severidad', type: '\'BAJA\'|\'MEDIA\'|\'ALTA\'')]
+    #[BodyParameter('rol_notificar', type: 'string|null')]
+    #[BodyParameter('activa', type: 'bool')]
+    #[BodyParameter('parametros', type: 'array{horas?: int, estados?: list<string>, umbral_pct?: int}')]
     public function update(Request $request, ReglaExcepcion $regla): JsonResponse
     {
         $this->normalizarCodigo($request);

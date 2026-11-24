@@ -7,6 +7,8 @@ use App\Jobs\EnviarFacturaErp;
 use App\Models\Factura;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ use Illuminate\Validation\ValidationException;
  * `meta.erp_con_problemas`: hay facturas en cola con error de conexión → la app muestra el banner
  * "Las facturas se encolan y se enviarán automáticamente".
  */
+#[Group('ADM-13 Facturación ERPbo', weight: 13)]
 class FacturaController extends Controller
 {
     public const ESTADOS = ['PENDIENTE', 'ENVIADA', 'EMITIDA', 'RECHAZADA', 'ANULADA'];
@@ -112,6 +115,7 @@ class FacturaController extends Controller
     }
 
     /** PDF de ERPbo (redirige a su URL). */
+    #[Response(302, description: 'Redirige al PDF de la factura en ERPbo (404 si no hay).', type: 'string')]
     public function pdf(Factura $factura): RedirectResponse|JsonResponse
     {
         if (! $factura->erp_url_pdf) {

@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ClienteUsuario;
 use App\Models\VentanaRecojo;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,10 +22,12 @@ use Illuminate\Validation\Validator;
  *   solo puede pedir recojos dentro de ellas -- lo valida el trigger de `solicitud_recojo`).
  *   `fn_generar_recojos_programados()` arma los recojos de las FIJO.
  */
+#[Group('ADM-10 Clientes', weight: 10)]
 class ClienteDependientesController extends Controller
 {
     // ---- Usuarios del NIT ------------------------------------------------------------------
 
+    #[Response(200, description: 'Usuario del NIT (201 al crear).', type: 'array{data: array{id: int, nombre: string, tipo_documento_codigo: string|null, nro_documento: string|null, celular: string|null, area: string|null, ciudad_id: int|null, puede_credito: bool, es_admin: bool, activo: bool}}')]
     public function guardarUsuario(Request $request, Cliente $cliente, ?ClienteUsuario $usuario = null): JsonResponse
     {
         if ($cliente->tipo_persona !== 'CORPORATIVO') {
@@ -56,6 +61,16 @@ class ClienteDependientesController extends Controller
 
     // ---- Ventanas de recojo ----------------------------------------------------------------
 
+    #[BodyParameter('tipo', type: '\'FIJO\'|\'A_DEMANDA\'', description: 'FIJO = recojo programado diario (exige dirección).')]
+    #[BodyParameter('direccion_id', type: 'int|null', description: 'Dirección del cliente; null = todas (solo A_DEMANDA).')]
+    #[BodyParameter('dias_semana', type: 'list<int>', description: '1 = lunes ... 7 = domingo.')]
+    #[BodyParameter('hora_desde', type: 'string', description: 'HH:MM')]
+    #[BodyParameter('hora_hasta', type: 'string', description: 'HH:MM; al menos 30 minutos después de hora_desde.')]
+    #[BodyParameter('user_id', type: 'int|null', description: 'Mensajero habitual (usuario con rol mensajero).')]
+    #[BodyParameter('vigente_desde', type: 'string', description: 'Fecha YYYY-MM-DD.')]
+    #[BodyParameter('vigente_hasta', type: 'string|null', description: 'Fecha YYYY-MM-DD.')]
+    #[BodyParameter('activa', type: 'bool')]
+    #[Response(200, description: 'Ventana de recojo (201 al crear).', type: 'array{data: array{id: int, tipo: string, direccion: array{id: int, texto: string}|null, dias_semana: list<int>, hora_desde: string, hora_hasta: string, mensajero_habitual: array{id: int, nombre: string}|null, vigente_desde: string|null, vigente_hasta: string|null, activa: bool}}')]
     public function guardarVentana(Request $request, Cliente $cliente, ?VentanaRecojo $ventana = null): JsonResponse
     {
         if ($ventana && $ventana->cliente_id !== $cliente->id) {

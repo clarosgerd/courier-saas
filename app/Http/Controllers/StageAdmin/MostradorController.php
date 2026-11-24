@@ -14,6 +14,9 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Support\ParametrosEmpresa;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -33,6 +36,7 @@ use Illuminate\Validation\ValidationException;
  *   declara un arqueo que confirma un cajero (`POST /api/arqueos/{id}/confirmar`).
  * - Entrega en ventanilla (ADM-21): buscar guías para retiro y entregarlas.
  */
+#[Group('ADM-20/21 Mostrador', description: 'Admin, operador y cajero.', weight: 20)]
 class MostradorController extends Controller
 {
     public function __construct(
@@ -98,6 +102,16 @@ class MostradorController extends Controller
 
     // ---- Admisión --------------------------------------------------------------------------
 
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal donde se atiende (si el usuario tiene varias o ninguna asignada).')]
+    #[BodyParameter('cliente_id', type: 'int', description: 'Remitente (GET /mostrador/clientes o POST /mostrador/clientes).', required: true)]
+    #[BodyParameter('servicio_id', type: 'int', description: 'Servicio activo.', required: true)]
+    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.', required: true)]
+    #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
+    #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
+    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
+    #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
+    #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
+    #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
     public function cotizar(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -106,6 +120,18 @@ class MostradorController extends Controller
     }
 
     /** "Cobrar e imprimir": crea la guía (estado REC), cobra y devuelve todo lo que se imprime. */
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal donde se atiende (si el usuario tiene varias o ninguna asignada).')]
+    #[BodyParameter('cliente_id', type: 'int', description: 'Remitente (GET /mostrador/clientes o POST /mostrador/clientes).', required: true)]
+    #[BodyParameter('servicio_id', type: 'int', description: 'Servicio activo.', required: true)]
+    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.', required: true)]
+    #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
+    #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
+    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
+    #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
+    #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
+    #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
+    #[BodyParameter('cobro', type: 'array{medio: string, recibido?: float|null, referencia?: string|null}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD.')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
     public function admitir(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -133,6 +159,7 @@ class MostradorController extends Controller
     // ---- Caja del día ----------------------------------------------------------------------
 
     /** Lo cobrado por el usuario en mostrador desde su último cierre de caja de hoy. */
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
     public function caja(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -141,6 +168,7 @@ class MostradorController extends Controller
     }
 
     /** Cierre de caja: declara lo entregado en efectivo; un cajero lo confirma después. */
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
     public function cerrarCaja(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -174,6 +202,7 @@ class MostradorController extends Controller
     // ---- Entrega en ventanilla -------------------------------------------------------------
 
     /** Guías para retirar en esta sucursal; `q` = número de guía, CI o celular del destinatario. */
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
     public function retiros(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -213,6 +242,8 @@ class MostradorController extends Controller
         ]);
     }
 
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura del "por cobrar"; si no, los del destinatario.')]
     public function entregar(Request $request, Guia $guia): JsonResponse
     {
         $sucursal = $this->sucursal($request);

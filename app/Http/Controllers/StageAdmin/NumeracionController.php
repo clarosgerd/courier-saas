@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RangoNumeracion;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  * "Dispositivo" de la spec (rangos para celulares de mensajeros) queda para cuando existan los
  * dispositivos registrados.
  */
+#[Group('ADM-18 Numeración', weight: 18)]
 class NumeracionController extends Controller
 {
     public const TIPOS = ['GUIA', 'AWB', 'CONTENEDOR', 'MANIFIESTO', 'DESPACHO'];

@@ -6,7 +6,12 @@
     },
     "servers": [
         {
-            "url": "http://courier-saas.test/api"
+            "url": "http://courier-saas.test:8000/api"
+        }
+    ],
+    "security": [
+        {
+            "bearer": []
         }
     ],
     "paths": {
@@ -308,61 +313,67 @@
                     "Empresa"
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "maxLength": 150
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/CrearEmpresaAction"
                                     },
-                                    "slug": {
-                                        "type": "string",
-                                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-                                        "maxLength": 50
-                                    },
-                                    "plan_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "slug": {
+                                                "type": "string",
+                                                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                                "maxLength": 50
+                                            },
+                                            "plan_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "status": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "trial",
+                                                    "active",
+                                                    "suspended",
+                                                    null
+                                                ]
+                                            },
+                                            "custom_domain": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 150
+                                            },
+                                            "admin_nombre": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "admin_email": {
+                                                "type": "string",
+                                                "format": "email",
+                                                "maxLength": 150
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "slug",
+                                            "admin_nombre",
+                                            "admin_email"
                                         ]
-                                    },
-                                    "status": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "trial",
-                                            "active",
-                                            "suspended",
-                                            null
-                                        ]
-                                    },
-                                    "custom_domain": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 150
-                                    },
-                                    "admin_nombre": {
-                                        "type": "string",
-                                        "maxLength": 150
-                                    },
-                                    "admin_email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "maxLength": 150
                                     }
-                                },
-                                "required": [
-                                    "name",
-                                    "slug",
-                                    "admin_nombre",
-                                    "admin_email"
                                 ]
                             }
                         }
@@ -530,35 +541,42 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "maxLength": 150
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ActualizarEmpresaAction"
                                     },
-                                    "plan_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "custom_domain": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 150
-                                    },
-                                    "branding_config": {
-                                        "type": [
-                                            "array",
-                                            "null"
-                                        ],
-                                        "items": {
-                                            "type": "string"
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "plan_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "custom_domain": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 150
+                                            },
+                                            "branding_config": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
                                         }
                                     }
-                                }
+                                ]
                             }
                         }
                     }
@@ -1006,7 +1024,8 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
-                }
+                },
+                "security": []
             }
         },
         "/logout": {
@@ -1082,7 +1101,103 @@
         }
     },
     "components": {
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "description": "Token de POST /api/login (Sanctum).",
+                "scheme": "bearer"
+            }
+        },
         "schemas": {
+            "ActualizarEmpresaAction": {
+                "type": "object",
+                "description": "StageBACK -- editar una empresa existente. A prop\u00f3sito no incluye\n`status` (eso son `SuspenderEmpresaAction`/`ReactivarEmpresaAction`,\ntransiciones con su propio nombre/auditor\u00eda clara) ni `slug`/`id`\n(cambiarlo implicar\u00eda renombrar la base de datos f\u00edsica del tenant,\nfuera de alcance).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "plan_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "custom_domain": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 150
+                    },
+                    "branding_config": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "title": "ActualizarEmpresaAction"
+            },
+            "CrearEmpresaAction": {
+                "type": "object",
+                "description": "StageBACK (T39 del Sheet, \"Admin SaaS\") -- alta real de una empresa: a\ndiferencia de `tenants:crear-prueba` (CLI, solo QA, no crea admin),\nesto es lo que un `super_admin` har\u00eda para dar de alta un cliente real\npagando. `Tenant::create()` ya dispara, de forma s\u00edncrona\n(`TenancyServiceProvider`), `CreateDatabase`+`MigrateDatabase` -- la BD\ndel tenant sale completa (esquema STAGE-CARGO + cat\u00e1logos, sembrados\ndirecto en las migraciones, secci\u00f3n 18 del .sql) antes de que esta\nAction intente crear el admin adentro.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "slug": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                        "maxLength": 50
+                    },
+                    "plan_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "trial",
+                            "active",
+                            "suspended",
+                            null
+                        ]
+                    },
+                    "custom_domain": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 150
+                    },
+                    "admin_nombre": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "admin_email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 150
+                    }
+                },
+                "required": [
+                    "name",
+                    "slug",
+                    "admin_nombre",
+                    "admin_email"
+                ],
+                "title": "CrearEmpresaAction"
+            },
             "Tenant": {
                 "type": "object",
                 "properties": {

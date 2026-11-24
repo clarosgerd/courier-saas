@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Actions\StageAdmin\AccesoUsuarioAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * Roles: hoy son los fijos de `users.role` (un rol por usuario). La matriz de permisos editable
  * por rol y los dispositivos de mensajeros del modelo v5 quedan para una siguiente etapa.
  */
+#[Group('ADM-04 Usuarios y roles', weight: 4)]
 class UsuarioController extends Controller
 {
     private const ROLES_PERSONAL = ['admin', 'operador', 'despachador', 'cajero', 'mensajero'];

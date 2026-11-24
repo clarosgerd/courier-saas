@@ -12,6 +12,8 @@ use App\Models\Reclamo;
 use App\Models\TipoCliente;
 use App\Models\VentanaRecojo;
 use App\Support\UltimoCambio;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,6 +34,7 @@ use Illuminate\Validation\Validator;
  * - Saldo = suma de `cuenta_corriente_mov` (positivo = deuda). Vencido = cargos con vencimiento
  *   pasado, menos lo abonado.
  */
+#[Group('ADM-10 Clientes', weight: 10)]
 class ClienteController extends Controller
 {
     public const ESTADOS = ['PENDIENTE', 'ACTIVO', 'RECHAZADO', 'BLOQUEADO', 'INACTIVO'];
@@ -75,6 +78,23 @@ class ClienteController extends Controller
     }
 
     /** Alta desde StageADMIN: queda ACTIVA al instante. */
+    #[BodyParameter('tipo_persona', type: '\'NATURAL\'|\'CORPORATIVO\'', required: true)]
+    #[BodyParameter('nombre', type: 'string', required: true)]
+    #[BodyParameter('codigo', type: 'string|null', description: 'Si no viene, se genera CLI-000001.')]
+    #[BodyParameter('razon_social', type: 'string|null', description: 'Obligatorio para CORPORATIVO.')]
+    #[BodyParameter('nit', type: 'string|null', description: 'Obligatorio y único para CORPORATIVO.')]
+    #[BodyParameter('tipo_documento_codigo', type: 'string|null', description: 'CI, NIT, PAS, CEX. Obligatorio para NATURAL.')]
+    #[BodyParameter('nro_documento', type: 'string|null', description: 'Obligatorio y único para NATURAL.')]
+    #[BodyParameter('complemento_doc', type: 'string|null')]
+    #[BodyParameter('email', type: 'string|null')]
+    #[BodyParameter('celular', type: 'string|null')]
+    #[BodyParameter('tipo_cliente_id', type: 'int|null')]
+    #[BodyParameter('tarifario_id', type: 'int|null', description: 'Tarifa especial del cliente.')]
+    #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'CREDITO exige límite y días, y un tipo de cliente que lo permita.')]
+    #[BodyParameter('limite_credito', type: 'float')]
+    #[BodyParameter('dias_credito', type: 'int')]
+    #[BodyParameter('expedidor_conocido', type: 'bool')]
+    #[BodyParameter('expedidor_conocido_vence', type: 'string|null', description: 'Fecha (YYYY-MM-DD); obligatoria si expedidor_conocido es true.')]
     public function store(Request $request): JsonResponse
     {
         $datos = $this->validar($request);
@@ -88,6 +108,23 @@ class ClienteController extends Controller
     }
 
     /** Datos, facturación, crédito, tarifa especial y seguridad aérea (parcial). El estado va por sus acciones. */
+    #[BodyParameter('tipo_persona', type: '\'NATURAL\'|\'CORPORATIVO\'')]
+    #[BodyParameter('nombre', type: 'string')]
+    #[BodyParameter('codigo', type: 'string|null', description: 'Si no viene, se genera CLI-000001.')]
+    #[BodyParameter('razon_social', type: 'string|null', description: 'Obligatorio para CORPORATIVO.')]
+    #[BodyParameter('nit', type: 'string|null', description: 'Obligatorio y único para CORPORATIVO.')]
+    #[BodyParameter('tipo_documento_codigo', type: 'string|null', description: 'CI, NIT, PAS, CEX. Obligatorio para NATURAL.')]
+    #[BodyParameter('nro_documento', type: 'string|null', description: 'Obligatorio y único para NATURAL.')]
+    #[BodyParameter('complemento_doc', type: 'string|null')]
+    #[BodyParameter('email', type: 'string|null')]
+    #[BodyParameter('celular', type: 'string|null')]
+    #[BodyParameter('tipo_cliente_id', type: 'int|null')]
+    #[BodyParameter('tarifario_id', type: 'int|null', description: 'Tarifa especial del cliente.')]
+    #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'CREDITO exige límite y días, y un tipo de cliente que lo permita.')]
+    #[BodyParameter('limite_credito', type: 'float')]
+    #[BodyParameter('dias_credito', type: 'int')]
+    #[BodyParameter('expedidor_conocido', type: 'bool')]
+    #[BodyParameter('expedidor_conocido_vence', type: 'string|null', description: 'Fecha (YYYY-MM-DD); obligatoria si expedidor_conocido es true.')]
     public function update(Request $request, Cliente $cliente): JsonResponse
     {
         $cliente->update($this->validar($request, $cliente));
@@ -96,6 +133,11 @@ class ClienteController extends Controller
     }
 
     /** Aprobar una solicitud de alta, opcionalmente con tipo de cliente, tarifa y crédito. */
+    #[BodyParameter('tipo_cliente_id', type: 'int|null')]
+    #[BodyParameter('tarifario_id', type: 'int|null', description: 'Tarifa especial del cliente.')]
+    #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'CREDITO exige límite y días, y un tipo de cliente que lo permita.')]
+    #[BodyParameter('limite_credito', type: 'float')]
+    #[BodyParameter('dias_credito', type: 'int')]
     public function aprobar(Request $request, Cliente $cliente): JsonResponse
     {
         $this->exigirEstado($cliente, 'PENDIENTE', 'Solo se aprueban solicitudes pendientes.');

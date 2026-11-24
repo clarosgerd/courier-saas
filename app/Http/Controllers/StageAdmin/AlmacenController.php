@@ -9,6 +9,8 @@ use App\Models\Pieza;
 use App\Models\UbicacionAlmacen;
 use App\Models\ZonaAlmacen;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,6 +28,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
  * ubicadas que todavía no se entregaron ni anularon). Nada se borra: tienen piezas e inventarios
  * colgando, se desactiva.
  */
+#[Group('ADM-19 Almacenes, zonas y ubicaciones', weight: 19)]
 class AlmacenController extends Controller
 {
     public const TIPOS_ALMACEN = ['GENERAL', 'VALORES', 'REFRIGERADO', 'DEVOLUCIONES', 'RETENIDOS'];
@@ -72,6 +75,7 @@ class AlmacenController extends Controller
 
     // ---- Almacenes -------------------------------------------------------------------------
 
+    #[OpenApiResponse(200, description: 'Almacén (201 al crear).', type: 'array{data: array{id: int, nombre: string, tipo: string, sucursal_id: int, activo: bool}}')]
     public function guardarAlmacen(Request $request, ?Almacen $almacen = null): JsonResponse
     {
         $req = $almacen ? 'sometimes' : 'required';
@@ -89,6 +93,7 @@ class AlmacenController extends Controller
 
     // ---- Zonas -----------------------------------------------------------------------------
 
+    #[OpenApiResponse(200, description: 'Zona (201 al crear).', type: 'array{data: array{id: int, almacen_id: int, codigo: string, nombre: string, tipo: string, sucursal_destino_id: int|null, activa: bool}}')]
     public function guardarZona(Request $request, Almacen $almacen, ?ZonaAlmacen $zona = null): JsonResponse
     {
         if ($zona && $zona->almacen_id !== $almacen->id) {
@@ -128,6 +133,7 @@ class AlmacenController extends Controller
         ]);
     }
 
+    #[OpenApiResponse(200, description: 'Ubicación con su ocupación (201 al crear).', type: 'array{data: array{id: int, codigo: string, tipo: string, descripcion: string|null, capacidad_piezas: int|null, piezas: int, ocupacion_pct: float|null, llena: bool, activa: bool}}')]
     public function guardarUbicacion(Request $request, ZonaAlmacen $zona, ?UbicacionAlmacen $ubicacion = null): JsonResponse
     {
         if ($ubicacion && $ubicacion->zona_id !== $zona->id) {
@@ -191,6 +197,7 @@ class AlmacenController extends Controller
     }
 
     /** "Imprimir etiquetas": PDF con un QR por ubicación (el mismo lector de la app que lee las piezas). */
+    #[OpenApiResponse(200, description: 'PDF A4 con un QR por ubicación.', mediaType: 'application/pdf', type: 'string', format: 'binary')]
     public function etiquetas(Request $request, ZonaAlmacen $zona): Response
     {
         $request->validate(['ids' => ['sometimes', 'array'], 'ids.*' => ['integer']]);

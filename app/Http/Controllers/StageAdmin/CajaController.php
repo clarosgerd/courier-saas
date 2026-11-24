@@ -9,6 +9,8 @@ use App\Models\Arqueo;
 use App\Models\Branch;
 use App\Models\Jornada;
 use App\Models\Pago;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -30,6 +32,7 @@ use Illuminate\Validation\ValidationException;
  * Denominaciones (opcionales): {"200": 2, "100": 1, "0.5": 3} = billetes/monedas en Bs; si vienen,
  * tienen que sumar el monto.
  */
+#[Group('ADM-11 Caja y arqueos', weight: 11)]
 class CajaController extends Controller
 {
     private const DENOMINACIONES = ['200', '100', '50', '20', '10', '5', '2', '1', '0.5', '0.2', '0.1'];
@@ -120,6 +123,9 @@ class CajaController extends Controller
     }
 
     /** "Arquear" en caja una jornada que el mensajero todavía no cerró desde la app. */
+    #[BodyParameter('importe_entregado', type: 'float', description: 'Efectivo que entrega el mensajero.', required: true)]
+    #[BodyParameter('denominaciones', type: 'array<string, int>', description: 'Billetes/monedas en Bs: {"200": 1, "50": 2}. Si viene, tiene que sumar el monto.')]
+    #[BodyParameter('observaciones', type: 'string|null')]
     public function arquearJornada(Request $request, Jornada $jornada): JsonResponse
     {
         $datos = $this->validarConteo($request, 'importe_entregado');
@@ -138,6 +144,9 @@ class CajaController extends Controller
      * Con `importe_contado` distinto = "Registrar diferencia": queda lo contado y lo declarado en
      * las observaciones.
      */
+    #[BodyParameter('importe_contado', type: 'float', description: 'Lo que contó el cajero; si difiere de lo declarado, "registrar diferencia".')]
+    #[BodyParameter('denominaciones', type: 'array<string, int>', description: 'Billetes/monedas en Bs: {"200": 1, "50": 2}. Si viene, tiene que sumar el monto.')]
+    #[BodyParameter('observaciones', type: 'string|null')]
     public function confirmarArqueo(Request $request, Arqueo $arqueo): JsonResponse
     {
         $datos = $this->validarConteo($request, 'importe_contado', requerido: false);

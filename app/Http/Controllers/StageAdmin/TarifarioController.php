@@ -12,6 +12,8 @@ use App\Support\Tarifas\TarifaResolver;
 use App\Support\Tarifas\TarifarioReglas;
 use App\Support\Tarifas\TramosValidator;
 use App\Support\UltimoCambio;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,6 +28,7 @@ use Illuminate\Validation\ValidationException;
  * - `POST /simular`: el MISMO cálculo de flete que el cotizador, sobre ESTE tarifario aunque no
  *   esté vigente todavía (sin recargos: dependen de cada envío).
  */
+#[Group('ADM-08 Tarifarios', weight: 8)]
 class TarifarioController extends Controller
 {
     public function __construct(private PreciosTarifarioAction $precios) {}
@@ -89,6 +92,7 @@ class TarifarioController extends Controller
     }
 
     /** Reemplaza los rangos de peso de la ruta. */
+    #[BodyParameter('filas', type: 'list<array{desde: float, hasta: float|null, base: float, adicional: float}>', description: 'Rangos de peso (kg) de la ruta; reemplazan los anteriores. hasta null = sin tope (solo el último); sin superponerse.', required: true)]
     public function guardarRuta(Request $request, Tarifario $tarifario, int $origen, int $destino): JsonResponse
     {
         $this->validarCiudades($origen, $destino);
@@ -117,6 +121,7 @@ class TarifarioController extends Controller
 
     // ---- DISTANCIA: tramos -----------------------------------------------------------------
 
+    #[BodyParameter('filas', type: 'list<array{desde: float, hasta: float|null, base: float, por_km: float, por_kg: float, peso_minimo: float}>', description: 'Tramos de km; reemplazan los anteriores. Sin superponerse.', required: true)]
     public function guardarTramos(Request $request, Tarifario $tarifario): JsonResponse
     {
         $this->precios->guardarTramos($tarifario, (array) $request->input('filas', []), $request->user());
