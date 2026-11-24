@@ -26,6 +26,7 @@ use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
+use App\Http\Controllers\StageAdmin\ReporteController as StageAdminReporte;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
@@ -193,6 +194,16 @@ Route::middleware([
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
+
+            // ADM-17 Reportes: catálogo, vista previa, exportar (xlsx/pdf) y envíos programados por correo.
+            Route::get('/reportes', [StageAdminReporte::class, 'catalogo'])->name('reportes.catalogo');
+            Route::get('/reportes/programados', [StageAdminReporte::class, 'programados'])->name('reportes.programados.index');
+            Route::post('/reportes/programados', [StageAdminReporte::class, 'guardarProgramado'])->name('reportes.programados.store');
+            Route::patch('/reportes/programados/{programado}', [StageAdminReporte::class, 'guardarProgramado'])->whereNumber('programado')->name('reportes.programados.update');
+            Route::delete('/reportes/programados/{programado}', [StageAdminReporte::class, 'eliminarProgramado'])->whereNumber('programado')->name('reportes.programados.destroy');
+            Route::post('/reportes/programados/{programado}/enviar', [StageAdminReporte::class, 'enviarAhora'])->whereNumber('programado')->name('reportes.programados.enviar');
+            Route::get('/reportes/{clave}', [StageAdminReporte::class, 'vistaPrevia'])->where('clave', '[a-z-]+')->name('reportes.vista-previa');
+            Route::get('/reportes/{clave}/exportar', [StageAdminReporte::class, 'exportar'])->where('clave', '[a-z-]+')->name('reportes.exportar');
             Route::get('/empresa', [StageAdminEmpresa::class, 'show'])->name('empresa.show');
             Route::patch('/empresa', [StageAdminEmpresa::class, 'update'])->name('empresa.update');
             Route::post('/empresa/logo', [StageAdminEmpresa::class, 'subirLogo'])->name('empresa.logo');

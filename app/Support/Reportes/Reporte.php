@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Support\Reportes;
+
+use Illuminate\Support\Carbon;
+
+/**
+ * StageADMIN · ADM-17 -- un reporte del catálogo: filtros, columnas y filas. Las filas son arrays
+ * con las claves de `columnas()`; se generan con `filas()` (iterable, para exportar sin cargar todo
+ * en memoria). Filtros comunes: rango de fechas (default últimos 30 días).
+ */
+abstract class Reporte
+{
+    abstract public function clave(): string;
+
+    abstract public function nombre(): string;
+
+    abstract public function descripcion(): string;
+
+    /** @return array<string, string> clave => título de la columna */
+    abstract public function columnas(): array;
+
+    /** @return iterable<array<string, mixed>> */
+    abstract public function filas(array $filtros): iterable;
+
+    /** Reglas de los filtros propios (además de desde/hasta). */
+    public function reglas(): array
+    {
+        return [];
+    }
+
+    /** Resumen opcional (totales) que acompaña la vista previa y el PDF. */
+    public function resumen(array $filtros): array
+    {
+        return [];
+    }
+
+    public function reglasCompletas(): array
+    {
+        return [
+            'desde' => ['sometimes', 'date'],
+            'hasta' => ['sometimes', 'date', 'after_or_equal:desde'],
+            ...$this->reglas(),
+        ];
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} [desde 00:00, hasta exclusivo (día siguiente 00:00)] */
+    protected function rango(array $f): array
+    {
+        $hasta = Carbon::parse($f['hasta'] ?? today())->startOfDay();
+        $desde = Carbon::parse($f['desde'] ?? $hasta->copy()->subDays(29))->startOfDay();
+
+        return [$desde, $hasta->copy()->addDay()];
+    }
+
+    /** Fecha y hora en la zona de la app (las columnas timestamptz vuelven en la zona de la sesión de Postgres). */
+    protected function fecha(mixed $valor, string $formato = 'Y-m-d H:i'): ?string
+    {
+        return $valor ? Carbon::parse($valor)->setTimezone(config('app.timezone'))->format($formato) : null;
+    }
+}

@@ -14,3 +14,5 @@ Artisan::command('inspire', function () {
 // tenancy por cada uno antes de correr logs:archive).
 Schedule::command('logs:archive')->daily();
 Schedule::command('tenants:run logs:archive')->daily();
+// StageADMIN · ADM-17: reportes programados por correo (período cerrado: ayer / semana / mes anterior).
+Schedule::command('tenants:run reportes:enviar-programados')->dailyAt('06:00');

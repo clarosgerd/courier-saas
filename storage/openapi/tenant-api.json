@@ -63,6 +63,9 @@
             "name": "ADM-16 Reglas de excepci\u00f3n y SLA"
         },
         {
+            "name": "ADM-17 Reportes"
+        },
+        {
             "name": "ADM-18 Numeraci\u00f3n"
         },
         {
@@ -18980,6 +18983,645 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes": {
+            "get": {
+                "operationId": "tenant.admin.reportes.catalogo",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "clave": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    },
+                                                    "columnas": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "clave": {
+                                                                    "type": "string"
+                                                                },
+                                                                "titulo": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "clave",
+                                                                "titulo"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "filtros": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "required": [
+                                                    "clave",
+                                                    "nombre",
+                                                    "descripcion",
+                                                    "columnas",
+                                                    "filtros"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes/programados": {
+            "get": {
+                "operationId": "tenant.admin.reportes.programados.index",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "reporte": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "filtros": {
+                                                        "type": "string"
+                                                    },
+                                                    "formato": {
+                                                        "type": "string"
+                                                    },
+                                                    "frecuencia": {
+                                                        "type": "string"
+                                                    },
+                                                    "dia": {
+                                                        "type": "string"
+                                                    },
+                                                    "destinatarios": {
+                                                        "type": "string"
+                                                    },
+                                                    "activo": {
+                                                        "type": "string"
+                                                    },
+                                                    "periodo_proximo_envio": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "hasta": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "desde",
+                                                            "hasta"
+                                                        ]
+                                                    },
+                                                    "ultimo_envio_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ultimo_error": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "reporte",
+                                                    "nombre",
+                                                    "filtros",
+                                                    "formato",
+                                                    "frecuencia",
+                                                    "dia",
+                                                    "destinatarios",
+                                                    "activo",
+                                                    "periodo_proximo_envio",
+                                                    "ultimo_envio_en",
+                                                    "ultimo_error"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.reportes.programados.store",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destinatarios": {
+                                        "type": "array",
+                                        "description": "Correos (hasta 10).",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "email"
+                                        }
+                                    },
+                                    "reporte": {
+                                        "type": "string",
+                                        "description": "Clave del cat\u00e1logo (ej. ventas-por-cliente)."
+                                    },
+                                    "filtros": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia).",
+                                        "additionalProperties": {}
+                                    },
+                                    "formato": {
+                                        "type": "string",
+                                        "enum": [
+                                            "xlsx",
+                                            "pdf"
+                                        ]
+                                    },
+                                    "frecuencia": {
+                                        "type": "string",
+                                        "description": "DIARIA = ayer; SEMANAL = semana anterior; MENSUAL = mes anterior.",
+                                        "enum": [
+                                            "DIARIA",
+                                            "SEMANAL",
+                                            "MENSUAL"
+                                        ]
+                                    },
+                                    "dia": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "SEMANAL: 1 (lunes) a 7; MENSUAL: 1 a 28. DIARIA: no va."
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "destinatarios",
+                                    "reporte",
+                                    "frecuencia"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes/programados/{programado}": {
+            "patch": {
+                "operationId": "tenant.admin.reportes.programados.update",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "parameters": [
+                    {
+                        "name": "programado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destinatarios": {
+                                        "type": "array",
+                                        "description": "Correos (hasta 10).",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "email"
+                                        }
+                                    },
+                                    "reporte": {
+                                        "type": "string",
+                                        "description": "Clave del cat\u00e1logo (ej. ventas-por-cliente)."
+                                    },
+                                    "filtros": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia).",
+                                        "additionalProperties": {}
+                                    },
+                                    "formato": {
+                                        "type": "string",
+                                        "enum": [
+                                            "xlsx",
+                                            "pdf"
+                                        ]
+                                    },
+                                    "frecuencia": {
+                                        "type": "string",
+                                        "description": "DIARIA = ayer; SEMANAL = semana anterior; MENSUAL = mes anterior.",
+                                        "enum": [
+                                            "DIARIA",
+                                            "SEMANAL",
+                                            "MENSUAL"
+                                        ]
+                                    },
+                                    "dia": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "SEMANAL: 1 (lunes) a 7; MENSUAL: 1 a 28. DIARIA: no va."
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "destinatarios",
+                                    "reporte",
+                                    "frecuencia"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.admin.reportes.programados.destroy",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "parameters": [
+                    {
+                        "name": "programado",
+                        "in": "path",
+                        "required": true,
+                        "description": "The programado ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Env\u00edo programado eliminado."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes/programados/{programado}/enviar": {
+            "post": {
+                "operationId": "tenant.admin.reportes.programados.enviar",
+                "summary": "Mandarlo ahora (con el per\u00edodo que le corresponder\u00eda hoy), para probar",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "parameters": [
+                    {
+                        "name": "programado",
+                        "in": "path",
+                        "required": true,
+                        "description": "The programado ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes/{clave}": {
+            "get": {
+                "operationId": "tenant.admin.reportes.vista-previa",
+                "summary": "Vista previa: columnas, las primeras 100 filas y el resumen",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "parameters": [
+                    {
+                        "name": "clave",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (default: hace 29 d\u00edas).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (default: hoy).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reporte": {
+                                                    "type": "string"
+                                                },
+                                                "columnas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "clave": {
+                                                                "type": "string"
+                                                            },
+                                                            "titulo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "clave",
+                                                            "titulo"
+                                                        ]
+                                                    }
+                                                },
+                                                "filas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "hay_mas": {
+                                                    "type": "boolean"
+                                                },
+                                                "resumen": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "reporte",
+                                                "columnas",
+                                                "filas",
+                                                "hay_mas",
+                                                "resumen"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reportes/{clave}/exportar": {
+            "get": {
+                "operationId": "tenant.admin.reportes.exportar",
+                "summary": "Descarga en Excel (todas las filas) o PDF (hasta 2000 filas, para imprimir)",
+                "tags": [
+                    "ADM-17 Reportes"
+                ],
+                "parameters": [
+                    {
+                        "name": "clave",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "formato",
+                        "in": "query",
+                        "description": "Default xlsx.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "xlsx",
+                                "pdf"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Archivo Excel o PDF.",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.xlsx"
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
