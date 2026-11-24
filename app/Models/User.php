@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -39,6 +40,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'name', 'email', 'phone', 'password', 'debe_cambiar_password', 'role', 'is_active', 'webhook_url',
     'webhook_token', 'shopify_webhook_secret', 'woocommerce_webhook_secret', 'pickup_city', 'pickup_address',
+    'tipo_documento', 'nro_documento', 'codigo_interno', 'estado_personal',
 ])]
 #[Hidden(['password', 'remember_token', 'shopify_webhook_secret', 'woocommerce_webhook_secret'])]
 class User extends Authenticatable
@@ -59,6 +61,22 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** ADM-05/06: vehículos que usó o usa (un solo vehículo a la vez). */
+    public function asignacionesVehiculo(): HasMany
+    {
+        return $this->hasMany(VehiculoAsignacion::class)->orderByDesc('desde');
+    }
+
+    public function jornadas(): HasMany
+    {
+        return $this->hasMany(Jornada::class);
+    }
+
+    public function calificaciones(): HasMany
+    {
+        return $this->hasMany(Calificacion::class);
     }
 
     /** Sucursales asignadas (ADM-04); sin ninguna = trabaja en todas. */

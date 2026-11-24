@@ -4,10 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Vehiculo extends Model
 {
+    // StageADMIN (ADM-06): "Último cambio por… el…".
+    use LogsActivity;
+
     protected $table = 'vehiculo';
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
+    }
 
     protected $fillable = [
         'sucursal_id', 'placa', 'tipo_transporte', 'descripcion', 'marca', 'modelo', 'anio',
@@ -35,5 +46,16 @@ class Vehiculo extends Model
     public function tipoTransporte(): BelongsTo
     {
         return $this->belongsTo(TipoTransporte::class, 'tipo_transporte', 'codigo');
+    }
+
+    /** ADM-06: historial de mensajeros asignados. */
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(VehiculoAsignacion::class)->orderByDesc('desde');
+    }
+
+    public function jornadas(): HasMany
+    {
+        return $this->hasMany(Jornada::class);
     }
 }

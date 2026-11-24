@@ -14,12 +14,14 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
+use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
+use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsurePasswordCambiada;
@@ -179,6 +181,18 @@ Route::middleware([
             Route::get('/numeracion', [StageAdminNumeracion::class, 'index'])->name('numeracion.index');
             Route::post('/numeracion', [StageAdminNumeracion::class, 'store'])->name('numeracion.store');
             Route::patch('/numeracion/{rango}', [StageAdminNumeracion::class, 'update'])->whereNumber('rango')->name('numeracion.update');
+
+            // ADM-05 Personal (los usuarios de la empresa, con datos laborales) y ADM-06 Flota.
+            Route::get('/personal', [StageAdminPersonal::class, 'index'])->name('personal.index');
+            Route::get('/personal/{persona}', [StageAdminPersonal::class, 'show'])->whereNumber('persona')->name('personal.show');
+            Route::patch('/personal/{persona}', [StageAdminPersonal::class, 'update'])->whereNumber('persona')->name('personal.update');
+
+            Route::get('/vehiculos', [StageAdminVehiculo::class, 'index'])->name('vehiculos.index');
+            Route::post('/vehiculos', [StageAdminVehiculo::class, 'store'])->name('vehiculos.store');
+            Route::get('/vehiculos/{vehiculo}', [StageAdminVehiculo::class, 'show'])->whereNumber('vehiculo')->name('vehiculos.show');
+            Route::patch('/vehiculos/{vehiculo}', [StageAdminVehiculo::class, 'update'])->whereNumber('vehiculo')->name('vehiculos.update');
+            Route::post('/vehiculos/{vehiculo}/asignaciones', [StageAdminVehiculo::class, 'asignar'])->whereNumber('vehiculo')->name('vehiculos.asignar');
+            Route::post('/vehiculos/{vehiculo}/liberar', [StageAdminVehiculo::class, 'liberar'])->whereNumber('vehiculo')->name('vehiculos.liberar');
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])
