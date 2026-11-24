@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Empresa\Tarifarios;
 
+use App\Actions\Tarifas\PreciosTarifarioAction;
 use App\Models\Ciudad;
 use App\Models\Servicio;
 use App\Models\TarifaDistancia;
@@ -10,7 +11,6 @@ use App\Models\Tarifario;
 use App\Models\TipoCliente;
 use App\Support\Tarifas\TarifaResolver;
 use App\Support\Tarifas\TramosValidator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -127,107 +127,54 @@ class Editor extends Component
         $this->filas = array_values($this->filas);
     }
 
+    // La carga de precios vive en `PreciosTarifarioAction` -- la misma que usa la API de StageADMIN.
+
+    // La validación la hace la Action (no `$this->validate()`), así que los errores del intento
+    // anterior hay que limpiarlos a mano antes de cada guardado.
     public function guardarCelda(): void
     {
-        $filas = $this->validarFilas([
-            'filas.*.base' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'filas.*.adicional' => ['required', 'numeric', 'min:0', 'max:9999999'],
-        ], 'kg');
-
-        DB::transaction(function () use ($filas) {
-            $this->rangosDeCelda($this->origenId, $this->destinoId)->each->delete();
-            foreach ($filas as $f) {
-                TarifaRango::create([
-                    'tarifario_id' => $this->tarifario->id, 'ciudad_origen_id' => $this->origenId, 'ciudad_destino_id' => $this->destinoId,
-                    'peso_desde' => $f['desde'], 'peso_hasta' => $f['hasta'] === '' ? null : $f['hasta'],
-                    'importe_base' => $f['base'], 'importe_kg_adicional' => $f['adicional'],
-                ]);
-            }
-        });
-
-        $ruta = $this->nombreRuta($this->origenId, $this->destinoId);
-        $this->registrarCambio("Precios de {$ruta}: ".count($filas).' rango(s)');
-        $this->mensaje = "Guardado: {$ruta}.";
+        $this->resetValidation();
+        $this->mensaje = null;
+        $this->precios()->guardarRuta($this->tarifario, $this->origenId, $this->destinoId, $this->filas, auth('web')->user());
+        $this->mensaje = 'Guardado: '.$this->precios()->nombreRuta($this->origenId, $this->destinoId).'.';
     }
 
     public function vaciarCelda(): void
     {
-        $this->rangosDeCelda($this->origenId, $this->destinoId)->each->delete();
-        $ruta = $this->nombreRuta($this->origenId, $this->destinoId);
-        $this->registrarCambio("Precios de {$ruta} eliminados");
-        $this->mensaje = "Se quitaron los precios de {$ruta}.";
+        $this->precios()->vaciarRuta($this->tarifario, $this->origenId, $this->destinoId, auth('web')->user());
+        $this->mensaje = 'Se quitaron los precios de '.$this->precios()->nombreRuta($this->origenId, $this->destinoId).'.';
         $this->filas = [];
         $this->agregarFila();
     }
 
-    /**
-     * Copia los rangos GUARDADOS de la celda actual (no lo que esté sin guardar en pantalla) a:
-     * `inversa` (destino → origen), `fila` (mismo origen, todos los destinos), `vacias` (toda
-     * celda sin precios) o `todas`. Pisa lo que tuvieran las celdas de destino.
-     */
+    /** Copia los rangos GUARDADOS de la celda actual (no lo que esté sin guardar en pantalla). */
     public function copiarA(string $alcance): void
     {
-        $origen = $this->rangosDeCelda($this->origenId, $this->destinoId);
-        if ($origen->isEmpty()) {
+        try {
+            $copiadas = $this->precios()->copiarRuta($this->tarifario, $this->origenId, $this->destinoId, $alcance, auth('web')->user());
+        } catch (ValidationException) {
             $this->mensaje = 'Guardá primero los precios de esta ruta para poder copiarlos.';
 
             return;
         }
 
-        $ciudades = Ciudad::where('activo', true)->pluck('id');
-        $conPrecio = TarifaRango::where('tarifario_id', $this->tarifario->id)
-            ->get(['ciudad_origen_id', 'ciudad_destino_id'])->map(fn ($r) => $r->ciudad_origen_id.'-'.$r->ciudad_destino_id)->unique();
-
-        $destinos = match ($alcance) {
-            'inversa' => collect([[$this->destinoId, $this->origenId]]),
-            'fila' => $ciudades->map(fn ($d) => [$this->origenId, $d]),
-            'vacias', 'todas' => $ciudades->crossJoin($ciudades),
-            default => collect(),
-        };
-        $destinos = $destinos
-            ->reject(fn ($par) => $par[0] === $this->origenId && $par[1] === $this->destinoId)
-            ->reject(fn ($par) => $alcance === 'vacias' && $conPrecio->contains($par[0].'-'.$par[1]))
-            ->values();
-
-        DB::transaction(function () use ($destinos, $origen) {
-            foreach ($destinos as [$o, $d]) {
-                $this->rangosDeCelda($o, $d)->each->delete();
-                foreach ($origen as $r) {
-                    TarifaRango::create(['ciudad_origen_id' => $o, 'ciudad_destino_id' => $d]
-                        + $r->only(['tarifario_id', 'peso_desde', 'peso_hasta', 'importe_base', 'importe_kg_adicional']));
-                }
-            }
-        });
-
-        $ruta = $this->nombreRuta($this->origenId, $this->destinoId);
-        $this->registrarCambio("Precios de {$ruta} copiados a {$destinos->count()} ruta(s)");
-        $this->mensaje = "Se copiaron los precios de {$ruta} a {$destinos->count()} ruta(s).";
+        $this->mensaje = 'Se copiaron los precios de '.$this->precios()->nombreRuta($this->origenId, $this->destinoId)." a {$copiadas} ruta(s).";
     }
 
     // ---- DISTANCIA -------------------------------------------------------------------------
 
     public function guardarTramos(): void
     {
-        $filas = $this->validarFilas([
-            'filas.*.base' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'filas.*.por_km' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'filas.*.por_kg' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'filas.*.peso_minimo' => ['required', 'numeric', 'min:0', 'max:99999'],
-        ], 'km');
-
-        DB::transaction(function () use ($filas) {
-            $this->tarifario->distancias()->delete();
-            foreach ($filas as $f) {
-                TarifaDistancia::create([
-                    'tarifario_id' => $this->tarifario->id, 'km_desde' => $f['desde'], 'km_hasta' => $f['hasta'] === '' ? null : $f['hasta'],
-                    'importe_base' => $f['base'], 'importe_km' => $f['por_km'], 'importe_kg' => $f['por_kg'], 'peso_minimo' => $f['peso_minimo'],
-                ]);
-            }
-        });
-
-        $this->registrarCambio('Tramos de distancia: '.count($filas).' tramo(s)');
+        $this->resetValidation();
+        $this->mensaje = null;
+        $this->precios()->guardarTramos($this->tarifario, $this->filas, auth('web')->user());
         $this->mensaje = 'Tramos guardados.';
         $this->cargarTramos();
+    }
+
+    private function precios(): PreciosTarifarioAction
+    {
+        return app(PreciosTarifarioAction::class);
     }
 
     private function cargarTramos(): void
@@ -269,47 +216,14 @@ class Editor extends Component
 
     // ---- Apoyo -----------------------------------------------------------------------------
 
-    /** Reglas por campo + `TramosValidator`; los errores de superposición van a `filas`. */
-    private function validarFilas(array $reglasExtra, string $unidad): array
+    private function rangosDeCelda(int $origenId, int $destinoId)
     {
-        $this->mensaje = null;
-        $filas = $this->validate([
-            'filas' => ['required', 'array', 'min:1'],
-            'filas.*.desde' => ['required', 'numeric', 'min:0', 'max:99999'],
-            'filas.*.hasta' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-        ] + $reglasExtra, [
-            'filas.required' => 'Agregá al menos un tramo.',
-        ], [
-            'filas.*.desde' => 'desde', 'filas.*.hasta' => 'hasta', 'filas.*.base' => 'importe base',
-            'filas.*.adicional' => 'por kg adicional', 'filas.*.por_km' => 'por km', 'filas.*.por_kg' => 'por kg',
-            'filas.*.peso_minimo' => 'peso mínimo',
-        ])['filas'];
-
-        $errores = TramosValidator::errores($filas, $unidad);
-        if ($errores !== []) {
-            throw ValidationException::withMessages(['filas' => $errores]);
-        }
-
-        return collect($filas)->sortBy(fn ($f) => (float) $f['desde'])->values()->all();
+        return $this->precios()->rangos($this->tarifario, $origenId, $destinoId);
     }
 
-    private function rangosDeCelda(?int $origenId, ?int $destinoId)
+    private function nombreRuta(int $origenId, int $destinoId): string
     {
-        return TarifaRango::where('tarifario_id', $this->tarifario->id)
-            ->where('ciudad_origen_id', $origenId)->where('ciudad_destino_id', $destinoId)
-            ->orderBy('peso_desde')->get();
-    }
-
-    private function nombreRuta(?int $origenId, ?int $destinoId): string
-    {
-        $nombres = Ciudad::whereIn('id', [$origenId, $destinoId])->pluck('nombre', 'id');
-
-        return ($nombres[$origenId] ?? '?').' → '.($nombres[$destinoId] ?? '?');
-    }
-
-    private function registrarCambio(string $descripcion): void
-    {
-        activity()->performedOn($this->tarifario)->causedBy(auth('web')->user())->event('precios')->log($descripcion);
+        return $this->precios()->nombreRuta($origenId, $destinoId);
     }
 
     private function esMatriz(): bool
@@ -319,7 +233,7 @@ class Editor extends Component
 
     private function tienePrecios(): bool
     {
-        return $this->tarifario->rangos()->exists() || $this->tarifario->distancias()->exists();
+        return $this->precios()->tienePrecios($this->tarifario);
     }
 
     public function render()

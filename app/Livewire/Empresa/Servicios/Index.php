@@ -4,7 +4,7 @@ namespace App\Livewire\Empresa\Servicios;
 
 use App\Models\Servicio;
 use App\Models\TipoCarga;
-use Illuminate\Validation\Rule;
+use App\Support\Tarifas\ServicioReglas;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -63,49 +63,21 @@ class Index extends Component
         $servicio->update(['activo' => ! $servicio->activo]);
     }
 
+    // Reglas y defaults compartidos con la API de StageADMIN (`ServicioReglas`).
     protected function rules(): array
     {
-        return [
-            'form.codigo' => ['required', 'string', 'max:10', 'regex:/^[A-Z0-9_-]+$/',
-                Rule::unique('servicio', 'codigo')->ignore($this->editandoId ?: null)],
-            'form.nombre' => ['required', 'string', 'max:80'],
-            'form.ambito' => ['required', Rule::in(['LOCAL', 'NACIONAL', 'AEREO'])],
-            'form.tipo_carga' => ['nullable', Rule::exists('tipo_carga', 'codigo')],
-            'form.horas_compromiso' => ['nullable', 'integer', 'min:1', 'max:720'],
-            'form.factor_volumetrico' => ['required', 'numeric', 'gt:0', 'max:999999'],
-            'form.admite_seguro' => ['boolean'],
-            'form.exige_foto_recojo' => ['boolean'],
-            'form.exige_doc_entrega' => ['boolean'],
-            'form.permite_ventana_entrega' => ['boolean'],
-            'form.permite_cambio_fecha' => ['boolean'],
-            'form.permite_cambio_lugar' => ['boolean'],
-            'form.cambio_lugar_requiere_aprobacion' => ['boolean'],
-            'form.permite_autorizado' => ['boolean'],
-            'form.max_dias_reprogramar' => ['required', 'integer', 'min:0', 'max:60'],
-            'form.visible_cliente' => ['boolean'],
-            'form.activo' => ['boolean'],
-        ];
+        return ServicioReglas::conPrefijo(ServicioReglas::reglas($this->editandoId ?: null), 'form');
     }
 
     private function atributos(): array
     {
-        return [
-            'form.codigo' => 'código', 'form.nombre' => 'nombre', 'form.ambito' => 'ámbito',
-            'form.tipo_carga' => 'tipo de carga', 'form.horas_compromiso' => 'horas comprometidas',
-            'form.factor_volumetrico' => 'factor volumétrico', 'form.max_dias_reprogramar' => 'máximo de días para reprogramar',
-        ];
+        return ServicioReglas::conPrefijo(ServicioReglas::atributos(), 'form');
     }
 
-    /** Mismos defaults que la tabla `servicio` (migración de fase 3). */
+    /** Los inputs del formulario trabajan con '' en vez de null. */
     private static function valoresPorDefecto(): array
     {
-        return [
-            'codigo' => '', 'nombre' => '', 'ambito' => 'NACIONAL', 'tipo_carga' => '', 'horas_compromiso' => '',
-            'factor_volumetrico' => 5000, 'admite_seguro' => true, 'exige_foto_recojo' => false,
-            'exige_doc_entrega' => false, 'permite_ventana_entrega' => true, 'permite_cambio_fecha' => true,
-            'permite_cambio_lugar' => true, 'cambio_lugar_requiere_aprobacion' => false, 'permite_autorizado' => true,
-            'max_dias_reprogramar' => 5, 'visible_cliente' => true, 'activo' => true,
-        ];
+        return array_map(fn ($v) => $v ?? '', ServicioReglas::defaults());
     }
 
     public function render()

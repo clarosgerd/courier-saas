@@ -13,7 +13,9 @@ use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
+use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -137,6 +139,26 @@ Route::middleware([
             Route::post('/usuarios/{usuario}/bloquear', [StageAdminUsuario::class, 'bloquear'])->whereNumber('usuario')->name('usuarios.bloquear');
             Route::post('/usuarios/{usuario}/desbloquear', [StageAdminUsuario::class, 'desbloquear'])->whereNumber('usuario')->name('usuarios.desbloquear');
             Route::post('/usuarios/{usuario}/restablecer-acceso', [StageAdminUsuario::class, 'restablecerAcceso'])->whereNumber('usuario')->name('usuarios.restablecer');
+
+            // ADM-07/08 -- misma lógica que el panel web (ServicioReglas, TarifarioReglas, PreciosTarifarioAction).
+            Route::get('/catalogos', [StageAdminServicio::class, 'catalogos'])->name('catalogos');
+            Route::get('/servicios', [StageAdminServicio::class, 'index'])->name('servicios.index');
+            Route::post('/servicios', [StageAdminServicio::class, 'store'])->name('servicios.store');
+            Route::get('/servicios/{servicio}', [StageAdminServicio::class, 'show'])->whereNumber('servicio')->name('servicios.show');
+            Route::patch('/servicios/{servicio}', [StageAdminServicio::class, 'update'])->whereNumber('servicio')->name('servicios.update');
+
+            Route::get('/tarifarios', [StageAdminTarifario::class, 'index'])->name('tarifarios.index');
+            Route::post('/tarifarios', [StageAdminTarifario::class, 'store'])->name('tarifarios.store');
+            Route::prefix('/tarifarios/{tarifario}')->whereNumber('tarifario')->name('tarifarios.')->group(function () {
+                Route::get('/', [StageAdminTarifario::class, 'show'])->name('show');
+                Route::patch('/', [StageAdminTarifario::class, 'update'])->name('update');
+                Route::get('/rutas/{origen}/{destino}', [StageAdminTarifario::class, 'ruta'])->whereNumber(['origen', 'destino'])->name('rutas.show');
+                Route::put('/rutas/{origen}/{destino}', [StageAdminTarifario::class, 'guardarRuta'])->whereNumber(['origen', 'destino'])->name('rutas.update');
+                Route::delete('/rutas/{origen}/{destino}', [StageAdminTarifario::class, 'vaciarRuta'])->whereNumber(['origen', 'destino'])->name('rutas.destroy');
+                Route::post('/rutas/{origen}/{destino}/copiar', [StageAdminTarifario::class, 'copiarRuta'])->whereNumber(['origen', 'destino'])->name('rutas.copiar');
+                Route::put('/tramos', [StageAdminTarifario::class, 'guardarTramos'])->name('tramos.update');
+                Route::post('/simular', [StageAdminTarifario::class, 'simular'])->name('simular');
+            });
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])
