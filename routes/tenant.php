@@ -16,6 +16,7 @@ use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
+use App\Http\Controllers\StageAdmin\CuentaCorrienteController as StageAdminCuentaCorriente;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
@@ -140,6 +141,18 @@ Route::middleware([
             Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
             Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
             Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
+        });
+
+        // StageADMIN · ADM-12 Cuentas corrientes y cortes (admin, cajero).
+        Route::middleware('role:admin,cajero')->prefix('cuentas-corrientes')->name('cuentas-corrientes.')->group(function () {
+            Route::get('/', [StageAdminCuentaCorriente::class, 'index'])->name('index');
+            Route::get('/cortes', [StageAdminCuentaCorriente::class, 'cortes'])->name('cortes');
+            Route::get('/cortes/previsualizar', [StageAdminCuentaCorriente::class, 'previsualizarCorte'])->name('cortes.previsualizar');
+            Route::post('/cortes', [StageAdminCuentaCorriente::class, 'generarCortes'])->name('cortes.generar');
+            Route::get('/{cliente}', [StageAdminCuentaCorriente::class, 'show'])->whereNumber('cliente')->name('show');
+            Route::post('/{cliente}/abonos', [StageAdminCuentaCorriente::class, 'abonar'])->whereNumber('cliente')->name('abonos');
+            Route::post('/{cliente}/ajustes', [StageAdminCuentaCorriente::class, 'ajustar'])->whereNumber('cliente')->name('ajustes');
+            Route::post('/{cliente}/compensaciones', [StageAdminCuentaCorriente::class, 'compensar'])->whereNumber('cliente')->name('compensaciones');
         });
 
         // StageADMIN · ADM-14 Liquidaciones COD (admin, cajero).

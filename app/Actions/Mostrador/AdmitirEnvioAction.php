@@ -143,6 +143,7 @@ class AdmitirEnvioAction
                     'cliente_id' => $cliente->id, 'tipo' => 'CARGO', 'guia_id' => $guia->id, 'importe' => $guia->importe_total,
                     'vence_en' => now()->addDays((int) $cliente->dias_credito)->toDateString(),
                     'descripcion' => "Guía {$guia->numero}", 'created_by' => $cajero->id,
+                    'fecha' => now(), // desde la app, igual que el resto: el corte mensual filtra por esta fecha
                 ]);
             }
 
