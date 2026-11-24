@@ -60,6 +60,10 @@ return [
             'base_url' => env('WHATSAPP_META_BASE_URL', 'https://graph.facebook.com'),
         ],
         'plantilla_enlace_destinatario' => env('WHATSAPP_PLANTILLA_ENLACE_DESTINATARIO', 'enlace_destinatario'),
+        // StageADMIN · ADM-10: respuesta a una solicitud de alta de cliente. {{1}} = nombre, {{2}} = empresa
+        // ({{3}} = motivo, solo en el rechazo).
+        'plantilla_cliente_aprobado' => env('WHATSAPP_PLANTILLA_CLIENTE_APROBADO', 'cliente_aprobado'),
+        'plantilla_cliente_rechazado' => env('WHATSAPP_PLANTILLA_CLIENTE_RECHAZADO', 'cliente_rechazado'),
     ],
 
 ];

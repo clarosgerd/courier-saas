@@ -14,6 +14,7 @@ use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Reemplaza CreateShipmentAction (T18). Crea 1 guia + su única pieza (el
@@ -51,6 +52,16 @@ class CreateGuiaAction
     public function handle(array $data): Guia
     {
         $cliente = $this->resolverCliente($data);
+        // StageADMIN · ADM-10: un cliente bloqueado (bloqueo manual, ej. deuda vencida), rechazado o
+        // inactivo no genera envíos nuevos. PENDIENTE todavía pasa: cortarlo cambiaría flujos de
+        // comercios/mostrador que hoy funcionan, queda como decisión de negocio aparte.
+        if (in_array($cliente->estado, ['BLOQUEADO', 'RECHAZADO', 'INACTIVO'], true)) {
+            throw ValidationException::withMessages(['cliente_id' => match ($cliente->estado) {
+                'BLOQUEADO' => "El cliente {$cliente->nombre} está bloqueado: no puede generar envíos hasta que lo desbloqueen.",
+                'RECHAZADO' => "La solicitud de alta de {$cliente->nombre} fue rechazada.",
+                default => "El cliente {$cliente->nombre} está inactivo.",
+            }]);
+        }
         $canal = $data['canal'] ?? 'WEB';
         $sucursalId = $data['branch_id'] ?? $this->ubicacion->sucursalPorDefectoId();
 

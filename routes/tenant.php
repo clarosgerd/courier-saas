@@ -12,6 +12,8 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
+use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
@@ -193,6 +195,22 @@ Route::middleware([
             Route::patch('/vehiculos/{vehiculo}', [StageAdminVehiculo::class, 'update'])->whereNumber('vehiculo')->name('vehiculos.update');
             Route::post('/vehiculos/{vehiculo}/asignaciones', [StageAdminVehiculo::class, 'asignar'])->whereNumber('vehiculo')->name('vehiculos.asignar');
             Route::post('/vehiculos/{vehiculo}/liberar', [StageAdminVehiculo::class, 'liberar'])->whereNumber('vehiculo')->name('vehiculos.liberar');
+
+            // ADM-10 Clientes: lista + bandeja de altas (?estado=PENDIENTE), ficha, usuarios del NIT y ventanas de recojo.
+            Route::get('/clientes', [StageAdminCliente::class, 'index'])->name('clientes.index');
+            Route::post('/clientes', [StageAdminCliente::class, 'store'])->name('clientes.store');
+            Route::prefix('/clientes/{cliente}')->whereNumber('cliente')->name('clientes.')->group(function () {
+                Route::get('/', [StageAdminCliente::class, 'show'])->name('show');
+                Route::patch('/', [StageAdminCliente::class, 'update'])->name('update');
+                Route::post('/aprobar', [StageAdminCliente::class, 'aprobar'])->name('aprobar');
+                Route::post('/rechazar', [StageAdminCliente::class, 'rechazar'])->name('rechazar');
+                Route::post('/bloquear', [StageAdminCliente::class, 'bloquear'])->name('bloquear');
+                Route::post('/desbloquear', [StageAdminCliente::class, 'desbloquear'])->name('desbloquear');
+                Route::post('/usuarios', [StageAdminClienteDependientes::class, 'guardarUsuario'])->name('usuarios.store');
+                Route::patch('/usuarios/{usuario}', [StageAdminClienteDependientes::class, 'guardarUsuario'])->whereNumber('usuario')->name('usuarios.update');
+                Route::post('/ventanas', [StageAdminClienteDependientes::class, 'guardarVentana'])->name('ventanas.store');
+                Route::patch('/ventanas/{ventana}', [StageAdminClienteDependientes::class, 'guardarVentana'])->whereNumber('ventana')->name('ventanas.update');
+            });
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])

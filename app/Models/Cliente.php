@@ -124,4 +124,26 @@ class Cliente extends Model
     {
         return $this->hasMany(Direccion::class);
     }
+
+    // StageADMIN · ADM-10 (ficha del cliente).
+
+    public function ventanasRecojo(): HasMany
+    {
+        return $this->hasMany(VentanaRecojo::class);
+    }
+
+    public function guias(): HasMany
+    {
+        return $this->hasMany(Guia::class);
+    }
+
+    public function movimientos(): HasMany
+    {
+        return $this->hasMany(CuentaCorrienteMov::class);
+    }
+
+    public function reclamos(): HasMany
+    {
+        return $this->hasMany(Reclamo::class);
+    }
 }
