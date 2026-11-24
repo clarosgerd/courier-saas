@@ -209,6 +209,11 @@ class TarifaResolver
             return false;
         }
 
+        // StageADMIN (ADM-09): las claves que acepta el constructor de condiciones están en `RecargoCondicion`.
+        if (isset($condicion['peso_kg_mayor']) && (! $pieza || (float) ($pieza->peso_kg ?? 0) <= $condicion['peso_kg_mayor'])) {
+            return false;
+        }
+
         if (($condicion['solo_cod'] ?? false) && $guia->modalidad_pago !== 'COD') {
             return false;
         }

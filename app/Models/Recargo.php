@@ -4,9 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Recargo extends Model
 {
+    // StageADMIN (ADM-09): "Último cambio por… el…" en recargos, igual que servicios y tarifarios.
+    use LogsActivity;
+
     protected $table = 'recargo';
 
     public $timestamps = false;
@@ -42,5 +47,10 @@ class Recargo extends Model
             ->first();
 
         return (float) ($vigencia?->valor ?? $this->valor);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

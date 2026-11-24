@@ -13,6 +13,8 @@ use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
+use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
@@ -159,6 +161,18 @@ Route::middleware([
                 Route::put('/tramos', [StageAdminTarifario::class, 'guardarTramos'])->name('tramos.update');
                 Route::post('/simular', [StageAdminTarifario::class, 'simular'])->name('simular');
             });
+
+            // ADM-09 Recargos (los aplica TarifaResolver) y ADM-16 Reglas de excepción/SLA (configuración).
+            Route::get('/recargos', [StageAdminRecargo::class, 'index'])->name('recargos.index');
+            Route::post('/recargos', [StageAdminRecargo::class, 'store'])->name('recargos.store');
+            Route::get('/recargos/{recargo}', [StageAdminRecargo::class, 'show'])->whereNumber('recargo')->name('recargos.show');
+            Route::patch('/recargos/{recargo}', [StageAdminRecargo::class, 'update'])->whereNumber('recargo')->name('recargos.update');
+            Route::post('/recargos/{recargo}/vigencias', [StageAdminRecargo::class, 'agregarVigencia'])->whereNumber('recargo')->name('recargos.vigencias.store');
+
+            Route::get('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'index'])->name('reglas-excepcion.index');
+            Route::post('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'store'])->name('reglas-excepcion.store');
+            Route::patch('/reglas-excepcion/{regla}', [StageAdminReglaExcepcion::class, 'update'])->whereNumber('regla')->name('reglas-excepcion.update');
+            Route::get('/sla', [StageAdminReglaExcepcion::class, 'sla'])->name('sla');
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])
