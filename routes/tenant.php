@@ -15,6 +15,7 @@ use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
@@ -125,6 +126,19 @@ Route::middleware([
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
+
+        // StageADMIN · ADM-20/21 Mostrador: atención al público en la sucursal (no solo admin).
+        Route::middleware('role:admin,operador,cajero')->prefix('mostrador')->name('mostrador.')->group(function () {
+            Route::get('/clientes', [StageAdminMostrador::class, 'buscarClientes'])->name('clientes.buscar');
+            Route::post('/clientes', [StageAdminMostrador::class, 'altaCliente'])->name('clientes.alta');
+            Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
+            Route::post('/cotizar', [StageAdminMostrador::class, 'cotizar'])->name('cotizar');
+            Route::post('/admisiones', [StageAdminMostrador::class, 'admitir'])->name('admitir');
+            Route::get('/caja', [StageAdminMostrador::class, 'caja'])->name('caja');
+            Route::post('/caja/cerrar', [StageAdminMostrador::class, 'cerrarCaja'])->name('caja.cerrar');
+            Route::get('/retiros', [StageAdminMostrador::class, 'retiros'])->name('retiros');
+            Route::post('/retiros/{guia}/entregar', [StageAdminMostrador::class, 'entregar'])->name('retiros.entregar');
+        });
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {

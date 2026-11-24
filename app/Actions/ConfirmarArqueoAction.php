@@ -29,8 +29,9 @@ class ConfirmarArqueoAction
             'confirmado_en' => now(),
         ]);
 
+        // Un cierre de caja del mostrador (ADM-20) no tiene jornada de mensajero.
         if ($arqueo->estado === 'CONFIRMADO') {
-            $arqueo->jornada->update(['estado' => 'CUADRADA']);
+            $arqueo->jornada?->update(['estado' => 'CUADRADA']);
         }
 
         return $arqueo;

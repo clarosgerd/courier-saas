@@ -65,8 +65,11 @@ class CreateGuiaAction
         $canal = $data['canal'] ?? 'WEB';
         $sucursalId = $data['branch_id'] ?? $this->ubicacion->sucursalPorDefectoId();
 
-        $modalidadPago = ($data['payment_type'] ?? 'cod') === 'cod' && ($data['cod_amount'] ?? 0) > 0
-            ? 'COD' : 'PREPAGO';
+        // Mostrador (ADM-20) la manda explícita (PREPAGO/COLLECT/COD/CREDITO); el resto de los
+        // canales sigue derivándola de payment_type + cod_amount como siempre.
+        $modalidadPago = $data['modalidad_pago']
+            ?? (($data['payment_type'] ?? 'cod') === 'cod' && ($data['cod_amount'] ?? 0) > 0 ? 'COD' : 'PREPAGO');
+        $sucursalRetiroId = $data['sucursal_retiro_id'] ?? null;
 
         $guia = Guia::create([
             'cliente_id' => $cliente->id,
@@ -77,11 +80,16 @@ class CreateGuiaAction
             'remitente' => [
                 'nombre' => $data['sender_name'], 'telefono' => $data['sender_phone'], 'direccion' => $data['sender_address'],
             ],
-            'destinatario' => [
+            'destinatario' => array_filter([
                 'nombre' => $data['recipient_name'], 'telefono' => $data['recipient_phone'], 'direccion' => $data['recipient_address'],
-            ],
+                // Mostrador: el CI del destinatario, para verificar a quién se entrega un envío asegurado (ADM-21).
+                'documento' => $data['recipient_doc'] ?? null,
+            ], fn ($v) => $v !== null),
             'sucursal_origen_id' => $sucursalId,
-            'sucursal_destino_id' => $sucursalId,
+            // "Retira en sucursal": la guía va a esa sucursal; si no, sigue el valor de siempre.
+            'sucursal_destino_id' => $sucursalRetiroId ?? $sucursalId,
+            'sucursal_retiro_id' => $sucursalRetiroId,
+            'contacto_destino_id' => $data['contacto_destino_id'] ?? null,
             'ciudad_origen_id' => $this->ubicacion->ciudadId($data['origin_city'] ?? null, 'guia nueva: origin_city'),
             'ciudad_destino_id' => $this->ubicacion->ciudadId($data['destination_city'] ?? null, 'guia nueva: destination_city'),
             'total_piezas' => 1,

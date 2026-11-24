@@ -1,0 +1,349 @@
+<?php
+
+namespace App\Http\Controllers\StageAdmin;
+
+use App\Actions\Mostrador\AdmitirEnvioAction;
+use App\Actions\Mostrador\EntregarEnVentanillaAction;
+use App\Http\Controllers\Controller;
+use App\Models\Arqueo;
+use App\Models\Branch;
+use App\Models\Cliente;
+use App\Models\Contacto;
+use App\Models\EventoTracking;
+use App\Models\Guia;
+use App\Models\Pago;
+use App\Support\ParametrosEmpresa;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * StageADMIN · ADM-20/21 Mostrador (admin, operador, cajero): atención al público en la sucursal.
+ *
+ * La sucursal de trabajo es la del usuario: si tiene una sola, esa; si tiene varias o ninguna
+ * (= todas), la app manda `sucursal_id` (y tiene que ser una de las suyas).
+ *
+ * - Admisión (ADM-20): buscar/dar de alta al remitente, sus destinatarios, cotizar, admitir y
+ *   cobrar. La etiqueta se genera en cola: `GET /api/shipments/{guia}/label`.
+ * - Caja del día: lo cobrado por el usuario en mostrador desde su último cierre; "cerrar caja"
+ *   declara un arqueo que confirma un cajero (`POST /api/arqueos/{id}/confirmar`).
+ * - Entrega en ventanilla (ADM-21): buscar guías para retiro y entregarlas.
+ */
+class MostradorController extends Controller
+{
+    public function __construct(
+        private AdmitirEnvioAction $admision,
+        private EntregarEnVentanillaAction $ventanilla,
+    ) {}
+
+    // ---- Remitente y destinatarios ---------------------------------------------------------
+
+    /** Buscar remitente por CI/NIT o celular. */
+    public function buscarClientes(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'documento' => ['required_without:celular', 'nullable', 'string', 'max:20'],
+            'celular' => ['required_without:documento', 'nullable', 'string', 'max:20'],
+        ]);
+
+        $clientes = Cliente::query()
+            ->when($datos['documento'] ?? null, fn ($q, $doc) => $q->where(fn ($w) => $w->where('nro_documento', $doc)->orWhere('nit', Str::upper($doc))))
+            ->when($datos['celular'] ?? null, fn ($q, $cel) => $q->where('celular', $cel))
+            ->orderBy('nombre')->limit(20)->get();
+
+        return response()->json(['data' => $clientes->map(fn (Cliente $c) => $this->clienteJson($c))]);
+    }
+
+    /** Alta en línea con los campos mínimos: queda activa al instante (canal MOSTRADOR). */
+    public function altaCliente(Request $request): JsonResponse
+    {
+        $tipo = $request->input('tipo_persona');
+        $datos = $request->validate([
+            'tipo_persona' => ['required', Rule::in(['NATURAL', 'CORPORATIVO'])],
+            'nombre' => ['required', 'string', 'max:150'],
+            'celular' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'tipo_documento_codigo' => [Rule::requiredIf($tipo === 'NATURAL'), 'nullable', Rule::exists('tipo_documento', 'codigo')],
+            'nro_documento' => [Rule::requiredIf($tipo === 'NATURAL'), 'nullable', 'string', 'max:20',
+                Rule::unique('cliente', 'nro_documento')->where('tipo_persona', 'NATURAL')->whereNull('deleted_at')
+                    ->where('tipo_documento_codigo', $request->input('tipo_documento_codigo'))->whereNull('complemento_doc')],
+            'nit' => [Rule::requiredIf($tipo === 'CORPORATIVO'), 'nullable', 'string', 'max:20',
+                Rule::unique('cliente', 'nit')->where('tipo_persona', 'CORPORATIVO')->whereNull('deleted_at')],
+            'razon_social' => [Rule::requiredIf($tipo === 'CORPORATIVO'), 'nullable', 'string', 'max:200'],
+        ], ['nro_documento.unique' => 'Ya hay un cliente con ese documento: buscalo.', 'nit.unique' => 'Ya hay un cliente con ese NIT: buscalo.']);
+
+        $cliente = Cliente::create($datos + ['canal_alta' => 'MOSTRADOR', 'aprobado_por' => $request->user()->id]);
+        $cliente->update(['codigo' => $cliente->codigo ?? 'CLI-'.str_pad((string) $cliente->id, 6, '0', STR_PAD_LEFT)]);
+
+        return response()->json(['data' => $this->clienteJson($cliente->fresh())], 201);
+    }
+
+    /** Destinatarios frecuentes del cliente, con sus direcciones. */
+    public function destinatarios(Cliente $cliente): JsonResponse
+    {
+        $contactos = Contacto::with(['direcciones' => fn ($q) => $q->with('ciudad:id,nombre')])->where('cliente_id', $cliente->id)
+            ->orderBy('nombre')->get();
+
+        return response()->json(['data' => $contactos->map(fn (Contacto $c) => [
+            'id' => $c->id, 'nombre' => $c->nombre, 'celular' => $c->celular, 'documento' => $c->nro_documento,
+            'direcciones' => $c->direcciones->map(fn ($d) => [
+                'id' => $d->id, 'texto' => trim("{$d->calle} {$d->numero}"), 'ciudad_id' => $d->ciudad_id, 'ciudad' => $d->ciudad?->nombre,
+            ])->values(),
+        ])]);
+    }
+
+    // ---- Admisión --------------------------------------------------------------------------
+
+    public function cotizar(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+
+        return response()->json(['data' => $this->admision->cotizar($this->validarEnvio($request, $sucursal, conCobro: false), $sucursal)]);
+    }
+
+    /** "Cobrar e imprimir": crea la guía (estado REC), cobra y devuelve todo lo que se imprime. */
+    public function admitir(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $resultado = $this->admision->admitir($this->validarEnvio($request, $sucursal, conCobro: true), $sucursal, $request->user());
+        $guia = $resultado['guia'];
+
+        return response()->json(['data' => [
+            'guia' => [
+                'id' => $guia->id, 'numero' => $guia->numero, 'estado' => $guia->estado, 'modalidad_pago' => $guia->modalidad_pago,
+                'piezas' => $guia->piezas->pluck('codigo'),
+                'importe_flete' => (float) $guia->importe_flete, 'importe_recargos' => (float) $guia->importe_recargos,
+                'importe_seguro' => (float) $guia->importe_seguro, 'importe_total' => (float) $guia->importe_total,
+                'monto_cod' => (float) $guia->monto_cod,
+                'cargos' => $guia->cargos->map(fn ($c) => ['concepto' => $c->concepto, 'importe' => (float) $c->importe])->values(),
+            ],
+            'cobro' => $resultado['pago'] ? [
+                'medio' => $resultado['pago']->medio, 'importe' => (float) $resultado['pago']->importe, 'cambio' => $resultado['cambio'],
+            ] : null,
+            'etiqueta_url' => route('tenant.shipments.label', $guia),
+        ]], 201);
+    }
+
+    // ---- Caja del día ----------------------------------------------------------------------
+
+    /** Lo cobrado por el usuario en mostrador desde su último cierre de caja de hoy. */
+    public function caja(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+
+        return response()->json(['data' => $this->resumenCaja($request->user()->id, $sucursal)]);
+    }
+
+    /** Cierre de caja: declara lo entregado en efectivo; un cajero lo confirma después. */
+    public function cerrarCaja(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $datos = $request->validate([
+            'importe_entregado' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'denominaciones' => ['nullable', 'array'],
+            'observaciones' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $resumen = $this->resumenCaja($request->user()->id, $sucursal);
+        if ($resumen['cantidad_cobros'] === 0) {
+            throw ValidationException::withMessages(['caja' => 'No hay cobros desde el último cierre.']);
+        }
+
+        $arqueo = Arqueo::create([
+            'sucursal_id' => $sucursal->id, 'responsable_id' => $request->user()->id, 'realizado_por' => $request->user()->id,
+            'importe_esperado' => $resumen['efectivo'], 'importe_entregado' => $datos['importe_entregado'],
+            'denominaciones' => $datos['denominaciones'] ?? null, 'observaciones' => $datos['observaciones'] ?? null,
+            'estado' => 'DECLARADO', 'declarado_en' => now(), 'realizado_en' => now(),
+        ]);
+
+        return response()->json(['data' => [
+            'arqueo_id' => $arqueo->id,
+            'esperado' => $resumen['efectivo'],
+            'entregado' => (float) $datos['importe_entregado'],
+            'diferencia' => round((float) $datos['importe_entregado'] - $resumen['efectivo'], 2),
+            'qr' => $resumen['qr'],
+        ]], 201);
+    }
+
+    // ---- Entrega en ventanilla -------------------------------------------------------------
+
+    /** Guías para retirar en esta sucursal; `q` = número de guía, CI o celular del destinatario. */
+    public function retiros(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $datos = $request->validate(['q' => ['nullable', 'string', 'max:30']]);
+        $diasCustodia = (int) ParametrosEmpresa::valor('operacion', 'dias_custodia');
+
+        $guias = Guia::with('piezas:id,guia_id,codigo')
+            ->where('sucursal_retiro_id', $sucursal->id)
+            ->whereNotIn('estado', ['ENT', 'ANU', 'DEV'])
+            ->when($datos['q'] ?? null, function ($q, $texto) {
+                $q->where(fn ($w) => $w->where('destinatario->telefono', $texto)->orWhere('destinatario->documento', $texto)
+                    ->when(ctype_digit($texto), fn ($x) => $x->orWhere('numero', (int) $texto)));
+            })
+            ->orderBy('created_at')->limit(50)->get();
+
+        $llegadas = EventoTracking::whereIn('guia_id', $guias->pluck('id'))->whereIn('estado', EntregarEnVentanillaAction::ESTADOS_DISPONIBLE)
+            ->selectRaw('guia_id, min(ocurrido_en) as llego')->groupBy('guia_id')->pluck('llego', 'guia_id');
+
+        return response()->json([
+            'data' => $guias->map(function (Guia $g) use ($llegadas, $diasCustodia) {
+                // timestamptz llega en la zona de la sesión de Postgres: se pasa a la de la app antes de contar días.
+                $llego = isset($llegadas[$g->id]) ? Carbon::parse($llegadas[$g->id])->setTimezone(config('app.timezone')) : null;
+                $dias = $llego ? (int) $llego->startOfDay()->diffInDays(today()) : null;
+
+                return [
+                    'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
+                    'disponible' => in_array($g->estado, EntregarEnVentanillaAction::ESTADOS_DISPONIBLE, true),
+                    'destinatario' => $g->destinatario,
+                    'asegurado' => (bool) $g->asegurado,
+                    'piezas' => $g->piezas->pluck('codigo'),
+                    'dias_en_custodia' => $dias,
+                    'custodia_vencida' => $dias !== null && $dias > $diasCustodia,
+                    'por_cobrar' => $this->ventanilla->pendienteDeCobro($g),
+                ];
+            }),
+            'meta' => ['sucursal' => $sucursal->abreviatura ?? $sucursal->name, 'dias_custodia' => $diasCustodia],
+        ]);
+    }
+
+    public function entregar(Request $request, Guia $guia): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $datos = $request->validate([
+            'receptor_nombre' => ['required', 'string', 'max:150'],
+            'receptor_doc' => ['required', 'string', 'max:20'],
+            'receptor_parentesco' => ['nullable', 'string', 'max:40'],
+            'foto_url' => ['nullable', 'string', 'max:500'],
+            'firma_url' => ['nullable', 'string', 'max:500'],
+            'observaciones' => ['nullable', 'string', 'max:500'],
+            'piezas' => ['required', 'array', 'min:1'],
+            'piezas.*' => ['string', 'max:30'],
+            'cobro' => ['nullable', 'array'],
+            'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
+            'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
+            'cobro.referencia' => ['nullable', 'string', 'max:80'],
+            'enviar_constancia' => ['sometimes', 'boolean'],
+        ], [], ['receptor_doc' => 'CI de quien retira', 'piezas' => 'piezas leídas']);
+
+        $r = $this->ventanilla->entregar($guia->load('piezas'), $datos, $sucursal, $request->user());
+
+        return response()->json(['data' => [
+            'constancia' => [
+                'guia' => $r['guia']->numero,
+                'entregado_a' => $datos['receptor_nombre'],
+                'documento' => $datos['receptor_doc'],
+                'parentesco' => $datos['receptor_parentesco'] ?? null,
+                'sucursal' => $sucursal->name,
+                'atendido_por' => $request->user()->name,
+                'fecha' => $r['intento']->ocurrido_en?->toIso8601String(),
+                'piezas' => $r['guia']->piezas()->pluck('codigo'),
+            ],
+            'cobros' => collect($r['pagos'])->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe])->values(),
+            'cambio' => $r['cambio'],
+            'estado' => $r['guia']->estado,
+        ]]);
+    }
+
+    // ---- Apoyo -----------------------------------------------------------------------------
+
+    private function validarEnvio(Request $request, Branch $sucursal, bool $conCobro): array
+    {
+        $datos = $request->validate([
+            'cliente_id' => ['required', 'integer', Rule::exists('cliente', 'id')],
+            'servicio_id' => ['required', 'integer', Rule::exists('servicio', 'id')->where('activo', true)],
+            'destinatario' => ['required', 'array'],
+            'destinatario.nombre' => ['required', 'string', 'max:150'],
+            'destinatario.celular' => ['required', 'string', 'max:20'],
+            'destinatario.documento' => ['nullable', 'string', 'max:20'],
+            'destinatario.direccion' => ['nullable', 'string', 'max:255', 'required_without:retira_en_sucursal_id'],
+            'destinatario.contacto_id' => ['nullable', 'integer', Rule::exists('contacto', 'id')->where('cliente_id', $request->input('cliente_id'))],
+            'retira_en_sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('activa', true)],
+            'ciudad_destino_id' => ['nullable', 'integer', Rule::exists('ciudad', 'id'), 'required_without:retira_en_sucursal_id'],
+            'pieza' => ['required', 'array'],
+            'pieza.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
+            'pieza.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'pieza.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'pieza.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'modalidad_pago' => ['required', Rule::in(['PREPAGO', 'COLLECT', 'COD', 'CREDITO'])],
+            'monto_cod' => ['nullable', 'numeric', 'min:0', 'max:99999999', 'required_if:modalidad_pago,COD'],
+            'seguro' => ['nullable', 'array'],
+            'seguro.categoria' => ['required_with:seguro', 'in:ELECTRONICO,FRAGIL,GENERAL'],
+            'seguro.valor_asegurado' => ['required_with:seguro', 'numeric', 'min:0.01'],
+            'seguro.contenido' => ['required_with:seguro', 'string'],
+            'seguro.items' => ['required_if:seguro.categoria,ELECTRONICO', 'array'],
+            'seguro.items.*.articulo' => ['required', 'string'],
+            'seguro.items.*.marca' => ['nullable', 'string'],
+            'seguro.items.*.modelo' => ['required', 'string'],
+            'seguro.items.*.serie_imei' => ['required', 'string'],
+            'seguro.items.*.estado' => ['required', 'in:NUEVO,USADO,REACONDICIONADO'],
+            'seguro.items.*.cantidad' => ['nullable', 'integer', 'min:1'],
+            'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
+            ...($conCobro ? [
+                'cobro' => ['nullable', 'array'],
+                'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
+                'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
+                'cobro.referencia' => ['nullable', 'string', 'max:80'],
+            ] : []),
+        ], ['destinatario.direccion.required_without' => 'Indicá la dirección de entrega o la sucursal donde retira.'],
+            ['servicio_id' => 'servicio', 'ciudad_destino_id' => 'ciudad de destino']);
+
+        if ($datos['modalidad_pago'] === 'COD' && (float) $datos['monto_cod'] <= 0) {
+            throw ValidationException::withMessages(['monto_cod' => 'Indicá el monto a cobrar contra entrega.']);
+        }
+        if (! $sucursal->ciudad_id) {
+            throw ValidationException::withMessages(['sucursal_id' => 'La sucursal no tiene ciudad configurada (StageADMIN → Sucursales).']);
+        }
+
+        return $datos;
+    }
+
+    /** Sucursal de trabajo del usuario (ver docblock de la clase). */
+    private function sucursal(Request $request): Branch
+    {
+        $request->validate(['sucursal_id' => ['nullable', 'integer']]);
+        $suyas = $request->user()->sucursales()->pluck('branches.id');
+        $id = $request->integer('sucursal_id') ?: ($suyas->count() === 1 ? $suyas->first() : null);
+
+        if (! $id) {
+            throw ValidationException::withMessages(['sucursal_id' => 'Indicá en qué sucursal estás atendiendo.']);
+        }
+        if ($suyas->isNotEmpty() && ! $suyas->contains($id)) {
+            throw ValidationException::withMessages(['sucursal_id' => 'No estás asignado a esa sucursal.']);
+        }
+
+        return Branch::where('activa', true)->findOrFail($id);
+    }
+
+    private function resumenCaja(int $userId, Branch $sucursal): array
+    {
+        $ultimoCierre = Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
+            ->where('realizado_en', '>=', today())->max('realizado_en');
+
+        $pagos = Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
+            ->where('estado', 'CONFIRMADO')->where('pagado_en', '>=', $ultimoCierre ?? today())
+            ->get(['medio', 'importe']);
+
+        return [
+            'desde' => Carbon::parse($ultimoCierre ?? today())->toIso8601String(),
+            'efectivo' => round((float) $pagos->where('medio', 'EFECTIVO')->sum('importe'), 2),
+            'qr' => round((float) $pagos->where('medio', 'QR')->sum('importe'), 2),
+            'cantidad_cobros' => $pagos->count(),
+            'cierres_hoy' => Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
+                ->where('realizado_en', '>=', today())->count(),
+        ];
+    }
+
+    private function clienteJson(Cliente $c): array
+    {
+        return [
+            'id' => $c->id, 'codigo' => $c->codigo, 'tipo_persona' => $c->tipo_persona, 'nombre' => $c->nombre,
+            'razon_social' => $c->razon_social, 'documento' => $c->tipo_persona === 'CORPORATIVO' ? $c->nit : $c->nro_documento,
+            'celular' => $c->celular, 'estado' => $c->estado, 'modalidad_pago' => $c->modalidad_pago,
+            'puede_enviar' => ! in_array($c->estado, ['BLOQUEADO', 'RECHAZADO', 'INACTIVO'], true),
+        ];
+    }
+}

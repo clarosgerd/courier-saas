@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Actions\Mostrador;
+
+use App\Events\GuiaStatusChanged;
+use App\Jobs\SendWhatsAppPlantilla;
+use App\Models\Branch;
+use App\Models\Guia;
+use App\Models\IntentoEntrega;
+use App\Models\Pago;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * StageADMIN · ADM-21 Mostrador, entrega en ventanilla: el destinatario retira en la sucursal.
+ *
+ * - Solo guías de esta sucursal de retiro y ya disponibles (ALD "en almacén destino" o CUS "en
+ *   custodia").
+ * - Asegurado con CI del destinatario registrado: retira el destinatario, nadie más.
+ * - Hay que leer TODAS las piezas (sus códigos) antes de entregar.
+ * - Cobra lo pendiente: el total si era "por cobrar" (COLLECT) y el monto contra entrega (COD).
+ *
+ * No pasa por `RecordGuiaEventoAction`: ese registra el cobro COD contra la jornada de un
+ * MENSAJERO (y la abriría para quien atiende la ventanilla). Acá el cobro es de caja de mostrador.
+ */
+class EntregarEnVentanillaAction
+{
+    public const ESTADOS_DISPONIBLE = ['ALD', 'CUS'];
+
+    /** Lo que hay que cobrar al entregar: [concepto => importe], sin lo ya cobrado. */
+    public function pendienteDeCobro(Guia $guia): array
+    {
+        $pendiente = [];
+        if ($guia->modalidad_pago === 'COLLECT' && (float) $guia->importe_total > 0) {
+            $pendiente['FLETE'] = (float) $guia->importe_total;
+        }
+        if ($guia->modalidad_pago === 'COD' && (float) $guia->monto_cod > 0) {
+            $pendiente['COD'] = (float) $guia->monto_cod;
+        }
+        $cobrados = Pago::where('guia_id', $guia->id)->where('estado', 'CONFIRMADO')->pluck('concepto')->all();
+
+        return array_diff_key($pendiente, array_flip($cobrados));
+    }
+
+    /** @return array{guia: Guia, intento: IntentoEntrega, pagos: list<Pago>, cambio: ?float} */
+    public function entregar(Guia $guia, array $d, Branch $sucursal, User $cajero): array
+    {
+        if ((int) $guia->sucursal_retiro_id !== $sucursal->id) {
+            throw ValidationException::withMessages(['guia' => 'Esta guía no se retira en esta sucursal.']);
+        }
+        if (! in_array($guia->estado, self::ESTADOS_DISPONIBLE, true)) {
+            throw ValidationException::withMessages(['guia' => "La guía todavía no está disponible para retiro (estado {$guia->estado})."]);
+        }
+
+        $documentoDestinatario = $guia->destinatario['documento'] ?? null;
+        if ($guia->asegurado && $documentoDestinatario && Str::upper(trim($d['receptor_doc'])) !== Str::upper(trim($documentoDestinatario))) {
+            throw ValidationException::withMessages(['receptor_doc' => 'Es un envío asegurado: solo lo puede retirar el destinatario (CI '.$documentoDestinatario.').']);
+        }
+
+        $codigos = $guia->piezas->pluck('codigo')->map(fn ($c) => Str::upper($c))->sort()->values()->all();
+        $leidas = collect($d['piezas'])->map(fn ($c) => Str::upper(trim($c)))->unique()->sort()->values()->all();
+        if ($leidas !== $codigos) {
+            $faltan = array_values(array_diff($codigos, $leidas));
+            $sobran = array_values(array_diff($leidas, $codigos));
+            throw ValidationException::withMessages(['piezas' => trim(
+                ($faltan ? 'Falta leer: '.implode(', ', $faltan).'. ' : '').($sobran ? 'No son de esta guía: '.implode(', ', $sobran).'.' : '')
+            )]);
+        }
+
+        $pendiente = $this->pendienteDeCobro($guia);
+        $totalACobrar = round(array_sum($pendiente), 2);
+        if ($totalACobrar > 0) {
+            if (empty($d['cobro']['medio'])) {
+                throw ValidationException::withMessages(['cobro.medio' => 'Hay Bs '.number_format($totalACobrar, 2, ',', '.').' por cobrar: indicá efectivo o QR.']);
+            }
+            if ($d['cobro']['medio'] === 'EFECTIVO' && (float) ($d['cobro']['recibido'] ?? 0) < $totalACobrar) {
+                throw ValidationException::withMessages(['cobro.recibido' => 'Lo recibido no alcanza para los Bs '.number_format($totalACobrar, 2, ',', '.').' por cobrar.']);
+            }
+        }
+
+        $resultado = DB::transaction(function () use ($guia, $d, $sucursal, $cajero, $pendiente, $totalACobrar) {
+            $pagos = [];
+            foreach ($pendiente as $concepto => $importe) {
+                $pagos[] = Pago::create([
+                    'cliente_id' => $guia->cliente_id, 'guia_id' => $guia->id, 'concepto' => $concepto,
+                    'medio' => $d['cobro']['medio'], 'importe' => $importe, 'estado' => 'CONFIRMADO',
+                    // `referencia_externa` es única por medio: solo el primer pago lleva la del QR.
+                    'referencia_externa' => $pagos === [] ? ($d['cobro']['referencia'] ?? null) : null,
+                    'cobrado_por' => $cajero->id, 'sucursal_id' => $sucursal->id, 'pagado_en' => now(),
+                ]);
+            }
+
+            $intento = IntentoEntrega::create([
+                'modo' => 'VENTANILLA', 'sucursal_id' => $sucursal->id, 'atendido_por' => $cajero->id, 'guia_id' => $guia->id,
+                'resultado' => 'ENTREGADO', 'observaciones' => $d['observaciones'] ?? null,
+                'receptor_nombre' => $d['receptor_nombre'], 'receptor_doc' => $d['receptor_doc'],
+                'receptor_parentesco' => $d['receptor_parentesco'] ?? null, 'ocurrido_en' => now(),
+            ]);
+
+            $estadoAnterior = $guia->estado;
+            foreach ($guia->piezas as $pieza) {
+                $guia->eventos()->create([
+                    'pieza_id' => $pieza->id, 'estado' => 'ENT', 'ocurrido_en' => now(), 'user_id' => $cajero->id,
+                    'descripcion' => "Entregado en ventanilla a {$d['receptor_nombre']}",
+                    'referencia' => array_filter(['pod_photo_url' => $d['foto_url'] ?? null, 'signature_url' => $d['firma_url'] ?? null]) ?: null,
+                ]);
+            }
+            $guia->update(['estado' => 'ENT']); // entregada_en lo pone Guia::booted()
+
+            return [
+                'guia' => $guia->fresh(), 'intento' => $intento, 'pagos' => $pagos, 'estado_anterior' => $estadoAnterior,
+                'cambio' => $totalACobrar > 0 && $d['cobro']['medio'] === 'EFECTIVO' ? round((float) $d['cobro']['recibido'] - $totalACobrar, 2) : null,
+            ];
+        });
+
+        GuiaStatusChanged::dispatch($resultado['guia'], $resultado['estado_anterior']);
+
+        $celular = $guia->destinatario['telefono'] ?? null;
+        if (! empty($d['enviar_constancia']) && $celular) {
+            SendWhatsAppPlantilla::dispatch($celular, 'plantilla_constancia_entrega', [
+                (string) $guia->numero, $d['receptor_nombre'], now()->format('d/m/Y H:i'),
+            ]);
+        }
+
+        return $resultado;
+    }
+}
