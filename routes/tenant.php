@@ -12,6 +12,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
@@ -207,6 +208,18 @@ Route::middleware([
             Route::get('/numeracion', [StageAdminNumeracion::class, 'index'])->name('numeracion.index');
             Route::post('/numeracion', [StageAdminNumeracion::class, 'store'])->name('numeracion.store');
             Route::patch('/numeracion/{rango}', [StageAdminNumeracion::class, 'update'])->whereNumber('rango')->name('numeracion.update');
+
+            // ADM-19 Almacenes, zonas y ubicaciones (las usan LOG-06/LOG-16 vía pieza.ubicacion_id).
+            Route::get('/almacenes', [StageAdminAlmacen::class, 'arbol'])->name('almacenes.arbol');
+            Route::post('/almacenes', [StageAdminAlmacen::class, 'guardarAlmacen'])->name('almacenes.store');
+            Route::patch('/almacenes/{almacen}', [StageAdminAlmacen::class, 'guardarAlmacen'])->whereNumber('almacen')->name('almacenes.update');
+            Route::post('/almacenes/{almacen}/zonas', [StageAdminAlmacen::class, 'guardarZona'])->whereNumber('almacen')->name('zonas.store');
+            Route::patch('/almacenes/{almacen}/zonas/{zona}', [StageAdminAlmacen::class, 'guardarZona'])->whereNumber(['almacen', 'zona'])->name('zonas.update');
+            Route::get('/zonas/{zona}/ubicaciones', [StageAdminAlmacen::class, 'ubicaciones'])->whereNumber('zona')->name('ubicaciones.index');
+            Route::post('/zonas/{zona}/ubicaciones', [StageAdminAlmacen::class, 'guardarUbicacion'])->whereNumber('zona')->name('ubicaciones.store');
+            Route::patch('/zonas/{zona}/ubicaciones/{ubicacion}', [StageAdminAlmacen::class, 'guardarUbicacion'])->whereNumber(['zona', 'ubicacion'])->name('ubicaciones.update');
+            Route::post('/zonas/{zona}/ubicaciones/generar', [StageAdminAlmacen::class, 'generar'])->whereNumber('zona')->name('ubicaciones.generar');
+            Route::get('/zonas/{zona}/etiquetas', [StageAdminAlmacen::class, 'etiquetas'])->whereNumber('zona')->name('ubicaciones.etiquetas');
 
             // ADM-05 Personal (los usuarios de la empresa, con datos laborales) y ADM-06 Flota.
             Route::get('/personal', [StageAdminPersonal::class, 'index'])->name('personal.index');
