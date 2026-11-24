@@ -18,6 +18,7 @@ use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
+use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
@@ -139,6 +140,18 @@ Route::middleware([
             Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
             Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
             Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
+        });
+
+        // StageADMIN · ADM-14 Liquidaciones COD (admin, cajero).
+        Route::middleware('role:admin,cajero')->prefix('liquidaciones-cod')->name('liquidaciones-cod.')->group(function () {
+            Route::get('/', [StageAdminLiquidacionCod::class, 'index'])->name('index');
+            Route::get('/pendientes', [StageAdminLiquidacionCod::class, 'pendientes'])->name('pendientes');
+            Route::post('/', [StageAdminLiquidacionCod::class, 'store'])->name('store');
+            Route::post('/lote', [StageAdminLiquidacionCod::class, 'lote'])->name('lote');
+            Route::get('/{liquidacion}', [StageAdminLiquidacionCod::class, 'show'])->whereNumber('liquidacion')->name('show');
+            Route::delete('/{liquidacion}', [StageAdminLiquidacionCod::class, 'destroy'])->whereNumber('liquidacion')->name('destroy');
+            Route::post('/{liquidacion}/aprobar', [StageAdminLiquidacionCod::class, 'aprobar'])->whereNumber('liquidacion')->name('aprobar');
+            Route::post('/{liquidacion}/pagar', [StageAdminLiquidacionCod::class, 'pagar'])->whereNumber('liquidacion')->name('pagar');
         });
 
         // StageADMIN · ADM-11 Caja y arqueos (admin, cajero).

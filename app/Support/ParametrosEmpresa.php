@@ -32,6 +32,11 @@ class ParametrosEmpresa
             'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
             'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
         ],
+        // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
+        'cod' => [
+            'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],
+            'comision_minima' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:99999'], 'descripcion' => 'Comisión mínima por guía (Bs).'],
+        ],
         'clientes' => [
             'alta_persona' => ['default' => 'automatica', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes persona desde StageCLI: automática o requiere aprobación.'],
             'alta_corporativo' => ['default' => 'aprobacion', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes corporativos desde StageCLI. Las altas por mostrador o ADMIN quedan activas al instante.'],

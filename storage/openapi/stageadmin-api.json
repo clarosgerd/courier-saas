@@ -3,7 +3,7 @@
     "info": {
         "title": "StageADMIN API",
         "version": "0.0.1",
-        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticaci\u00f3n: `POST /login` \u2192 token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*` y `/facturas/*` admin y cajero (403 si no).\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
+        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticaci\u00f3n: `POST /login` \u2192 token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*` y `/liquidaciones-cod/*` admin y cajero (403 si no).\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
     },
     "servers": [
         {
@@ -47,6 +47,9 @@
         },
         {
             "name": "ADM-13 Facturaci\u00f3n ERPbo"
+        },
+        {
+            "name": "ADM-14 Liquidaciones COD"
         },
         {
             "name": "ADM-15 Plantillas de WhatsApp y notificaciones"
@@ -673,6 +676,21 @@
                                                 "type": "integer",
                                                 "minimum": 100,
                                                 "maximum": 50000
+                                            }
+                                        }
+                                    },
+                                    "cod": {
+                                        "type": "object",
+                                        "properties": {
+                                            "comision_pct": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                            },
+                                            "comision_minima": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 99999
                                             }
                                         }
                                     },
@@ -15408,6 +15426,1236 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod": {
+            "get": {
+                "operationId": "tenant.liquidaciones-cod.index",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "BORRADOR",
+                                "APROBADA",
+                                "PAGADA"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "hasta": {
+                                                        "type": "string"
+                                                    },
+                                                    "guias": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total_cobrado": {
+                                                        "type": "number"
+                                                    },
+                                                    "comision": {
+                                                        "type": "number"
+                                                    },
+                                                    "neto": {
+                                                        "type": "number"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "cliente",
+                                                    "desde",
+                                                    "hasta",
+                                                    "guias",
+                                                    "total_cobrado",
+                                                    "comision",
+                                                    "neto",
+                                                    "estado",
+                                                    "created_at"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.liquidaciones-cod.store",
+                "summary": "Generar la liquidaci\u00f3n de un cliente para un per\u00edodo (queda en BORRADOR)",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": "integer"
+                                    },
+                                    "desde": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "hasta": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "cliente_id",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "guias": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cobrado": {
+                                                    "type": "number"
+                                                },
+                                                "comision": {
+                                                    "type": "number"
+                                                },
+                                                "neto": {
+                                                    "type": "number"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "detalle_guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "importe_cod": {
+                                                                "type": "number"
+                                                            },
+                                                            "comision": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "destinatario",
+                                                            "entregada_en",
+                                                            "importe_cod",
+                                                            "comision"
+                                                        ]
+                                                    }
+                                                },
+                                                "generada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "pagada_por": {
+                                                    "type": "string"
+                                                },
+                                                "pagada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante_url": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "cliente",
+                                                "desde",
+                                                "hasta",
+                                                "guias",
+                                                "total_cobrado",
+                                                "comision",
+                                                "neto",
+                                                "estado",
+                                                "created_at",
+                                                "detalle_guias",
+                                                "generada_por",
+                                                "aprobada_por",
+                                                "aprobada_en",
+                                                "pagada_por",
+                                                "pagada_en",
+                                                "medio_pago",
+                                                "comprobante",
+                                                "comprobante_url",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod/pendientes": {
+            "get": {
+                "operationId": "tenant.liquidaciones-cod.pendientes",
+                "summary": "Lo pendiente de liquidar por cliente (gu\u00edas COD entregadas y cobradas, sin liquidaci\u00f3n)",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "cliente": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "null"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "cliente"
+                                                ],
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod/lote": {
+            "post": {
+                "operationId": "tenant.liquidaciones-cod.lote",
+                "summary": "Generar en lote: una liquidaci\u00f3n por cada cliente con cobros pendientes en el per\u00edodo",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "desde": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "hasta": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "hasta": {
+                                                        "type": "string"
+                                                    },
+                                                    "guias": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total_cobrado": {
+                                                        "type": "number"
+                                                    },
+                                                    "comision": {
+                                                        "type": "number"
+                                                    },
+                                                    "neto": {
+                                                        "type": "number"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "cliente",
+                                                    "desde",
+                                                    "hasta",
+                                                    "guias",
+                                                    "total_cobrado",
+                                                    "comision",
+                                                    "neto",
+                                                    "estado",
+                                                    "created_at"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod/{liquidacion}": {
+            "get": {
+                "operationId": "tenant.liquidaciones-cod.show",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "liquidacion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The liquidacion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "guias": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cobrado": {
+                                                    "type": "number"
+                                                },
+                                                "comision": {
+                                                    "type": "number"
+                                                },
+                                                "neto": {
+                                                    "type": "number"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "detalle_guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "importe_cod": {
+                                                                "type": "number"
+                                                            },
+                                                            "comision": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "destinatario",
+                                                            "entregada_en",
+                                                            "importe_cod",
+                                                            "comision"
+                                                        ]
+                                                    }
+                                                },
+                                                "generada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "pagada_por": {
+                                                    "type": "string"
+                                                },
+                                                "pagada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante_url": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "cliente",
+                                                "desde",
+                                                "hasta",
+                                                "guias",
+                                                "total_cobrado",
+                                                "comision",
+                                                "neto",
+                                                "estado",
+                                                "created_at",
+                                                "detalle_guias",
+                                                "generada_por",
+                                                "aprobada_por",
+                                                "aprobada_en",
+                                                "pagada_por",
+                                                "pagada_en",
+                                                "medio_pago",
+                                                "comprobante",
+                                                "comprobante_url",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.liquidaciones-cod.destroy",
+                "summary": "Descartar un borrador: sus gu\u00edas vuelven a quedar pendientes",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "liquidacion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The liquidacion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Borrador descartado."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod/{liquidacion}/aprobar": {
+            "post": {
+                "operationId": "tenant.liquidaciones-cod.aprobar",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "liquidacion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The liquidacion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "guias": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cobrado": {
+                                                    "type": "number"
+                                                },
+                                                "comision": {
+                                                    "type": "number"
+                                                },
+                                                "neto": {
+                                                    "type": "number"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "detalle_guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "importe_cod": {
+                                                                "type": "number"
+                                                            },
+                                                            "comision": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "destinatario",
+                                                            "entregada_en",
+                                                            "importe_cod",
+                                                            "comision"
+                                                        ]
+                                                    }
+                                                },
+                                                "generada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "pagada_por": {
+                                                    "type": "string"
+                                                },
+                                                "pagada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante_url": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "cliente",
+                                                "desde",
+                                                "hasta",
+                                                "guias",
+                                                "total_cobrado",
+                                                "comision",
+                                                "neto",
+                                                "estado",
+                                                "created_at",
+                                                "detalle_guias",
+                                                "generada_por",
+                                                "aprobada_por",
+                                                "aprobada_en",
+                                                "pagada_por",
+                                                "pagada_en",
+                                                "medio_pago",
+                                                "comprobante",
+                                                "comprobante_url",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/liquidaciones-cod/{liquidacion}/pagar": {
+            "post": {
+                "operationId": "tenant.liquidaciones-cod.pagar",
+                "summary": "\"Marcar pagada\" con el comprobante del pago al remitente",
+                "tags": [
+                    "ADM-14 Liquidaciones COD"
+                ],
+                "parameters": [
+                    {
+                        "name": "liquidacion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The liquidacion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "medio": {
+                                        "type": "string",
+                                        "enum": [
+                                            "TRANSFERENCIA",
+                                            "EFECTIVO",
+                                            "QR",
+                                            "CHEQUE"
+                                        ]
+                                    },
+                                    "comprobante": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "comprobante_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 2000
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "medio",
+                                    "comprobante"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "guias": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cobrado": {
+                                                    "type": "number"
+                                                },
+                                                "comision": {
+                                                    "type": "number"
+                                                },
+                                                "neto": {
+                                                    "type": "number"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "detalle_guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "importe_cod": {
+                                                                "type": "number"
+                                                            },
+                                                            "comision": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "destinatario",
+                                                            "entregada_en",
+                                                            "importe_cod",
+                                                            "comision"
+                                                        ]
+                                                    }
+                                                },
+                                                "generada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_por": {
+                                                    "type": "string"
+                                                },
+                                                "aprobada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "pagada_por": {
+                                                    "type": "string"
+                                                },
+                                                "pagada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante": {
+                                                    "type": "string"
+                                                },
+                                                "comprobante_url": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "cliente",
+                                                "desde",
+                                                "hasta",
+                                                "guias",
+                                                "total_cobrado",
+                                                "comision",
+                                                "neto",
+                                                "estado",
+                                                "created_at",
+                                                "detalle_guias",
+                                                "generada_por",
+                                                "aprobada_por",
+                                                "aprobada_en",
+                                                "pagada_por",
+                                                "pagada_en",
+                                                "medio_pago",
+                                                "comprobante",
+                                                "comprobante_url",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"

@@ -133,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         // StageADMIN: el panel de la empresa como API (apps React/Android) -- solo lo que usa esa app.
         Scramble::registerApi('stageadmin')
             ->routes(fn (Route $route) => in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password'], true)
-                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.']))
+                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.', 'tenant.liquidaciones-cod.']))
             ->expose('docs/stageadmin', 'docs/stageadmin.json')
             ->withOperationTransformers($sinLogin)
             ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
@@ -142,7 +142,7 @@ class AppServiceProvider extends ServiceProvider
                     ."- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n"
                     ."- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n"
                     ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n"
-                    ."- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*` y `/facturas/*` admin y cajero (403 si no).\n"
+                    ."- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*` y `/liquidaciones-cod/*` admin y cajero (403 si no).\n"
                     .'- Errores de validación: 422 con `errors` por campo, en español.';
                 $bearer($document);
 
