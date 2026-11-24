@@ -22,7 +22,7 @@ class ReporteProgramado extends Model
     /** ¿Le toca enviarse en `$hoy` (y todavía no se envió hoy)? */
     public function corresponde(Carbon $hoy): bool
     {
-        if (! $this->activo || ($this->ultimo_envio_en && $this->ultimo_envio_en->copy()->setTimezone(config('app.timezone'))->isSameDay($hoy))) {
+        if (! $this->activo || ($this->ultimo_envio_en && $this->ultimo_envio_en->toDateString() === $hoy->toDateString())) {
             return false;
         }
 

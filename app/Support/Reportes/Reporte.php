@@ -53,9 +53,10 @@ abstract class Reporte
         return [$desde, $hasta->copy()->addDay()];
     }
 
-    /** Fecha y hora en la zona de la app (las columnas timestamptz vuelven en la zona de la sesión de Postgres). */
+    /** Fecha y hora tal como las escribió la app ("de reloj"). */
     protected function fecha(mixed $valor, string $formato = 'Y-m-d H:i'): ?string
     {
-        return $valor ? Carbon::parse($valor)->setTimezone(config('app.timezone'))->format($formato) : null;
+        // Sin convertir de zona: la app escribe la hora "de reloj" y la base la devuelve igual (con el offset de su sesión).
+        return $valor ? Carbon::parse($valor)->format($formato) : null;
     }
 }

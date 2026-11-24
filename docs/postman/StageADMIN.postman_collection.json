@@ -1,8 +1,8 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "b7ea867a-d184-42b4-b610-6c5ce71adc45",
-        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
+        "_postman_id": "6410726f-2762-4011-8c02-f9b3d7d5be8f",
+        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -353,6 +353,203 @@
                             "query": []
                         },
                         "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Zonas de reparto",
+            "item": [
+                {
+                    "name": "Zonas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "activa",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "ZonaReparto · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"area\": {\n        \"type\": \"Type\",\n        \"coordinates\": [\n            \"Coordinate\"\n        ]\n    },\n    \"es_extendida\": true,\n    \"activa\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Zonas · Ubicar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/ubicar?lat=10.5&lng=10.5",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                "ubicar"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "lat",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "lng",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Zonas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/:zona",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                ":zona"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "zona",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "ZonaReparto · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/:zona",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                ":zona"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "zona",
+                                    "value": "1",
+                                    "description": "The zona ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"es_extendida\": true,\n    \"activa\": true\n}"
+                        }
                     }
                 }
             ]
@@ -4538,7 +4735,7 @@
                     }
                 },
                 {
-                    "name": "Zonas · Crear",
+                    "name": "StageAdmin · Almacen · GuardarZona_104",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -4584,7 +4781,7 @@
                     }
                 },
                 {
-                    "name": "Zonas · Editar",
+                    "name": "StageAdmin · Almacen · GuardarZona_105",
                     "request": {
                         "method": "PATCH",
                         "header": [

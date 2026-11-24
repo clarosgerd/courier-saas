@@ -11,6 +11,7 @@ namespace App\Support\Tarifas;
  * - `peso_kg_mayor`: la pieza pesa más de N kg.
  * - `dia_semana`: lista de días ISO (1 = lunes ... 7 = domingo).
  * - `solo_cod`: solo envíos contra entrega.
+ * - `zona_extendida`: la entrega cae en una zona de reparto marcada como extendida.
  * - `sobre`: base del porcentaje -- `flete` (default) o `monto_cod`.
  *
  * Sin condiciones = se aplica a todos los envíos.
@@ -22,12 +23,13 @@ class RecargoCondicion
     public static function reglas(): array
     {
         return [
-            'condicion' => ['sometimes', 'nullable', 'array:largo_cm_mayor,peso_kg_mayor,dia_semana,solo_cod,sobre'],
+            'condicion' => ['sometimes', 'nullable', 'array:largo_cm_mayor,peso_kg_mayor,dia_semana,solo_cod,zona_extendida,sobre'],
             'condicion.largo_cm_mayor' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:10000'],
             'condicion.peso_kg_mayor' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:100000'],
             'condicion.dia_semana' => ['sometimes', 'nullable', 'array', 'min:1', 'max:7'],
             'condicion.dia_semana.*' => ['integer', 'between:1,7', 'distinct'],
             'condicion.solo_cod' => ['sometimes', 'boolean'],
+            'condicion.zona_extendida' => ['sometimes', 'boolean'],
             'condicion.sobre' => ['sometimes', 'in:flete,monto_cod'],
         ];
     }
@@ -46,6 +48,9 @@ class RecargoCondicion
         }
         if (! empty($condicion['solo_cod'])) {
             $c['solo_cod'] = true;
+        }
+        if (! empty($condicion['zona_extendida'])) {
+            $c['zona_extendida'] = true;
         }
         if (($condicion['sobre'] ?? 'flete') === 'monto_cod') {
             $c['sobre'] = 'monto_cod';
@@ -74,6 +79,9 @@ class RecargoCondicion
         }
         if (! empty($condicion['solo_cod'])) {
             $partes[] = 'es contra entrega';
+        }
+        if (! empty($condicion['zona_extendida'])) {
+            $partes[] = 'la entrega es en zona extendida';
         }
 
         $texto = $partes ? 'Si '.implode(' y ', $partes) : 'Todos los envíos';

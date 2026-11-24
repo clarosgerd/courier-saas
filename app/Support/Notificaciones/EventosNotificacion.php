@@ -20,7 +20,7 @@ class EventosNotificacion
 {
     public const EVENTOS = [
         'REGISTRADO' => ['nombre' => 'Registrado', 'descripcion' => 'Se creó la guía.', 'automatico' => true],
-        'DIA_ENTREGA' => ['nombre' => 'Día de entrega con ventana', 'descripcion' => 'La mañana del día de entrega, con la ventana horaria.', 'automatico' => false],
+        'DIA_ENTREGA' => ['nombre' => 'Día de entrega con ventana', 'descripcion' => 'La mañana del día de entrega (07:00), con la ventana horaria.', 'automatico' => true],
         'EN_CAMINO' => ['nombre' => 'En camino', 'descripcion' => 'El envío salió a reparto (estado RUT).', 'automatico' => true],
         'A_2_PARADAS' => ['nombre' => 'A 2 paradas', 'descripcion' => 'El mensajero está a 2 entregas de distancia.', 'automatico' => false],
         'ENTREGADO' => ['nombre' => 'Entregado', 'descripcion' => 'Se entregó el envío (estado ENT).', 'automatico' => true],
@@ -45,13 +45,12 @@ class EventosNotificacion
     {
         $desde = $guia->ventana_desde ?? $guia->ventana_solicitada_desde;
         $hasta = $guia->ventana_hasta ?? $guia->ventana_solicitada_hasta;
-        $tz = config('app.timezone');
 
         return [
             'nombre' => (string) ($guia->destinatario['nombre'] ?? ''),
             'guia' => (string) $guia->numero,
             'ventana' => $desde && $hasta
-                ? Carbon::parse($desde)->setTimezone($tz)->format('H:i').'–'.Carbon::parse($hasta)->setTimezone($tz)->format('H:i')
+                ? Carbon::parse($desde)->format('H:i').'–'.Carbon::parse($hasta)->format('H:i') // hora "de reloj", tal como se escribió
                 : '',
             'enlace' => UrlEmpresa::para(tenant()->dominioPrincipal(), '/?guia='.$guia->numero.'#tracking'),
         ];

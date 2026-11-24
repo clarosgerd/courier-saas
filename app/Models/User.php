@@ -79,6 +79,12 @@ class User extends Authenticatable
         return $this->hasMany(Calificacion::class);
     }
 
+    /** ADM-05: zonas de reparto habituales. */
+    public function zonas(): BelongsToMany
+    {
+        return $this->belongsToMany(ZonaReparto::class, 'user_zona', 'user_id', 'zona_id');
+    }
+
     /** Sucursales asignadas (ADM-04); sin ninguna = trabaja en todas. */
     public function sucursales(): BelongsToMany
     {

@@ -90,6 +90,10 @@ class CreateGuiaAction
             'sucursal_destino_id' => $sucursalRetiroId ?? $sucursalId,
             'sucursal_retiro_id' => $sucursalRetiroId,
             'contacto_destino_id' => $data['contacto_destino_id'] ?? null,
+            // Dónde se entrega: la dirección registrada y/o el punto [lng, lat]. La zona de reparto la
+            // completa el trigger `tg_guia_zona` (recargo "zona extendida", ruteo).
+            'direccion_entrega_id' => $data['direccion_entrega_id'] ?? null,
+            'punto_entrega' => isset($data['punto_entrega']) ? sprintf('SRID=4326;POINT(%F %F)', $data['punto_entrega'][0], $data['punto_entrega'][1]) : null,
             'ciudad_origen_id' => $this->ubicacion->ciudadId($data['origin_city'] ?? null, 'guia nueva: origin_city'),
             'ciudad_destino_id' => $this->ubicacion->ciudadId($data['destination_city'] ?? null, 'guia nueva: destination_city'),
             'total_piezas' => 1,

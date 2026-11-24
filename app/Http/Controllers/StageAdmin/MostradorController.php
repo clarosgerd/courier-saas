@@ -105,7 +105,7 @@ class MostradorController extends Controller
     #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal donde se atiende (si el usuario tiene varias o ninguna asignada).')]
     #[BodyParameter('cliente_id', type: 'int', description: 'Remitente (GET /mostrador/clientes o POST /mostrador/clientes).', required: true)]
     #[BodyParameter('servicio_id', type: 'int', description: 'Servicio activo.', required: true)]
-    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.', required: true)]
+    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null, direccion_id?: int|null, lat?: float|null, lng?: float|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (dirección registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).', required: true)]
     #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
     #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
     #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
@@ -123,7 +123,7 @@ class MostradorController extends Controller
     #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal donde se atiende (si el usuario tiene varias o ninguna asignada).')]
     #[BodyParameter('cliente_id', type: 'int', description: 'Remitente (GET /mostrador/clientes o POST /mostrador/clientes).', required: true)]
     #[BodyParameter('servicio_id', type: 'int', description: 'Servicio activo.', required: true)]
-    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.', required: true)]
+    #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null, direccion_id?: int|null, lat?: float|null, lng?: float|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (dirección registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).', required: true)]
     #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
     #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
     #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
@@ -224,8 +224,9 @@ class MostradorController extends Controller
         return response()->json([
             'data' => $guias->map(function (Guia $g) use ($llegadas, $diasCustodia) {
                 // timestamptz llega en la zona de la sesión de Postgres: se pasa a la de la app antes de contar días.
-                $llego = isset($llegadas[$g->id]) ? Carbon::parse($llegadas[$g->id])->setTimezone(config('app.timezone')) : null;
-                $dias = $llego ? (int) $llego->startOfDay()->diffInDays(today()) : null;
+                // Días entre fechas "de reloj" (la base devuelve la hora tal como la escribió la app).
+                $llego = isset($llegadas[$g->id]) ? Carbon::parse(Carbon::parse($llegadas[$g->id])->toDateString()) : null;
+                $dias = $llego ? (int) $llego->diffInDays(today()) : null;
 
                 return [
                     'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
@@ -298,6 +299,9 @@ class MostradorController extends Controller
             'destinatario.documento' => ['nullable', 'string', 'max:20'],
             'destinatario.direccion' => ['nullable', 'string', 'max:255', 'required_without:retira_en_sucursal_id'],
             'destinatario.contacto_id' => ['nullable', 'integer', Rule::exists('contacto', 'id')->where('cliente_id', $request->input('cliente_id'))],
+            'destinatario.direccion_id' => ['nullable', 'integer', Rule::exists('direccion', 'id')->whereNull('deleted_at')],
+            'destinatario.lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:destinatario.lng'],
+            'destinatario.lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:destinatario.lat'],
             'retira_en_sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('activa', true)],
             'ciudad_destino_id' => ['nullable', 'integer', Rule::exists('ciudad', 'id'), 'required_without:retira_en_sucursal_id'],
             'pieza' => ['required', 'array'],

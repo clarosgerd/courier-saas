@@ -16,7 +16,8 @@ use App\Models\PlantillaNotificacion;
  */
 class NotificadorGuia
 {
-    public function notificar(Guia $guia, string $evento): ?Notificacion
+    /** @param  array<string, string>  $sobrescribir  variables a reemplazar (ej. la ventana de la tarea de ruta) */
+    public function notificar(Guia $guia, string $evento, array $sobrescribir = []): ?Notificacion
     {
         $plantilla = PlantillaNotificacion::where('evento', $evento)->where('canal', 'WHATSAPP')
             ->where('activa', true)->where('estado_meta', 'APROBADA')->whereNotNull('plantilla_ext')->first();
@@ -26,7 +27,7 @@ class NotificadorGuia
             return null;
         }
 
-        return $this->enviar($plantilla, $celular, EventosNotificacion::valores($guia), $guia->id);
+        return $this->enviar($plantilla, $celular, [...EventosNotificacion::valores($guia), ...$sobrescribir], $guia->id);
     }
 
     /** También lo usa "Enviar prueba" del editor (sin guía). */

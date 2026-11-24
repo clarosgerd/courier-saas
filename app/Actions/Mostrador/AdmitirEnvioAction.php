@@ -46,6 +46,9 @@ class AdmitirEnvioAction
             'cliente_id' => $d['cliente_id'], 'servicio_id' => $d['servicio_id'],
             'ciudad_origen_id' => $sucursal->ciudad_id, 'ciudad_destino_id' => $this->ciudadDestinoId($d),
             'modalidad_pago' => $d['modalidad_pago'], 'monto_cod' => $d['monto_cod'] ?? 0,
+            // Para el recargo "zona extendida": dónde se entrega (dirección registrada o punto).
+            'direccion_entrega_id' => $d['destinatario']['direccion_id'] ?? null,
+            'punto_entrega' => $this->punto($d),
         ]);
         $guia->setRelation('piezas', collect([new Pieza([
             'peso_kg' => $d['pieza']['peso_kg'], 'largo_cm' => $d['pieza']['largo_cm'] ?? null,
@@ -103,6 +106,8 @@ class AdmitirEnvioAction
                 'recipient_address' => $d['destinatario']['direccion'] ?? 'Retira en sucursal',
                 'recipient_doc' => $d['destinatario']['documento'] ?? null,
                 'contacto_destino_id' => $d['destinatario']['contacto_id'] ?? null,
+                'direccion_entrega_id' => $d['destinatario']['direccion_id'] ?? null,
+                'punto_entrega' => isset($d['destinatario']['lat'], $d['destinatario']['lng']) ? [(float) $d['destinatario']['lng'], (float) $d['destinatario']['lat']] : null,
                 'sucursal_retiro_id' => $d['retira_en_sucursal_id'] ?? null,
                 'origin_city' => Ciudad::whereKey($sucursal->ciudad_id)->value('nombre'),
                 'destination_city' => $destino->nombre,
@@ -171,6 +176,14 @@ class AdmitirEnvioAction
         if ($total > $disponible) {
             throw ValidationException::withMessages(['modalidad_pago' => 'El envío (Bs '.number_format($total, 2, ',', '.').') supera el crédito disponible (Bs '.number_format(max(0, $disponible), 2, ',', '.').').']);
         }
+    }
+
+    /** Punto de entrega en EWKT (lo entiende el cast a geography de la base), si vienen lat/lng. */
+    private function punto(array $d): ?string
+    {
+        return isset($d['destinatario']['lat'], $d['destinatario']['lng'])
+            ? sprintf('SRID=4326;POINT(%F %F)', (float) $d['destinatario']['lng'], (float) $d['destinatario']['lat'])
+            : null;
     }
 
     /** Retira en sucursal → la ciudad de esa sucursal; si no, la ciudad indicada. */

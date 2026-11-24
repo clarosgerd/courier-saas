@@ -141,7 +141,7 @@ class AppServiceProvider extends ServiceProvider
                 $document->info->description = "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n"
                     ."- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n"
                     ."- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n"
-                    ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n"
+                    ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n"
                     ."- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n"
                     .'- Errores de validación: 422 con `errors` por campo, en español.';
                 $bearer($document);

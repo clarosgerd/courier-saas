@@ -3,7 +3,7 @@
     "info": {
         "title": "StageADMIN API",
         "version": "0.0.1",
-        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticaci\u00f3n: `POST /login` \u2192 token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password` antes de seguir.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
+        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticaci\u00f3n: `POST /login` \u2192 token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
     },
     "servers": [
         {
@@ -20,6 +20,9 @@
         },
         {
             "name": "ADM-02 Empresa y par\u00e1metros"
+        },
+        {
+            "name": "Zonas de reparto"
         },
         {
             "name": "ADM-03 Sucursales y hubs"
@@ -2487,6 +2490,634 @@
                 }
             }
         },
+        "/admin/zonas": {
+            "get": {
+                "operationId": "tenant.admin.zonas.index",
+                "tags": [
+                    "Zonas de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "activa",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "sucursal": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "es_extendida": {
+                                                        "type": "string"
+                                                    },
+                                                    "activa": {
+                                                        "type": "string"
+                                                    },
+                                                    "km2": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "direcciones": {
+                                                        "type": "integer"
+                                                    },
+                                                    "area": {}
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "nombre",
+                                                    "sucursal",
+                                                    "es_extendida",
+                                                    "activa",
+                                                    "km2",
+                                                    "direcciones",
+                                                    "area"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "zonaReparto.store",
+                "tags": [
+                    "Zonas de reparto"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "description": "\u00danico, letras/n\u00fameros (ej. SCZ-N1)."
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "area": {
+                                        "type": "object",
+                                        "description": "GeoJSON Polygon o MultiPolygon (lng, lat; WGS84). El anillo tiene que cerrar.",
+                                        "properties": {
+                                            "type": {
+                                                "type": "string"
+                                            },
+                                            "coordinates": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        },
+                                        "required": [
+                                            "type",
+                                            "coordinates"
+                                        ]
+                                    },
+                                    "es_extendida": {
+                                        "type": "boolean",
+                                        "description": "Aplica el recargo con condici\u00f3n \"zona extendida\"."
+                                    },
+                                    "activa": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "codigo",
+                                    "nombre",
+                                    "sucursal_id",
+                                    "area"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "es_extendida": {
+                                                    "type": "string"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                },
+                                                "km2": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "direcciones": {
+                                                    "type": "integer"
+                                                },
+                                                "area": {},
+                                                "reasignadas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "sucursal",
+                                                "es_extendida",
+                                                "activa",
+                                                "km2",
+                                                "direcciones",
+                                                "area",
+                                                "reasignadas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/zonas/ubicar": {
+            "get": {
+                "operationId": "tenant.admin.zonas.ubicar",
+                "summary": "\u00bfEn qu\u00e9 zona cae un punto? (mapa del mostrador, alta de direcciones)",
+                "tags": [
+                    "Zonas de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "lat",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                        }
+                    },
+                    {
+                        "name": "lng",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "es_extendida": {
+                                                    "type": "string"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                },
+                                                "km2": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "direcciones": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "sucursal",
+                                                "es_extendida",
+                                                "activa",
+                                                "km2",
+                                                "direcciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/zonas/{zona}": {
+            "get": {
+                "operationId": "tenant.admin.zonas.show",
+                "tags": [
+                    "Zonas de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "zona",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "es_extendida": {
+                                                    "type": "string"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                },
+                                                "km2": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "direcciones": {
+                                                    "type": "integer"
+                                                },
+                                                "area": {}
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "sucursal",
+                                                "es_extendida",
+                                                "activa",
+                                                "km2",
+                                                "direcciones",
+                                                "area"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "zonaReparto.update",
+                "tags": [
+                    "Zonas de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "zona",
+                        "in": "path",
+                        "required": true,
+                        "description": "The zona ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string"
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "area": {
+                                        "type": "object",
+                                        "description": "GeoJSON Polygon o MultiPolygon.",
+                                        "properties": {
+                                            "type": {
+                                                "type": "string"
+                                            },
+                                            "coordinates": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        },
+                                        "required": [
+                                            "type",
+                                            "coordinates"
+                                        ]
+                                    },
+                                    "es_extendida": {
+                                        "type": "boolean"
+                                    },
+                                    "activa": {
+                                        "type": "boolean",
+                                        "description": "Desactivarla saca de la zona a sus direcciones (pasan a otra que las cubra, o a ninguna)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "es_extendida": {
+                                                    "type": "string"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                },
+                                                "km2": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "direcciones": {
+                                                    "type": "integer"
+                                                },
+                                                "area": {},
+                                                "reasignadas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "sucursal",
+                                                "es_extendida",
+                                                "activa",
+                                                "km2",
+                                                "direcciones",
+                                                "area",
+                                                "reasignadas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/roles": {
             "get": {
                 "operationId": "tenant.admin.roles.index",
@@ -3619,6 +4250,28 @@
                                                             ]
                                                         }
                                                     },
+                                                    "zonas": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "nombre"
+                                                            ]
+                                                        }
+                                                    },
                                                     "vehiculo_actual": {
                                                         "type": [
                                                             "object",
@@ -3659,6 +4312,7 @@
                                                     "estado_personal",
                                                     "acceso_activo",
                                                     "sucursales",
+                                                    "zonas",
                                                     "vehiculo_actual",
                                                     "puntaje",
                                                     "calificaciones_count"
@@ -3826,6 +4480,28 @@
                                                         ]
                                                     }
                                                 },
+                                                "zonas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
                                                 "vehiculo_actual": {
                                                     "type": [
                                                         "object",
@@ -3958,6 +4634,7 @@
                                                 "estado_personal",
                                                 "acceso_activo",
                                                 "sucursales",
+                                                "zonas",
                                                 "vehiculo_actual",
                                                 "puntaje",
                                                 "calificaciones_count",
@@ -4029,6 +4706,12 @@
                                             "BAJA",
                                             "SUSPENDIDO"
                                         ]
+                                    },
+                                    "zona_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
                                     }
                                 }
                             }
@@ -4111,6 +4794,28 @@
                                                         ]
                                                     }
                                                 },
+                                                "zonas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
                                                 "vehiculo_actual": {
                                                     "type": [
                                                         "object",
@@ -4151,6 +4856,7 @@
                                                 "estado_personal",
                                                 "acceso_activo",
                                                 "sucursales",
+                                                "zonas",
                                                 "vehiculo_actual",
                                                 "puntaje",
                                                 "calificaciones_count"
@@ -8894,6 +9600,9 @@
                                             "solo_cod": {
                                                 "type": "boolean"
                                             },
+                                            "zona_extendida": {
+                                                "type": "boolean"
+                                            },
                                             "sobre": {
                                                 "type": "string",
                                                 "enum": [
@@ -9296,6 +10005,9 @@
                                                 "uniqueItems": true
                                             },
                                             "solo_cod": {
+                                                "type": "boolean"
+                                            },
+                                            "zona_extendida": {
                                                 "type": "boolean"
                                             },
                                             "sobre": {
@@ -17971,7 +18683,7 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "Se cre\u00f3 la gu\u00eda.",
-                                                            "La ma\u00f1ana del d\u00eda de entrega, con la ventana horaria.",
+                                                            "La ma\u00f1ana del d\u00eda de entrega (07:00), con la ventana horaria.",
                                                             "El env\u00edo sali\u00f3 a reparto (estado RUT).",
                                                             "El mensajero est\u00e1 a 2 entregas de distancia.",
                                                             "Se entreg\u00f3 el env\u00edo (estado ENT).",
@@ -20378,7 +21090,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "tenant.admin.zonas.store",
+                "operationId": "stageAdmin.almacen.guardarZona_104",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -20503,7 +21215,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "tenant.admin.zonas.update",
+                "operationId": "stageAdmin.almacen.guardarZona_105",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -21645,7 +22357,7 @@
                                     },
                                     "destinatario": {
                                         "type": "object",
-                                        "description": "direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.",
+                                        "description": "direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (direcci\u00f3n registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).",
                                         "properties": {
                                             "nombre": {
                                                 "type": "string"
@@ -21668,6 +22380,24 @@
                                             "contacto_id": {
                                                 "type": [
                                                     "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "direccion_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "lat": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ]
+                                            },
+                                            "lng": {
+                                                "type": [
+                                                    "number",
                                                     "null"
                                                 ]
                                             }
@@ -21915,7 +22645,7 @@
                                     },
                                     "destinatario": {
                                         "type": "object",
-                                        "description": "direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados.",
+                                        "description": "direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (direcci\u00f3n registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).",
                                         "properties": {
                                             "nombre": {
                                                 "type": "string"
@@ -21938,6 +22668,24 @@
                                             "contacto_id": {
                                                 "type": [
                                                     "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "direccion_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "lat": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ]
+                                            },
+                                            "lng": {
+                                                "type": [
+                                                    "number",
                                                     "null"
                                                 ]
                                             }

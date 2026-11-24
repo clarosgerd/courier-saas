@@ -16,3 +16,5 @@ Schedule::command('logs:archive')->daily();
 Schedule::command('tenants:run logs:archive')->daily();
 // StageADMIN · ADM-17: reportes programados por correo (período cerrado: ayer / semana / mes anterior).
 Schedule::command('tenants:run reportes:enviar-programados')->dailyAt('06:00');
+// ADM-15: aviso "Día de entrega con ventana" a los destinatarios de las guías de hoy.
+Schedule::command('tenants:run notificaciones:dia-entrega')->dailyAt('07:00');

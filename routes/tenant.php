@@ -33,9 +33,11 @@ use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
+use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsurePasswordCambiada;
+use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\RejectSuspendedTenant;
 use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
 use App\Livewire\Empresa\Login as EmpresaLogin;
@@ -130,7 +132,8 @@ Route::middleware([
         Route::post('/woocommerce/{webhookToken}', [StoreWebhookController::class, 'woocommerce'])->name('woocommerce');
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    // Con contraseña temporal solo /me, /password y /logout (EnsurePasswordCambiadaApi).
+    Route::middleware(['auth:sanctum', EnsurePasswordCambiadaApi::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
@@ -194,6 +197,13 @@ Route::middleware([
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
+
+            // Zonas de reparto (polígonos GeoJSON; direcciones y guías toman su zona por trigger).
+            Route::get('/zonas', [StageAdminZonaReparto::class, 'index'])->name('zonas.index');
+            Route::get('/zonas/ubicar', [StageAdminZonaReparto::class, 'ubicar'])->name('zonas.ubicar');
+            Route::post('/zonas', [StageAdminZonaReparto::class, 'store'])->name('zonas.store');
+            Route::get('/zonas/{zona}', [StageAdminZonaReparto::class, 'show'])->whereNumber('zona')->name('zonas.show');
+            Route::patch('/zonas/{zona}', [StageAdminZonaReparto::class, 'update'])->whereNumber('zona')->name('zonas.update');
 
             // ADM-17 Reportes: catálogo, vista previa, exportar (xlsx/pdf) y envíos programados por correo.
             Route::get('/reportes', [StageAdminReporte::class, 'catalogo'])->name('reportes.catalogo');

@@ -190,6 +190,19 @@ class TarifaResolver
     }
 
     /**
+     * Zona de la entrega: la que ya tiene la guía (trigger), la de su dirección de entrega, o la del
+     * punto de entrega (cotizaciones de guías sin guardar).
+     */
+    private function entregaEnZonaExtendida(Guia $guia): bool
+    {
+        $zonaId = $guia->zona_entrega_id
+            ?? ($guia->direccion_entrega_id ? DB::table('direccion')->where('id', $guia->direccion_entrega_id)->value('zona_reparto_id') : null)
+            ?? ($guia->punto_entrega ? DB::selectOne('select fn_zona_de_punto(?::geography) as id', [$guia->punto_entrega])->id : null);
+
+        return $zonaId !== null && DB::table('zona_reparto')->where('id', $zonaId)->where('es_extendida', true)->exists();
+    }
+
+    /**
      * `condicion` JSONB (sección 7 del .sql): {"largo_cm_mayor":120},
      * {"dia_semana":[6]}. `solo_cod`/`sobre` son extensiones propias (no
      * están en el .sql) para expresar el recargo por COD de la sección 6.3
@@ -215,6 +228,10 @@ class TarifaResolver
         }
 
         if (($condicion['solo_cod'] ?? false) && $guia->modalidad_pago !== 'COD') {
+            return false;
+        }
+
+        if (($condicion['zona_extendida'] ?? false) && ! $this->entregaEnZonaExtendida($guia)) {
             return false;
         }
 

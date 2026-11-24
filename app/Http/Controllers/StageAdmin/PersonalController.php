@@ -20,8 +20,7 @@ use Illuminate\Validation\Rule;
  * empresa (alta e invitación en ADM-04 Usuarios); acá se ven y se editan los datos laborales,
  * y la ficha junta vehículo, jornadas y calificaciones.
  *
- * Puntaje = promedio de estrellas de sus calificaciones. Zonas habituales: pendiente hasta que
- * existan las zonas de reparto.
+ * Puntaje = promedio de estrellas de sus calificaciones. Zonas habituales: `zona_ids` (zonas de reparto).
  */
 #[Group('ADM-05 Personal y mensajeros', weight: 5)]
 class PersonalController extends Controller
@@ -109,9 +108,14 @@ class PersonalController extends Controller
             'nro_documento' => ['sometimes', 'nullable', 'string', 'max:20'],
             'codigo_interno' => ['sometimes', 'nullable', 'string', 'max:20', Rule::unique('users', 'codigo_interno')->ignore($user->id)],
             'estado_personal' => ['sometimes', Rule::in(self::ESTADOS)],
+            'zona_ids' => ['sometimes', 'array'],
+            'zona_ids.*' => ['integer', Rule::exists('zona_reparto', 'id')],
         ], ['codigo_interno.unique' => 'Ese código interno ya lo tiene otra persona.']);
 
-        $user->update($datos);
+        $user->update(collect($datos)->except('zona_ids')->all());
+        if (array_key_exists('zona_ids', $datos)) {
+            $user->zonas()->sync($datos['zona_ids']); // ADM-05: zonas habituales
+        }
 
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($user->id))]);
     }
@@ -119,7 +123,7 @@ class PersonalController extends Controller
     private function consulta()
     {
         return User::whereIn('role', self::ROLES_PERSONAL)
-            ->with('sucursales:id,abreviatura,name')
+            ->with(['sucursales:id,abreviatura,name', 'zonas:id,codigo,nombre'])
             ->withAvg('calificaciones as puntaje', 'estrellas')
             ->withCount('calificaciones');
     }
@@ -140,6 +144,7 @@ class PersonalController extends Controller
             'estado_personal' => $u->estado_personal ?? 'ACTIVO',
             'acceso_activo' => (bool) $u->is_active,
             'sucursales' => $u->sucursales->map(fn ($s) => ['id' => $s->id, 'abreviatura' => $s->abreviatura, 'nombre' => $s->name])->values(),
+            'zonas' => $u->zonas->map(fn ($z) => ['id' => $z->id, 'codigo' => $z->codigo, 'nombre' => $z->nombre])->values(),
             'vehiculo_actual' => $vigente ? ['id' => $vigente->vehiculo->id, 'placa' => $vigente->vehiculo->placa] : null,
             'puntaje' => $u->puntaje !== null ? round((float) $u->puntaje, 2) : null,
             'calificaciones_count' => (int) $u->calificaciones_count,
