@@ -4,6 +4,7 @@ namespace Tests\Feature\StageAdmin;
 
 use App\Actions\CreateGuiaAction;
 use App\Models\PlantillaNotificacion;
+use App\Support\WhatsApp\EnvioWhatsApp;
 use App\Support\WhatsApp\WhatsAppSender;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -22,9 +23,11 @@ class DiaEntregaNotificacionTest extends StageAdminTestCase
         {
             public function __construct(private DiaEntregaNotificacionTest $test) {}
 
-            public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): void
+            public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp
             {
                 $this->test->enviados[] = compact('celular', 'plantilla', 'parametros');
+
+                return new EnvioWhatsApp(ok: true, id: 'wamid.'.count($this->test->enviados));
             }
         });
     }

@@ -16,6 +16,10 @@ namespace App\Support\WhatsApp;
  */
 interface WhatsAppSender
 {
-    /** @param  list<string>  $parametros  valores para los {{1}}, {{2}}... de la plantilla, en orden. */
-    public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): void;
+    /**
+     * Nunca lanza por un rechazo del proveedor (el envío es best-effort): lo informa en el resultado.
+     *
+     * @param  list<string>  $parametros  valores para los {{1}}, {{2}}... de la plantilla, en orden.
+     */
+    public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp;
 }

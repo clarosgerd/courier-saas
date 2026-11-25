@@ -13,11 +13,11 @@ class Notificacion extends Model
 
     protected $attributes = ['estado' => 'PENDIENTE'];
 
-    protected $fillable = ['guia_id', 'plantilla_id', 'evento', 'canal', 'destino', 'contenido', 'estado', 'clics', 'proveedor_id', 'error', 'enviada_en'];
+    protected $fillable = ['guia_id', 'plantilla_id', 'evento', 'canal', 'destino', 'contenido', 'estado', 'clics', 'proveedor_id', 'error', 'enviada_en', 'entregada_en', 'leida_en'];
 
     protected function casts(): array
     {
-        return ['enviada_en' => 'datetime'];
+        return ['enviada_en' => 'datetime', 'entregada_en' => 'datetime', 'leida_en' => 'datetime'];
     }
 
     public function guia(): BelongsTo

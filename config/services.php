@@ -64,6 +64,10 @@ return [
             'phone_number_id' => env('WHATSAPP_META_PHONE_NUMBER_ID'),
             'api_version' => env('WHATSAPP_META_API_VERSION', 'v21.0'),
             'base_url' => env('WHATSAPP_META_BASE_URL', 'https://graph.facebook.com'),
+            // Webhook (ADM-15): app secret para verificar X-Hub-Signature-256 y token de verificación
+            // de la suscripción (el que se carga en la app de Meta).
+            'app_secret' => env('WHATSAPP_META_APP_SECRET'),
+            'verify_token' => env('WHATSAPP_META_VERIFY_TOKEN'),
         ],
         'plantilla_enlace_destinatario' => env('WHATSAPP_PLANTILLA_ENLACE_DESTINATARIO', 'enlace_destinatario'),
         // StageADMIN · ADM-10: respuesta a una solicitud de alta de cliente. {{1}} = nombre, {{2}} = empresa

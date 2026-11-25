@@ -19,12 +19,12 @@ class MetaWhatsAppSender implements WhatsAppSender
         private string $baseUrl = 'https://graph.facebook.com',
     ) {}
 
-    public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): void
+    public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp
     {
         $respuesta = Http::withToken($this->token)
             ->post("{$this->baseUrl}/{$this->apiVersion}/{$this->phoneNumberId}/messages", [
                 'messaging_product' => 'whatsapp',
-                'to' => $this->normalizarCelular($celular),
+                'to' => self::normalizarCelular($celular),
                 'type' => 'template',
                 'template' => [
                     'name' => $plantilla,
@@ -40,7 +40,12 @@ class MetaWhatsAppSender implements WhatsAppSender
             Log::error('WhatsApp (Meta Cloud API): fallo el envio', [
                 'celular' => $celular, 'plantilla' => $plantilla, 'status' => $respuesta->status(), 'body' => $respuesta->json(),
             ]);
+
+            return new EnvioWhatsApp(ok: false, error: (string) ($respuesta->json('error.message') ?? "HTTP {$respuesta->status()}"));
         }
+
+        // wamid del mensaje: el webhook de Meta informa su estado (entregado, leído, fallido) con este id.
+        return new EnvioWhatsApp(ok: true, id: $respuesta->json('messages.0.id'));
     }
 
     /**
@@ -50,7 +55,7 @@ class MetaWhatsAppSender implements WhatsAppSender
      * Bolivia) -- se le antepone 591 si no lo trae ya. Hardcodeado a
      * Bolivia a propósito, igual que el resto de este proyecto.
      */
-    private function normalizarCelular(string $celular): string
+    public static function normalizarCelular(string $celular): string
     {
         $digitos = preg_replace('/\D/', '', $celular);
 

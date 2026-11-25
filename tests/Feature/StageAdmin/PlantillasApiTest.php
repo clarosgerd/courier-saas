@@ -5,6 +5,7 @@ namespace Tests\Feature\StageAdmin;
 use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
 use App\Models\Notificacion;
+use App\Support\WhatsApp\EnvioWhatsApp;
 use App\Support\WhatsApp\WhatsAppSender;
 
 /** StageADMIN · ADM-15 Plantillas de WhatsApp: editor, vista previa, envío automático por evento y estadística. */
@@ -23,12 +24,14 @@ class PlantillasApiTest extends StageAdminTestCase
         {
             public function __construct(private PlantillasApiTest $test) {}
 
-            public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): void
+            public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp
             {
                 if ($this->test->metaCaido) {
                     throw new \RuntimeException('Meta respondió 500');
                 }
                 $this->test->enviados[] = compact('celular', 'plantilla', 'parametros');
+
+                return new EnvioWhatsApp(ok: true, id: 'wamid.'.count($this->test->enviados));
             }
         });
     }
