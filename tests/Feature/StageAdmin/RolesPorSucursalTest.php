@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\StageAdmin;
 
+use App\Actions\CreateGuiaAction;
 use App\Models\Arqueo;
 use App\Models\Branch;
 use App\Models\Ciudad;
@@ -9,6 +10,7 @@ use App\Models\Cliente;
 use App\Models\Excepcion;
 use App\Models\Factura;
 use App\Models\Guia;
+use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
@@ -199,5 +201,59 @@ class RolesPorSucursalTest extends StageAdminTestCase
             $this->assertNull(Cliente::find($c)->sucursal_id); // sin guías: sigue de toda la empresa
         });
         tenancy()->end();
+    }
+
+    public function test_liquidaciones_cod_por_sucursal(): void
+    {
+        $this->empresa('test-sa-liq-suc');
+        $this->usuario('admin@sa-ls.test');
+        $this->usuario('caja@sa-ls.test', 'cajero');
+        $ope = $this->usuario('ope@sa-ls.test', 'operador');
+        [$scz, $lpz, $tSur, $tNorte, $tEmpresa] = $this->tenant->run(function () {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => 'La Paz', 'ciudad_id' => Ciudad::where('codigo', 'LPB')->value('id'), 'address' => 'y']);
+            $comercio = function (string $nombre, ?Branch $s) {
+                $c = Cliente::create(['tipo_persona' => 'CORPORATIVO', 'nombre' => $nombre, 'razon_social' => $nombre, 'nit' => (string) random_int(1000, 9999), 'canal_alta' => 'ADMIN', 'sucursal_id' => $s?->id]);
+                $guia = (new CreateGuiaAction)->handle([
+                    'cliente_id' => $c->id, 'sender_name' => $nombre, 'sender_phone' => '7', 'sender_address' => 'x', 'recipient_name' => 'D', 'recipient_phone' => '7',
+                    'recipient_address' => 'y', 'origin_city' => 'Santa Cruz', 'destination_city' => 'Santa Cruz', 'payment_type' => 'cod', 'cod_amount' => 100,
+                ]);
+                $guia->update(['estado' => 'ENT']);
+                Pago::create(['cliente_id' => $c->id, 'guia_id' => $guia->id, 'concepto' => 'COD', 'medio' => 'EFECTIVO', 'importe' => 100, 'estado' => 'CONFIRMADO', 'pagado_en' => now()->subDay()]);
+
+                return $c->id;
+            };
+
+            return [$scz->id, $lpz->id, $comercio('Tienda Sur', $scz), $comercio('Bazar Norte', $lpz), $comercio('Mayorista', null)];
+        });
+        tenancy()->end();
+        $admin = $this->token('admin@sa-ls.test');
+        $l = "{$this->base}/liquidaciones-cod";
+        $periodo = ['desde' => now()->subDays(7)->toDateString(), 'hasta' => now()->toDateString()];
+
+        // El cajero de la empresa ve lo pendiente de los tres comercios y filtra por sucursal.
+        $tCaja = $this->token('caja@sa-ls.test');
+        $this->como($tCaja)->getJson("{$l}/pendientes")->assertOk()->assertJsonCount(3, 'data');
+        $this->como($tCaja)->getJson("{$l}/pendientes?sucursal_id={$scz}")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.sucursal.abreviatura', 'SCZ');
+
+        // Cajero solo en La Paz: pendiente, lote, generar y gestionar solo lo de comercios de La Paz.
+        $this->como($admin)->patchJson("{$this->base}/admin/usuarios/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz]]])->assertOk();
+        $tOpe = $this->token('ope@sa-ls.test');
+        $this->como($tOpe)->getJson("{$l}/pendientes")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.cliente.id', $tNorte);
+        $this->como($tOpe)->postJson($l, ['cliente_id' => $tSur, ...$periodo])->assertForbidden();
+        $this->como($tOpe)->postJson($l, ['cliente_id' => $tEmpresa, ...$periodo])->assertForbidden();
+        $this->como($tOpe)->postJson("{$l}/lote", $periodo)->assertCreated()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.cliente.id', $tNorte)->assertJsonPath('data.0.sucursal.abreviatura', 'LPZ');
+        $this->como($tOpe)->getJson($l)->assertOk()->assertJsonCount(1, 'data');
+
+        // El cajero de la empresa genera las otras; el de La Paz no las puede ver ni aprobar.
+        $sur = $this->como($tCaja)->postJson($l, ['cliente_id' => $tSur, ...$periodo])->assertCreated()->json('data.id');
+        $this->como($tCaja)->getJson($l)->assertOk()->assertJsonCount(2, 'data');
+        $this->como($tCaja)->getJson("{$l}?sucursal_id={$lpz}")->assertOk()->assertJsonCount(1, 'data');
+        $this->como($tOpe)->getJson("{$l}/{$sur}")->assertForbidden();
+        $this->como($tOpe)->postJson("{$l}/{$sur}/aprobar")->assertForbidden();
+        $this->como($tCaja)->postJson("{$l}/{$sur}/aprobar")->assertOk();
     }
 }

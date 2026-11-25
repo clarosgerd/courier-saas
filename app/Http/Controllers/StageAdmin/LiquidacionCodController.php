@@ -27,9 +27,14 @@ class LiquidacionCodController extends Controller
         $filtros = $request->validate([
             'estado' => ['sometimes', Rule::in(['BORRADOR', 'APROBADA', 'PAGADA'])],
             'cliente_id' => ['sometimes', 'integer'],
+            'sucursal_id' => ['sometimes', 'integer'],
         ]);
+        // Liquidaciones por sucursal: la del comercio (cliente.sucursal_id). Con un rol limitado, solo las de sus sucursales.
+        $permitidas = $this->sucursalesPermitidas($request, 'liquidacion.gestionar');
 
-        $pagina = LiquidacionCod::with('cliente:id,codigo,nombre')->withCount('guias')
+        $pagina = LiquidacionCod::with('cliente:id,codigo,nombre,sucursal_id', 'cliente.sucursal:id,abreviatura')->withCount('guias')
+            ->when($permitidas !== null, fn ($q) => $q->whereHas('cliente', fn ($c) => $c->whereIn('sucursal_id', $permitidas)))
+            ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->whereHas('cliente', fn ($c) => $c->where('sucursal_id', $id)))
             ->when($filtros['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
             ->when($filtros['cliente_id'] ?? null, fn ($q, $id) => $q->where('cliente_id', $id))
             ->latest('id')->paginate(50);
@@ -43,13 +48,18 @@ class LiquidacionCodController extends Controller
     /** Lo pendiente de liquidar por cliente (guías COD entregadas y cobradas, sin liquidación). */
     public function pendientes(Request $request): JsonResponse
     {
-        $datos = $request->validate(['hasta' => ['sometimes', 'date']]);
+        $datos = $request->validate(['hasta' => ['sometimes', 'date'], 'sucursal_id' => ['sometimes', 'integer']]);
+        $permitidas = $this->sucursalesPermitidas($request, 'liquidacion.gestionar');
         $pendientes = $this->liquidaciones->pendientes(isset($datos['hasta']) ? Carbon::parse($datos['hasta']) : null);
-        $clientes = Cliente::whereIn('id', $pendientes->pluck('cliente_id'))->get(['id', 'codigo', 'nombre'])->keyBy('id');
+        $clientes = Cliente::with('sucursal:id,abreviatura')->whereIn('id', $pendientes->pluck('cliente_id'))
+            ->when($permitidas !== null, fn ($q) => $q->whereIn('sucursal_id', $permitidas))
+            ->when($datos['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
+            ->get(['id', 'codigo', 'nombre', 'sucursal_id'])->keyBy('id');
 
-        return response()->json(['data' => $pendientes->map(fn ($p) => [
+        return response()->json(['data' => $pendientes->filter(fn ($p) => isset($clientes[$p['cliente_id']]))->map(fn ($p) => [
             ...$p,
-            'cliente' => ['id' => $p['cliente_id'], 'codigo' => $clientes[$p['cliente_id']]->codigo ?? null, 'nombre' => $clientes[$p['cliente_id']]->nombre ?? null],
+            'cliente' => ['id' => $p['cliente_id'], 'codigo' => $clientes[$p['cliente_id']]->codigo, 'nombre' => $clientes[$p['cliente_id']]->nombre],
+            'sucursal' => $clientes[$p['cliente_id']]->sucursal ? ['id' => $clientes[$p['cliente_id']]->sucursal->id, 'abreviatura' => $clientes[$p['cliente_id']]->sucursal->abreviatura] : null,
         ])->sortBy('cliente.nombre')->values()]);
     }
 
@@ -62,7 +72,9 @@ class LiquidacionCodController extends Controller
             'hasta' => ['required', 'date', 'after_or_equal:desde'],
         ]);
 
-        $liquidacion = $this->liquidaciones->generar(Cliente::findOrFail($datos['cliente_id']), Carbon::parse($datos['desde']), Carbon::parse($datos['hasta']), $request->user());
+        $cliente = Cliente::findOrFail($datos['cliente_id']);
+        $this->exigirPermisoSobreRegistro($request, 'liquidacion.gestionar', $cliente->sucursal_id);
+        $liquidacion = $this->liquidaciones->generar($cliente, Carbon::parse($datos['desde']), Carbon::parse($datos['hasta']), $request->user());
 
         return response()->json(['data' => $this->detalle($liquidacion)], 201);
     }
@@ -71,19 +83,24 @@ class LiquidacionCodController extends Controller
     public function lote(Request $request): JsonResponse
     {
         $datos = $request->validate(['desde' => ['required', 'date'], 'hasta' => ['required', 'date', 'after_or_equal:desde']]);
-        $generadas = $this->liquidaciones->generarLote(Carbon::parse($datos['desde']), Carbon::parse($datos['hasta']), $request->user());
+        // Con un rol limitado, el lote solo genera las de comercios de sus sucursales.
+        $generadas = $this->liquidaciones->generarLote(Carbon::parse($datos['desde']), Carbon::parse($datos['hasta']), $request->user(),
+            $this->sucursalesPermitidas($request, 'liquidacion.gestionar'));
 
-        return response()->json(['data' => $generadas->map(fn (LiquidacionCod $l) => $this->resumen($l->load('cliente:id,codigo,nombre')->loadCount('guias')))->values()], 201);
+        return response()->json(['data' => $generadas->map(fn (LiquidacionCod $l) => $this->resumen($l->load(['cliente:id,codigo,nombre,sucursal_id', 'cliente.sucursal:id,abreviatura'])->loadCount('guias')))->values()], 201);
     }
 
-    public function show(LiquidacionCod $liquidacion): JsonResponse
+    public function show(Request $request, LiquidacionCod $liquidacion): JsonResponse
     {
+        $this->exigirSobreLiquidacion($request, $liquidacion);
+
         return response()->json(['data' => $this->detalle($liquidacion)]);
     }
 
     /** Descartar un borrador: sus guías vuelven a quedar pendientes. */
-    public function destroy(LiquidacionCod $liquidacion): JsonResponse
+    public function destroy(Request $request, LiquidacionCod $liquidacion): JsonResponse
     {
+        $this->exigirSobreLiquidacion($request, $liquidacion);
         $this->liquidaciones->descartar($liquidacion);
 
         return response()->json(['message' => 'Borrador descartado.']);
@@ -91,12 +108,15 @@ class LiquidacionCodController extends Controller
 
     public function aprobar(Request $request, LiquidacionCod $liquidacion): JsonResponse
     {
+        $this->exigirSobreLiquidacion($request, $liquidacion);
+
         return response()->json(['data' => $this->detalle($this->liquidaciones->aprobar($liquidacion, $request->user()))]);
     }
 
     /** "Marcar pagada" con el comprobante del pago al remitente. */
     public function pagar(Request $request, LiquidacionCod $liquidacion): JsonResponse
     {
+        $this->exigirSobreLiquidacion($request, $liquidacion);
         $datos = $request->validate([
             'medio' => ['required', Rule::in(['TRANSFERENCIA', 'EFECTIVO', 'QR', 'CHEQUE'])],
             'comprobante' => ['required', 'string', 'max:100'],
@@ -113,6 +133,8 @@ class LiquidacionCodController extends Controller
         return [
             'id' => $l->id,
             'cliente' => $l->cliente ? ['id' => $l->cliente->id, 'codigo' => $l->cliente->codigo, 'nombre' => $l->cliente->nombre] : null,
+            // La del comercio (cliente.sucursal_id); null = de toda la empresa.
+            'sucursal' => $l->cliente?->sucursal ? ['id' => $l->cliente->sucursal->id, 'abreviatura' => $l->cliente->sucursal->abreviatura] : null,
             'desde' => $l->desde->toDateString(),
             'hasta' => $l->hasta->toDateString(),
             'guias' => (int) ($l->guias_count ?? $l->guias()->count()),
@@ -145,5 +167,11 @@ class LiquidacionCodController extends Controller
             'comprobante_url' => $l->comprobante_url,
             'observaciones' => $l->observaciones,
         ];
+    }
+
+    /** La liquidación es de la sucursal de su comercio (sin sucursal = de toda la empresa). */
+    private function exigirSobreLiquidacion(Request $request, LiquidacionCod $liquidacion): void
+    {
+        $this->exigirPermisoSobreRegistro($request, 'liquidacion.gestionar', $liquidacion->cliente()->value('sucursal_id'));
     }
 }

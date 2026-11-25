@@ -94,11 +94,13 @@ class LiquidacionCodAction
     }
 
     /** @return Collection<int, LiquidacionCod> una por cliente con pendientes en el período */
-    public function generarLote(Carbon $desde, Carbon $hasta, ?User $actor): Collection
+    /** @param  list<int>|null  $sucursales  solo clientes de esas sucursales (roles por sucursal); null = todos */
+    public function generarLote(Carbon $desde, Carbon $hasta, ?User $actor, ?array $sucursales = null): Collection
     {
         $clientes = $this->liquidables(desde: $desde, hasta: $hasta)->distinct()->pluck('cliente_id');
 
-        return Cliente::whereIn('id', $clientes)->orderBy('nombre')->get()
+        return Cliente::whereIn('id', $clientes)->when($sucursales !== null, fn ($q) => $q->whereIn('sucursal_id', $sucursales))
+            ->orderBy('nombre')->get()
             ->map(fn (Cliente $c) => $this->generar($c, $desde, $hasta, $actor));
     }
 
