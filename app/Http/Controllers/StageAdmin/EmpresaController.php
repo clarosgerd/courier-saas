@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Integraciones\ProbadorIntegraciones;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,23 @@ class EmpresaController extends Controller
         }
 
         return response()->json(['data' => $this->datos()]);
+    }
+
+    /**
+     * Pestaña Integraciones: ERPbo, QR, WhatsApp y mapas, con si están configuradas y el resultado de
+     * la última prueba (estado OK / ERROR / SIMULADO / NO_CONFIGURADA, detalle, quién y cuándo).
+     */
+    public function integraciones(ProbadorIntegraciones $probador): JsonResponse
+    {
+        return response()->json(['data' => $probador->estados()]);
+    }
+
+    /** "Probar conexión": prueba la integración ahora y guarda el resultado. */
+    public function probarIntegracion(Request $request, ProbadorIntegraciones $probador, string $integracion): JsonResponse
+    {
+        abort_unless(array_key_exists($integracion, ProbadorIntegraciones::INTEGRACIONES), 404, 'Integración desconocida.');
+
+        return response()->json(['data' => $probador->probar($integracion, $request->user())]);
     }
 
     public function quitarLogo(): JsonResponse

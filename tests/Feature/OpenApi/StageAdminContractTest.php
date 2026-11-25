@@ -37,6 +37,7 @@ class StageAdminContractTest extends TestCase
             '/mostrador/admisiones', '/mostrador/retiros', '/caja/dia', '/facturas', '/liquidaciones-cod', '/cuentas-corrientes',
             '/excepciones', '/excepciones/{excepcion}/resolver', '/admin/reglas-excepcion/evaluar',
             '/admin/roles', '/admin/permisos', '/admin/dispositivos', '/dispositivos',
+            '/admin/empresa/integraciones', '/admin/empresa/integraciones/{integracion}/probar',
             '/admin/flota/alertas', '/admin/vehiculos/{vehiculo}/mantenimientos', '/admin/vehiculos/{vehiculo}/documentos',
         ] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageADMIN");

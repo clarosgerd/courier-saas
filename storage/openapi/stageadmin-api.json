@@ -1752,6 +1752,154 @@
                 }
             }
         },
+        "/admin/empresa/integraciones": {
+            "get": {
+                "operationId": "tenant.admin.empresa.integraciones",
+                "summary": "Pesta\u00f1a Integraciones: ERPbo, QR, WhatsApp y mapas, con si est\u00e1n configuradas y el resultado de\nla \u00faltima prueba (estado OK / ERROR / SIMULADO / NO_CONFIGURADA, detalle, qui\u00e9n y cu\u00e1ndo)",
+                "tags": [
+                    "ADM-02 Empresa y par\u00e1metros"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "codigo": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "facturacion",
+                                                            "qr",
+                                                            "whatsapp",
+                                                            "mapas"
+                                                        ]
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "Facturaci\u00f3n electr\u00f3nica (ERPbo)",
+                                                            "Cobro con QR",
+                                                            "WhatsApp (Meta Cloud API)",
+                                                            "Mapas y geograf\u00eda (PostGIS)"
+                                                        ]
+                                                    },
+                                                    "configurada": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "ultima_prueba": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "codigo",
+                                                    "nombre",
+                                                    "configurada",
+                                                    "ultima_prueba"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/empresa/integraciones/{integracion}/probar": {
+            "post": {
+                "operationId": "tenant.admin.empresa.integraciones.probar",
+                "summary": "\"Probar conexi\u00f3n\": prueba la integraci\u00f3n ahora y guarda el resultado",
+                "tags": [
+                    "ADM-02 Empresa y par\u00e1metros"
+                ],
+                "parameters": [
+                    {
+                        "name": "integracion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "const": "ERROR"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "latencia_ms": {
+                                                    "type": "integer"
+                                                },
+                                                "probado_en": {
+                                                    "type": "string"
+                                                },
+                                                "probado_por": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "nombre",
+                                                "estado",
+                                                "detalle",
+                                                "latencia_ms",
+                                                "probado_en",
+                                                "probado_por"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/sucursales": {
             "get": {
                 "operationId": "tenant.admin.sucursales.index",
@@ -27643,7 +27791,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_121",
+                "operationId": "stageAdmin.almacen.guardarZona_123",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -27768,7 +27916,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_122",
+                "operationId": "stageAdmin.almacen.guardarZona_124",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

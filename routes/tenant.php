@@ -51,6 +51,7 @@ use App\Livewire\Empresa\Login as EmpresaLogin;
 use App\Livewire\Empresa\Servicios\Index as ServiciosIndex;
 use App\Livewire\Empresa\Tarifarios\Editor as TarifarioEditor;
 use App\Livewire\Empresa\Tarifarios\Index as TarifariosIndex;
+use App\Support\Integraciones\ProbadorIntegraciones;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -241,6 +242,9 @@ Route::middleware([
             Route::patch('/empresa', [StageAdminEmpresa::class, 'update'])->name('empresa.update');
             Route::post('/empresa/logo', [StageAdminEmpresa::class, 'subirLogo'])->name('empresa.logo');
             Route::delete('/empresa/logo', [StageAdminEmpresa::class, 'quitarLogo'])->name('empresa.logo.destroy');
+            Route::get('/empresa/integraciones', [StageAdminEmpresa::class, 'integraciones'])->name('empresa.integraciones');
+            Route::post('/empresa/integraciones/{integracion}/probar', [StageAdminEmpresa::class, 'probarIntegracion'])
+                ->whereIn('integracion', array_keys(ProbadorIntegraciones::INTEGRACIONES))->name('empresa.integraciones.probar');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');
