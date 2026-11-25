@@ -18,3 +18,5 @@ Schedule::command('tenants:run logs:archive')->daily();
 Schedule::command('tenants:run reportes:enviar-programados')->dailyAt('06:00');
 // ADM-15: aviso "Día de entrega con ventana" a los destinatarios de las guías de hoy.
 Schedule::command('tenants:run notificaciones:dia-entrega')->dailyAt('07:00');
+// ADM-16: motor de reglas de excepción (sin lectura, riesgo de SLA, faltantes...).
+Schedule::command('tenants:run excepciones:evaluar')->everyFifteenMinutes()->withoutOverlapping();

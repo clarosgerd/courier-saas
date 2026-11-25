@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "a20b7ad5-72d5-4489-b2bd-d7d2bd786fe7",
+        "_postman_id": "33a6f557-0907-45cd-8db1-86caf7c30c79",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -4103,7 +4103,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"tipo\": \"SIN_LECTURA\",\n    \"descripcion\": \"Descripcion\",\n    \"severidad\": \"BAJA\",\n    \"rol_notificar\": \"admin\",\n    \"activa\": true\n}"
+                            "raw": "{\n    \"codigo\": \"SIN-LECT-12\",\n    \"tipo\": \"SIN_LECTURA\",\n    \"descripcion\": \"Pieza en almacén destino sin lectura en 12 h\",\n    \"severidad\": \"MEDIA\",\n    \"rol_notificar\": \"despachador\",\n    \"parametros\": {\n        \"horas\": 12,\n        \"estados\": [\n            \"ALD\"\n        ]\n    }\n}"
                         }
                     }
                 },
@@ -4148,8 +4148,60 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"tipo\": \"Tipo\",\n    \"descripcion\": \"Descripcion\",\n    \"severidad\": \"BAJA\",\n    \"rol_notificar\": \"Rol notificar\",\n    \"activa\": true\n}"
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"tipo\": \"Tipo\",\n    \"descripcion\": \"Descripcion\",\n    \"severidad\": \"BAJA\",\n    \"rol_notificar\": \"Rol notificar\",\n    \"responsable_id\": 1,\n    \"activa\": true\n}"
                         }
+                    }
+                },
+                {
+                    "name": "Reglas excepcion · Evaluar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reglas-excepcion/evaluar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reglas-excepcion",
+                                "evaluar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reglas excepcion · Predeterminadas",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reglas-excepcion/predeterminadas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reglas-excepcion",
+                                "predeterminadas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
                     }
                 },
                 {
@@ -4175,6 +4227,280 @@
                             "query": []
                         },
                         "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Excepciones (bandeja)",
+            "item": [
+                {
+                    "name": "Excepciones · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "ABIERTA, EN_GESTION, CERRADA o \"pendientes\" (default: ABIERTA + EN_GESTION).",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "Tipo",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "severidad",
+                                    "value": "Severidad",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "responsable_id",
+                                    "value": "1",
+                                    "description": "0 = sin responsable.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Número de guía o código de pieza.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Excepciones · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tipo\": \"DANO\",\n    \"severidad\": \"MEDIA\",\n    \"codigo_pieza\": \"EMP-00000001-1/1\",\n    \"detalle\": \"Caja aplastada en el mostrador\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Excepciones · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"responsable_id\": 2\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Notas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion/notas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion",
+                                "notas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"texto\": \"Buscando en el estante B\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Resolver",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion/resolver",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion",
+                                "resolver"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"resolucion\": \"ENCONTRADA\",\n    \"comentario\": \"Estaba mal ubicada en B-03\"\n}"
+                        }
                     }
                 }
             ]
@@ -4735,7 +5061,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_104",
+                    "name": "StageAdmin · Almacen · GuardarZona_112",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -4781,7 +5107,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_105",
+                    "name": "StageAdmin · Almacen · GuardarZona_113",
                     "request": {
                         "method": "PATCH",
                         "header": [

@@ -133,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         // StageADMIN: el panel de la empresa como API (apps React/Android) -- solo lo que usa esa app.
         Scramble::registerApi('stageadmin')
             ->routes(fn (Route $route) => in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password'], true)
-                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.', 'tenant.liquidaciones-cod.', 'tenant.cuentas-corrientes.']))
+                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.', 'tenant.liquidaciones-cod.', 'tenant.cuentas-corrientes.', 'tenant.excepciones.']))
             ->expose('docs/stageadmin', 'docs/stageadmin.json')
             ->withOperationTransformers($sinLogin)
             ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {

@@ -57,6 +57,11 @@ class Excepcion extends Model
         return $this->belongsTo(User::class, 'responsable_id');
     }
 
+    public function notas(): HasMany
+    {
+        return $this->hasMany(ExcepcionNota::class)->orderBy('created_at');
+    }
+
     public function reclamos(): HasMany
     {
         return $this->hasMany(Reclamo::class, 'excepcion_id');

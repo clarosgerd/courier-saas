@@ -18,6 +18,7 @@ use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\CuentaCorrienteController as StageAdminCuentaCorriente;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
+use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
@@ -194,6 +195,16 @@ Route::middleware([
             Route::post('/retiros/{guia}/entregar', [StageAdminMostrador::class, 'entregar'])->name('retiros.entregar');
         });
 
+        // Bandeja de excepciones (LOG-02): lo que detecta el motor de ADM-16 + lo registrado a mano.
+        Route::middleware('role:admin,despachador,operador')->prefix('excepciones')->name('excepciones.')->group(function () {
+            Route::get('/', [StageAdminExcepcion::class, 'index'])->name('index');
+            Route::post('/', [StageAdminExcepcion::class, 'store'])->name('store');
+            Route::get('/{excepcion}', [StageAdminExcepcion::class, 'show'])->whereNumber('excepcion')->name('show');
+            Route::patch('/{excepcion}', [StageAdminExcepcion::class, 'update'])->whereNumber('excepcion')->name('update');
+            Route::post('/{excepcion}/notas', [StageAdminExcepcion::class, 'nota'])->whereNumber('excepcion')->name('notas.store');
+            Route::post('/{excepcion}/resolver', [StageAdminExcepcion::class, 'resolver'])->whereNumber('excepcion')->name('resolver');
+        });
+
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
@@ -263,6 +274,8 @@ Route::middleware([
             Route::get('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'index'])->name('reglas-excepcion.index');
             Route::post('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'store'])->name('reglas-excepcion.store');
             Route::patch('/reglas-excepcion/{regla}', [StageAdminReglaExcepcion::class, 'update'])->whereNumber('regla')->name('reglas-excepcion.update');
+            Route::post('/reglas-excepcion/evaluar', [StageAdminReglaExcepcion::class, 'evaluar'])->name('reglas-excepcion.evaluar');
+            Route::post('/reglas-excepcion/predeterminadas', [StageAdminReglaExcepcion::class, 'predeterminadas'])->name('reglas-excepcion.predeterminadas');
             Route::get('/sla', [StageAdminReglaExcepcion::class, 'sla'])->name('sla');
 
             // ADM-18 Numeración: rangos que consume RangoNumeracion::reservarNumero().

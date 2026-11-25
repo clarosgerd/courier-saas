@@ -67,6 +67,9 @@
             "name": "ADM-16 Reglas de excepci\u00f3n y SLA"
         },
         {
+            "name": "Excepciones (bandeja)"
+        },
+        {
             "name": "ADM-17 Reportes"
         },
         {
@@ -19257,11 +19260,48 @@
                                                     "parametros": {
                                                         "type": "string"
                                                     },
+                                                    "condicion_texto": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                    "Pieza sobrante en la recepci\u00f3n",
+                                                                    "Pieza recibida con da\u00f1o",
+                                                                    "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "evaluable": {
+                                                        "type": "string"
+                                                    },
                                                     "severidad": {
                                                         "type": "string"
                                                     },
                                                     "rol_notificar": {
                                                         "type": "string"
+                                                    },
+                                                    "responsable": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
                                                     },
                                                     "activa": {
                                                         "type": "boolean"
@@ -19276,8 +19316,11 @@
                                                     "tipo",
                                                     "descripcion",
                                                     "parametros",
+                                                    "condicion_texto",
+                                                    "evaluable",
                                                     "severidad",
                                                     "rol_notificar",
+                                                    "responsable",
                                                     "activa",
                                                     "excepciones_abiertas"
                                                 ]
@@ -19313,11 +19356,19 @@
                                                             "Cambio pedido por el destinatario que no se aplic\u00f3.",
                                                             "Dispositivo de mensajero sin sincronizar en N horas."
                                                         ]
+                                                    },
+                                                    "evaluable": {
+                                                        "type": "string"
+                                                    },
+                                                    "parametros": {
+                                                        "type": "string"
                                                     }
                                                 },
                                                 "required": [
                                                     "codigo",
-                                                    "descripcion"
+                                                    "descripcion",
+                                                    "evaluable",
+                                                    "parametros"
                                                 ]
                                             }
                                         }
@@ -19347,27 +19398,37 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "parametros": {
+                                        "type": "object",
+                                        "description": "Seg\u00fan el tipo (ver tipos[].parametros): SIN_LECTURA horas+estados, RIESGO_SLA umbral_pct, FUERA_SECUENCIA y CAMBIO_NO_APLICADO horas. Lo que falte toma el valor por defecto.",
+                                        "properties": {
+                                            "horas": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 720
+                                            },
+                                            "estados": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "umbral_pct": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                            }
+                                        }
+                                    },
                                     "codigo": {
-                                        "type": "string",
-                                        "pattern": "^[A-Z0-9_-]+$",
-                                        "maxLength": 20
+                                        "type": "string"
                                     },
                                     "tipo": {
                                         "type": "string",
-                                        "enum": [
-                                            "SIN_LECTURA",
-                                            "FUERA_SECUENCIA",
-                                            "FALTANTE_MANIFIESTO",
-                                            "SOBRANTE",
-                                            "RIESGO_SLA",
-                                            "DANO",
-                                            "CAMBIO_NO_APLICADO",
-                                            "SIN_SINCRONIZAR"
-                                        ]
+                                        "description": "Uno de GET /admin/reglas-excepcion \u2192 tipos."
                                     },
                                     "descripcion": {
-                                        "type": "string",
-                                        "maxLength": 200
+                                        "type": "string"
                                     },
                                     "severidad": {
                                         "type": "string",
@@ -19382,40 +19443,17 @@
                                             "string",
                                             "null"
                                         ],
-                                        "enum": [
-                                            "admin",
-                                            "operador",
-                                            "despachador",
-                                            "cajero",
-                                            "mensajero",
-                                            "merchant",
-                                            null
-                                        ]
+                                        "description": "Rol al que se avisa por correo lo nuevo que detecta."
+                                    },
+                                    "responsable_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Responsable por defecto: lo detectado nace asignado (EN_GESTION)."
                                     },
                                     "activa": {
                                         "type": "boolean"
-                                    },
-                                    "parametros": {
-                                        "type": "object",
-                                        "properties": {
-                                            "horas": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 720
-                                            },
-                                            "estados": {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "string",
-                                                    "maxLength": 10
-                                                }
-                                            },
-                                            "umbral_pct": {
-                                                "type": "integer",
-                                                "minimum": 1,
-                                                "maximum": 100
-                                            }
-                                        }
                                     }
                                 },
                                 "required": [
@@ -19454,11 +19492,48 @@
                                                 "parametros": {
                                                     "type": "string"
                                                 },
+                                                "condicion_texto": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                "Pieza sobrante en la recepci\u00f3n",
+                                                                "Pieza recibida con da\u00f1o",
+                                                                "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "evaluable": {
+                                                    "type": "string"
+                                                },
                                                 "severidad": {
                                                     "type": "string"
                                                 },
                                                 "rol_notificar": {
                                                     "type": "string"
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
                                                 },
                                                 "activa": {
                                                     "type": "boolean"
@@ -19473,8 +19548,11 @@
                                                 "tipo",
                                                 "descripcion",
                                                 "parametros",
+                                                "condicion_texto",
+                                                "evaluable",
                                                 "severidad",
                                                 "rol_notificar",
+                                                "responsable",
                                                 "activa",
                                                 "excepciones_abiertas"
                                             ]
@@ -19543,6 +19621,12 @@
                                             "null"
                                         ]
                                     },
+                                    "responsable_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
                                     "activa": {
                                         "type": "boolean"
                                     },
@@ -19594,11 +19678,48 @@
                                                 "parametros": {
                                                     "type": "string"
                                                 },
+                                                "condicion_texto": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                "Pieza sobrante en la recepci\u00f3n",
+                                                                "Pieza recibida con da\u00f1o",
+                                                                "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "evaluable": {
+                                                    "type": "string"
+                                                },
                                                 "severidad": {
                                                     "type": "string"
                                                 },
                                                 "rol_notificar": {
                                                     "type": "string"
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
                                                 },
                                                 "activa": {
                                                     "type": "boolean"
@@ -19613,8 +19734,11 @@
                                                 "tipo",
                                                 "descripcion",
                                                 "parametros",
+                                                "condicion_texto",
+                                                "evaluable",
                                                 "severidad",
                                                 "rol_notificar",
+                                                "responsable",
                                                 "activa",
                                                 "excepciones_abiertas"
                                             ]
@@ -19632,6 +19756,90 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reglas-excepcion/evaluar": {
+            "post": {
+                "operationId": "tenant.admin.reglas-excepcion.evaluar",
+                "summary": "Corre el motor ahora (todas las reglas activas) y devuelve qu\u00e9 abri\u00f3, escal\u00f3 y cerr\u00f3",
+                "tags": [
+                    "ADM-16 Reglas de excepci\u00f3n y SLA"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "nuevas": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "escaladas": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "cerradas": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "por_tipo": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "nuevas",
+                                                "escaladas",
+                                                "cerradas",
+                                                "por_tipo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reglas-excepcion/predeterminadas": {
+            "post": {
+                "operationId": "tenant.admin.reglas-excepcion.predeterminadas",
+                "summary": "Carga el juego inicial de reglas (las que falten, por c\u00f3digo): sin lectura 24 h y 48 h,\nfuera de secuencia, faltante, sobrante, da\u00f1o, riesgo de SLA al 80 % y cambio sin resolver en 4 h",
+                "tags": [
+                    "ADM-16 Reglas de excepci\u00f3n y SLA"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -20335,6 +20543,2133 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/excepciones": {
+            "get": {
+                "operationId": "tenant.excepciones.index",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "ABIERTA, EN_GESTION, CERRADA o \"pendientes\" (default: ABIERTA + EN_GESTION).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "severidad",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "responsable_id",
+                        "in": "query",
+                        "description": "0 = sin responsable.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "N\u00famero de gu\u00eda o c\u00f3digo de pieza.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "severidad": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "resolucion": {
+                                                        "type": "string"
+                                                    },
+                                                    "detalle": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "estado"
+                                                        ]
+                                                    },
+                                                    "pieza": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "estado"
+                                                        ]
+                                                    },
+                                                    "ultimo_evento": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "ocurrido_en": {
+                                                                "type": "string"
+                                                            },
+                                                            "hace_horas": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "ocurrido_en",
+                                                            "hace_horas"
+                                                        ]
+                                                    },
+                                                    "sucursal": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "responsable": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "regla_codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "manifiesto_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "detectada_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "antiguedad_horas": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cerrada_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tipo",
+                                                    "severidad",
+                                                    "estado",
+                                                    "resolucion",
+                                                    "detalle",
+                                                    "guia",
+                                                    "pieza",
+                                                    "ultimo_evento",
+                                                    "sucursal",
+                                                    "responsable",
+                                                    "regla_codigo",
+                                                    "manifiesto_id",
+                                                    "detectada_en",
+                                                    "antiguedad_horas",
+                                                    "cerrada_en"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pagina": {
+                                                    "type": "integer"
+                                                },
+                                                "paginas": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "pendientes_por_severidad": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "pagina",
+                                                "paginas",
+                                                "total",
+                                                "pendientes_por_severidad"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.excepciones.store",
+                "summary": "Registrar una excepci\u00f3n a mano (ej. faltante de un inventario, da\u00f1o visto en el mostrador)",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "description": "Uno de los tipos de regla (GET /admin/reglas-excepcion \u2192 tipos)."
+                                    },
+                                    "severidad": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BAJA",
+                                            "MEDIA",
+                                            "ALTA"
+                                        ]
+                                    },
+                                    "codigo_pieza": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "C\u00f3digo de la pieza (o numero_guia)."
+                                    },
+                                    "numero_guia": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "detalle": {
+                                        "type": "string"
+                                    },
+                                    "sucursal_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "responsable_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "severidad",
+                                    "detalle"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "severidad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultimo_evento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "ocurrido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "hace_horas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "ocurrido_en",
+                                                        "hace_horas"
+                                                    ]
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "regla_codigo": {
+                                                    "type": "string"
+                                                },
+                                                "manifiesto_id": {
+                                                    "type": "string"
+                                                },
+                                                "detectada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "antiguedad_horas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "regla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": "string"
+                                                        },
+                                                        "condicion_texto": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                        "Pieza sobrante en la recepci\u00f3n",
+                                                                        "Pieza recibida con da\u00f1o",
+                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "descripcion",
+                                                        "condicion_texto"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "cuando": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "cuando"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "notas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "texto",
+                                                            "autor",
+                                                            "creada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "reclamos": {
+                                                    "type": "string"
+                                                },
+                                                "resoluciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ENCONTRADA",
+                                                                    "REPROGRAMADA",
+                                                                    "RECLAMO",
+                                                                    "PERDIDA",
+                                                                    "FALSA_ALARMA"
+                                                                ]
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "La pieza apareci\u00f3 / se normaliz\u00f3.",
+                                                                    "Se reprogram\u00f3 la entrega.",
+                                                                    "Se convierte en reclamo (queda ligado).",
+                                                                    "Se declara la pieza perdida.",
+                                                                    "No era una excepci\u00f3n real."
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "severidad",
+                                                "estado",
+                                                "resolucion",
+                                                "detalle",
+                                                "guia",
+                                                "pieza",
+                                                "ultimo_evento",
+                                                "sucursal",
+                                                "responsable",
+                                                "regla_codigo",
+                                                "manifiesto_id",
+                                                "detectada_en",
+                                                "antiguedad_horas",
+                                                "cerrada_en",
+                                                "regla",
+                                                "timeline",
+                                                "notas",
+                                                "reclamos",
+                                                "resoluciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/excepciones/{excepcion}": {
+            "get": {
+                "operationId": "tenant.excepciones.show",
+                "summary": "Detalle: timeline completo de la pieza (eventos + lecturas), regla, notas y reclamo",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "parameters": [
+                    {
+                        "name": "excepcion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The excepcion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "severidad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultimo_evento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "ocurrido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "hace_horas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "ocurrido_en",
+                                                        "hace_horas"
+                                                    ]
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "regla_codigo": {
+                                                    "type": "string"
+                                                },
+                                                "manifiesto_id": {
+                                                    "type": "string"
+                                                },
+                                                "detectada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "antiguedad_horas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "regla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": "string"
+                                                        },
+                                                        "condicion_texto": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                        "Pieza sobrante en la recepci\u00f3n",
+                                                                        "Pieza recibida con da\u00f1o",
+                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "descripcion",
+                                                        "condicion_texto"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "cuando": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "cuando"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "notas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "texto",
+                                                            "autor",
+                                                            "creada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "reclamos": {
+                                                    "type": "string"
+                                                },
+                                                "resoluciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ENCONTRADA",
+                                                                    "REPROGRAMADA",
+                                                                    "RECLAMO",
+                                                                    "PERDIDA",
+                                                                    "FALSA_ALARMA"
+                                                                ]
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "La pieza apareci\u00f3 / se normaliz\u00f3.",
+                                                                    "Se reprogram\u00f3 la entrega.",
+                                                                    "Se convierte en reclamo (queda ligado).",
+                                                                    "Se declara la pieza perdida.",
+                                                                    "No era una excepci\u00f3n real."
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "severidad",
+                                                "estado",
+                                                "resolucion",
+                                                "detalle",
+                                                "guia",
+                                                "pieza",
+                                                "ultimo_evento",
+                                                "sucursal",
+                                                "responsable",
+                                                "regla_codigo",
+                                                "manifiesto_id",
+                                                "detectada_en",
+                                                "antiguedad_horas",
+                                                "cerrada_en",
+                                                "regla",
+                                                "timeline",
+                                                "notas",
+                                                "reclamos",
+                                                "resoluciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.excepciones.update",
+                "summary": "Asignar responsable (pasa a EN_GESTION) o cambiar severidad/estado",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "parameters": [
+                    {
+                        "name": "excepcion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The excepcion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "responsable_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "null = quitar responsable."
+                                    },
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ABIERTA",
+                                            "EN_GESTION"
+                                        ]
+                                    },
+                                    "severidad": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BAJA",
+                                            "MEDIA",
+                                            "ALTA"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "severidad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultimo_evento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "ocurrido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "hace_horas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "ocurrido_en",
+                                                        "hace_horas"
+                                                    ]
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "regla_codigo": {
+                                                    "type": "string"
+                                                },
+                                                "manifiesto_id": {
+                                                    "type": "string"
+                                                },
+                                                "detectada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "antiguedad_horas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "regla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": "string"
+                                                        },
+                                                        "condicion_texto": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                        "Pieza sobrante en la recepci\u00f3n",
+                                                                        "Pieza recibida con da\u00f1o",
+                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "descripcion",
+                                                        "condicion_texto"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "cuando": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "cuando"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "notas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "texto",
+                                                            "autor",
+                                                            "creada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "reclamos": {
+                                                    "type": "string"
+                                                },
+                                                "resoluciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ENCONTRADA",
+                                                                    "REPROGRAMADA",
+                                                                    "RECLAMO",
+                                                                    "PERDIDA",
+                                                                    "FALSA_ALARMA"
+                                                                ]
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "La pieza apareci\u00f3 / se normaliz\u00f3.",
+                                                                    "Se reprogram\u00f3 la entrega.",
+                                                                    "Se convierte en reclamo (queda ligado).",
+                                                                    "Se declara la pieza perdida.",
+                                                                    "No era una excepci\u00f3n real."
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "severidad",
+                                                "estado",
+                                                "resolucion",
+                                                "detalle",
+                                                "guia",
+                                                "pieza",
+                                                "ultimo_evento",
+                                                "sucursal",
+                                                "responsable",
+                                                "regla_codigo",
+                                                "manifiesto_id",
+                                                "detectada_en",
+                                                "antiguedad_horas",
+                                                "cerrada_en",
+                                                "regla",
+                                                "timeline",
+                                                "notas",
+                                                "reclamos",
+                                                "resoluciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/excepciones/{excepcion}/notas": {
+            "post": {
+                "operationId": "tenant.excepciones.notas.store",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "parameters": [
+                    {
+                        "name": "excepcion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The excepcion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "texto": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "texto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "severidad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultimo_evento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "ocurrido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "hace_horas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "ocurrido_en",
+                                                        "hace_horas"
+                                                    ]
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "regla_codigo": {
+                                                    "type": "string"
+                                                },
+                                                "manifiesto_id": {
+                                                    "type": "string"
+                                                },
+                                                "detectada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "antiguedad_horas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "regla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": "string"
+                                                        },
+                                                        "condicion_texto": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                        "Pieza sobrante en la recepci\u00f3n",
+                                                                        "Pieza recibida con da\u00f1o",
+                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "descripcion",
+                                                        "condicion_texto"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "cuando": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "cuando"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "notas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "texto",
+                                                            "autor",
+                                                            "creada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "reclamos": {
+                                                    "type": "string"
+                                                },
+                                                "resoluciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ENCONTRADA",
+                                                                    "REPROGRAMADA",
+                                                                    "RECLAMO",
+                                                                    "PERDIDA",
+                                                                    "FALSA_ALARMA"
+                                                                ]
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "La pieza apareci\u00f3 / se normaliz\u00f3.",
+                                                                    "Se reprogram\u00f3 la entrega.",
+                                                                    "Se convierte en reclamo (queda ligado).",
+                                                                    "Se declara la pieza perdida.",
+                                                                    "No era una excepci\u00f3n real."
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "severidad",
+                                                "estado",
+                                                "resolucion",
+                                                "detalle",
+                                                "guia",
+                                                "pieza",
+                                                "ultimo_evento",
+                                                "sucursal",
+                                                "responsable",
+                                                "regla_codigo",
+                                                "manifiesto_id",
+                                                "detectada_en",
+                                                "antiguedad_horas",
+                                                "cerrada_en",
+                                                "regla",
+                                                "timeline",
+                                                "notas",
+                                                "reclamos",
+                                                "resoluciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/excepciones/{excepcion}/resolver": {
+            "post": {
+                "operationId": "tenant.excepciones.resolver",
+                "summary": "Cierra la excepci\u00f3n. RECLAMO abre un reclamo ligado (tipo seg\u00fan la excepci\u00f3n)",
+                "tags": [
+                    "Excepciones (bandeja)"
+                ],
+                "parameters": [
+                    {
+                        "name": "excepcion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The excepcion ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "resolucion": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ENCONTRADA",
+                                            "REPROGRAMADA",
+                                            "RECLAMO",
+                                            "PERDIDA",
+                                            "FALSA_ALARMA"
+                                        ]
+                                    },
+                                    "comentario": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Obligatorio para PERDIDA y FALSA_ALARMA."
+                                    },
+                                    "monto_reclamado": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Solo RECLAMO."
+                                    }
+                                },
+                                "required": [
+                                    "resolucion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "severidad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultimo_evento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "ocurrido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "hace_horas": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "ocurrido_en",
+                                                        "hace_horas"
+                                                    ]
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "responsable": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "regla_codigo": {
+                                                    "type": "string"
+                                                },
+                                                "manifiesto_id": {
+                                                    "type": "string"
+                                                },
+                                                "detectada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "antiguedad_horas": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "regla": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": "string"
+                                                        },
+                                                        "condicion_texto": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
+                                                                        "Pieza sobrante en la recepci\u00f3n",
+                                                                        "Pieza recibida con da\u00f1o",
+                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "descripcion",
+                                                        "condicion_texto"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "cuando": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "cuando"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "notas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "texto",
+                                                            "autor",
+                                                            "creada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "reclamos": {
+                                                    "type": "string"
+                                                },
+                                                "resoluciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ENCONTRADA",
+                                                                    "REPROGRAMADA",
+                                                                    "RECLAMO",
+                                                                    "PERDIDA",
+                                                                    "FALSA_ALARMA"
+                                                                ]
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "La pieza apareci\u00f3 / se normaliz\u00f3.",
+                                                                    "Se reprogram\u00f3 la entrega.",
+                                                                    "Se convierte en reclamo (queda ligado).",
+                                                                    "Se declara la pieza perdida.",
+                                                                    "No era una excepci\u00f3n real."
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "severidad",
+                                                "estado",
+                                                "resolucion",
+                                                "detalle",
+                                                "guia",
+                                                "pieza",
+                                                "ultimo_evento",
+                                                "sucursal",
+                                                "responsable",
+                                                "regla_codigo",
+                                                "manifiesto_id",
+                                                "detectada_en",
+                                                "antiguedad_horas",
+                                                "cerrada_en",
+                                                "regla",
+                                                "timeline",
+                                                "notas",
+                                                "reclamos",
+                                                "resoluciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -21090,7 +23425,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_104",
+                "operationId": "stageAdmin.almacen.guardarZona_112",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -21215,7 +23550,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_105",
+                "operationId": "stageAdmin.almacen.guardarZona_113",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

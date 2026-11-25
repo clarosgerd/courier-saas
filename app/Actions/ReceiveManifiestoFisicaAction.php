@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\Manifiesto;
+use App\Support\Excepciones\MotorExcepciones;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -12,6 +13,9 @@ use Illuminate\Validation\ValidationException;
  * `ReceiveManifiestoItemAction`. A propósito NO cambia el estado de cada
  * guía (mismo criterio que `ReceiveManifestAction` original: llegar a la
  * bodega de destino no es lo mismo que entregarse al destinatario final).
+ *
+ * ADM-16: al cerrar, los faltantes (y sobrantes/dañados) pasan en el acto a la bandeja de
+ * excepciones según las reglas activas, sin esperar la corrida periódica del motor.
  */
 class ReceiveManifiestoFisicaAction
 {
@@ -25,6 +29,7 @@ class ReceiveManifiestoFisicaAction
         }
 
         $despacho->cerrarRecepcionFisica($usuarioId);
+        app(MotorExcepciones::class)->evaluar(['FALTANTE_MANIFIESTO', 'SOBRANTE', 'DANO']);
 
         return $manifiesto->refresh();
     }
