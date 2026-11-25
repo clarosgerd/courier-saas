@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Dispositivo;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,8 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+            // App del mensajero: identificador del celular. La sesión queda atada a él (revocarlo la cierra).
+            'dispositivo' => ['nullable', 'string', 'max:100'],
         ]);
 
         $user = User::where('email', $credentials['email'])->first();
@@ -38,7 +41,7 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => $this->perfil($user),
-            'token' => $user->createToken('api')->plainTextToken,
+            'token' => $user->createToken(! empty($credentials['dispositivo']) ? Dispositivo::nombreToken($credentials['dispositivo']) : 'api')->plainTextToken,
         ]);
     }
 
@@ -81,6 +84,8 @@ class AuthController extends Controller
         return [
             ...$user->only(['id', 'name', 'email', 'role']),
             'debe_cambiar_password' => (bool) $user->debe_cambiar_password,
+            // ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto).
+            'permisos' => $user->permisos(),
             'sucursales' => $user->sucursales()->get(['branches.id', 'abreviatura', 'name'])
                 ->map(fn ($s) => ['id' => $s->id, 'abreviatura' => $s->abreviatura, 'nombre' => $s->name])->values(),
         ];

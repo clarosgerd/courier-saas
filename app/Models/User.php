@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Permisos\CatalogoPermisos;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -61,6 +63,37 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** @var list<string>|null permisos del rol, cacheados en la instancia (una consulta por request) */
+    private ?array $permisosCache = null;
+
+    /**
+     * ADM-04: permisos efectivos del rol del usuario. El admin tiene todos los de la empresa
+     * (no se editan: así nunca queda una empresa sin quien la administre).
+     *
+     * @return list<string>
+     */
+    public function permisos(): array
+    {
+        if ($this->permisosCache === null) {
+            $this->permisosCache = $this->role === 'admin'
+                ? CatalogoPermisos::deAdmin()
+                : DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')
+                    ->where('rol.codigo', $this->role)->orderBy('permiso')->pluck('permiso')->all();
+        }
+
+        return $this->permisosCache;
+    }
+
+    public function tienePermiso(string ...$permisos): bool
+    {
+        return (bool) array_intersect($permisos, $this->permisos());
+    }
+
+    public function dispositivos(): HasMany
+    {
+        return $this->hasMany(Dispositivo::class);
     }
 
     /** ADM-05/06: vehículos que usó o usa (un solo vehículo a la vez). */

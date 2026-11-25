@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Rol;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
@@ -24,7 +25,7 @@ class AccesoUsuarioEmpresa extends Mailable
     {
         $this->empresa = $tenant->name ?? $tenant->id;
         $this->dominio = $tenant->dominioPrincipal();
-        $this->rol = explode(':', User::ROLES[$usuario->role] ?? $usuario->role)[0];
+        $this->rol = Rol::where('codigo', $usuario->role)->value('nombre') ?? explode(':', User::ROLES[$usuario->role] ?? $usuario->role)[0];
     }
 
     public function envelope(): Envelope

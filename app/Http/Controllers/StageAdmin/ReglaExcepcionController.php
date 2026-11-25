@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Excepcion;
 use App\Models\ReglaExcepcion;
 use App\Models\Servicio;
-use App\Models\User;
 use App\Support\Excepciones\MotorExcepciones;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -49,6 +48,7 @@ class ReglaExcepcionController extends Controller
         'SOBRANTE' => ['tipo' => 'SOBRANTE', 'descripcion' => 'Pieza sobrante en la recepción', 'severidad' => 'MEDIA', 'parametros' => []],
         'DANO' => ['tipo' => 'DANO', 'descripcion' => 'Pieza recibida con daño', 'severidad' => 'ALTA', 'rol_notificar' => 'admin', 'parametros' => []],
         'SLA-80' => ['tipo' => 'RIESGO_SLA', 'descripcion' => 'Envío al 80 % del plazo del servicio', 'severidad' => 'MEDIA', 'rol_notificar' => 'despachador', 'parametros' => ['umbral_pct' => 80]],
+        'SIN-SYNC-2H' => ['tipo' => 'SIN_SINCRONIZAR', 'descripcion' => 'Celular de mensajero sin sincronizar en 2 h de jornada', 'severidad' => 'MEDIA', 'rol_notificar' => 'despachador', 'parametros' => ['horas' => 2]],
         'CAMBIO-4H' => ['tipo' => 'CAMBIO_NO_APLICADO', 'descripcion' => 'Cambio del destinatario sin resolver en 4 h', 'severidad' => 'MEDIA', 'rol_notificar' => 'operador', 'parametros' => ['horas' => 4]],
     ];
 
@@ -156,7 +156,8 @@ class ReglaExcepcionController extends Controller
             'DANO' => 'Pieza recibida con daño',
             'RIESGO_SLA' => "Al {$p['umbral_pct']} % del plazo comprometido del servicio",
             'CAMBIO_NO_APLICADO' => "Cambio del destinatario sin resolver en {$p['horas']} h",
-            default => 'Todavía no se evalúa sola (falta el registro de sincronización de los dispositivos)',
+            'SIN_SINCRONIZAR' => "Celular de mensajero sin sincronizar en {$p['horas']} h con la jornada abierta",
+            default => $r->tipo,
         };
     }
 
@@ -167,7 +168,7 @@ class ReglaExcepcionController extends Controller
             'tipo' => ['required', Rule::in(array_keys(self::TIPOS))],
             'descripcion' => ['required', 'string', 'max:200'],
             'severidad' => ['required', Rule::in(['BAJA', 'MEDIA', 'ALTA'])],
-            'rol_notificar' => ['nullable', Rule::in(array_keys(User::ROLES))],
+            'rol_notificar' => ['nullable', 'string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')],
             'responsable_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'activa' => ['boolean'],
             'parametros' => ['sometimes', 'array:horas,estados,umbral_pct'],

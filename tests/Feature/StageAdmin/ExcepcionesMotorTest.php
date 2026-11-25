@@ -32,14 +32,14 @@ class ExcepcionesMotorTest extends StageAdminTestCase
         $r = "{$this->base}/admin/reglas-excepcion";
 
         // Reglas: juego inicial (idempotente) y validación de parámetros por tipo.
-        $this->como($admin)->postJson("{$r}/predeterminadas")->assertCreated()->assertJsonPath('data.creadas', 8);
+        $this->como($admin)->postJson("{$r}/predeterminadas")->assertCreated()->assertJsonPath('data.creadas', 9);
         $this->como($admin)->postJson("{$r}/predeterminadas")->assertOk()->assertJsonPath('data.creadas', 0);
         $this->como($admin)->postJson($r, ['codigo' => 'X1', 'tipo' => 'SIN_LECTURA', 'descripcion' => 'x', 'severidad' => 'BAJA', 'parametros' => ['umbral_pct' => 50]])
             ->assertUnprocessable()->assertJsonValidationErrors('parametros');
         $this->como($admin)->postJson($r, ['codigo' => 'X2', 'tipo' => 'SIN_LECTURA', 'descripcion' => 'x', 'severidad' => 'BAJA', 'parametros' => ['estados' => ['ZZZ']]])
             ->assertUnprocessable()->assertJsonValidationErrors('parametros.estados.0');
-        $reglas = $this->como($admin)->getJson($r)->assertOk()->assertJsonCount(8, 'data')
-            ->assertJsonPath('tipos.7.evaluable', false) // SIN_SINCRONIZAR
+        $reglas = $this->como($admin)->getJson($r)->assertOk()->assertJsonCount(9, 'data')
+            ->assertJsonPath('tipos.7.evaluable', true) // SIN_SINCRONIZAR (dispositivos)
             ->collect('data')->keyBy('codigo');
         $this->assertSame('Sin lectura en 24 h en ALO, ALD, HUB, ARR', $reglas['SIN-LECT-24']['condicion_texto']);
         $this->assertSame('Al 80 % del plazo comprometido del servicio', $reglas['SLA-80']['condicion_texto']);

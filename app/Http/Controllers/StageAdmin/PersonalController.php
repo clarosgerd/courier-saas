@@ -25,14 +25,12 @@ use Illuminate\Validation\Rule;
 #[Group('ADM-05 Personal y mensajeros', weight: 5)]
 class PersonalController extends Controller
 {
-    private const ROLES_PERSONAL = ['admin', 'operador', 'despachador', 'cajero', 'mensajero'];
-
     public const ESTADOS = ['ACTIVO', 'VACACION', 'BAJA', 'SUSPENDIDO'];
 
     public function index(Request $request): JsonResponse
     {
         $filtros = $request->validate([
-            'role' => ['sometimes', Rule::in(self::ROLES_PERSONAL)],
+            'role' => ['sometimes', 'string', 'max:30'],
             'estado_personal' => ['sometimes', Rule::in(self::ESTADOS)],
             'sucursal_id' => ['sometimes', 'integer'],
             'q' => ['sometimes', 'string', 'max:100'],
@@ -122,7 +120,8 @@ class PersonalController extends Controller
 
     private function consulta()
     {
-        return User::whereIn('role', self::ROLES_PERSONAL)
+        // Personal = todo usuario que no es un comercio (roles de sistema y los propios de la empresa).
+        return User::where('role', '<>', 'merchant')
             ->with(['sucursales:id,abreviatura,name', 'zonas:id,codigo,nombre'])
             ->withAvg('calificaciones as puntaje', 'estrellas')
             ->withCount('calificaciones');

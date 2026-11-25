@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Support\Permisos;
+
+use Illuminate\Support\Str;
+
+/**
+ * StageADMIN · ADM-04 -- catálogo de permisos (la "matriz por módulo" de la spec). Cada permiso cubre
+ * un conjunto de rutas de la API por NOMBRE (`rutas`, patrones de Str::is), y el middleware
+ * `EnsurePermiso` lo exige en todo el grupo autenticado: una ruta autenticada que no esté en el
+ * catálogo solo la pasa el rol admin (deny-by-default; `PermisosRutasTest` controla que no quede
+ * ninguna afuera).
+ *
+ * Roles de sistema (tabla `rol`, es_sistema): `admin` tiene todo menos lo del módulo CLI (portal
+ * de comercios) y no se edita; el resto arranca con `PREDETERMINADOS` (= el acceso que había con
+ * los `role:` fijos) y su matriz se puede editar. Los roles propios de la empresa se arman con
+ * cualquier combinación.
+ */
+class CatalogoPermisos
+{
+    public const MODULOS = [
+        'LOG' => 'StageLOG · operación',
+        'MESSENGER' => 'StageMESSENGER · mensajeros',
+        'ADMIN' => 'StageADMIN · gestión de la empresa',
+        'CLI' => 'StageCLI · portal de comercios',
+    ];
+
+    /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
+    public const PERMISOS = [
+        // LOG
+        'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label']],
+        'guia.crear' => ['modulo' => 'LOG', 'descripcion' => 'Registrar guías nuevas (ventanilla / API interna).', 'rutas' => ['tenant.shipments.store']],
+        'guia.evento' => ['modulo' => 'LOG', 'descripcion' => 'Registrar eventos de tracking (estado, POD, GPS).', 'rutas' => ['tenant.shipments.record-event']],
+        'destinatario.enlace' => ['modulo' => 'LOG', 'descripcion' => 'Generar el enlace de autogestión del destinatario.', 'rutas' => ['tenant.shipments.enlace-destinatario']],
+        'destinatario.cambios' => ['modulo' => 'LOG', 'descripcion' => 'Registrar cambios de entrega pedidos por teléfono.', 'rutas' => ['tenant.shipments.cambios-entrega']],
+        'manifiesto.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Armar, despachar y recibir manifiestos.', 'rutas' => ['tenant.manifests.*']],
+        'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
+        // MESSENGER
+        'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
+        'dispositivo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Registrar el celular para usar la app de mensajero.', 'rutas' => ['tenant.dispositivos.*']],
+        // ADMIN
+        'mostrador.atender' => ['modulo' => 'ADMIN', 'descripcion' => 'Mostrador: admitir y cobrar envíos, entregar en ventanilla, caja propia.', 'rutas' => ['tenant.mostrador.*']],
+        'caja.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Caja del día, arqueos de mensajeros y conciliación de pagos.', 'rutas' => ['tenant.caja.*', 'tenant.arqueos.confirmar']],
+        'factura.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Facturación ERPbo: ver, corregir, reintentar y anular.', 'rutas' => ['tenant.facturas.*']],
+        'cuenta_corriente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Cuentas corrientes: abonos, ajustes y cortes mensuales.', 'rutas' => ['tenant.cuentas-corrientes.*']],
+        'liquidacion.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Liquidaciones COD a comercios.', 'rutas' => ['tenant.liquidaciones-cod.*', 'tenant.settlements.index', 'tenant.settlements.show', 'tenant.settlements.store']],
+        'liquidacion.aprobar' => ['modulo' => 'ADMIN', 'descripcion' => 'Aprobar liquidaciones del sistema anterior.', 'rutas' => ['tenant.settlements.approve']],
+        'tablero.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Tablero gerencial y reportes (con envío programado).', 'rutas' => ['tenant.admin.tablero', 'tenant.admin.reportes.*']],
+        'auditoria.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Historial de auditoría.', 'rutas' => ['tenant.audit-logs.index']],
+        'empresa.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Empresa, sucursales, almacenes, zonas, numeración, plantillas y catálogos.', 'rutas' => [
+            'tenant.admin.empresa.*', 'tenant.admin.sucursales.*', 'tenant.admin.almacenes.*', 'tenant.admin.ubicaciones.*',
+            'tenant.admin.zonas.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos',
+        ]],
+        'usuario.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).', 'rutas' => [
+            'tenant.admin.usuarios.*', 'tenant.admin.personal.*', 'tenant.admin.roles.*', 'tenant.admin.permisos', 'tenant.admin.dispositivos.*',
+        ]],
+        'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos y su asignación.', 'rutas' => ['tenant.admin.vehiculos.*']],
+        'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*']],
+        'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
+        'excepcion.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reglas de excepción y SLA.', 'rutas' => ['tenant.admin.reglas-excepcion.*', 'tenant.admin.sla']],
+        // CLI
+        'comercio.api' => ['modulo' => 'CLI', 'descripcion' => 'Portal/API del comercio: sus envíos, cargas masivas, estado de cuenta e integraciones.', 'rutas' => ['tenant.merchant.*']],
+    ];
+
+    /** Rutas autenticadas que cualquiera con sesión puede usar (perfil propio). */
+    public const LIBRES = ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password'];
+
+    /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
+    public const PREDETERMINADOS = [
+        'operador' => ['guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
+        'despachador' => ['guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
+        'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
+        'mensajero' => ['guia.evento', 'jornada.cerrar', 'dispositivo.registrar'],
+        'merchant' => ['comercio.api'],
+    ];
+
+    public const ROLES_SISTEMA = [
+        'admin' => ['Administrador', 'Configura la empresa, usuarios, sucursales, servicios y tarifas. Tiene todos los permisos.'],
+        'operador' => ['Operador', 'Crea guías y atiende a clientes.'],
+        'despachador' => ['Despachador', 'Arma manifiestos, despacha y recibe carga.'],
+        'cajero' => ['Cajero', 'Cobros, arqueos y liquidaciones.'],
+        'mensajero' => ['Mensajero', 'Recojos y entregas desde la app.'],
+        'merchant' => ['Comercio', 'Cliente e-commerce: carga sus envíos por portal o API.'],
+    ];
+
+    /** Todo lo de la empresa (lo que tiene el admin): todo menos el portal de comercios. */
+    public static function deAdmin(): array
+    {
+        return array_keys(array_filter(self::PERMISOS, fn ($p) => $p['modulo'] !== 'CLI'));
+    }
+
+    /** @return list<string> permisos que cubren la ruta (vacío = no está en el catálogo) */
+    public static function paraRuta(?string $nombre): array
+    {
+        if (! $nombre) {
+            return [];
+        }
+
+        return array_keys(array_filter(self::PERMISOS, fn ($p) => Str::is($p['rutas'], $nombre)));
+    }
+
+    public static function existe(string $permiso): bool
+    {
+        return isset(self::PERMISOS[$permiso]);
+    }
+}

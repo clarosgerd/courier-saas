@@ -34,10 +34,8 @@ class MotorExcepciones
         'RIESGO_SLA' => ['umbral_pct' => 80],
         'DANO' => [],
         'CAMBIO_NO_APLICADO' => ['horas' => 4],
+        'SIN_SINCRONIZAR' => ['horas' => 2],
     ];
-
-    /** SIN_SINCRONIZAR necesita el registro de sincronización de los dispositivos (todavía no existe). */
-    public const NO_EVALUABLES = ['SIN_SINCRONIZAR'];
 
     private const SEVERIDAD = ['BAJA' => 1, 'MEDIA' => 2, 'ALTA' => 3];
 
@@ -105,6 +103,7 @@ class MotorExcepciones
             'DANO' => $this->itemsManifiesto('DANADO', 'Recibida con daño en el manifiesto %s.'),
             'RIESGO_SLA' => $this->riesgoSla($ahora, (int) $p['umbral_pct']),
             'CAMBIO_NO_APLICADO' => $this->cambiosNoAplicados(now()->subHours((int) $p['horas'])->format('Y-m-d H:i:s'), (int) $p['horas']),
+            'SIN_SINCRONIZAR' => $this->sinSincronizar($ahora, (int) $p['horas']),
         };
     }
 
@@ -221,13 +220,41 @@ class MotorExcepciones
         }
     }
 
+    /**
+     * Celular ACTIVO de un mensajero con la jornada de hoy abierta que no sincroniza hace N horas
+     * (fuera de jornada no cuenta: de noche el celular está apagado y está bien).
+     */
+    private function sinSincronizar(string $ahora, int $horas): iterable
+    {
+        $filas = DB::select("
+            select d.id as dispositivo_id, d.modelo, u.name as usuario, j.sucursal_id,
+                   floor(extract(epoch from (?::timestamptz - coalesce(d.ultima_sincronizacion_en, d.aprobado_en, d.registrado_en))) / 3600)::int as horas
+            from dispositivo d
+            join users u on u.id = d.user_id
+            join jornada j on j.user_id = d.user_id and j.fecha = ?::date and j.estado = 'ABIERTA'
+            where d.estado = 'ACTIVO'
+              and coalesce(d.ultima_sincronizacion_en, d.aprobado_en, d.registrado_en) < ?::timestamptz - make_interval(hours => ?)",
+            [$ahora, now()->toDateString(), $ahora, $horas]);
+
+        foreach ($filas as $f) {
+            yield [
+                'pieza_id' => null, 'guia_id' => null, 'dispositivo_id' => $f->dispositivo_id, 'sucursal_id' => $f->sucursal_id,
+                'detalle' => "El celular de {$f->usuario}".($f->modelo ? " ({$f->modelo})" : '')." no sincroniza hace {$f->horas} h con la jornada abierta.",
+            ];
+        }
+    }
+
     // ---- Alta, escalado y cierre -----------------------------------------------------------
 
     /** @return 'nuevas'|'escaladas'|null */
     private function registrar(ReglaExcepcion $regla, array $h): ?string
     {
         $abierta = Excepcion::where('tipo', $regla->tipo)->where('estado', '<>', 'CERRADA')
-            ->when($h['pieza_id'], fn ($q, $id) => $q->where('pieza_id', $id), fn ($q) => $q->where('guia_id', $h['guia_id']))
+            ->when(
+                $h['pieza_id'] ?? null,
+                fn ($q, $id) => $q->where('pieza_id', $id),
+                fn ($q) => ! empty($h['dispositivo_id']) ? $q->where('dispositivo_id', $h['dispositivo_id']) : $q->where('guia_id', $h['guia_id']),
+            )
             ->first();
 
         if ($abierta) {
@@ -243,6 +270,7 @@ class MotorExcepciones
         $excepcion = Excepcion::create([
             'regla_id' => $regla->id, 'tipo' => $regla->tipo, 'severidad' => $regla->severidad,
             'guia_id' => $h['guia_id'], 'pieza_id' => $h['pieza_id'], 'manifiesto_id' => $h['manifiesto_id'] ?? null,
+            'dispositivo_id' => $h['dispositivo_id'] ?? null,
             'sucursal_id' => $h['sucursal_id'], 'detalle' => $h['detalle'],
             'responsable_id' => $regla->responsable_id, 'estado' => $regla->responsable_id ? 'EN_GESTION' : 'ABIERTA',
             'detectada_en' => now(),
@@ -263,6 +291,10 @@ class MotorExcepciones
         [$condicion, $resolucion, $nota] = match ($tipo) {
             'SIN_LECTURA', 'FALTANTE_MANIFIESTO' => ["({$conActividad})", 'ENCONTRADA', 'la pieza volvió a leerse'],
             'RIESGO_SLA' => [$guiaFinal, null, 'la guía se cerró'],
+            'SIN_SINCRONIZAR' => ["exists (select 1 from dispositivo d where d.id = excepcion.dispositivo_id and (d.estado <> 'ACTIVO'
+                or d.ultima_sincronizacion_en > excepcion.detectada_en
+                or not exists (select 1 from jornada j where j.user_id = d.user_id and j.estado = 'ABIERTA' and j.fecha = ?::date)))",
+                'ENCONTRADA', 'el celular volvió a sincronizar o terminó la jornada'],
             'CAMBIO_NO_APLICADO' => ["not exists (select 1 from solicitud_cambio_entrega s where s.guia_id = excepcion.guia_id
                 and s.estado in ('PENDIENTE_APROBACION', 'PENDIENTE_PAGO')) or {$guiaFinal}", null, 'el cambio se resolvió'],
             default => [null, null, null], // FUERA_SECUENCIA, SOBRANTE, DANO: las cierra una persona.
@@ -271,9 +303,11 @@ class MotorExcepciones
             return 0;
         }
 
+        $extra = $tipo === 'SIN_SINCRONIZAR' ? [now()->toDateString()] : [];
+
         return DB::update("update excepcion set estado = 'CERRADA', resolucion = ?, cerrada_en = ?,
                 detalle = coalesce(detalle || ' ', '') || ?
-            where tipo = ? and estado <> 'CERRADA' and ({$condicion})", [$resolucion, now(), "[Cerrada sola: {$nota}.]", $tipo]);
+            where tipo = ? and estado <> 'CERRADA' and ({$condicion})", [$resolucion, now(), "[Cerrada sola: {$nota}.]", $tipo, ...$extra]);
     }
 
     // ---- Aviso -----------------------------------------------------------------------------

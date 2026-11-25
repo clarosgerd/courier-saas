@@ -17,6 +17,7 @@ use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\CuentaCorrienteController as StageAdminCuentaCorriente;
+use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositivo;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
@@ -28,6 +29,7 @@ use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ReporteController as StageAdminReporte;
+use App\Http\Controllers\StageAdmin\RolController as StageAdminRol;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
@@ -37,8 +39,10 @@ use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
+use App\Http\Middleware\EnsureDispositivoAprobado;
 use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\EnsurePasswordCambiadaApi;
+use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\RejectSuspendedTenant;
 use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
 use App\Livewire\Empresa\Login as EmpresaLogin;
@@ -134,13 +138,19 @@ Route::middleware([
     });
 
     // Con contraseña temporal solo /me, /password y /logout (EnsurePasswordCambiadaApi).
-    Route::middleware(['auth:sanctum', EnsurePasswordCambiadaApi::class])->group(function () {
+    // ADM-04: cada ruta exige el permiso que la cubre (EnsurePermiso + CatalogoPermisos, reemplaza a
+    // los `role:` fijos) y la app del mensajero opera desde un celular aprobado (EnsureDispositivoAprobado).
+    Route::middleware(['auth:sanctum', EnsurePasswordCambiadaApi::class, EnsurePermiso::class, EnsureDispositivoAprobado::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::post('/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:10,1')->name('password');
 
+        // ADM-04 · Dispositivos, lado app del mensajero: registrar el celular (queda PENDIENTE hasta
+        // que lo aprueban) y consultar su estado (pantalla de espera).
+        Route::post('/dispositivos', [StageAdminDispositivo::class, 'registrar'])->name('dispositivos.registrar');
+
         // StageADMIN · ADM-13 Facturación ERPbo (admin, cajero).
-        Route::middleware('role:admin,cajero')->prefix('facturas')->name('facturas.')->group(function () {
+        Route::prefix('facturas')->name('facturas.')->group(function () {
             Route::get('/', [StageAdminFactura::class, 'index'])->name('index');
             Route::get('/{factura}', [StageAdminFactura::class, 'show'])->whereNumber('factura')->name('show');
             Route::patch('/{factura}', [StageAdminFactura::class, 'update'])->whereNumber('factura')->name('update');
@@ -150,7 +160,7 @@ Route::middleware([
         });
 
         // StageADMIN · ADM-12 Cuentas corrientes y cortes (admin, cajero).
-        Route::middleware('role:admin,cajero')->prefix('cuentas-corrientes')->name('cuentas-corrientes.')->group(function () {
+        Route::prefix('cuentas-corrientes')->name('cuentas-corrientes.')->group(function () {
             Route::get('/', [StageAdminCuentaCorriente::class, 'index'])->name('index');
             Route::get('/cortes', [StageAdminCuentaCorriente::class, 'cortes'])->name('cortes');
             Route::get('/cortes/previsualizar', [StageAdminCuentaCorriente::class, 'previsualizarCorte'])->name('cortes.previsualizar');
@@ -162,7 +172,7 @@ Route::middleware([
         });
 
         // StageADMIN · ADM-14 Liquidaciones COD (admin, cajero).
-        Route::middleware('role:admin,cajero')->prefix('liquidaciones-cod')->name('liquidaciones-cod.')->group(function () {
+        Route::prefix('liquidaciones-cod')->name('liquidaciones-cod.')->group(function () {
             Route::get('/', [StageAdminLiquidacionCod::class, 'index'])->name('index');
             Route::get('/pendientes', [StageAdminLiquidacionCod::class, 'pendientes'])->name('pendientes');
             Route::post('/', [StageAdminLiquidacionCod::class, 'store'])->name('store');
@@ -174,7 +184,7 @@ Route::middleware([
         });
 
         // StageADMIN · ADM-11 Caja y arqueos (admin, cajero).
-        Route::middleware('role:admin,cajero')->prefix('caja')->name('caja.')->group(function () {
+        Route::prefix('caja')->name('caja.')->group(function () {
             Route::get('/dia', [StageAdminCaja::class, 'dia'])->name('dia');
             Route::get('/bandeja', [StageAdminCaja::class, 'bandeja'])->name('bandeja');
             Route::post('/jornadas/{jornada}/arquear', [StageAdminCaja::class, 'arquearJornada'])->whereNumber('jornada')->name('jornadas.arquear');
@@ -183,7 +193,7 @@ Route::middleware([
         });
 
         // StageADMIN · ADM-20/21 Mostrador: atención al público en la sucursal (no solo admin).
-        Route::middleware('role:admin,operador,cajero')->prefix('mostrador')->name('mostrador.')->group(function () {
+        Route::prefix('mostrador')->name('mostrador.')->group(function () {
             Route::get('/clientes', [StageAdminMostrador::class, 'buscarClientes'])->name('clientes.buscar');
             Route::post('/clientes', [StageAdminMostrador::class, 'altaCliente'])->name('clientes.alta');
             Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
@@ -196,7 +206,7 @@ Route::middleware([
         });
 
         // Bandeja de excepciones (LOG-02): lo que detecta el motor de ADM-16 + lo registrado a mano.
-        Route::middleware('role:admin,despachador,operador')->prefix('excepciones')->name('excepciones.')->group(function () {
+        Route::prefix('excepciones')->name('excepciones.')->group(function () {
             Route::get('/', [StageAdminExcepcion::class, 'index'])->name('index');
             Route::post('/', [StageAdminExcepcion::class, 'store'])->name('store');
             Route::get('/{excepcion}', [StageAdminExcepcion::class, 'show'])->whereNumber('excepcion')->name('show');
@@ -206,7 +216,7 @@ Route::middleware([
         });
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
-        Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
 
             // Zonas de reparto (polígonos GeoJSON; direcciones y guías toman su zona por trigger).
@@ -235,7 +245,6 @@ Route::middleware([
             Route::get('/sucursales/{sucursal}', [StageAdminSucursal::class, 'show'])->whereNumber('sucursal')->name('sucursales.show');
             Route::patch('/sucursales/{sucursal}', [StageAdminSucursal::class, 'update'])->whereNumber('sucursal')->name('sucursales.update');
 
-            Route::get('/roles', [StageAdminUsuario::class, 'roles'])->name('roles.index');
             Route::get('/usuarios', [StageAdminUsuario::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios', [StageAdminUsuario::class, 'store'])->name('usuarios.store');
             Route::get('/usuarios/{usuario}', [StageAdminUsuario::class, 'show'])->whereNumber('usuario')->name('usuarios.show');
@@ -270,6 +279,17 @@ Route::middleware([
             Route::get('/recargos/{recargo}', [StageAdminRecargo::class, 'show'])->whereNumber('recargo')->name('recargos.show');
             Route::patch('/recargos/{recargo}', [StageAdminRecargo::class, 'update'])->whereNumber('recargo')->name('recargos.update');
             Route::post('/recargos/{recargo}/vigencias', [StageAdminRecargo::class, 'agregarVigencia'])->whereNumber('recargo')->name('recargos.vigencias.store');
+
+            // ADM-04 Roles y permisos (la matriz solo la edita un admin) y dispositivos de mensajeros.
+            Route::get('/permisos', [StageAdminRol::class, 'permisos'])->name('permisos');
+            Route::get('/roles', [StageAdminRol::class, 'index'])->name('roles.index');
+            Route::post('/roles', [StageAdminRol::class, 'store'])->name('roles.store');
+            Route::get('/roles/{rol}', [StageAdminRol::class, 'show'])->whereNumber('rol')->name('roles.show');
+            Route::patch('/roles/{rol}', [StageAdminRol::class, 'update'])->whereNumber('rol')->name('roles.update');
+            Route::delete('/roles/{rol}', [StageAdminRol::class, 'destroy'])->whereNumber('rol')->name('roles.destroy');
+            Route::get('/dispositivos', [StageAdminDispositivo::class, 'index'])->name('dispositivos.index');
+            Route::post('/dispositivos/{dispositivo}/aprobar', [StageAdminDispositivo::class, 'aprobar'])->whereNumber('dispositivo')->name('dispositivos.aprobar');
+            Route::post('/dispositivos/{dispositivo}/revocar', [StageAdminDispositivo::class, 'revocar'])->whereNumber('dispositivo')->name('dispositivos.revocar');
 
             Route::get('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'index'])->name('reglas-excepcion.index');
             Route::post('/reglas-excepcion', [StageAdminReglaExcepcion::class, 'store'])->name('reglas-excepcion.store');
@@ -331,28 +351,24 @@ Route::middleware([
         });
 
         Route::get('/shipments', [GuiaController::class, 'apiIndex'])
-            ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.index');
 
         // Admision de guia (ventanilla) -- solo quien puede recibir un envio nuevo.
         Route::post('/shipments', [GuiaController::class, 'apiStore'])
-            ->middleware('role:admin,operador')
             ->name('shipments.store');
 
         Route::get('/shipments/{guia}/events', [GuiaController::class, 'apiEvents'])
-            ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.events');
 
         // Etiqueta PDF (T21) -- mismos roles que ven la guia.
         Route::get('/shipments/{guia}/label', [GuiaController::class, 'label'])
-            ->middleware('role:admin,operador,despachador,cajero')
             ->name('shipments.label');
 
         // Sync offline-first de la app del mensajero (T45) -- estado + POD + GPS,
         // idempotente (ver EnsureIdempotency). El controller valida ademas que
         // un mensajero solo toque sus propias guias.
         Route::post('/shipments/{guia}/record-event', [GuiaController::class, 'recordEvent'])
-            ->middleware(['role:admin,despachador,mensajero', 'idempotent'])
+            ->middleware('idempotent')
             ->name('shipments.record-event');
 
         // Autogestión del destinatario (fase 8), lado interno: generar un
@@ -360,10 +376,8 @@ Route::middleware([
         // teléfono (canal CALLCENTER, el único que no exige verificado_otp
         // para DIRECCION/RETIRO_SUCURSAL/AUTORIZADO).
         Route::post('/shipments/{guia}/enlace-destinatario', [GuiaController::class, 'enlaceDestinatario'])
-            ->middleware('role:admin,operador,despachador')
             ->name('shipments.enlace-destinatario');
         Route::post('/shipments/{guia}/cambios-entrega', [GuiaController::class, 'registrarCambioEntrega'])
-            ->middleware('role:admin,operador')
             ->name('shipments.cambios-entrega');
 
         // "Cierre de mensajero" sobre pago+jornada -- diseño nuevo (no una
@@ -371,15 +385,13 @@ Route::middleware([
         // DeclararArqueoAction. Settlement/SettlementController (T22) sigue
         // activo en paralelo, sin tocarse.
         Route::post('/jornada/arqueo', [ArqueoController::class, 'declarar'])
-            ->middleware('role:admin,mensajero')
             ->name('jornada.arqueo.declarar');
         Route::post('/arqueos/{arqueo}/confirmar', [ArqueoController::class, 'confirmar'])
-            ->middleware('role:admin,cajero')
             ->name('arqueos.confirmar');
 
         // Manifiestos y bodega (T19, cutover a manifiesto/despacho/manifiesto_item
         // en la fase 6 de STAGE-CARGO) -- solo despachador/admin maneja esto.
-        Route::middleware('role:admin,despachador')->prefix('manifests')->name('manifests.')->group(function () {
+        Route::prefix('manifests')->name('manifests.')->group(function () {
             Route::get('/', [ManifestController::class, 'index'])->name('index');
             Route::post('/', [ManifestController::class, 'store'])->name('store');
             Route::get('/{manifiesto}', [ManifestController::class, 'show'])->name('show');
@@ -394,27 +406,23 @@ Route::middleware([
         // de funciones, prevencion de fraude interno, mismo criterio que el charter
         // pide para cambios de tarifa).
         Route::prefix('settlements')->name('settlements.')->group(function () {
-            Route::middleware('role:admin,cajero')->group(function () {
-                Route::get('/', [SettlementController::class, 'index'])->name('index');
-                Route::get('/{settlement}', [SettlementController::class, 'show'])->name('show');
-                Route::post('/', [SettlementController::class, 'store'])->name('store');
-            });
+            Route::get('/', [SettlementController::class, 'index'])->name('index');
+            Route::get('/{settlement}', [SettlementController::class, 'show'])->name('show');
+            Route::post('/', [SettlementController::class, 'store'])->name('store');
 
             Route::post('/{settlement}/approve', [SettlementController::class, 'approve'])
-                ->middleware('role:admin')
                 ->name('approve');
         });
 
         // Auditoria (T23) -- exclusivo admin (el charter dice admin/supervisor,
         // no existe rol supervisor en nuestro modelo de 5 roles).
         Route::get('/audit-logs', [AuditLogController::class, 'index'])
-            ->middleware('role:admin')
             ->name('audit-logs.index');
 
         // API para comercios (T62) -- siempre scoped al propio comercio
         // autenticado (ver MerchantController), nunca confía en un merchant_id
         // del request.
-        Route::middleware('role:merchant')->prefix('merchant')->name('merchant.')->group(function () {
+        Route::prefix('merchant')->name('merchant.')->group(function () {
             Route::get('/shipments', [MerchantController::class, 'shipments'])->name('shipments.index');
             Route::post('/shipments', [MerchantController::class, 'storeShipment'])->name('shipments.store');
             Route::post('/shipments/bulk', [MerchantController::class, 'bulkUpload'])->name('shipments.bulk');

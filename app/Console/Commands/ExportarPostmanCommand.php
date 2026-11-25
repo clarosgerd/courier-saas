@@ -87,6 +87,13 @@ class ExportarPostmanCommand extends Command
                 'plantilla_ext' => 'guia_en_camino', 'estado_meta' => 'APROBADA', 'activa' => true,
                 'botones' => [['tipo' => 'URL', 'texto' => 'Ver envío', 'url' => 'https://empresa.courier-saas.test/?guia={{1}}']],
             ],
+            'POST /admin/roles' => [
+                'codigo' => 'supervisor_log', 'nombre' => 'Supervisor de operaciones', 'descripcion' => 'Bandeja de excepciones y usuarios',
+                'permisos' => ['guia.ver', 'excepcion.gestionar', 'usuario.gestionar'],
+            ],
+            'PATCH /admin/roles/{rol}' => ['permisos' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar']],
+            'POST /dispositivos' => ['identificador' => 'android-7f3a9c21e0b4', 'modelo' => 'Samsung A14', 'plataforma' => 'android', 'version_app' => '1.4.0', 'token_push' => 'fcm-token'],
+            'POST /admin/dispositivos/{dispositivo}/revocar' => ['motivo' => 'Celular robado'],
             'POST /admin/reglas-excepcion' => [
                 'codigo' => 'SIN-LECT-12', 'tipo' => 'SIN_LECTURA', 'descripcion' => 'Pieza en almacén destino sin lectura en 12 h',
                 'severidad' => 'MEDIA', 'rol_notificar' => 'despachador', 'parametros' => ['horas' => 12, 'estados' => ['ALD']],

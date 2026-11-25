@@ -1,8 +1,8 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "33a6f557-0907-45cd-8db1-86caf7c30c79",
-        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
+        "_postman_id": "ea1c5b08-482f-4d8a-8ee1-fbfad745b162",
+        "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -728,28 +728,40 @@
             "name": "ADM-04 Usuarios y roles",
             "item": [
                 {
-                    "name": "Roles · Listar",
+                    "name": "Dispositivos · Registrar",
                     "request": {
-                        "method": "GET",
+                        "method": "POST",
                         "header": [
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/admin/roles",
+                            "raw": "{{baseUrl}}/dispositivos",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
-                                "admin",
-                                "roles"
+                                "dispositivos"
                             ],
                             "variable": [],
                             "query": []
                         },
-                        "description": null
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"identificador\": \"android-7f3a9c21e0b4\",\n    \"modelo\": \"Samsung A14\",\n    \"plataforma\": \"android\",\n    \"version_app\": \"1.4.0\",\n    \"token_push\": \"fcm-token\"\n}"
+                        }
                     }
                 },
                 {
@@ -775,7 +787,7 @@
                             "query": [
                                 {
                                     "key": "role",
-                                    "value": "admin",
+                                    "value": "Role",
                                     "description": null,
                                     "disabled": true
                                 },
@@ -913,7 +925,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"name\": \"Name\",\n    \"phone\": \"70000000\",\n    \"role\": \"admin\"\n}"
+                            "raw": "{\n    \"name\": \"Name\",\n    \"phone\": \"70000000\",\n    \"role\": \"Role\"\n}"
                         }
                     }
                 },
@@ -1015,6 +1027,320 @@
                         },
                         "description": null
                     }
+                },
+                {
+                    "name": "Permisos",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/permisos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "permisos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Roles · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/roles",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "roles"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Roles · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/roles",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "roles"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"supervisor_log\",\n    \"nombre\": \"Supervisor de operaciones\",\n    \"descripcion\": \"Bandeja de excepciones y usuarios\",\n    \"permisos\": [\n        \"guia.ver\",\n        \"excepcion.gestionar\",\n        \"usuario.gestionar\"\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Roles · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/roles/:rol",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "roles",
+                                ":rol"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rol",
+                                    "value": "1",
+                                    "description": "The rol ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Roles · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/roles/:rol",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "roles",
+                                ":rol"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rol",
+                                    "value": "1",
+                                    "description": "The rol ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"permisos\": [\n        \"guia.ver\",\n        \"mostrador.atender\",\n        \"caja.gestionar\",\n        \"cuenta_corriente.gestionar\",\n        \"liquidacion.gestionar\"\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Roles · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/roles/:rol",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "roles",
+                                ":rol"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rol",
+                                    "value": "1",
+                                    "description": "The rol ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Dispositivos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/dispositivos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "dispositivos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "PENDIENTE, ACTIVO o REVOCADO.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "user_id",
+                                    "value": "1",
+                                    "description": "Dispositivos de un usuario (\"ver dispositivos\" de la pestaña Usuarios).",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Dispositivos · Aprobar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/dispositivos/:dispositivo/aprobar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "dispositivos",
+                                ":dispositivo",
+                                "aprobar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "dispositivo",
+                                    "value": "1",
+                                    "description": "The dispositivo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Dispositivos · Revocar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/dispositivos/:dispositivo/revocar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "dispositivos",
+                                ":dispositivo",
+                                "revocar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "dispositivo",
+                                    "value": "1",
+                                    "description": "The dispositivo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Celular robado\"\n}"
+                        }
+                    }
                 }
             ]
         },
@@ -1044,7 +1370,7 @@
                             "query": [
                                 {
                                     "key": "role",
-                                    "value": "admin",
+                                    "value": "Role",
                                     "description": null,
                                     "disabled": true
                                 },
@@ -5061,7 +5387,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_112",
+                    "name": "StageAdmin · Almacen · GuardarZona_121",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -5107,7 +5433,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_113",
+                    "name": "StageAdmin · Almacen · GuardarZona_122",
                     "request": {
                         "method": "PATCH",
                         "header": [

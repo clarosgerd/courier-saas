@@ -16,36 +16,39 @@ use Illuminate\Validation\ValidationException;
  * StageADMIN · ADM-04 Usuarios y roles (solo admin). Personal de la empresa: los clientes
  * e-commerce (`merchant`) se dan de alta por Clientes (ADM-10), no acá.
  *
- * Roles: hoy son los fijos de `users.role` (un rol por usuario). La matriz de permisos editable
- * por rol y los dispositivos de mensajeros del modelo v5 quedan para una siguiente etapa.
+ * Roles: `users.role` guarda el código de un rol de la tabla `rol` (un rol por usuario): los de
+ * sistema o los propios de la empresa, con su matriz de permisos (RolController). Asignar el rol
+ * admin solo lo puede hacer otro admin.
  */
 #[Group('ADM-04 Usuarios y roles', weight: 4)]
 class UsuarioController extends Controller
 {
-    private const ROLES_PERSONAL = ['admin', 'operador', 'despachador', 'cajero', 'mensajero'];
-
     public function __construct(private AccesoUsuarioAction $acceso) {}
 
-    public function roles(): JsonResponse
+    /** Roles asignables al personal: todos menos el de comercios. */
+    private function reglaRol(): array
     {
-        return response()->json(['data' => collect(self::ROLES_PERSONAL)->map(fn ($rol) => [
-            'codigo' => $rol,
-            'nombre' => explode(':', User::ROLES[$rol])[0],
-            'descripcion' => trim(explode(':', User::ROLES[$rol], 2)[1]),
-        ])]);
+        return ['string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')];
+    }
+
+    private function exigirAdminParaRolAdmin(Request $request, ?string $rol): void
+    {
+        if ($rol === 'admin' && ! $request->user()->isAdmin()) {
+            throw ValidationException::withMessages(['role' => 'Solo un administrador puede dar el rol de administrador.']);
+        }
     }
 
     public function index(Request $request): JsonResponse
     {
         $filtros = $request->validate([
-            'role' => ['sometimes', Rule::in(self::ROLES_PERSONAL)],
+            'role' => ['sometimes', 'string', 'max:30'],
             'activo' => ['sometimes', 'boolean'],
             'sucursal_id' => ['sometimes', 'integer'],
             'q' => ['sometimes', 'string', 'max:100'],
         ]);
 
         $pagina = User::with('sucursales:id,abreviatura,name')
-            ->whereIn('role', self::ROLES_PERSONAL)
+            ->where('role', '<>', 'merchant')
             ->when($filtros['role'] ?? null, fn ($q, $rol) => $q->where('role', $rol))
             ->when(isset($filtros['activo']), fn ($q) => $q->where('is_active', $request->boolean('activo')))
             ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where(fn ($w) => $w
@@ -73,10 +76,11 @@ class UsuarioController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'phone' => ['nullable', 'string', 'max:30'],
-            'role' => ['required', Rule::in(self::ROLES_PERSONAL)],
+            'role' => ['required', ...$this->reglaRol()],
             'sucursal_ids' => ['sometimes', 'array'],
             'sucursal_ids.*' => ['integer', Rule::exists('branches', 'id')],
-        ], ['email.unique' => 'Ya hay un usuario con ese correo en la empresa.']);
+        ], ['email.unique' => 'Ya hay un usuario con ese correo en la empresa.', 'role.exists' => 'Ese rol no existe.']);
+        $this->exigirAdminParaRolAdmin($request, $datos['role']);
 
         $resultado = $this->acceso->invitar($datos);
 
@@ -93,14 +97,18 @@ class UsuarioController extends Controller
         $datos = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
-            'role' => ['sometimes', Rule::in(self::ROLES_PERSONAL)],
+            'role' => ['sometimes', ...$this->reglaRol()],
             'sucursal_ids' => ['sometimes', 'array'],
             'sucursal_ids.*' => ['integer', Rule::exists('branches', 'id')],
-        ]);
+        ], ['role.exists' => 'Ese rol no existe.']);
 
         if (isset($datos['role']) && $datos['role'] !== $user->role) {
             if ($user->is($request->user())) {
                 throw ValidationException::withMessages(['role' => 'No podés cambiar tu propio rol.']);
+            }
+            $this->exigirAdminParaRolAdmin($request, $datos['role']);
+            if ($user->isAdmin() && ! $request->user()->isAdmin()) {
+                throw ValidationException::withMessages(['role' => 'Solo un administrador puede cambiar el rol de otro administrador.']);
             }
             $this->acceso->exigirOtroAdminActivo($user);
         }
@@ -139,7 +147,7 @@ class UsuarioController extends Controller
 
     private function personal(int $id): User
     {
-        return User::with('sucursales:id,abreviatura,name')->whereIn('role', self::ROLES_PERSONAL)->findOrFail($id);
+        return User::with('sucursales:id,abreviatura,name')->where('role', '<>', 'merchant')->findOrFail($id);
     }
 
     private function json(User $u): array

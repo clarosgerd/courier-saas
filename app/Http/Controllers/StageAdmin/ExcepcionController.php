@@ -63,7 +63,7 @@ class ExcepcionController extends Controller
         ]);
         $estado = $f['estado'] ?? 'pendientes';
 
-        $pagina = Excepcion::with(['guia:id,numero,estado', 'pieza:id,codigo,estado', 'sucursal:id,abreviatura,name', 'responsable:id,name', 'regla:id,codigo'])
+        $pagina = Excepcion::with(['guia:id,numero,estado', 'pieza:id,codigo,estado', 'sucursal:id,abreviatura,name', 'responsable:id,name', 'regla:id,codigo', 'dispositivo.user:id,name'])
             ->when($estado === 'pendientes', fn ($q) => $q->where('estado', '<>', 'CERRADA'), fn ($q) => $q->where('estado', $estado))
             ->when($f['tipo'] ?? null, fn ($q, $v) => $q->where('tipo', $v))
             ->when($f['severidad'] ?? null, fn ($q, $v) => $q->where('severidad', $v))
@@ -289,6 +289,7 @@ class ExcepcionController extends Controller
             'responsable' => $e->responsable ? ['id' => $e->responsable->id, 'nombre' => $e->responsable->name] : null,
             'regla_codigo' => $e->regla?->codigo,
             'manifiesto_id' => $e->manifiesto_id,
+            'dispositivo' => $e->dispositivo ? ['id' => $e->dispositivo->id, 'modelo' => $e->dispositivo->modelo, 'usuario' => $e->dispositivo->user?->name] : null,
             'detectada_en' => $e->detectada_en?->toIso8601String(),
             'antiguedad_horas' => $this->horasDesde($e->detectada_en),
             'cerrada_en' => $e->cerrada_en?->toIso8601String(),

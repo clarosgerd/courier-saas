@@ -18,7 +18,7 @@ class Excepcion extends Model
     protected $attributes = ['estado' => 'ABIERTA'];
 
     protected $fillable = [
-        'regla_id', 'tipo', 'severidad', 'guia_id', 'pieza_id', 'manifiesto_id', 'sucursal_id',
+        'regla_id', 'tipo', 'severidad', 'guia_id', 'pieza_id', 'manifiesto_id', 'sucursal_id', 'dispositivo_id',
         'detalle', 'estado', 'responsable_id', 'resolucion', 'detectada_en', 'cerrada_en',
     ];
 
@@ -45,6 +45,11 @@ class Excepcion extends Model
     public function manifiesto(): BelongsTo
     {
         return $this->belongsTo(Manifiesto::class);
+    }
+
+    public function dispositivo(): BelongsTo
+    {
+        return $this->belongsTo(Dispositivo::class);
     }
 
     public function sucursal(): BelongsTo

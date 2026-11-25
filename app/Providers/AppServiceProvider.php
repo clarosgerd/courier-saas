@@ -133,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         // StageADMIN: el panel de la empresa como API (apps React/Android) -- solo lo que usa esa app.
         Scramble::registerApi('stageadmin')
             ->routes(fn (Route $route) => in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password'], true)
-                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.', 'tenant.liquidaciones-cod.', 'tenant.cuentas-corrientes.', 'tenant.excepciones.']))
+                || Str::startsWith((string) $route->getName(), ['tenant.admin.', 'tenant.mostrador.', 'tenant.caja.', 'tenant.facturas.', 'tenant.liquidaciones-cod.', 'tenant.cuentas-corrientes.', 'tenant.excepciones.', 'tenant.dispositivos.']))
             ->expose('docs/stageadmin', 'docs/stageadmin.json')
             ->withOperationTransformers($sinLogin)
             ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
@@ -142,7 +142,8 @@ class AppServiceProvider extends ServiceProvider
                     ."- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n"
                     ."- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n"
                     ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n"
-                    ."- Roles: `/admin/*` solo admin; `/mostrador/*` admin, operador y cajero; `/caja/*`, `/facturas/*`, `/liquidaciones-cod/*` y `/cuentas-corrientes/*` admin y cajero (403 si no).\n"
+                    ."- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n"
+                    ."- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n"
                     .'- Errores de validación: 422 con `errors` por campo, en español.';
                 $bearer($document);
 

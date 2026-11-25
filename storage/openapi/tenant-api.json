@@ -107,6 +107,14 @@
                                     },
                                     "password": {
                                         "type": "string"
+                                    },
+                                    "dispositivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "App del mensajero: identificador del celular. La sesi\u00f3n queda atada a \u00e9l (revocarlo la cierra).",
+                                        "maxLength": 100
                                     }
                                 },
                                 "required": [
@@ -143,6 +151,16 @@
                                                 "debe_cambiar_password": {
                                                     "type": "boolean"
                                                 },
+                                                "permisos": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
                                                 "sucursales": {
                                                     "type": "array",
                                                     "items": {
@@ -172,6 +190,7 @@
                                                 "email",
                                                 "role",
                                                 "debe_cambiar_password",
+                                                "permisos",
                                                 "sucursales"
                                             ]
                                         },
@@ -255,6 +274,16 @@
                                         "debe_cambiar_password": {
                                             "type": "boolean"
                                         },
+                                        "permisos": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "sucursales": {
                                             "type": "array",
                                             "items": {
@@ -284,6 +313,7 @@
                                         "email",
                                         "role",
                                         "debe_cambiar_password",
+                                        "permisos",
                                         "sucursales"
                                     ]
                                 }
@@ -352,6 +382,16 @@
                                         "debe_cambiar_password": {
                                             "type": "boolean"
                                         },
+                                        "permisos": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
                                         "sucursales": {
                                             "type": "array",
                                             "items": {
@@ -381,6 +421,7 @@
                                         "email",
                                         "role",
                                         "debe_cambiar_password",
+                                        "permisos",
                                         "sucursales"
                                     ]
                                 }
@@ -1093,6 +1134,9 @@
                                                 "type": "integer",
                                                 "minimum": 100,
                                                 "maximum": 50000
+                                            },
+                                            "exigir_dispositivo": {
+                                                "type": "boolean"
                                             }
                                         }
                                     },
@@ -3120,54 +3164,72 @@
                 }
             }
         },
-        "/admin/roles": {
-            "get": {
-                "operationId": "tenant.admin.roles.index",
+        "/dispositivos": {
+            "post": {
+                "operationId": "tenant.dispositivos.registrar",
+                "summary": "App del mensajero: registrar este celular (o actualizar modelo/versi\u00f3n/push si ya es suyo).\nResponde el estado: PENDIENTE (pantalla de espera), ACTIVO o REVOCADO. Se puede llamar de\nnuevo para consultar el estado",
                 "tags": [
                     "ADM-04 Usuarios y roles"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "identificador": {
+                                        "type": "string",
+                                        "description": "ID estable del celular (lo genera la app en la instalaci\u00f3n)."
+                                    },
+                                    "modelo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Modelo detectado (ej. Samsung A14)."
+                                    },
+                                    "plataforma": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "android / ios."
+                                    },
+                                    "version_app": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "token_push": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Token FCM para notificaciones."
+                                    }
+                                },
+                                "required": [
+                                    "identificador"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "codigo": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "admin",
-                                                            "operador",
-                                                            "despachador",
-                                                            "cajero",
-                                                            "mensajero"
-                                                        ]
-                                                    },
-                                                    "nombre": {},
-                                                    "descripcion": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "codigo",
-                                                    "nombre",
-                                                    "descripcion"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
+                                    "type": "string"
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3187,13 +3249,7 @@
                         "in": "query",
                         "schema": {
                             "type": "string",
-                            "enum": [
-                                "admin",
-                                "operador",
-                                "despachador",
-                                "cajero",
-                                "mensajero"
-                            ]
+                            "maxLength": 30
                         }
                     },
                     {
@@ -3372,14 +3428,7 @@
                                         "maxLength": 30
                                     },
                                     "role": {
-                                        "type": "string",
-                                        "enum": [
-                                            "admin",
-                                            "operador",
-                                            "despachador",
-                                            "cajero",
-                                            "mensajero"
-                                        ]
+                                        "type": "string"
                                     },
                                     "sucursal_ids": {
                                         "type": "array",
@@ -3652,14 +3701,7 @@
                                         "maxLength": 30
                                     },
                                     "role": {
-                                        "type": "string",
-                                        "enum": [
-                                            "admin",
-                                            "operador",
-                                            "despachador",
-                                            "cajero",
-                                            "mensajero"
-                                        ]
+                                        "type": "string"
                                     },
                                     "sucursal_ids": {
                                         "type": "array",
@@ -4124,6 +4166,1471 @@
                 }
             }
         },
+        "/admin/permisos": {
+            "get": {
+                "operationId": "tenant.admin.permisos",
+                "summary": "Cat\u00e1logo de permisos agrupado por m\u00f3dulo (filas de la matriz)",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "modulo": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "LOG",
+                                                            "MESSENGER",
+                                                            "ADMIN",
+                                                            "CLI"
+                                                        ]
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "StageLOG \u00b7 operaci\u00f3n",
+                                                            "StageMESSENGER \u00b7 mensajeros",
+                                                            "StageADMIN \u00b7 gesti\u00f3n de la empresa",
+                                                            "StageCLI \u00b7 portal de comercios"
+                                                        ]
+                                                    },
+                                                    "permisos": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "codigo": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "guia.ver",
+                                                                        "guia.crear",
+                                                                        "guia.evento",
+                                                                        "destinatario.enlace",
+                                                                        "destinatario.cambios",
+                                                                        "manifiesto.gestionar",
+                                                                        "excepcion.gestionar",
+                                                                        "jornada.cerrar",
+                                                                        "dispositivo.registrar",
+                                                                        "mostrador.atender",
+                                                                        "caja.gestionar",
+                                                                        "factura.gestionar",
+                                                                        "cuenta_corriente.gestionar",
+                                                                        "liquidacion.gestionar",
+                                                                        "liquidacion.aprobar",
+                                                                        "tablero.ver",
+                                                                        "auditoria.ver",
+                                                                        "empresa.configurar",
+                                                                        "usuario.gestionar",
+                                                                        "flota.gestionar",
+                                                                        "tarifa.editar",
+                                                                        "cliente.gestionar",
+                                                                        "excepcion.configurar",
+                                                                        "comercio.api"
+                                                                    ]
+                                                                },
+                                                                "descripcion": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Ver gu\u00edas, su historial y reimprimir etiquetas.",
+                                                                        "Registrar gu\u00edas nuevas (ventanilla / API interna).",
+                                                                        "Registrar eventos de tracking (estado, POD, GPS).",
+                                                                        "Generar el enlace de autogesti\u00f3n del destinatario.",
+                                                                        "Registrar cambios de entrega pedidos por tel\u00e9fono.",
+                                                                        "Armar, despachar y recibir manifiestos.",
+                                                                        "Bandeja de excepciones: asignar, comentar y resolver.",
+                                                                        "Declarar el efectivo al cerrar la jornada.",
+                                                                        "Registrar el celular para usar la app de mensajero.",
+                                                                        "Mostrador: admitir y cobrar env\u00edos, entregar en ventanilla, caja propia.",
+                                                                        "Caja del d\u00eda, arqueos de mensajeros y conciliaci\u00f3n de pagos.",
+                                                                        "Facturaci\u00f3n ERPbo: ver, corregir, reintentar y anular.",
+                                                                        "Cuentas corrientes: abonos, ajustes y cortes mensuales.",
+                                                                        "Liquidaciones COD a comercios.",
+                                                                        "Aprobar liquidaciones del sistema anterior.",
+                                                                        "Tablero gerencial y reportes (con env\u00edo programado).",
+                                                                        "Historial de auditor\u00eda.",
+                                                                        "Empresa, sucursales, almacenes, zonas, numeraci\u00f3n, plantillas y cat\u00e1logos.",
+                                                                        "Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).",
+                                                                        "Veh\u00edculos y su asignaci\u00f3n.",
+                                                                        "Servicios, tarifarios y recargos.",
+                                                                        "Clientes: alta, aprobaci\u00f3n, bloqueo, cr\u00e9dito, usuarios y ventanas.",
+                                                                        "Reglas de excepci\u00f3n y SLA.",
+                                                                        "Portal/API del comercio: sus env\u00edos, cargas masivas, estado de cuenta e integraciones."
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "codigo",
+                                                                "descripcion"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "modulo",
+                                                    "nombre",
+                                                    "permisos"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/roles": {
+            "get": {
+                "operationId": "tenant.admin.roles.index",
+                "summary": "Roles del personal (sin el de comercios), con sus permisos y cu\u00e1ntos usuarios lo tienen",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    },
+                                                    "es_sistema": {
+                                                        "type": "string"
+                                                    },
+                                                    "editable": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "permisos": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "array"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "additionalProperties": {}
+                                                            }
+                                                        ]
+                                                    },
+                                                    "matriz": {
+                                                        "type": "array",
+                                                        "description": "Matriz: por m\u00f3dulo, cada permiso con su casilla.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modulo": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "LOG",
+                                                                        "MESSENGER",
+                                                                        "ADMIN",
+                                                                        "CLI"
+                                                                    ]
+                                                                },
+                                                                "permisos": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "codigo": {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    "guia.ver",
+                                                                                    "guia.crear",
+                                                                                    "guia.evento",
+                                                                                    "destinatario.enlace",
+                                                                                    "destinatario.cambios",
+                                                                                    "manifiesto.gestionar",
+                                                                                    "excepcion.gestionar",
+                                                                                    "jornada.cerrar",
+                                                                                    "dispositivo.registrar",
+                                                                                    "mostrador.atender",
+                                                                                    "caja.gestionar",
+                                                                                    "factura.gestionar",
+                                                                                    "cuenta_corriente.gestionar",
+                                                                                    "liquidacion.gestionar",
+                                                                                    "liquidacion.aprobar",
+                                                                                    "tablero.ver",
+                                                                                    "auditoria.ver",
+                                                                                    "empresa.configurar",
+                                                                                    "usuario.gestionar",
+                                                                                    "flota.gestionar",
+                                                                                    "tarifa.editar",
+                                                                                    "cliente.gestionar",
+                                                                                    "excepcion.configurar",
+                                                                                    "comercio.api"
+                                                                                ]
+                                                                            },
+                                                                            "activo": {
+                                                                                "type": "boolean"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "codigo",
+                                                                            "activo"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modulo",
+                                                                "permisos"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "usuarios": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "nombre",
+                                                    "descripcion",
+                                                    "es_sistema",
+                                                    "editable",
+                                                    "permisos",
+                                                    "matriz",
+                                                    "usuarios"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.roles.store",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "permisos": {
+                                        "type": "array",
+                                        "description": "C\u00f3digos de GET /admin/permisos.",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "guia.ver",
+                                                "guia.crear",
+                                                "guia.evento",
+                                                "destinatario.enlace",
+                                                "destinatario.cambios",
+                                                "manifiesto.gestionar",
+                                                "excepcion.gestionar",
+                                                "jornada.cerrar",
+                                                "dispositivo.registrar",
+                                                "mostrador.atender",
+                                                "caja.gestionar",
+                                                "factura.gestionar",
+                                                "cuenta_corriente.gestionar",
+                                                "liquidacion.gestionar",
+                                                "liquidacion.aprobar",
+                                                "tablero.ver",
+                                                "auditoria.ver",
+                                                "empresa.configurar",
+                                                "usuario.gestionar",
+                                                "flota.gestionar",
+                                                "tarifa.editar",
+                                                "cliente.gestionar",
+                                                "excepcion.configurar",
+                                                "comercio.api"
+                                            ]
+                                        }
+                                    },
+                                    "codigo": {
+                                        "type": "string",
+                                        "description": "Min\u00fasculas, n\u00fameros y gui\u00f3n bajo (ej. supervisor_log)."
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "descripcion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "permisos",
+                                    "codigo",
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "es_sistema": {
+                                                    "type": "string"
+                                                },
+                                                "editable": {
+                                                    "type": "boolean"
+                                                },
+                                                "permisos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        }
+                                                    ]
+                                                },
+                                                "matriz": {
+                                                    "type": "array",
+                                                    "description": "Matriz: por m\u00f3dulo, cada permiso con su casilla.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "modulo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "LOG",
+                                                                    "MESSENGER",
+                                                                    "ADMIN",
+                                                                    "CLI"
+                                                                ]
+                                                            },
+                                                            "permisos": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "codigo": {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "guia.ver",
+                                                                                "guia.crear",
+                                                                                "guia.evento",
+                                                                                "destinatario.enlace",
+                                                                                "destinatario.cambios",
+                                                                                "manifiesto.gestionar",
+                                                                                "excepcion.gestionar",
+                                                                                "jornada.cerrar",
+                                                                                "dispositivo.registrar",
+                                                                                "mostrador.atender",
+                                                                                "caja.gestionar",
+                                                                                "factura.gestionar",
+                                                                                "cuenta_corriente.gestionar",
+                                                                                "liquidacion.gestionar",
+                                                                                "liquidacion.aprobar",
+                                                                                "tablero.ver",
+                                                                                "auditoria.ver",
+                                                                                "empresa.configurar",
+                                                                                "usuario.gestionar",
+                                                                                "flota.gestionar",
+                                                                                "tarifa.editar",
+                                                                                "cliente.gestionar",
+                                                                                "excepcion.configurar",
+                                                                                "comercio.api"
+                                                                            ]
+                                                                        },
+                                                                        "activo": {
+                                                                            "type": "boolean"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "codigo",
+                                                                        "activo"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "modulo",
+                                                            "permisos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usuarios": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "descripcion",
+                                                "es_sistema",
+                                                "editable",
+                                                "permisos",
+                                                "matriz",
+                                                "usuarios"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/roles/{rol}": {
+            "get": {
+                "operationId": "tenant.admin.roles.show",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "rol",
+                        "in": "path",
+                        "required": true,
+                        "description": "The rol ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "es_sistema": {
+                                                    "type": "string"
+                                                },
+                                                "editable": {
+                                                    "type": "boolean"
+                                                },
+                                                "permisos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        }
+                                                    ]
+                                                },
+                                                "matriz": {
+                                                    "type": "array",
+                                                    "description": "Matriz: por m\u00f3dulo, cada permiso con su casilla.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "modulo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "LOG",
+                                                                    "MESSENGER",
+                                                                    "ADMIN",
+                                                                    "CLI"
+                                                                ]
+                                                            },
+                                                            "permisos": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "codigo": {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "guia.ver",
+                                                                                "guia.crear",
+                                                                                "guia.evento",
+                                                                                "destinatario.enlace",
+                                                                                "destinatario.cambios",
+                                                                                "manifiesto.gestionar",
+                                                                                "excepcion.gestionar",
+                                                                                "jornada.cerrar",
+                                                                                "dispositivo.registrar",
+                                                                                "mostrador.atender",
+                                                                                "caja.gestionar",
+                                                                                "factura.gestionar",
+                                                                                "cuenta_corriente.gestionar",
+                                                                                "liquidacion.gestionar",
+                                                                                "liquidacion.aprobar",
+                                                                                "tablero.ver",
+                                                                                "auditoria.ver",
+                                                                                "empresa.configurar",
+                                                                                "usuario.gestionar",
+                                                                                "flota.gestionar",
+                                                                                "tarifa.editar",
+                                                                                "cliente.gestionar",
+                                                                                "excepcion.configurar",
+                                                                                "comercio.api"
+                                                                            ]
+                                                                        },
+                                                                        "activo": {
+                                                                            "type": "boolean"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "codigo",
+                                                                        "activo"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "modulo",
+                                                            "permisos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usuarios": {
+                                                    "type": "integer"
+                                                },
+                                                "ultimo_cambio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "el": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "el",
+                                                        "descripcion"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "descripcion",
+                                                "es_sistema",
+                                                "editable",
+                                                "permisos",
+                                                "matriz",
+                                                "usuarios",
+                                                "ultimo_cambio"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.admin.roles.update",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "rol",
+                        "in": "path",
+                        "required": true,
+                        "description": "The rol ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "permisos": {
+                                        "type": "array",
+                                        "description": "Reemplaza la matriz completa del rol. El admin no se edita.",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "guia.ver",
+                                                "guia.crear",
+                                                "guia.evento",
+                                                "destinatario.enlace",
+                                                "destinatario.cambios",
+                                                "manifiesto.gestionar",
+                                                "excepcion.gestionar",
+                                                "jornada.cerrar",
+                                                "dispositivo.registrar",
+                                                "mostrador.atender",
+                                                "caja.gestionar",
+                                                "factura.gestionar",
+                                                "cuenta_corriente.gestionar",
+                                                "liquidacion.gestionar",
+                                                "liquidacion.aprobar",
+                                                "tablero.ver",
+                                                "auditoria.ver",
+                                                "empresa.configurar",
+                                                "usuario.gestionar",
+                                                "flota.gestionar",
+                                                "tarifa.editar",
+                                                "cliente.gestionar",
+                                                "excepcion.configurar",
+                                                "comercio.api"
+                                            ]
+                                        }
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "descripcion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "es_sistema": {
+                                                    "type": "string"
+                                                },
+                                                "editable": {
+                                                    "type": "boolean"
+                                                },
+                                                "permisos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        }
+                                                    ]
+                                                },
+                                                "matriz": {
+                                                    "type": "array",
+                                                    "description": "Matriz: por m\u00f3dulo, cada permiso con su casilla.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "modulo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "LOG",
+                                                                    "MESSENGER",
+                                                                    "ADMIN",
+                                                                    "CLI"
+                                                                ]
+                                                            },
+                                                            "permisos": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "codigo": {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "guia.ver",
+                                                                                "guia.crear",
+                                                                                "guia.evento",
+                                                                                "destinatario.enlace",
+                                                                                "destinatario.cambios",
+                                                                                "manifiesto.gestionar",
+                                                                                "excepcion.gestionar",
+                                                                                "jornada.cerrar",
+                                                                                "dispositivo.registrar",
+                                                                                "mostrador.atender",
+                                                                                "caja.gestionar",
+                                                                                "factura.gestionar",
+                                                                                "cuenta_corriente.gestionar",
+                                                                                "liquidacion.gestionar",
+                                                                                "liquidacion.aprobar",
+                                                                                "tablero.ver",
+                                                                                "auditoria.ver",
+                                                                                "empresa.configurar",
+                                                                                "usuario.gestionar",
+                                                                                "flota.gestionar",
+                                                                                "tarifa.editar",
+                                                                                "cliente.gestionar",
+                                                                                "excepcion.configurar",
+                                                                                "comercio.api"
+                                                                            ]
+                                                                        },
+                                                                        "activo": {
+                                                                            "type": "boolean"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "codigo",
+                                                                        "activo"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "modulo",
+                                                            "permisos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usuarios": {
+                                                    "type": "integer"
+                                                },
+                                                "ultimo_cambio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "el": {
+                                                            "type": "string"
+                                                        },
+                                                        "descripcion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "el",
+                                                        "descripcion"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "nombre",
+                                                "descripcion",
+                                                "es_sistema",
+                                                "editable",
+                                                "permisos",
+                                                "matriz",
+                                                "usuarios",
+                                                "ultimo_cambio"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.admin.roles.destroy",
+                "summary": "Solo roles propios y sin usuarios asignados",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "rol",
+                        "in": "path",
+                        "required": true,
+                        "description": "The rol ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/dispositivos": {
+            "get": {
+                "operationId": "tenant.admin.dispositivos.index",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "PENDIENTE, ACTIVO o REVOCADO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "user_id",
+                        "in": "query",
+                        "description": "Dispositivos de un usuario (\"ver dispositivos\" de la pesta\u00f1a Usuarios).",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "identificador": {
+                                                        "type": "string"
+                                                    },
+                                                    "modelo": {
+                                                        "type": "string"
+                                                    },
+                                                    "plataforma": {
+                                                        "type": "string"
+                                                    },
+                                                    "version_app": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "usuario": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "rol": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "rol"
+                                                        ]
+                                                    },
+                                                    "registrado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "aprobado": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "por": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "por",
+                                                            "en"
+                                                        ]
+                                                    },
+                                                    "revocado": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "por": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": "string"
+                                                            },
+                                                            "motivo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "por",
+                                                            "en",
+                                                            "motivo"
+                                                        ]
+                                                    },
+                                                    "ultima_sincronizacion_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "horas_sin_sincronizar": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "identificador",
+                                                    "modelo",
+                                                    "plataforma",
+                                                    "version_app",
+                                                    "estado",
+                                                    "usuario",
+                                                    "registrado_en",
+                                                    "aprobado",
+                                                    "revocado",
+                                                    "ultima_sincronizacion_en",
+                                                    "horas_sin_sincronizar"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "exigir_dispositivo": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "pendientes",
+                                                "exigir_dispositivo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/dispositivos/{dispositivo}/aprobar": {
+            "post": {
+                "operationId": "tenant.admin.dispositivos.aprobar",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "dispositivo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The dispositivo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "identificador": {
+                                                    "type": "string"
+                                                },
+                                                "modelo": {
+                                                    "type": "string"
+                                                },
+                                                "plataforma": {
+                                                    "type": "string"
+                                                },
+                                                "version_app": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "rol": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "rol"
+                                                    ]
+                                                },
+                                                "registrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "aprobado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": "string"
+                                                        },
+                                                        "en": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "en"
+                                                    ]
+                                                },
+                                                "revocado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": "string"
+                                                        },
+                                                        "en": {
+                                                            "type": "string"
+                                                        },
+                                                        "motivo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "en",
+                                                        "motivo"
+                                                    ]
+                                                },
+                                                "ultima_sincronizacion_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "horas_sin_sincronizar": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "identificador",
+                                                "modelo",
+                                                "plataforma",
+                                                "version_app",
+                                                "estado",
+                                                "usuario",
+                                                "registrado_en",
+                                                "aprobado",
+                                                "revocado",
+                                                "ultima_sincronizacion_en",
+                                                "horas_sin_sincronizar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/dispositivos/{dispositivo}/revocar": {
+            "post": {
+                "operationId": "tenant.admin.dispositivos.revocar",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "parameters": [
+                    {
+                        "name": "dispositivo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The dispositivo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "description": "Ej. celular perdido, cambio de equipo."
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "identificador": {
+                                                    "type": "string"
+                                                },
+                                                "modelo": {
+                                                    "type": "string"
+                                                },
+                                                "plataforma": {
+                                                    "type": "string"
+                                                },
+                                                "version_app": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "rol": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "rol"
+                                                    ]
+                                                },
+                                                "registrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "aprobado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": "string"
+                                                        },
+                                                        "en": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "en"
+                                                    ]
+                                                },
+                                                "revocado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "por": {
+                                                            "type": "string"
+                                                        },
+                                                        "en": {
+                                                            "type": "string"
+                                                        },
+                                                        "motivo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por",
+                                                        "en",
+                                                        "motivo"
+                                                    ]
+                                                },
+                                                "ultima_sincronizacion_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "horas_sin_sincronizar": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sesiones_cerradas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "identificador",
+                                                "modelo",
+                                                "plataforma",
+                                                "version_app",
+                                                "estado",
+                                                "usuario",
+                                                "registrado_en",
+                                                "aprobado",
+                                                "revocado",
+                                                "ultima_sincronizacion_en",
+                                                "horas_sin_sincronizar",
+                                                "sesiones_cerradas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/personal": {
             "get": {
                 "operationId": "tenant.admin.personal.index",
@@ -4136,13 +5643,7 @@
                         "in": "query",
                         "schema": {
                             "type": "string",
-                            "enum": [
-                                "admin",
-                                "operador",
-                                "despachador",
-                                "cajero",
-                                "mensajero"
-                            ]
+                            "maxLength": 30
                         }
                     },
                     {
@@ -19260,20 +20761,7 @@
                                                         "type": "string"
                                                     },
                                                     "condicion_texto": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "string"
-                                                            },
-                                                            {
-                                                                "type": "string",
-                                                                "enum": [
-                                                                    "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                    "Pieza sobrante en la recepci\u00f3n",
-                                                                    "Pieza recibida con da\u00f1o",
-                                                                    "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                ]
-                                                            }
-                                                        ]
+                                                        "type": "string"
                                                     },
                                                     "evaluable": {
                                                         "type": "string"
@@ -19492,20 +20980,7 @@
                                                     "type": "string"
                                                 },
                                                 "condicion_texto": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                "Pieza sobrante en la recepci\u00f3n",
-                                                                "Pieza recibida con da\u00f1o",
-                                                                "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 },
                                                 "evaluable": {
                                                     "type": "string"
@@ -19678,20 +21153,7 @@
                                                     "type": "string"
                                                 },
                                                 "condicion_texto": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                "Pieza sobrante en la recepci\u00f3n",
-                                                                "Pieza recibida con da\u00f1o",
-                                                                "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                            ]
-                                                        }
-                                                    ]
+                                                    "type": "string"
                                                 },
                                                 "evaluable": {
                                                     "type": "string"
@@ -20755,6 +22217,28 @@
                                                     "manifiesto_id": {
                                                         "type": "string"
                                                     },
+                                                    "dispositivo": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "modelo": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "modelo",
+                                                            "usuario"
+                                                        ]
+                                                    },
                                                     "detectada_en": {
                                                         "type": [
                                                             "string",
@@ -20788,6 +22272,7 @@
                                                     "responsable",
                                                     "regla_codigo",
                                                     "manifiesto_id",
+                                                    "dispositivo",
                                                     "detectada_en",
                                                     "antiguedad_horas",
                                                     "cerrada_en"
@@ -21042,6 +22527,28 @@
                                                 "manifiesto_id": {
                                                     "type": "string"
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "detectada_en": {
                                                     "type": [
                                                         "string",
@@ -21076,20 +22583,7 @@
                                                             "type": "string"
                                                         },
                                                         "condicion_texto": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                        "Pieza sobrante en la recepci\u00f3n",
-                                                                        "Pieza recibida con da\u00f1o",
-                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                    ]
-                                                                }
-                                                            ]
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -21193,6 +22687,7 @@
                                                 "responsable",
                                                 "regla_codigo",
                                                 "manifiesto_id",
+                                                "dispositivo",
                                                 "detectada_en",
                                                 "antiguedad_horas",
                                                 "cerrada_en",
@@ -21382,6 +22877,28 @@
                                                 "manifiesto_id": {
                                                     "type": "string"
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "detectada_en": {
                                                     "type": [
                                                         "string",
@@ -21416,20 +22933,7 @@
                                                             "type": "string"
                                                         },
                                                         "condicion_texto": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                        "Pieza sobrante en la recepci\u00f3n",
-                                                                        "Pieza recibida con da\u00f1o",
-                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                    ]
-                                                                }
-                                                            ]
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -21533,6 +23037,7 @@
                                                 "responsable",
                                                 "regla_codigo",
                                                 "manifiesto_id",
+                                                "dispositivo",
                                                 "detectada_en",
                                                 "antiguedad_horas",
                                                 "cerrada_en",
@@ -21753,6 +23258,28 @@
                                                 "manifiesto_id": {
                                                     "type": "string"
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "detectada_en": {
                                                     "type": [
                                                         "string",
@@ -21787,20 +23314,7 @@
                                                             "type": "string"
                                                         },
                                                         "condicion_texto": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                        "Pieza sobrante en la recepci\u00f3n",
-                                                                        "Pieza recibida con da\u00f1o",
-                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                    ]
-                                                                }
-                                                            ]
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -21904,6 +23418,7 @@
                                                 "responsable",
                                                 "regla_codigo",
                                                 "manifiesto_id",
+                                                "dispositivo",
                                                 "detectada_en",
                                                 "antiguedad_horas",
                                                 "cerrada_en",
@@ -22113,6 +23628,28 @@
                                                 "manifiesto_id": {
                                                     "type": "string"
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "detectada_en": {
                                                     "type": [
                                                         "string",
@@ -22147,20 +23684,7 @@
                                                             "type": "string"
                                                         },
                                                         "condicion_texto": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                        "Pieza sobrante en la recepci\u00f3n",
-                                                                        "Pieza recibida con da\u00f1o",
-                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                    ]
-                                                                }
-                                                            ]
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -22264,6 +23788,7 @@
                                                 "responsable",
                                                 "regla_codigo",
                                                 "manifiesto_id",
+                                                "dispositivo",
                                                 "detectada_en",
                                                 "antiguedad_horas",
                                                 "cerrada_en",
@@ -22495,6 +24020,28 @@
                                                 "manifiesto_id": {
                                                     "type": "string"
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "detectada_en": {
                                                     "type": [
                                                         "string",
@@ -22529,20 +24076,7 @@
                                                             "type": "string"
                                                         },
                                                         "condicion_texto": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "Pieza faltante al cerrar la recepci\u00f3n f\u00edsica",
-                                                                        "Pieza sobrante en la recepci\u00f3n",
-                                                                        "Pieza recibida con da\u00f1o",
-                                                                        "Todav\u00eda no se eval\u00faa sola (falta el registro de sincronizaci\u00f3n de los dispositivos)"
-                                                                    ]
-                                                                }
-                                                            ]
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -22646,6 +24180,7 @@
                                                 "responsable",
                                                 "regla_codigo",
                                                 "manifiesto_id",
+                                                "dispositivo",
                                                 "detectada_en",
                                                 "antiguedad_horas",
                                                 "cerrada_en",
@@ -23424,7 +24959,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_119",
+                "operationId": "stageAdmin.almacen.guardarZona_128",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -23549,7 +25084,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_120",
+                "operationId": "stageAdmin.almacen.guardarZona_129",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

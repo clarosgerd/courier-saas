@@ -16,7 +16,7 @@ class UltimoCambio
         return $ultimo ? [
             'por' => $ultimo->causer?->name,
             'el' => $ultimo->created_at->toIso8601String(),
-            'descripcion' => $ultimo->event === 'precios' ? $ultimo->description : $ultimo->event,
+            'descripcion' => in_array($ultimo->event, ['precios', 'permisos'], true) ? $ultimo->description : $ultimo->event,
         ] : null;
     }
 }

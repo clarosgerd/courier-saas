@@ -31,6 +31,8 @@ class ParametrosEmpresa
             'dias_custodia' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:365'], 'descripcion' => 'Días que se guarda un envío no retirado.'],
             'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
             'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
+            // ADM-04: con true, la app del mensajero solo opera desde un celular aprobado (header X-Dispositivo).
+            'exigir_dispositivo' => ['default' => false, 'reglas' => ['required', 'boolean'], 'descripcion' => 'Los mensajeros solo operan desde un celular registrado y aprobado.'],
         ],
         // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
         'cod' => [
