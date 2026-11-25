@@ -15,7 +15,7 @@ class Pago extends Model
 
     protected $fillable = [
         'cliente_id', 'guia_id', 'concepto', 'medio', 'importe', 'moneda', 'estado',
-        'referencia_externa', 'cobrado_por', 'jornada_id', 'sucursal_id', 'pagado_en',
+        'referencia_externa', 'cobrado_por', 'jornada_id', 'arqueo_id', 'sucursal_id', 'pagado_en',
         'conciliado_en', 'conciliado_por',
     ];
 

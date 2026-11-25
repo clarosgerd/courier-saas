@@ -20,6 +20,7 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -178,17 +179,24 @@ class MostradorController extends Controller
             'observaciones' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $resumen = $this->resumenCaja($request->user()->id, $sucursal);
-        if ($resumen['cantidad_cobros'] === 0) {
-            throw ValidationException::withMessages(['caja' => 'No hay cobros desde el último cierre.']);
-        }
+        [$arqueo, $resumen] = DB::transaction(function () use ($request, $sucursal, $datos) {
+            // Los cobros que rinde este cierre quedan atados a él (bloqueados: un cobro simultáneo va al próximo).
+            $pagos = $this->pagosSinCerrar($request->user()->id, $sucursal)->lockForUpdate()->get(['id', 'medio', 'importe']);
+            if ($pagos->isEmpty()) {
+                throw ValidationException::withMessages(['caja' => 'No hay cobros desde el último cierre.']);
+            }
+            $resumen = $this->totales($pagos);
 
-        $arqueo = Arqueo::create([
-            'sucursal_id' => $sucursal->id, 'responsable_id' => $request->user()->id, 'realizado_por' => $request->user()->id,
-            'importe_esperado' => $resumen['efectivo'], 'importe_entregado' => $datos['importe_entregado'],
-            'denominaciones' => $datos['denominaciones'] ?? null, 'observaciones' => $datos['observaciones'] ?? null,
-            'estado' => 'DECLARADO', 'declarado_en' => now(), 'realizado_en' => now(),
-        ]);
+            $arqueo = Arqueo::create([
+                'sucursal_id' => $sucursal->id, 'responsable_id' => $request->user()->id, 'realizado_por' => $request->user()->id,
+                'importe_esperado' => $resumen['efectivo'], 'importe_entregado' => $datos['importe_entregado'],
+                'denominaciones' => $datos['denominaciones'] ?? null, 'observaciones' => $datos['observaciones'] ?? null,
+                'estado' => 'DECLARADO', 'declarado_en' => now(), 'realizado_en' => now(),
+            ]);
+            Pago::whereKey($pagos->modelKeys())->update(['arqueo_id' => $arqueo->id]);
+
+            return [$arqueo, $resumen];
+        });
 
         return response()->json(['data' => [
             'arqueo_id' => $arqueo->id,
@@ -364,20 +372,30 @@ class MostradorController extends Controller
 
     private function resumenCaja(int $userId, Branch $sucursal): array
     {
-        $ultimoCierre = Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
-            ->where('realizado_en', '>=', today())->max('realizado_en');
-
-        $pagos = Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
-            ->where('estado', 'CONFIRMADO')->where('pagado_en', '>=', $ultimoCierre ?? today())
-            ->get(['medio', 'importe']);
+        $cierresHoy = Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
+            ->where('realizado_en', '>=', today());
+        $ultimoCierre = (clone $cierresHoy)->max('realizado_en');
 
         return [
             'desde' => Carbon::parse($ultimoCierre ?? today())->toIso8601String(),
+            ...$this->totales($this->pagosSinCerrar($userId, $sucursal)->get(['medio', 'importe'])),
+            'cierres_hoy' => $cierresHoy->count(),
+        ];
+    }
+
+    /** Cobros de hoy del operador en esta sucursal (de mostrador, no de jornada) que todavía no rindió en un cierre. */
+    private function pagosSinCerrar(int $userId, Branch $sucursal)
+    {
+        return Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->whereNull('arqueo_id')
+            ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')->where('pagado_en', '>=', today());
+    }
+
+    private function totales($pagos): array
+    {
+        return [
             'efectivo' => round((float) $pagos->where('medio', 'EFECTIVO')->sum('importe'), 2),
             'qr' => round((float) $pagos->where('medio', 'QR')->sum('importe'), 2),
             'cantidad_cobros' => $pagos->count(),
-            'cierres_hoy' => Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
-                ->where('realizado_en', '>=', today())->count(),
         ];
     }
 

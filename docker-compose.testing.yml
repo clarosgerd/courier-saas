@@ -1,0 +1,30 @@
+# Postgres + PostGIS local SOLO para la suite de pruebas (phpunit.xml apunta acá).
+# Misma versión y zona horaria que el servidor de desarrollo (192.168.0.12): PG 17 + PostGIS 3.5, America/La_Paz.
+# Datos en un volumen (sobrevive reinicios). La central de pruebas se migra una vez: `composer test:db`.
+#
+#   docker compose -f docker-compose.testing.yml up -d      # levantar
+#   docker compose -f docker-compose.testing.yml down -v    # bajar y borrar los datos
+services:
+  pgsql-testing:
+    image: postgis/postgis:17-3.5
+    container_name: courier-saas-pgsql-testing
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: central_db_testing
+      TZ: America/La_Paz
+      PGTZ: America/La_Paz
+    command: ["postgres", "-c", "timezone=America/La_Paz", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
+    volumes:
+      - pgsql-testing:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d central_db_testing"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgsql-testing:
