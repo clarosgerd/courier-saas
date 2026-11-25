@@ -37,6 +37,8 @@ class TableroController extends Controller
             'servicio_id' => ['sometimes', 'integer'],
             'cliente_id' => ['sometimes', 'integer'],
         ]);
+        // Roles por sucursal: con el permiso limitado, el tablero es de una de sus sucursales.
+        $f['sucursal_id'] = $this->sucursalParaVista($request, 'tablero.ver', $f['sucursal_id'] ?? null);
         $hasta = Carbon::parse($f['hasta'] ?? today())->startOfDay();
         $desde = Carbon::parse($f['desde'] ?? $hasta->copy()->subDays(29))->startOfDay();
         $dias = (int) $desde->diffInDays($hasta) + 1;
@@ -59,7 +61,8 @@ class TableroController extends Controller
         $reclamosDano = DB::table('reclamo')->whereIn('tipo', ['DANO', 'PERDIDA'])
             ->whereIn('guia_id', (clone $creadas($desde, $hasta))->select('guia.id'))->count();
         $reclamosAbiertos = DB::table('reclamo')->whereIn('estado', ['RECIBIDO', 'EN_REVISION'])
-            ->when($f['cliente_id'] ?? null, fn ($q, $id) => $q->where('cliente_id', $id))->count();
+            ->when($f['cliente_id'] ?? null, fn ($q, $id) => $q->where('cliente_id', $id))
+            ->when($f['sucursal_id'] ?? null, fn ($q) => $q->whereIn('guia_id', $this->guias($f)->select('guia.id')))->count();
         $calificacion = DB::table('calificacion')->where('created_at', '>=', $desde)->where('created_at', '<', $hasta->copy()->addDay())
             ->whereIn('guia_id', $this->guias($f)->select('guia.id'))->avg('estrellas');
 

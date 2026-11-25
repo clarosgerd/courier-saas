@@ -256,4 +256,57 @@ class RolesPorSucursalTest extends StageAdminTestCase
         $this->como($tOpe)->postJson("{$l}/{$sur}/aprobar")->assertForbidden();
         $this->como($tCaja)->postJson("{$l}/{$sur}/aprobar")->assertOk();
     }
+
+    public function test_tablero_y_reportes_por_sucursal(): void
+    {
+        $this->empresa('test-sa-rep-suc');
+        $this->usuario('admin@sa-rp.test');
+        $una = $this->usuario('una@sa-rp.test', 'operador');
+        $dos = $this->usuario('dos@sa-rp.test', 'operador');
+        [$scz, $lpz] = $this->tenant->run(function () {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $lpb = Ciudad::where('codigo', 'LPB')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => $lpb->nombre, 'ciudad_id' => $lpb->id, 'address' => 'y']);
+            // Una guía con origen en cada sucursal.
+            foreach ([[$scz, $vvi, $lpb], [$lpz, $lpb, $vvi]] as [$s, $o, $d]) {
+                (new CreateGuiaAction)->handle(['branch_id' => $s->id, 'sender_name' => 'A', 'sender_phone' => '7', 'sender_address' => 'x',
+                    'recipient_name' => 'B', 'recipient_phone' => '7', 'recipient_address' => 'y', 'origin_city' => $o->nombre, 'destination_city' => $d->nombre]);
+            }
+
+            return [$scz->id, $lpz->id];
+        });
+        tenancy()->end();
+        $admin = $this->token('admin@sa-rp.test');
+        // Rol propio "gerencia" (tablero y reportes): "una" solo en La Paz, "dos" en las dos sucursales.
+        $this->como($admin)->postJson("{$this->base}/admin/roles", ['codigo' => 'gerencia', 'nombre' => 'Gerencia', 'permisos' => ['tablero.ver']])->assertCreated();
+        $this->como($admin)->patchJson("{$this->base}/admin/usuarios/{$una}", ['roles_adicionales' => [['codigo' => 'gerencia', 'sucursal_id' => $lpz]]])->assertOk();
+        $this->como($admin)->patchJson("{$this->base}/admin/usuarios/{$dos}", ['roles_adicionales' => [['codigo' => 'gerencia', 'sucursal_id' => $lpz], ['codigo' => 'gerencia', 'sucursal_id' => $scz]]])->assertOk();
+        $t = "{$this->base}/admin/tablero";
+        $r = "{$this->base}/admin/reportes";
+
+        // La empresa entera para el admin; una sola sucursal (la suya, sola) para "una".
+        $this->como($admin)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 2);
+        $tUna = $this->token('una@sa-rp.test');
+        $this->como($tUna)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 1);
+        $this->como($tUna)->getJson("{$t}?sucursal_id={$scz}")->assertForbidden();
+        $this->como($tUna)->getJson("{$r}/envios-periodo")->assertOk()->assertJsonCount(1, 'data.filas');
+        $this->como($tUna)->get("{$r}/envios-periodo/exportar?sucursal_id={$scz}")->assertForbidden();
+
+        // Con varias sucursales hay que elegir una.
+        $tDos = $this->token('dos@sa-rp.test');
+        $this->como($tDos)->getJson($t)->assertUnprocessable()->assertJsonValidationErrors('sucursal_id');
+        $this->como($tDos)->getJson("{$t}?sucursal_id={$scz}")->assertOk()->assertJsonPath('data.kpis.envios.valor', 1);
+        $this->como($tDos)->getJson("{$r}/envios-periodo")->assertUnprocessable()->assertJsonValidationErrors('sucursal_id');
+
+        // Programados: el de "una" queda en La Paz; no ve ni toca los de toda la empresa.
+        $p = "{$r}/programados";
+        $global = $this->como($admin)->postJson($p, ['reporte' => 'envios-periodo', 'frecuencia' => 'DIARIA', 'destinatarios' => ['a@x.test']])->assertCreated()->json('data.id');
+        $this->como($tUna)->postJson($p, ['reporte' => 'envios-periodo', 'frecuencia' => 'DIARIA', 'destinatarios' => ['g@x.test'], 'filtros' => ['sucursal_id' => $scz]])->assertForbidden();
+        $suyo = $this->como($tUna)->postJson($p, ['reporte' => 'envios-periodo', 'frecuencia' => 'DIARIA', 'destinatarios' => ['g@x.test']])->assertCreated()
+            ->assertJsonPath('data.filtros.sucursal_id', $lpz)->json('data.id');
+        $this->como($tUna)->getJson($p)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $suyo);
+        $this->como($tUna)->deleteJson("{$p}/{$global}")->assertForbidden();
+        $this->como($admin)->getJson($p)->assertOk()->assertJsonCount(2, 'data');
+    }
 }

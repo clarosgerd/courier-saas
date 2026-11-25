@@ -41,7 +41,7 @@ class ReporteController extends Controller
     public function vistaPrevia(Request $request, string $clave): JsonResponse
     {
         $reporte = $this->reporte($clave);
-        $filtros = $request->validate($reporte->reglasCompletas());
+        $filtros = $this->conSucursal($request, $reporte, $request->validate($reporte->reglasCompletas()));
 
         $filas = [];
         $hayMas = false;
@@ -68,7 +68,7 @@ class ReporteController extends Controller
     public function exportar(Request $request, string $clave): BinaryFileResponse
     {
         $reporte = $this->reporte($clave);
-        $filtros = $request->validate([...$reporte->reglasCompletas(), 'formato' => ['sometimes', Rule::in(['xlsx', 'pdf'])]]);
+        $filtros = $this->conSucursal($request, $reporte, $request->validate([...$reporte->reglasCompletas(), 'formato' => ['sometimes', Rule::in(['xlsx', 'pdf'])]]));
         $formato = $filtros['formato'] ?? 'xlsx';
         unset($filtros['formato']);
 
@@ -79,9 +79,14 @@ class ReporteController extends Controller
 
     // ---- Programados -----------------------------------------------------------------------
 
-    public function programados(): JsonResponse
+    public function programados(Request $request): JsonResponse
     {
-        return response()->json(['data' => ReporteProgramado::orderBy('reporte')->get()->map(fn ($p) => $this->programadoJson($p))]);
+        // Con el permiso limitado, solo los programados de sus sucursales.
+        $permitidas = $this->sucursalesPermitidas($request, 'tablero.ver');
+
+        return response()->json(['data' => ReporteProgramado::orderBy('reporte')->get()
+            ->filter(fn ($p) => $permitidas === null || in_array((int) ($p->filtros['sucursal_id'] ?? 0), $permitidas, true))
+            ->map(fn ($p) => $this->programadoJson($p))->values()]);
     }
 
     #[BodyParameter('reporte', type: 'string', description: 'Clave del catálogo (ej. ventas-por-cliente).', required: true)]
@@ -113,6 +118,16 @@ class ReporteController extends Controller
         if (isset($datos['filtros'])) {
             unset($datos['filtros']['desde'], $datos['filtros']['hasta']); // el período lo define la frecuencia
         }
+        if ($programado) {
+            $this->exigirPermisoSobreRegistro($request, 'tablero.ver', $this->sucursalDe($programado));
+        }
+        // Roles por sucursal: un programado de alguien con el permiso limitado lleva una de sus sucursales.
+        if ($this->sucursalesPermitidas($request, 'tablero.ver') !== null) {
+            $filtros = $datos['filtros'] ?? $programado?->filtros ?? [];
+            $filtros['sucursal_id'] = $this->sucursalParaVista($request, 'tablero.ver', $filtros['sucursal_id'] ?? null);
+            $this->exigirPermisoEnSucursal($request, 'tablero.ver', $filtros['sucursal_id']);
+            $datos['filtros'] = $filtros;
+        }
 
         $programado
             ? $programado->update($datos)
@@ -121,19 +136,40 @@ class ReporteController extends Controller
         return response()->json(['data' => $this->programadoJson($programado->fresh())], $programado->wasRecentlyCreated ? 201 : 200);
     }
 
-    public function eliminarProgramado(ReporteProgramado $programado): JsonResponse
+    public function eliminarProgramado(Request $request, ReporteProgramado $programado): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'tablero.ver', $this->sucursalDe($programado));
         $programado->delete();
 
         return response()->json(['message' => 'Envío programado eliminado.']);
     }
 
     /** Mandarlo ahora (con el período que le correspondería hoy), para probar. */
-    public function enviarAhora(ReporteProgramado $programado, EnviarReporteProgramadoAction $accion): JsonResponse
+    public function enviarAhora(Request $request, ReporteProgramado $programado, EnviarReporteProgramadoAction $accion): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'tablero.ver', $this->sucursalDe($programado));
         $ok = $accion->enviar($programado, today());
 
         return response()->json(['data' => [...$this->programadoJson($programado->fresh()), 'enviado' => $ok]], $ok ? 200 : 422);
+    }
+
+    /**
+     * Roles por sucursal: con el permiso limitado el reporte sale de una de sus sucursales (todos
+     * los del catálogo filtran por `sucursal_id`; uno que no lo haga no se le muestra).
+     */
+    private function conSucursal(Request $request, Reporte $reporte, array $filtros): array
+    {
+        $sucursal = $this->sucursalParaVista($request, 'tablero.ver', $filtros['sucursal_id'] ?? null);
+        if ($sucursal !== null && ! array_key_exists('sucursal_id', $reporte->reglasCompletas())) {
+            abort(response()->json(['message' => 'Este reporte no se puede filtrar por sucursal.', 'codigo' => 'SIN_PERMISO', 'permiso' => 'tablero.ver'], 403));
+        }
+
+        return $sucursal !== null ? [...$filtros, 'sucursal_id' => $sucursal] : $filtros;
+    }
+
+    private function sucursalDe(ReporteProgramado $p): ?int
+    {
+        return isset($p->filtros['sucursal_id']) ? (int) $p->filtros['sucursal_id'] : null;
     }
 
     private function reporte(string $clave): Reporte

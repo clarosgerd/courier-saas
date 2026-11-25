@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 abstract class Controller
 {
@@ -35,6 +36,28 @@ abstract class Controller
                 'codigo' => 'SIN_PERMISO', 'permiso' => $permiso, 'sucursal_id' => null,
             ], 403));
         }
+    }
+
+    /**
+     * Para vistas que agregan datos (tablero, reportes): con el permiso en todas las sucursales, la
+     * pedida (o ninguna = toda la empresa); con el permiso limitado, la sucursal es obligatoria
+     * (si tiene una sola, se usa esa). Que la pedida esté permitida lo controla EnsurePermiso.
+     */
+    protected function sucursalParaVista(Request $request, string $permiso, mixed $pedida): ?int
+    {
+        $permitidas = $this->sucursalesPermitidas($request, $permiso);
+        if ($pedida !== null && $pedida !== '') {
+            return (int) $pedida;
+        }
+        if ($permitidas === null) {
+            return null;
+        }
+        if (count($permitidas) === 1) {
+            return $permitidas[0];
+        }
+        throw ValidationException::withMessages([
+            'sucursal_id' => 'Indicá la sucursal: tu permiso vale solo en algunas ('.count($permitidas).').',
+        ]);
     }
 
     /** @return list<int>|null sucursales donde tiene el permiso (null = todas) */
