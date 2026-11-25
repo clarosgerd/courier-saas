@@ -38,9 +38,14 @@ class FacturaController extends Controller
             'desde' => ['sometimes', 'date'],
             'hasta' => ['sometimes', 'date'],
             'q' => ['sometimes', 'string', 'max:60'],
+            'sucursal_id' => ['sometimes', 'integer'],
         ]);
+        // Roles por sucursal: un cajero limitado ve solo las de sus sucursales (no las de toda la empresa).
+        $permitidas = $this->sucursalesPermitidas($request, 'factura.gestionar');
+        $base = fn () => Factura::query()->when($permitidas !== null, fn ($q) => $q->whereIn('sucursal_id', $permitidas))
+            ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id));
 
-        $pagina = Factura::with(['cliente:id,codigo,nombre', 'guias:id,numero'])
+        $pagina = $base()->with(['cliente:id,codigo,nombre', 'guias:id,numero', 'sucursal:id,abreviatura,name'])
             ->when($filtros['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
             ->when($filtros['cliente_id'] ?? null, fn ($q, $id) => $q->where('cliente_id', $id))
             ->when($filtros['desde'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', $d))
@@ -54,23 +59,26 @@ class FacturaController extends Controller
             'meta' => [
                 'current_page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(), 'total' => $pagina->total(),
                 'facturador' => $facturador->nombre(),
-                'en_cola' => Factura::whereIn('estado', ['PENDIENTE', 'ENVIADA'])->count(),
-                'con_error' => Factura::where('estado', 'PENDIENTE')->whereNotNull('ultimo_error')->count(),
-                'rechazadas' => Factura::where('estado', 'RECHAZADA')->count(),
+                'en_cola' => $base()->whereIn('estado', ['PENDIENTE', 'ENVIADA'])->count(),
+                'con_error' => $base()->where('estado', 'PENDIENTE')->whereNotNull('ultimo_error')->count(),
+                'rechazadas' => $base()->where('estado', 'RECHAZADA')->count(),
                 'erp_con_problemas' => Factura::where('estado', 'PENDIENTE')->where('ultimo_error', 'like', 'ERPbo no responde%')->exists(),
             ],
         ]);
     }
 
     /** Detalle con la respuesta de ERPbo (JSON en panel). */
-    public function show(Factura $factura): JsonResponse
+    public function show(Request $request, Factura $factura): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
+
         return response()->json(['data' => [...$this->json($factura), 'erp_respuesta' => $factura->erp_respuesta]]);
     }
 
     /** Corregir NIT/razón social de una factura que todavía no se emitió (rechazada o pendiente). */
     public function update(Request $request, Factura $factura): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         $this->exigirEstado($factura, ['PENDIENTE', 'RECHAZADA'], 'Solo se corrigen facturas que todavía no se emitieron.');
         $factura->update($request->validate([
             'nit_ci' => ['sometimes', 'string', 'max:20'],
@@ -81,8 +89,9 @@ class FacturaController extends Controller
     }
 
     /** Volver a mandar una pendiente con error o una rechazada (ya corregida). */
-    public function reintentar(Factura $factura): JsonResponse
+    public function reintentar(Request $request, Factura $factura): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         $this->exigirEstado($factura, ['PENDIENTE', 'RECHAZADA'], 'Solo se reintentan facturas pendientes o rechazadas.');
         $factura->update(['estado' => 'PENDIENTE']);
         EnviarFacturaErp::dispatch($factura->id);
@@ -93,6 +102,7 @@ class FacturaController extends Controller
     /** Anular una emitida: se envía la anulación a ERPbo y, si la acepta, queda ANULADA. */
     public function anular(Request $request, Factura $factura, FacturadorElectronico $facturador): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         $this->exigirEstado($factura, ['EMITIDA'], 'Solo se anula una factura emitida.');
         $datos = $request->validate(['motivo' => ['required', 'string', 'max:200']]);
 
@@ -116,8 +126,9 @@ class FacturaController extends Controller
 
     /** PDF de ERPbo (redirige a su URL). */
     #[Response(302, description: 'Redirige al PDF de la factura en ERPbo (404 si no hay).', type: 'string')]
-    public function pdf(Factura $factura): RedirectResponse|JsonResponse
+    public function pdf(Request $request, Factura $factura): RedirectResponse|JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         if (! $factura->erp_url_pdf) {
             return response()->json(['message' => $factura->estado === 'EMITIDA'
                 ? 'ERPbo no devolvió PDF para esta factura.'
@@ -141,6 +152,7 @@ class FacturaController extends Controller
             'tipo' => $f->tipo,
             'guias' => $f->guias->pluck('numero'),
             'cliente' => $f->cliente ? ['id' => $f->cliente->id, 'codigo' => $f->cliente->codigo, 'nombre' => $f->cliente->nombre] : null,
+            'sucursal' => $f->sucursal ? ['id' => $f->sucursal->id, 'abreviatura' => $f->sucursal->abreviatura] : null,
             'nit_ci' => $f->nit_ci,
             'razon_social' => $f->razon_social,
             'importe' => (float) $f->importe_total,

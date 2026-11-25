@@ -5,7 +5,12 @@ namespace Tests\Feature\StageAdmin;
 use App\Models\Arqueo;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use App\Models\Cliente;
 use App\Models\Excepcion;
+use App\Models\Factura;
+use App\Models\Servicio;
+use App\Models\TarifaRango;
+use App\Models\Tarifario;
 use App\Models\User;
 
 /** ADM-04 roles por sucursal: un rol adicional que vale solo en una sucursal. */
@@ -74,5 +79,65 @@ class RolesPorSucursalTest extends StageAdminTestCase
         $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$scz}")->assertOk();
         $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => ['cajero']])->assertOk()
             ->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => null]]);
+    }
+
+    public function test_facturacion_por_sucursal(): void
+    {
+        $this->empresa('test-sa-fact-suc');
+        $this->usuario('admin@sa-fs.test');
+        $this->usuario('caja@sa-fs.test', 'cajero');
+        $ope = $this->usuario('ope@sa-fs.test', 'operador');
+        [$scz, $lpz, $fScz, $fLpz, $fEmpresa, $cliente, $servicio, $vvi] = $this->tenant->run(function () use ($ope) {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $lpb = Ciudad::where('codigo', 'LPB')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => $lpb->nombre, 'ciudad_id' => $lpb->id, 'address' => 'y']);
+            User::find($ope)->sucursales()->sync([$lpz->id]);
+            $factura = fn (?Branch $s, string $tipo) => Factura::create(['sucursal_id' => $s?->id, 'nit_ci' => '0', 'razon_social' => 'S/N', 'tipo' => $tipo,
+                'importe_total' => 10, 'estado' => 'EMITIDA', 'periodo' => $tipo === 'AGRUPADA' ? now()->startOfMonth() : null])->id;
+            $servicio = Servicio::create(['codigo' => 'STD', 'nombre' => 'Estándar', 'ambito' => 'NACIONAL', 'factor_volumetrico' => 5000, 'max_dias_reprogramar' => 5]);
+            $t = Tarifario::create(['nombre' => 'General', 'servicio_id' => $servicio->id, 'metodo' => 'MATRIZ', 'vigente_desde' => now()->toDateString()]);
+            TarifaRango::create(['tarifario_id' => $t->id, 'ciudad_origen_id' => $lpb->id, 'ciudad_destino_id' => $vvi->id, 'peso_desde' => 0, 'importe_base' => 40, 'importe_kg_adicional' => 0]);
+            $cliente = Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => 'Ana', 'celular' => '70000001', 'canal_alta' => 'ADMIN']);
+
+            return [$scz->id, $lpz->id, $factura($scz, 'INDIVIDUAL'), $factura($lpz, 'INDIVIDUAL'), $factura(null, 'AGRUPADA'), $cliente->id, $servicio->id, $vvi->id];
+        });
+        tenancy()->end();
+        $admin = $this->token('admin@sa-fs.test');
+        $f = "{$this->base}/facturas";
+
+        // El cajero de la empresa ve todas y filtra por sucursal.
+        $tCaja = $this->token('caja@sa-fs.test');
+        $this->como($tCaja)->getJson($f)->assertOk()->assertJsonCount(3, 'data');
+        $this->como($tCaja)->getJson("{$f}?sucursal_id={$scz}")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.sucursal', ['id' => $scz, 'abreviatura' => 'SCZ']);
+
+        // El operador, cajero solo en La Paz: solo las de La Paz; ni otra sucursal ni las de toda la empresa.
+        $this->como($admin)->patchJson("{$this->base}/admin/usuarios/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz]]])->assertOk();
+        $tOpe = $this->token('ope@sa-fs.test');
+        $this->como($tOpe)->getJson($f)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $fLpz);
+        $this->como($tOpe)->getJson("{$f}?sucursal_id={$scz}")->assertForbidden();
+        $this->como($tOpe)->getJson("{$f}/{$fLpz}")->assertOk();
+        $this->como($tOpe)->getJson("{$f}/{$fScz}")->assertForbidden()->assertJsonPath('sucursal_id', $scz);
+        $this->como($tOpe)->getJson("{$f}/{$fEmpresa}")->assertForbidden()->assertJsonPath('sucursal_id', null);
+        $this->como($tOpe)->postJson("{$f}/{$fScz}/anular", ['motivo' => 'x'])->assertForbidden();
+
+        // La factura del mostrador queda en la sucursal donde se cobró.
+        $this->como($tOpe)->postJson("{$this->base}/mostrador/admisiones", [
+            'cliente_id' => $cliente, 'servicio_id' => $servicio, 'ciudad_destino_id' => $vvi, 'modalidad_pago' => 'PREPAGO',
+            'destinatario' => ['nombre' => 'Pedro', 'celular' => '76543210', 'direccion' => 'Calle 1'], 'piezas' => [['peso_kg' => 1]],
+            'cobro' => ['medio' => 'EFECTIVO', 'recibido' => 40],
+        ])->assertCreated();
+        $this->como($tOpe)->getJson($f)->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.sucursal.abreviatura', 'LPZ');
+
+        // Facturas viejas (sin sucursal): la migración les pone la del cobro del flete; la agrupada sigue de la empresa.
+        $this->tenant->run(function () use ($lpz, $fEmpresa) {
+            $nueva = Factura::where('tipo', 'INDIVIDUAL')->latest('id')->first();
+            $nueva->update(['sucursal_id' => null]);
+            (require database_path('migrations/tenant/2026_11_25_190000_add_sucursal_to_factura.php'))->rellenar();
+            $this->assertSame($lpz, $nueva->fresh()->sucursal_id);
+            $this->assertNull(Factura::find($fEmpresa)->sucursal_id);
+        });
+        tenancy()->end();
     }
 }

@@ -17,11 +17,15 @@ use App\Models\User;
  */
 class FacturarCobroAction
 {
-    /** @param  ?array{nit_ci?: ?string, razon_social?: ?string}  $datos */
-    public function facturar(Guia $guia, float $importe, ?array $datos, array $porDefecto, ?User $actor): Factura
+    /**
+     * @param  ?array{nit_ci?: ?string, razon_social?: ?string}  $datos
+     * @param  ?int  $sucursalId  dónde se cobró (filtros y roles por sucursal)
+     */
+    public function facturar(Guia $guia, float $importe, ?array $datos, array $porDefecto, ?User $actor, ?int $sucursalId = null): Factura
     {
         $factura = Factura::create([
             'cliente_id' => $porDefecto['cliente_id'] ?? null,
+            'sucursal_id' => $sucursalId,
             'nit_ci' => ($datos['nit_ci'] ?? null) ?: ($porDefecto['nit_ci'] ?? null) ?: '0',
             'razon_social' => ($datos['razon_social'] ?? null) ?: ($porDefecto['razon_social'] ?? null) ?: 'S/N',
             'tipo' => 'INDIVIDUAL',

@@ -137,7 +137,7 @@ class AdmitirEnvioAction
                     'cliente_id' => $cliente->id,
                     'nit_ci' => $cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : $cliente->nro_documento,
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
-                ], $cajero);
+                ], $cajero, $sucursal->id);
             }
 
             if ($modalidad === 'CREDITO') {
