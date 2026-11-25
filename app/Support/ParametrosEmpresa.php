@@ -38,6 +38,7 @@ class ParametrosEmpresa
         'flota' => [
             'dias_aviso_documentos' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:180'], 'descripcion' => 'Con cuántos días de anticipación se avisa que vence un documento del vehículo.'],
             'km_aviso_mantenimiento' => ['default' => 500, 'reglas' => ['required', 'integer', 'min:0', 'max:10000'], 'descripcion' => 'Cuántos km antes del próximo mantenimiento se avisa.'],
+            'aviso_diario' => ['default' => true, 'reglas' => ['required', 'boolean'], 'descripcion' => 'Mandar cada mañana por correo las alertas de la flota a quienes la gestionan.'],
         ],
         // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
         'cod' => [

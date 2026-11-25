@@ -20,3 +20,5 @@ Schedule::command('tenants:run reportes:enviar-programados')->dailyAt('06:00');
 Schedule::command('tenants:run notificaciones:dia-entrega')->dailyAt('07:00');
 // ADM-16: motor de reglas de excepción (sin lectura, riesgo de SLA, faltantes...).
 Schedule::command('tenants:run excepciones:evaluar')->everyFifteenMinutes()->withoutOverlapping();
+// ADM-06 F2: resumen diario de alertas de la flota a quienes la gestionan.
+Schedule::command('tenants:run flota:avisar-alertas')->dailyAt('07:30');
