@@ -83,7 +83,8 @@ class MostradorController extends Controller
             'razon_social' => [Rule::requiredIf($tipo === 'CORPORATIVO'), 'nullable', 'string', 'max:200'],
         ], ['nro_documento.unique' => 'Ya hay un cliente con ese documento: buscalo.', 'nit.unique' => 'Ya hay un cliente con ese NIT: buscalo.']);
 
-        $cliente = Cliente::create($datos + ['canal_alta' => 'MOSTRADOR', 'aprobado_por' => $request->user()->id]);
+        // Lo atiende la sucursal del mostrador donde se dio de alta (su cuenta corriente es de ahí).
+        $cliente = Cliente::create($datos + ['canal_alta' => 'MOSTRADOR', 'aprobado_por' => $request->user()->id, 'sucursal_id' => $this->sucursal($request)->id]);
         $cliente->update(['codigo' => $cliente->codigo ?? 'CLI-'.str_pad((string) $cliente->id, 6, '0', STR_PAD_LEFT)]);
 
         return response()->json(['data' => $this->clienteJson($cliente->fresh())], 201);

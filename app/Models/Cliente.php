@@ -42,7 +42,7 @@ class Cliente extends Model
     protected $fillable = [
         'user_id', 'codigo', 'tipo_persona', 'nombre', 'razon_social',
         'tipo_documento_codigo', 'nro_documento', 'complemento_doc', 'nit',
-        'email', 'celular', 'tipo_cliente_id', 'tarifario_id', 'modalidad_pago',
+        'email', 'celular', 'tipo_cliente_id', 'tarifario_id', 'sucursal_id', 'modalidad_pago',
         'limite_credito', 'dias_credito', 'expedidor_conocido', 'expedidor_conocido_vence',
         'estado', 'canal_alta', 'aprobado_por', 'aprobado_en', 'motivo_rechazo',
     ];
@@ -56,6 +56,12 @@ class Cliente extends Model
             'expedidor_conocido_vence' => 'date',
             'aprobado_en' => 'datetime',
         ];
+    }
+
+    /** Sucursal que lo atiende (su cuenta corriente es de esa sucursal); NULL = de toda la empresa. */
+    public function sucursal(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'sucursal_id');
     }
 
     public function getActivitylogOptions(): LogOptions

@@ -31,19 +31,25 @@ class CuentaCorrienteController extends Controller
             'con_deuda' => ['sometimes', 'boolean'],
             'vencidos' => ['sometimes', 'boolean'],
             'q' => ['sometimes', 'string', 'max:100'],
+            'sucursal_id' => ['sometimes', 'integer'],
         ]);
+        // Roles por sucursal: con el permiso limitado, solo las cuentas de clientes de sus sucursales.
+        $permitidas = $this->sucursalesPermitidas($request, 'cuenta_corriente.gestionar');
 
-        $clientes = Cliente::query()
+        $clientes = Cliente::query()->with('sucursal:id,abreviatura')
             ->where(fn ($q) => $q->where('modalidad_pago', 'CREDITO')->orWhereHas('movimientos'))
+            ->when($permitidas !== null, fn ($q) => $q->whereIn('sucursal_id', $permitidas))
+            ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
             ->when($filtros['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->where('nombre', 'ilike', "%{$t}%")
                 ->orWhere('razon_social', 'ilike', "%{$t}%")->orWhere('codigo', 'ilike', "%{$t}%")->orWhere('nit', 'ilike', "%{$t}%")))
-            ->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'modalidad_pago', 'limite_credito', 'dias_credito', 'estado']);
+            ->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'modalidad_pago', 'limite_credito', 'dias_credito', 'estado', 'sucursal_id']);
 
         $filas = $clientes->map(function (Cliente $c) {
             $estado = $this->cuentas->estado($c);
 
             return [
                 'cliente' => ['id' => $c->id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'estado' => $c->estado],
+                'sucursal' => $c->sucursal ? ['id' => $c->sucursal->id, 'abreviatura' => $c->sucursal->abreviatura] : null,
                 'modalidad_pago' => $c->modalidad_pago,
                 'limite_credito' => (float) $c->limite_credito,
                 'dias_credito' => $c->dias_credito,
@@ -68,6 +74,7 @@ class CuentaCorrienteController extends Controller
     /** Movimientos con saldo acumulado; con `desde`, arranca del saldo anterior a esa fecha. */
     public function show(Request $request, Cliente $cliente): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', $cliente->sucursal_id);
         $datos = $request->validate(['desde' => ['sometimes', 'date'], 'hasta' => ['sometimes', 'date']]);
         $desde = isset($datos['desde']) ? Carbon::parse($datos['desde'])->startOfDay() : null;
         $hasta = isset($datos['hasta']) ? Carbon::parse($datos['hasta'])->addDay()->startOfDay() : null;
@@ -103,6 +110,7 @@ class CuentaCorrienteController extends Controller
     /** Registrar un pago del cliente a su cuenta. */
     public function abonar(Request $request, Cliente $cliente): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', $cliente->sucursal_id);
         $datos = $request->validate([
             'importe' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'medio' => ['required', Rule::in(['EFECTIVO', 'QR', 'TRANSFERENCIA', 'TARJETA'])],
@@ -119,6 +127,7 @@ class CuentaCorrienteController extends Controller
     /** Ajuste manual (positivo = más deuda, negativo = descuento), siempre con motivo. */
     public function ajustar(Request $request, Cliente $cliente): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', $cliente->sucursal_id);
         $datos = $request->validate([
             'importe' => ['required', 'numeric', 'not_in:0', 'between:-99999999,99999999'],
             'descripcion' => ['required', 'string', 'max:200'],
@@ -132,6 +141,7 @@ class CuentaCorrienteController extends Controller
     /** Aplicar una liquidación COD aprobada del cliente contra su deuda (queda PAGADA por compensación). */
     public function compensar(Request $request, Cliente $cliente): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', $cliente->sucursal_id);
         $datos = $request->validate(['liquidacion_id' => ['required', 'integer', Rule::exists('liquidacion_cod', 'id')]]);
         $this->cuentas->compensar($cliente, LiquidacionCod::findOrFail($datos['liquidacion_id']), $request->user());
 
@@ -143,6 +153,8 @@ class CuentaCorrienteController extends Controller
     /** Previsualizar: guías a crédito del período sin facturar, por cliente. */
     public function previsualizarCorte(Request $request): JsonResponse
     {
+        // El corte mensual es de toda la empresa: solo con el permiso en todas las sucursales.
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', null);
         $datos = $request->validate(['periodo' => ['required', 'date_format:Y-m']]);
 
         return response()->json(['data' => $this->cuentas->previsualizar($datos['periodo'])->map(fn ($cargos) => [
@@ -155,6 +167,7 @@ class CuentaCorrienteController extends Controller
     /** "Generar cortes y facturas": una factura agrupada por cliente, enviada a ERPbo en cola. */
     public function generarCortes(Request $request): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', null);
         $datos = $request->validate(['periodo' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')]],
             ['periodo.before_or_equal' => 'No se puede cortar un período futuro.']);
         $facturas = $this->cuentas->generarCortes($datos['periodo'], $request->user());
@@ -165,6 +178,7 @@ class CuentaCorrienteController extends Controller
     /** Estado por cliente de los cortes de un período (estado de su factura en ERPbo). */
     public function cortes(Request $request): JsonResponse
     {
+        $this->exigirPermisoSobreRegistro($request, 'cuenta_corriente.gestionar', null);
         $datos = $request->validate(['periodo' => ['required', 'date_format:Y-m']]);
         $facturas = Factura::where('tipo', 'AGRUPADA')->whereDate('periodo', "{$datos['periodo']}-01")->orderBy('id')->get();
 

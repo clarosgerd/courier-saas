@@ -47,6 +47,7 @@ class ClienteController extends Controller
             'estado' => ['sometimes', Rule::in(self::ESTADOS)],
             'tipo_persona' => ['sometimes', Rule::in(['NATURAL', 'CORPORATIVO'])],
             'modalidad_pago' => ['sometimes', Rule::in(self::MODALIDADES)],
+            'sucursal_id' => ['sometimes', 'integer'],
             'q' => ['sometimes', 'string', 'max:100'],
         ]);
 
@@ -56,6 +57,7 @@ class ClienteController extends Controller
             ->when($filtros['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
             ->when($filtros['tipo_persona'] ?? null, fn ($q, $t) => $q->where('tipo_persona', $t))
             ->when($filtros['modalidad_pago'] ?? null, fn ($q, $m) => $q->where('modalidad_pago', $m))
+            ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
             ->when($filtros['q'] ?? null, fn ($q, $texto) => $q->where(fn ($w) => $w
                 ->where('nombre', 'ilike', "%{$texto}%")->orWhere('razon_social', 'ilike', "%{$texto}%")
                 ->orWhere('codigo', 'ilike', "%{$texto}%")->orWhere('nro_documento', 'ilike', "%{$texto}%")->orWhere('nit', 'ilike', "%{$texto}%")))
@@ -190,6 +192,8 @@ class ClienteController extends Controller
         $comerciales = [
             'tipo_cliente_id' => ['sometimes', 'nullable', Rule::exists('tipo_cliente', 'id')],
             'tarifario_id' => ['sometimes', 'nullable', Rule::exists('tarifario', 'id')],
+            // Sucursal que lo atiende: de ahí es su cuenta corriente (NULL = de toda la empresa).
+            'sucursal_id' => ['sometimes', 'nullable', 'integer', Rule::exists('branches', 'id')],
             'modalidad_pago' => ['sometimes', Rule::in(self::MODALIDADES)],
             'limite_credito' => ['sometimes', 'numeric', 'min:0', 'max:9999999999'],
             'dias_credito' => ['sometimes', 'integer', 'min:0', 'max:365'],
@@ -284,6 +288,7 @@ class ClienteController extends Controller
                 : ($c->nro_documento ? trim("{$c->tipo_documento_codigo} {$c->nro_documento}".($c->complemento_doc ? "-{$c->complemento_doc}" : '')) : null),
             'tipo_cliente' => $c->tipoCliente ? ['id' => $c->tipoCliente->id, 'descripcion' => $c->tipoCliente->descripcion] : null,
             'modalidad_pago' => $c->modalidad_pago,
+            'sucursal_id' => $c->sucursal_id,
             'saldo' => round((float) ($c->saldo ?? 0), 2),
             'estado' => $c->estado,
             'canal_alta' => $c->canal_alta,

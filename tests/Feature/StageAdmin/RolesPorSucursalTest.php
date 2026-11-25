@@ -8,6 +8,7 @@ use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Excepcion;
 use App\Models\Factura;
+use App\Models\Guia;
 use App\Models\Servicio;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
@@ -137,6 +138,65 @@ class RolesPorSucursalTest extends StageAdminTestCase
             (require database_path('migrations/tenant/2026_11_25_190000_add_sucursal_to_factura.php'))->rellenar();
             $this->assertSame($lpz, $nueva->fresh()->sucursal_id);
             $this->assertNull(Factura::find($fEmpresa)->sucursal_id);
+        });
+        tenancy()->end();
+    }
+
+    public function test_cuentas_corrientes_por_sucursal(): void
+    {
+        $this->empresa('test-sa-cc-suc');
+        $this->usuario('admin@sa-cs.test');
+        $this->usuario('caja@sa-cs.test', 'cajero');
+        $ope = $this->usuario('ope@sa-cs.test', 'operador');
+        [$scz, $lpz, $a, $b, $c, $d] = $this->tenant->run(function () use ($ope) {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => 'La Paz', 'ciudad_id' => Ciudad::where('codigo', 'LPB')->value('id'), 'address' => 'y']);
+            User::find($ope)->sucursales()->sync([$lpz->id]);
+            $cliente = fn (string $nombre, ?Branch $s) => Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => $nombre, 'canal_alta' => 'ADMIN',
+                'modalidad_pago' => 'CREDITO', 'limite_credito' => 1000, 'dias_credito' => 30, 'sucursal_id' => $s?->id])->id;
+            // D sin sucursal pero con guías de Santa Cruz: la migración se la completa.
+            $d = $cliente('Dora', null);
+            Guia::create(['cliente_id' => $d, 'remitente' => ['nombre' => 'D'], 'destinatario' => ['nombre' => 'X'], 'sucursal_origen_id' => $scz->id,
+                'sucursal_destino_id' => $scz->id, 'ciudad_origen_id' => $vvi->id, 'ciudad_destino_id' => $vvi->id, 'modalidad_pago' => 'CREDITO']);
+
+            return [$scz->id, $lpz->id, $cliente('Ana', $scz), $cliente('Beto', $lpz), $cliente('Ceci', null), $d];
+        });
+        tenancy()->end();
+        $admin = $this->token('admin@sa-cs.test');
+        $cc = "{$this->base}/cuentas-corrientes";
+
+        // El cajero de la empresa ve todas y filtra por la sucursal del cliente.
+        $tCaja = $this->token('caja@sa-cs.test');
+        $this->como($tCaja)->getJson($cc)->assertOk()->assertJsonCount(4, 'data');
+        $this->como($tCaja)->getJson("{$cc}?sucursal_id={$scz}")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.sucursal', ['id' => $scz, 'abreviatura' => 'SCZ']);
+        $this->como($tCaja)->getJson("{$cc}/cortes?periodo=".now()->format('Y-m'))->assertOk();
+
+        // Cajero solo en La Paz: las cuentas de clientes de La Paz; ni otra sucursal, ni de toda la empresa, ni el corte.
+        $this->como($admin)->patchJson("{$this->base}/admin/usuarios/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz]]])->assertOk();
+        $tOpe = $this->token('ope@sa-cs.test');
+        $this->como($tOpe)->getJson($cc)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.cliente.id', $b);
+        $this->como($tOpe)->getJson("{$cc}/{$b}")->assertOk();
+        $this->como($tOpe)->getJson("{$cc}/{$a}")->assertForbidden();
+        $this->como($tOpe)->getJson("{$cc}/{$c}")->assertForbidden()->assertJsonPath('sucursal_id', null);
+        $this->como($tOpe)->postJson("{$cc}/{$b}/abonos", ['importe' => 100, 'medio' => 'EFECTIVO', 'sucursal_id' => $lpz])->assertCreated();
+        $this->como($tOpe)->postJson("{$cc}/{$b}/abonos", ['importe' => 100, 'medio' => 'EFECTIVO', 'sucursal_id' => $scz])->assertForbidden();
+        $this->como($tOpe)->getJson("{$cc}/cortes/previsualizar?periodo=".now()->format('Y-m'))->assertForbidden();
+
+        // Pasar a Ana a La Paz (desde Clientes) la suma a sus cuentas; el alta del mostrador queda en su sucursal.
+        $this->como($admin)->patchJson("{$this->base}/admin/clientes/{$a}", ['sucursal_id' => $lpz])->assertOk()->assertJsonPath('data.sucursal_id', $lpz);
+        $this->como($tOpe)->getJson($cc)->assertOk()->assertJsonCount(2, 'data');
+        $nuevo = $this->como($tOpe)->postJson("{$this->base}/mostrador/clientes", [
+            'tipo_persona' => 'NATURAL', 'nombre' => 'Eva', 'celular' => '70000009', 'tipo_documento_codigo' => 'CI', 'nro_documento' => '9988776',
+        ])->assertCreated()->json('data.id');
+        $this->assertSame($lpz, $this->tenant->run(fn () => Cliente::find($nuevo)->sucursal_id));
+
+        // Clientes viejos sin sucursal: la de origen de la mayoría de sus guías.
+        $this->tenant->run(function () use ($d, $c, $scz) {
+            (require database_path('migrations/tenant/2026_11_25_200000_add_sucursal_to_cliente.php'))->rellenar();
+            $this->assertSame($scz, Cliente::find($d)->sucursal_id);
+            $this->assertNull(Cliente::find($c)->sucursal_id); // sin guías: sigue de toda la empresa
         });
         tenancy()->end();
     }
