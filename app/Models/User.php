@@ -143,6 +143,31 @@ class User extends Authenticatable
     }
 
     /**
+     * Los permisos que tiene solo en algunas sucursales (por roles adicionales limitados), con
+     * esas sucursales. Los que no están acá valen en todas (o no los tiene).
+     *
+     * @return array<string, list<int>>
+     */
+    public function permisosLimitados(): array
+    {
+        if ($this->isAdmin()) {
+            return [];
+        }
+        $filas = DB::table('rol_user')->join('rol', 'rol.id', '=', 'rol_user.rol_id')
+            ->join('rol_permiso', 'rol_permiso.rol_id', '=', 'rol.id')
+            ->where('rol_user.user_id', $this->id)->whereNotNull('rol_user.sucursal_id')
+            ->get(['rol_permiso.permiso', 'rol_user.sucursal_id']);
+        $globales = DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')
+            ->where(fn ($q) => $q->where('rol.codigo', $this->role)->orWhereIn('rol.id', DB::table('rol_user')
+                ->where('user_id', $this->id)->whereNull('sucursal_id')->select('rol_id')))
+            ->pluck('rol_permiso.permiso')->flip();
+
+        return $filas->reject(fn ($f) => isset($globales[$f->permiso]))->groupBy('permiso')
+            ->map(fn ($g) => $g->pluck('sucursal_id')->map(fn ($id) => (int) $id)->unique()->sort()->values()->all())
+            ->sortKeys()->all();
+    }
+
+    /**
      * En qué sucursales tiene el permiso: null = en todas (admin, rol principal o adicional sin
      * sucursal); si no, la lista de sucursales de sus roles adicionales limitados que lo dan.
      *

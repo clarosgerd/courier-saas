@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Guia;
 use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 #[Group('ADM-01 Tablero gerencial', weight: 1)]
 class TableroController extends Controller
 {
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Origen o destino de la guía. Sin él, toda la empresa; obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).')]
     public function __invoke(Request $request): JsonResponse
     {
         $f = $request->validate([

@@ -143,6 +143,10 @@ class AppServiceProvider extends ServiceProvider
                     ."- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n"
                     ."- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n"
                     ."- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n"
+                    ."- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n"
+                    ."  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n"
+                    ."  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n"
+                    ."  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n"
                     ."- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n"
                     .'- Errores de validación: 422 con `errors` por campo, en español.';
                 $bearer($document);

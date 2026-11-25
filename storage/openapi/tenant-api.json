@@ -171,6 +171,16 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "permisos_por_sucursal": {
+                                                    "type": "object",
+                                                    "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                },
                                                 "sucursales": {
                                                     "type": "array",
                                                     "items": {
@@ -202,6 +212,7 @@
                                                 "roles",
                                                 "debe_cambiar_password",
                                                 "permisos",
+                                                "permisos_por_sucursal",
                                                 "sucursales"
                                             ]
                                         },
@@ -302,6 +313,16 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "permisos_por_sucursal": {
+                                            "type": "object",
+                                            "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "sucursales": {
                                             "type": "array",
                                             "items": {
@@ -333,6 +354,7 @@
                                         "roles",
                                         "debe_cambiar_password",
                                         "permisos",
+                                        "permisos_por_sucursal",
                                         "sucursales"
                                     ]
                                 }
@@ -418,6 +440,16 @@
                                                 "type": "string"
                                             }
                                         },
+                                        "permisos_por_sucursal": {
+                                            "type": "object",
+                                            "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "sucursales": {
                                             "type": "array",
                                             "items": {
@@ -449,6 +481,7 @@
                                         "roles",
                                         "debe_cambiar_password",
                                         "permisos",
+                                        "permisos_por_sucursal",
                                         "sucursales"
                                     ]
                                 }
@@ -507,13 +540,6 @@
                         }
                     },
                     {
-                        "name": "sucursal_id",
-                        "in": "query",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
                         "name": "servicio_id",
                         "in": "query",
                         "schema": {
@@ -523,6 +549,14 @@
                     {
                         "name": "cliente_id",
                         "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Origen o destino de la gu\u00eda. Sin \u00e9l, toda la empresa; obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).",
                         "schema": {
                             "type": "integer"
                         }
@@ -25242,7 +25276,7 @@
                                             "object",
                                             "null"
                                         ],
-                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia).",
+                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia). Con `tablero.ver` limitado a algunas sucursales, `filtros.sucursal_id` tiene que ser una de ellas (con una sola, se pone sola).",
                                         "additionalProperties": {}
                                     },
                                     "formato": {
@@ -25345,7 +25379,7 @@
                                             "object",
                                             "null"
                                         ],
-                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia).",
+                                        "description": "Filtros propios del reporte (el per\u00edodo lo pone la frecuencia). Con `tablero.ver` limitado a algunas sucursales, `filtros.sucursal_id` tiene que ser una de ellas (con una sola, se pone sola).",
                                         "additionalProperties": {}
                                     },
                                     "formato": {
@@ -25517,6 +25551,14 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).",
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ],
                 "responses": {
@@ -25636,6 +25678,14 @@
                                 "xlsx",
                                 "pdf"
                             ]
+                        }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).",
+                        "schema": {
+                            "type": "integer"
                         }
                     }
                 ],
@@ -34291,10 +34341,16 @@
                                                             "description": "Estado/eventos de la PIEZA, no de la guia -- cada pieza puede\nestar en un punto distinto del recorrido."
                                                         },
                                                         "origin_city": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "destination_city": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "recipient_name": {
                                                             "type": [
@@ -34303,22 +34359,7 @@
                                                             ]
                                                         },
                                                         "events": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "estado": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "ocurrido_en": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "estado",
-                                                                    "ocurrido_en"
-                                                                ]
-                                                            }
+                                                            "type": "string"
                                                         },
                                                         "pieza_codigo": {
                                                             "type": "string"
@@ -34348,10 +34389,16 @@
                                                             "type": "string"
                                                         },
                                                         "origin_city": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "destination_city": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "recipient_name": {
                                                             "type": [
@@ -34361,41 +34408,11 @@
                                                             "description": "Sin telefonos/direcciones completas ni quien causo cada evento\n(staff interno) -- esto es publico, sin login."
                                                         },
                                                         "events": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "estado": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "ocurrido_en": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "estado",
-                                                                    "ocurrido_en"
-                                                                ]
-                                                            }
+                                                            "type": "string"
                                                         },
                                                         "piezas": {
-                                                            "type": "array",
-                                                            "description": "Para armar la \"tabla por pieza\" cuando una guia con varias piezas\ntiene estados que difieren entre si (spec de pantallas, TRK-01).",
-                                                            "items": {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "codigo": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "estado": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "codigo",
-                                                                    "estado"
-                                                                ]
-                                                            }
+                                                            "type": "string",
+                                                            "description": "Para armar la \"tabla por pieza\" cuando una guia con varias piezas\ntiene estados que difieren entre si (spec de pantallas, TRK-01)."
                                                         }
                                                     },
                                                     "required": [

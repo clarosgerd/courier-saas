@@ -88,6 +88,14 @@ class AuthController extends Controller
             'debe_cambiar_password' => (bool) $user->debe_cambiar_password,
             // ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto).
             'permisos' => $user->permisos(),
+            /**
+             * Roles por sucursal: los permisos que valen solo en algunas sucursales → ids de esas sucursales
+             * (ej. `{"caja.gestionar": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la
+             * sucursal y manda `sucursal_id`.
+             *
+             * @var array<string, list<int>>
+             */
+            'permisos_por_sucursal' => (object) $user->permisosLimitados(),
             'sucursales' => $user->sucursales()->get(['branches.id', 'abreviatura', 'name'])
                 ->map(fn ($s) => ['id' => $s->id, 'abreviatura' => $s->abreviatura, 'nombre' => $s->name])->values(),
         ];

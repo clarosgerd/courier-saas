@@ -50,6 +50,10 @@ class RolesPorSucursalTest extends StageAdminTestCase
         $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz]]])->assertOk()
             ->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => ['id' => $lpz, 'abreviatura' => 'LPZ']]]);
         $tOpe = $this->token('ope@sa-rs.test');
+        // /me dice qué permisos valen solo en algunas sucursales (los del operador valen en todas).
+        $limitados = $this->como($tOpe)->getJson("{$this->base}/me")->assertOk()->json('permisos_por_sucursal');
+        $this->assertSame([$lpz], $limitados['caja.gestionar']);
+        $this->assertArrayNotHasKey('guia.ver', $limitados);
 
         // Caja: en La Paz sí, en Santa Cruz no; la bandeja solo trae La Paz.
         $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$lpz}")->assertOk();
@@ -80,8 +84,11 @@ class RolesPorSucursalTest extends StageAdminTestCase
         $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz], ['codigo' => 'cajero', 'sucursal_id' => $scz]]])->assertOk()
             ->assertJsonCount(2, 'data.roles_adicionales');
         $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$scz}")->assertOk();
+        $this->assertSame([min($scz, $lpz), max($scz, $lpz)], $this->como($tOpe)->getJson("{$this->base}/me")->json('permisos_por_sucursal')['caja.gestionar']);
         $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => ['cajero']])->assertOk()
             ->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => null]]);
+        // Sin roles limitados: objeto vacío (no lista).
+        $this->assertStringContainsString('"permisos_por_sucursal":{}', $this->como($tOpe)->getJson("{$this->base}/me")->getContent());
     }
 
     public function test_facturacion_por_sucursal(): void

@@ -38,6 +38,7 @@ class ReporteController extends Controller
     /** Vista previa: columnas, las primeras 100 filas y el resumen. */
     #[QueryParameter('desde', type: 'string', description: 'YYYY-MM-DD (default: hace 29 días).')]
     #[QueryParameter('hasta', type: 'string', description: 'YYYY-MM-DD (default: hoy).')]
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).')]
     public function vistaPrevia(Request $request, string $clave): JsonResponse
     {
         $reporte = $this->reporte($clave);
@@ -65,6 +66,7 @@ class ReporteController extends Controller
     /** Descarga en Excel (todas las filas) o PDF (hasta 2000 filas, para imprimir). */
     #[QueryParameter('formato', type: "'xlsx'|'pdf'", description: 'Default xlsx.')]
     #[OpenApiResponse(200, 'Archivo Excel o PDF.', mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', type: 'string', format: 'binary')]
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Obligatorio si `tablero.ver` vale solo en varias sucursales (con una sola, se usa esa).')]
     public function exportar(Request $request, string $clave): BinaryFileResponse
     {
         $reporte = $this->reporte($clave);
@@ -90,7 +92,7 @@ class ReporteController extends Controller
     }
 
     #[BodyParameter('reporte', type: 'string', description: 'Clave del catálogo (ej. ventas-por-cliente).', required: true)]
-    #[BodyParameter('filtros', type: 'array<string, mixed>|null', description: 'Filtros propios del reporte (el período lo pone la frecuencia).')]
+    #[BodyParameter('filtros', type: 'array<string, mixed>|null', description: 'Filtros propios del reporte (el período lo pone la frecuencia). Con `tablero.ver` limitado a algunas sucursales, `filtros.sucursal_id` tiene que ser una de ellas (con una sola, se pone sola).')]
     #[BodyParameter('formato', type: "'xlsx'|'pdf'")]
     #[BodyParameter('frecuencia', type: "'DIARIA'|'SEMANAL'|'MENSUAL'", description: 'DIARIA = ayer; SEMANAL = semana anterior; MENSUAL = mes anterior.', required: true)]
     #[BodyParameter('dia', type: 'int|null', description: 'SEMANAL: 1 (lunes) a 7; MENSUAL: 1 a 28. DIARIA: no va.')]
@@ -155,7 +157,7 @@ class ReporteController extends Controller
 
     /**
      * Roles por sucursal: con el permiso limitado el reporte sale de una de sus sucursales (todos
-     * los del catálogo filtran por `sucursal_id`; uno que no lo haga no se le muestra).
+     * los del catálogo filtran por `sucursal_id`; uno que no lo haga responde 403).
      */
     private function conSucursal(Request $request, Reporte $reporte, array $filtros): array
     {

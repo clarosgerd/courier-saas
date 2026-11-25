@@ -200,7 +200,7 @@ class VehiculoController extends Controller
             'caja_ancho_cm' => $v->caja_ancho_cm !== null ? (float) $v->caja_ancho_cm : null,
             'caja_alto_cm' => $v->caja_alto_cm !== null ? (float) $v->caja_alto_cm : null,
             'capacidad_m3' => (float) $v->capacidad_m3,
-            'mensajero' => $vigente ? ['id' => $vigente->user->id, 'nombre' => $vigente->user->name, 'desde' => $vigente->desde->toDateString()] : null,
+            'mensajero' => $vigente ? ['id' => (int) $vigente->user->id, 'nombre' => $vigente->user->name, 'desde' => $vigente->desde->toDateString()] : null,
             'km_actual' => $km,
             'proximo_mantenimiento' => EstadoFlota::proximoMantenimiento($v, $km),
             'estado' => $estado['estado'],
@@ -210,7 +210,7 @@ class VehiculoController extends Controller
 
         if ($detalle) {
             $json['asignaciones'] = $v->asignaciones()->with(['user:id,name', 'asignadoPor:id,name'])->limit(50)->get()->map(fn (VehiculoAsignacion $a) => [
-                'mensajero' => ['id' => $a->user->id, 'nombre' => $a->user->name],
+                'mensajero' => ['id' => (int) $a->user->id, 'nombre' => $a->user->name],
                 'desde' => $a->desde->toDateString(),
                 'hasta' => $a->hasta?->toDateString(),
                 'asignado_por' => $a->asignadoPor?->name,
