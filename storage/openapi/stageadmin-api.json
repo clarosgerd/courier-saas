@@ -29873,7 +29873,7 @@
         "/mostrador/caja": {
             "get": {
                 "operationId": "tenant.mostrador.caja",
-                "summary": "Lo cobrado por el usuario en mostrador desde su \u00faltimo cierre de caja de hoy",
+                "summary": "Lo que el usuario cobr\u00f3 en mostrador (efectivo y QR) y todav\u00eda no rindi\u00f3 en un cierre de caja,\nsea de hoy o de d\u00edas anteriores: un cobro no desaparece de la caja porque cambi\u00f3 el d\u00eda.\n`pendiente_dias_anteriores` avisa lo que qued\u00f3 sin cerrar de antes de hoy",
                 "tags": [
                     "ADM-20/21 Mostrador"
                 ],
@@ -29913,6 +29913,37 @@
                                                 "cierres_hoy": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                },
+                                                "pendiente_dias_anteriores": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "efectivo": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": "number"
+                                                        },
+                                                        "cantidad_cobros": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde_fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string",
+                                                            "const": "Ten\u00e9s cobros sin cerrar de d\u00edas anteriores: se rinden en el pr\u00f3ximo cierre de caja."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "efectivo",
+                                                        "qr",
+                                                        "cantidad_cobros",
+                                                        "desde_fecha",
+                                                        "mensaje"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -29920,7 +29951,8 @@
                                                 "efectivo",
                                                 "qr",
                                                 "cantidad_cobros",
-                                                "cierres_hoy"
+                                                "cierres_hoy",
+                                                "pendiente_dias_anteriores"
                                             ]
                                         }
                                     },

@@ -166,7 +166,11 @@ class MostradorController extends Controller
 
     // ---- Caja del día ----------------------------------------------------------------------
 
-    /** Lo cobrado por el usuario en mostrador desde su último cierre de caja de hoy. */
+    /**
+     * Lo que el usuario cobró en mostrador (efectivo y QR) y todavía no rindió en un cierre de caja,
+     * sea de hoy o de días anteriores: un cobro no desaparece de la caja porque cambió el día.
+     * `pendiente_dias_anteriores` avisa lo que quedó sin cerrar de antes de hoy.
+     */
     #[QueryParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
     public function caja(Request $request): JsonResponse
     {
@@ -413,18 +417,33 @@ class MostradorController extends Controller
             ->where('realizado_en', '>=', today());
         $ultimoCierre = (clone $cierresHoy)->max('realizado_en');
 
+        $pagos = $this->pagosSinCerrar($userId, $sucursal)->get(['medio', 'importe', 'pagado_en']);
+        // Hora "de reloj": el día se compara sin convertir de zona (ver Reporte::fecha).
+        $anteriores = $pagos->filter(fn (Pago $p) => $p->pagado_en->format('Y-m-d') < today()->toDateString());
+        $primero = $pagos->min(fn (Pago $p) => $p->pagado_en->format('Y-m-d H:i:s'));
+
         return [
-            'desde' => Carbon::parse($ultimoCierre ?? today())->toIso8601String(),
-            ...$this->totales($this->pagosSinCerrar($userId, $sucursal)->get(['medio', 'importe'])),
+            'desde' => Carbon::parse($ultimoCierre ?? ($anteriores->isNotEmpty() ? $primero : today()))->toIso8601String(),
+            ...$this->totales($pagos),
             'cierres_hoy' => $cierresHoy->count(),
+            'pendiente_dias_anteriores' => $anteriores->isEmpty() ? null : [
+                ...$this->totales($anteriores),
+                'desde_fecha' => substr((string) $primero, 0, 10),
+                'mensaje' => 'Tenés cobros sin cerrar de días anteriores: se rinden en el próximo cierre de caja.',
+            ],
         ];
     }
 
-    /** Cobros de hoy del operador en esta sucursal (de mostrador, no de jornada) que todavía no rindió en un cierre. */
+    /**
+     * Cobros de mostrador del operador en esta sucursal (flete al admitir, flete/COD al entregar en
+     * ventanilla; en efectivo o QR, lo que entra a la caja) que todavía no rindió en un cierre. Sin
+     * límite de fecha: lo que quedó sin cerrar ayer sigue en la caja hasta el próximo cierre.
+     */
     private function pagosSinCerrar(int $userId, Branch $sucursal)
     {
         return Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->whereNull('arqueo_id')
-            ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')->where('pagado_en', '>=', today());
+            ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')
+            ->whereIn('concepto', ['FLETE', 'COD'])->whereIn('medio', ['EFECTIVO', 'QR']);
     }
 
     private function totales($pagos): array
