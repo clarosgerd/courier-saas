@@ -39,7 +39,7 @@ class ExportarPostmanCommand extends Command
             'POST /mostrador/admisiones' => [
                 'cliente_id' => 1, 'servicio_id' => 1, 'ciudad_destino_id' => 2,
                 'destinatario' => ['nombre' => 'Pedro Mamani', 'celular' => '76543210', 'documento' => '998877', 'direccion' => 'Calle 1 #23, Sopocachi'],
-                'pieza' => ['peso_kg' => 2.5, 'largo_cm' => 30, 'ancho_cm' => 20, 'alto_cm' => 15],
+                'piezas' => [['peso_kg' => 2.5, 'largo_cm' => 30, 'ancho_cm' => 20, 'alto_cm' => 15, 'tipo_embalaje' => 'CAJA'], ['peso_kg' => 0.3, 'tipo_embalaje' => 'SOBRE']],
                 'modalidad_pago' => 'PREPAGO',
                 'cobro' => ['medio' => 'EFECTIVO', 'recibido' => 100],
                 'factura' => ['nit_ci' => '1020304', 'razon_social' => 'Cliente SRL'],
@@ -47,7 +47,7 @@ class ExportarPostmanCommand extends Command
             'POST /mostrador/cotizar' => [
                 'cliente_id' => 1, 'servicio_id' => 1, 'ciudad_destino_id' => 2,
                 'destinatario' => ['nombre' => 'Pedro Mamani', 'celular' => '76543210', 'direccion' => 'Calle 1 #23'],
-                'pieza' => ['peso_kg' => 2.5], 'modalidad_pago' => 'PREPAGO',
+                'piezas' => [['peso_kg' => 2.5]], 'modalidad_pago' => 'PREPAGO',
             ],
             'POST /mostrador/clientes' => ['tipo_persona' => 'NATURAL', 'nombre' => 'Lucía Rojas', 'celular' => '71112222', 'tipo_documento_codigo' => 'CI', 'nro_documento' => '4455667'],
             'POST /mostrador/retiros/{guia}/entregar' => [

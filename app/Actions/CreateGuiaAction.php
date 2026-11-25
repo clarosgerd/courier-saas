@@ -17,15 +17,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Reemplaza CreateShipmentAction (T18). Crea 1 guia + su única pieza (el
- * flujo real hoy sigue siendo "una guía, un paquete"; nada impide más
- * adelante extenderlo a N piezas, el esquema ya lo soporta). El peso/medidas
- * viven en la pieza, no en la guía (a diferencia de `shipments`), así que la
- * tarifa se calcula DESPUÉS de crear la pieza, no antes (TarifaResolver,
- * fase 3, necesita leerla vía `fn_peso_tarifable`).
+ * Reemplaza CreateShipmentAction (T18). Crea la guía + sus piezas: `piezas` (lista, 1..MAX_PIEZAS) o,
+ * para los canales de siempre, una sola armada con weight_kg/length_cm/width_cm/height_cm. Cada pieza
+ * lleva su código EMP-GUIA-n/total y su etiqueta. El peso/medidas viven en la pieza, no en la guía,
+ * así que la tarifa se calcula DESPUÉS de crear las piezas (TarifaResolver suma el peso tarifable de
+ * cada una vía `fn_peso_tarifable`).
  */
 class CreateGuiaAction
 {
+    public const MAX_PIEZAS = 99;
+
     public function __construct(
         private ResuelveUbicacionGuia $ubicacion = new ResuelveUbicacionGuia,
         private TarifaResolver $tarifas = new TarifaResolver,
@@ -39,6 +40,7 @@ class CreateGuiaAction
      *     recipient_name: string, recipient_phone: string, recipient_address: string,
      *     origin_city: string, destination_city: string,
      *     weight_kg?: ?float, length_cm?: ?float, width_cm?: ?float, height_cm?: ?float,
+     *     piezas?: list<array{peso_kg?: ?float, largo_cm?: ?float, ancho_cm?: ?float, alto_cm?: ?float, descripcion?: ?string, tipo_embalaje?: ?string}>,
      *     payment_type?: string, cod_amount?: float, courier_id?: ?int, branch_id?: ?int,
      *     canal?: string, external_platform?: ?string, external_order_id?: ?string, servicio_id?: ?int,
      *     seguro?: array{
@@ -70,6 +72,8 @@ class CreateGuiaAction
         $modalidadPago = $data['modalidad_pago']
             ?? (($data['payment_type'] ?? 'cod') === 'cod' && ($data['cod_amount'] ?? 0) > 0 ? 'COD' : 'PREPAGO');
         $sucursalRetiroId = $data['sucursal_retiro_id'] ?? null;
+        $piezas = self::piezasDe($data);
+        $pesos = array_filter(array_column($piezas, 'peso_kg'), fn ($p) => $p !== null);
 
         $guia = Guia::create([
             'cliente_id' => $cliente->id,
@@ -96,8 +100,8 @@ class CreateGuiaAction
             'punto_entrega' => isset($data['punto_entrega']) ? sprintf('SRID=4326;POINT(%F %F)', $data['punto_entrega'][0], $data['punto_entrega'][1]) : null,
             'ciudad_origen_id' => $this->ubicacion->ciudadId($data['origin_city'] ?? null, 'guia nueva: origin_city'),
             'ciudad_destino_id' => $this->ubicacion->ciudadId($data['destination_city'] ?? null, 'guia nueva: destination_city'),
-            'total_piezas' => 1,
-            'peso_real_kg' => $data['weight_kg'] ?? null,
+            'total_piezas' => count($piezas),
+            'peso_real_kg' => $pesos ? round(array_sum($pesos), 2) : null,
             'modalidad_pago' => $modalidadPago,
             'monto_cod' => $modalidadPago === 'COD' ? $data['cod_amount'] : 0,
             'courier_id' => $data['courier_id'] ?? null,
@@ -107,14 +111,9 @@ class CreateGuiaAction
             'direccion_recojo_id' => $data['direccion_recojo_id'] ?? null,
         ]);
 
-        $pieza = Pieza::create([
-            'guia_id' => $guia->id,
-            'estado' => $guia->estado,
-            'peso_kg' => $data['weight_kg'] ?? null,
-            'largo_cm' => $data['length_cm'] ?? null,
-            'ancho_cm' => $data['width_cm'] ?? null,
-            'alto_cm' => $data['height_cm'] ?? null,
-        ]);
+        foreach ($piezas as $i => $pieza) {
+            Pieza::create(['guia_id' => $guia->id, 'nro_pieza' => $i + 1, 'estado' => $guia->estado, ...$pieza]);
+        }
 
         $calculo = $this->tarifas->resolve($guia->fresh(['piezas', 'cliente', 'servicio', 'sucursalOrigen']));
         $guia->update([
@@ -136,13 +135,16 @@ class CreateGuiaAction
             $this->asegurar($guia, $data['seguro']);
         }
 
-        $guia->eventos()->create([
-            'pieza_id' => $pieza->id,
-            'estado' => $guia->estado,
-            'ocurrido_en' => now(),
-            'user_id' => Auth::id(),
-            'descripcion' => 'Guía creada',
-        ]);
+        // Toda lectura y evento es por pieza (principio de diseño #1): uno por cada una.
+        foreach ($guia->piezas()->orderBy('nro_pieza')->pluck('id') as $piezaId) {
+            $guia->eventos()->create([
+                'pieza_id' => $piezaId,
+                'estado' => $guia->estado,
+                'ocurrido_en' => now(),
+                'user_id' => Auth::id(),
+                'descripcion' => 'Guía creada',
+            ]);
+        }
 
         if (! empty($data['direccion_recojo_id'])) {
             $this->confirmarPreguia($guia, $data);
@@ -221,6 +223,29 @@ class CreateGuiaAction
             Carbon::parse($data['recojo_ventana_hasta']),
         );
         $guia->refresh();
+    }
+
+    /**
+     * Las piezas del envío: `piezas` si viene, si no una sola con weight_kg/length_cm/... (canales
+     * que todavía mandan un único bulto).
+     *
+     * @return list<array{peso_kg: ?float, largo_cm: ?float, ancho_cm: ?float, alto_cm: ?float, descripcion?: ?string, tipo_embalaje?: ?string}>
+     */
+    public static function piezasDe(array $data): array
+    {
+        $piezas = ! empty($data['piezas']) ? array_values($data['piezas']) : [[
+            'peso_kg' => $data['weight_kg'] ?? null, 'largo_cm' => $data['length_cm'] ?? null,
+            'ancho_cm' => $data['width_cm'] ?? null, 'alto_cm' => $data['height_cm'] ?? null,
+        ]];
+        if (count($piezas) > self::MAX_PIEZAS) {
+            throw ValidationException::withMessages(['piezas' => 'Una guía admite hasta '.self::MAX_PIEZAS.' piezas.']);
+        }
+
+        return array_map(fn (array $p) => array_filter([
+            'peso_kg' => $p['peso_kg'] ?? null, 'largo_cm' => $p['largo_cm'] ?? null,
+            'ancho_cm' => $p['ancho_cm'] ?? null, 'alto_cm' => $p['alto_cm'] ?? null,
+            'descripcion' => $p['descripcion'] ?? null, 'tipo_embalaje' => $p['tipo_embalaje'] ?? null,
+        ], fn ($v, $k) => $v !== null || in_array($k, ['peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm'], true), ARRAY_FILTER_USE_BOTH), $piezas);
     }
 
     private function resolverCliente(array $data): Cliente

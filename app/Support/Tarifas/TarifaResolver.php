@@ -8,6 +8,7 @@ use App\Models\Recargo;
 use App\Models\TarifaDistancia;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,16 +37,24 @@ class TarifaResolver
     /** @return array{flete: float, recargos: float, peso_volumetrico_kg: ?float, peso_tarifable_kg: ?float, detalle_recargos: list<array{concepto: string, importe: float}>} */
     public function resolve(Guia $guia): array
     {
-        $pieza = $guia->piezas->first();
+        $piezas = $guia->piezas;
         $factorVolumetrico = (float) ($guia->servicio?->factor_volumetrico ?? 5000);
 
-        $pesos = DB::selectOne('select fn_peso_tarifable(?, ?, ?, ?, ?) as tarifable', [
-            $pieza?->peso_kg, $pieza?->largo_cm, $pieza?->ancho_cm, $pieza?->alto_cm, $factorVolumetrico,
-        ]);
-        $pesoTarifable = (float) $pesos->tarifable;
-        $pesoVolumetrico = ($pieza && $pieza->largo_cm && $pieza->ancho_cm && $pieza->alto_cm)
-            ? round(($pieza->largo_cm * $pieza->ancho_cm * $pieza->alto_cm) / $factorVolumetrico, 2)
-            : null;
+        // Varias piezas: el peso tarifable de la guía es la suma del de cada pieza (cada una el mayor
+        // entre su peso real y su volumétrico, `fn_peso_tarifable`); el volumétrico, la suma de las que
+        // tienen medidas.
+        $pesoTarifable = 0.0;
+        $volumetricos = [];
+        foreach ($piezas as $pieza) {
+            $pesoTarifable += (float) DB::selectOne('select fn_peso_tarifable(?, ?, ?, ?, ?) as tarifable', [
+                $pieza->peso_kg, $pieza->largo_cm, $pieza->ancho_cm, $pieza->alto_cm, $factorVolumetrico,
+            ])->tarifable;
+            if ($pieza->largo_cm && $pieza->ancho_cm && $pieza->alto_cm) {
+                $volumetricos[] = ($pieza->largo_cm * $pieza->ancho_cm * $pieza->alto_cm) / $factorVolumetrico;
+            }
+        }
+        $pesoTarifable = round($pesoTarifable, 2);
+        $pesoVolumetrico = $volumetricos ? round(array_sum($volumetricos), 2) : null;
 
         $vacio = ['flete' => 0.0, 'recargos' => 0.0, 'peso_volumetrico_kg' => $pesoVolumetrico, 'peso_tarifable_kg' => $pesoTarifable, 'detalle_recargos' => []];
 
@@ -62,7 +71,7 @@ class TarifaResolver
             return $vacio;
         }
 
-        [$recargos, $detalle] = $this->calcularRecargos($guia, $pieza, $flete);
+        [$recargos, $detalle] = $this->calcularRecargos($guia, $piezas, $flete);
 
         return [
             'flete' => $flete, 'recargos' => $recargos,
@@ -166,13 +175,13 @@ class TarifaResolver
     }
 
     /** @return array{0: float, 1: list<array{concepto: string, importe: float}>} */
-    private function calcularRecargos(Guia $guia, ?Pieza $pieza, float $flete): array
+    private function calcularRecargos(Guia $guia, Collection $piezas, float $flete): array
     {
         $total = 0.0;
         $detalle = [];
 
         foreach (Recargo::where('activo', true)->get() as $recargo) {
-            if (! $this->aplicaCondicion($recargo->condicion, $guia, $pieza)) {
+            if (! $this->aplicaCondicion($recargo->condicion, $guia, $piezas)) {
                 continue;
             }
 
@@ -207,8 +216,10 @@ class TarifaResolver
      * {"dia_semana":[6]}. `solo_cod`/`sobre` son extensiones propias (no
      * están en el .sql) para expresar el recargo por COD de la sección 6.3
      * ("% del monto a cobrar") con el mismo mecanismo genérico.
+     *
+     * Largo y peso miran cada pieza: con varias, el recargo aplica si ALGUNA lo supera (una vez por guía).
      */
-    private function aplicaCondicion(?array $condicion, Guia $guia, ?Pieza $pieza): bool
+    private function aplicaCondicion(?array $condicion, Guia $guia, Collection $piezas): bool
     {
         if (! $condicion) {
             return true;
@@ -218,12 +229,12 @@ class TarifaResolver
             return false;
         }
 
-        if (isset($condicion['largo_cm_mayor']) && (! $pieza || (float) ($pieza->largo_cm ?? 0) <= $condicion['largo_cm_mayor'])) {
+        if (isset($condicion['largo_cm_mayor']) && ! $piezas->contains(fn (Pieza $p) => (float) ($p->largo_cm ?? 0) > $condicion['largo_cm_mayor'])) {
             return false;
         }
 
         // StageADMIN (ADM-09): las claves que acepta el constructor de condiciones están en `RecargoCondicion`.
-        if (isset($condicion['peso_kg_mayor']) && (! $pieza || (float) ($pieza->peso_kg ?? 0) <= $condicion['peso_kg_mayor'])) {
+        if (isset($condicion['peso_kg_mayor']) && ! $piezas->contains(fn (Pieza $p) => (float) ($p->peso_kg ?? 0) > $condicion['peso_kg_mayor'])) {
             return false;
         }
 

@@ -10,8 +10,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Reemplaza AddGuiaToManifestAction (T19/fase 2b) -- cutover a `manifiesto`
  * (fase 6). La guía no entra directo (`manifiesto_item` no tiene `guia_id`,
- * solo `pieza_id`/`contenedor_id`): se agrega su primera (y hoy única)
- * `pieza`. Misma regla de negocio que antes: solo interdepartamentales
+ * solo `pieza_id`/`contenedor_id`): se agregan TODAS sus piezas (viajan
+ * juntas; en destino se cuenta cada una). Misma regla de negocio que antes: solo interdepartamentales
  * (departamento de origen/destino de la guía == el de las sucursales del
  * manifiesto, vía `ciudad.departamento`) y mientras el manifiesto sigue
  * ABIERTO.
@@ -26,20 +26,21 @@ class AddGuiaToManifiestoAction
             ]);
         }
 
-        $pieza = $guia->piezas->first();
-        if (! $pieza) {
+        $piezaIds = $guia->piezas->pluck('id');
+        if ($piezaIds->isEmpty()) {
             throw ValidationException::withMessages([
                 'guia' => ['Esta guía no tiene ninguna pieza.'],
             ]);
         }
 
-        $itemExistente = ManifiestoItem::where('pieza_id', $pieza->id)->first();
-        if ($itemExistente && $itemExistente->manifiesto_id !== $manifiesto->id) {
+        $existentes = ManifiestoItem::whereIn('pieza_id', $piezaIds)->get(['pieza_id', 'manifiesto_id']);
+        if ($existentes->contains(fn ($i) => $i->manifiesto_id !== $manifiesto->id)) {
             throw ValidationException::withMessages([
                 'guia' => ['Esta guía ya está en otro manifiesto.'],
             ]);
         }
-        if ($itemExistente) {
+        $faltan = $piezaIds->diff($existentes->pluck('pieza_id'));
+        if ($faltan->isEmpty()) {
             return $guia;
         }
 
@@ -53,7 +54,9 @@ class AddGuiaToManifiestoAction
             ]);
         }
 
-        ManifiestoItem::create(['manifiesto_id' => $manifiesto->id, 'pieza_id' => $pieza->id]);
+        foreach ($faltan as $piezaId) {
+            ManifiestoItem::create(['manifiesto_id' => $manifiesto->id, 'pieza_id' => $piezaId]);
+        }
 
         return $guia;
     }

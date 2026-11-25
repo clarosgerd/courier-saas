@@ -12,8 +12,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 /**
  * Reemplaza GenerateShipmentLabel (T21). El QR/código de barras codifica el
  * `codigo` de la PIEZA (sección 6.1: "se etiqueta cada pieza, no cada guía"),
- * no el número de guía -- hoy sigue siendo 1 pieza por guía, pero ya queda
- * correcto para cuando una guía tenga varias.
+ * no el número de guía: un solo PDF con una página (4x6") por pieza.
  */
 class GenerateGuiaLabel implements ShouldQueue
 {
@@ -25,16 +24,18 @@ class GenerateGuiaLabel implements ShouldQueue
 
     public function handle(): void
     {
-        $this->guia->loadMissing(['piezas', 'ciudadOrigen', 'ciudadDestino']);
-        $pieza = $this->guia->piezas->first();
+        $this->guia->load(['piezas' => fn ($q) => $q->orderBy('nro_pieza'), 'ciudadOrigen', 'ciudadDestino']);
+        $piezas = $this->guia->piezas;
+        $pieza = $piezas->first();
 
-        $qrSvg = QrCode::size(180)->generate($pieza->codigo);
-        $qrDataUri = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
+        $etiquetas = $piezas->map(fn ($p) => [
+            'pieza' => $p,
+            'qrDataUri' => 'data:image/svg+xml;base64,'.base64_encode(QrCode::size(180)->generate($p->codigo)),
+        ]);
 
         $pdf = Pdf::loadView('labels.guia', [
             'guia' => $this->guia,
-            'pieza' => $pieza,
-            'qrDataUri' => $qrDataUri,
+            'etiquetas' => $etiquetas,
         ])->setPaper([0, 0, 288, 432]); // 4in x 6in en puntos (72pt/in)
 
         // pieza.codigo trae un "/" literal (formato EMP-GUIA-PIEZA/TOTAL, sección
@@ -49,6 +50,6 @@ class GenerateGuiaLabel implements ShouldQueue
             'label_generated_at' => now(),
         ]);
 
-        $pieza->update(['etiqueta_impresa' => true]);
+        $this->guia->piezas()->update(['etiqueta_impresa' => true]);
     }
 }

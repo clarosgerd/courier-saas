@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\StageAdmin;
 
+use App\Actions\CreateGuiaAction;
 use App\Actions\Mostrador\AdmitirEnvioAction;
 use App\Actions\Mostrador\EntregarEnVentanillaAction;
 use App\Http\Controllers\Controller;
@@ -13,6 +14,7 @@ use App\Models\EventoTracking;
 use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
+use App\Models\TipoEmbalaje;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -109,7 +111,8 @@ class MostradorController extends Controller
     #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null, direccion_id?: int|null, lat?: float|null, lng?: float|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (dirección registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).', required: true)]
     #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
     #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
-    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
+    #[BodyParameter('piezas', type: 'list<array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null, descripcion?: string|null, tipo_embalaje?: string|null}>', description: 'Los bultos del envío (1 a 99): cada uno lleva su código EMP-GUIA-n/total y su etiqueta. Se cobra por la suma del peso tarifable de cada pieza (el mayor entre real y volumétrico).', required: true)]
+    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Obsoleto: una sola pieza. Usá piezas.')]
     #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
@@ -127,7 +130,8 @@ class MostradorController extends Controller
     #[BodyParameter('destinatario', type: 'array{nombre: string, celular: string, documento?: string|null, direccion?: string|null, contacto_id?: int|null, direccion_id?: int|null, lat?: float|null, lng?: float|null}', description: 'direccion es obligatoria salvo que retire en sucursal. documento (CI) se usa para entregar asegurados. direccion_id (dirección registrada) o lat/lng ubican la entrega en su zona de reparto (recargo zona extendida).', required: true)]
     #[BodyParameter('retira_en_sucursal_id', type: 'int|null', description: 'Retira en esa sucursal (la guía va ahí).')]
     #[BodyParameter('ciudad_destino_id', type: 'int|null', description: 'Obligatorio si no retira en sucursal.')]
-    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Una pieza por guía.', required: true)]
+    #[BodyParameter('piezas', type: 'list<array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null, descripcion?: string|null, tipo_embalaje?: string|null}>', description: 'Los bultos del envío (1 a 99): cada uno lleva su código EMP-GUIA-n/total y su etiqueta. Se cobra por la suma del peso tarifable de cada pieza (el mayor entre real y volumétrico).', required: true)]
+    #[BodyParameter('pieza', type: 'array{peso_kg: float, largo_cm?: float|null, ancho_cm?: float|null, alto_cm?: float|null}', description: 'Obsoleto: una sola pieza. Usá piezas.')]
     #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
@@ -142,7 +146,10 @@ class MostradorController extends Controller
         return response()->json(['data' => [
             'guia' => [
                 'id' => $guia->id, 'numero' => $guia->numero, 'estado' => $guia->estado, 'modalidad_pago' => $guia->modalidad_pago,
-                'piezas' => $guia->piezas->pluck('codigo'),
+                'total_piezas' => $guia->total_piezas,
+                'piezas' => $guia->piezas->sortBy('nro_pieza')->pluck('codigo')->values(),
+                'peso_real_kg' => $guia->peso_real_kg !== null ? (float) $guia->peso_real_kg : null,
+                'peso_tarifable_kg' => $guia->peso_tarifable_kg !== null ? (float) $guia->peso_tarifable_kg : null,
                 'importe_flete' => (float) $guia->importe_flete, 'importe_recargos' => (float) $guia->importe_recargos,
                 'importe_seguro' => (float) $guia->importe_seguro, 'importe_total' => (float) $guia->importe_total,
                 'monto_cod' => (float) $guia->monto_cod,
@@ -298,6 +305,10 @@ class MostradorController extends Controller
 
     private function validarEnvio(Request $request, Branch $sucursal, bool $conCobro): array
     {
+        // Compatibilidad: `pieza` (una sola, versión anterior del contrato) equivale a `piezas: [pieza]`.
+        if (! $request->has('piezas') && is_array($request->input('pieza'))) {
+            $request->merge(['piezas' => [$request->input('pieza')]]);
+        }
         $datos = $request->validate([
             'cliente_id' => ['required', 'integer', Rule::exists('cliente', 'id')],
             'servicio_id' => ['required', 'integer', Rule::exists('servicio', 'id')->where('activo', true)],
@@ -312,11 +323,14 @@ class MostradorController extends Controller
             'destinatario.lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:destinatario.lat'],
             'retira_en_sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('activa', true)],
             'ciudad_destino_id' => ['nullable', 'integer', Rule::exists('ciudad', 'id'), 'required_without:retira_en_sucursal_id'],
-            'pieza' => ['required', 'array'],
-            'pieza.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
-            'pieza.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
-            'pieza.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
-            'pieza.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'piezas' => ['required', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
+            'piezas.*' => ['required', 'array'],
+            'piezas.*.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
+            'piezas.*.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'piezas.*.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'piezas.*.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'piezas.*.descripcion' => ['nullable', 'string', 'max:200'],
+            'piezas.*.tipo_embalaje' => ['nullable', 'string', Rule::exists('tipo_embalaje', 'codigo')],
             'modalidad_pago' => ['required', Rule::in(['PREPAGO', 'COLLECT', 'COD', 'CREDITO'])],
             'monto_cod' => ['nullable', 'numeric', 'min:0', 'max:99999999', 'required_if:modalidad_pago,COD'],
             'seguro' => ['nullable', 'array'],
@@ -349,8 +363,31 @@ class MostradorController extends Controller
         if (! $sucursal->ciudad_id) {
             throw ValidationException::withMessages(['sucursal_id' => 'La sucursal no tiene ciudad configurada (StageADMIN → Sucursales).']);
         }
+        $this->exigirEmbalajes($datos['piezas']);
 
         return $datos;
+    }
+
+    /** Reglas del tipo de embalaje de cada pieza (catálogo): peso máximo y medidas obligatorias. */
+    private function exigirEmbalajes(array $piezas): void
+    {
+        $tipos = TipoEmbalaje::whereIn('codigo', array_filter(array_column($piezas, 'tipo_embalaje')))->get()->keyBy('codigo');
+        $errores = [];
+        foreach ($piezas as $i => $p) {
+            $tipo = $tipos[$p['tipo_embalaje'] ?? ''] ?? null;
+            if (! $tipo) {
+                continue;
+            }
+            if ($tipo->peso_maximo_kg !== null && (float) $p['peso_kg'] > (float) $tipo->peso_maximo_kg) {
+                $errores["piezas.{$i}.peso_kg"] = 'Pieza '.($i + 1).": un {$tipo->descripcion} admite hasta {$tipo->peso_maximo_kg} kg.";
+            }
+            if ($tipo->requiere_dimensiones && (empty($p['largo_cm']) || empty($p['ancho_cm']) || empty($p['alto_cm']))) {
+                $errores["piezas.{$i}.largo_cm"] = 'Pieza '.($i + 1).": para {$tipo->descripcion} indicá largo, ancho y alto.";
+            }
+        }
+        if ($errores) {
+            throw ValidationException::withMessages($errores);
+        }
     }
 
     /** Sucursal de trabajo del usuario (ver docblock de la clase). */

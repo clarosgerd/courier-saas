@@ -57,8 +57,8 @@ class StageAdminContractTest extends TestCase
     {
         $paths = $this->documento()['paths'];
         $conBody = [
-            ['post', '/mostrador/admisiones', ['cliente_id', 'servicio_id', 'destinatario', 'pieza', 'modalidad_pago', 'cobro']],
-            ['post', '/mostrador/cotizar', ['cliente_id', 'pieza']],
+            ['post', '/mostrador/admisiones', ['cliente_id', 'servicio_id', 'destinatario', 'piezas', 'modalidad_pago', 'cobro']],
+            ['post', '/mostrador/cotizar', ['cliente_id', 'piezas']],
             ['post', '/admin/sucursales', ['abreviatura', 'ciudad_id', 'horarios']],
             ['post', '/admin/clientes', ['tipo_persona', 'nombre']],
             ['post', '/admin/vehiculos', ['placa', 'capacidad_kg']],

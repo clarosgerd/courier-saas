@@ -51,6 +51,15 @@ class GuiaController extends Controller
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
+            // Varias piezas (bultos): si viene, reemplaza a weight_kg/length_cm/width_cm/height_cm.
+            'piezas' => ['nullable', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
+            'piezas.*' => ['array'],
+            'piezas.*.peso_kg' => ['nullable', 'numeric', 'min:0'],
+            'piezas.*.largo_cm' => ['nullable', 'numeric', 'min:0'],
+            'piezas.*.ancho_cm' => ['nullable', 'numeric', 'min:0'],
+            'piezas.*.alto_cm' => ['nullable', 'numeric', 'min:0'],
+            'piezas.*.descripcion' => ['nullable', 'string', 'max:200'],
+            'piezas.*.tipo_embalaje' => ['nullable', 'string', 'exists:tipo_embalaje,codigo'],
             'payment_type' => ['nullable', 'in:cod,prepaid'],
             'cod_amount' => ['nullable', 'numeric', 'min:0'],
             'courier_id' => ['nullable', 'integer', 'exists:users,id'],
@@ -75,7 +84,7 @@ class GuiaController extends Controller
         // el cliente trae el paquete, ya está en la sucursal.
         $guia = $action->handle([...$data, 'canal' => 'MOSTRADOR']);
 
-        return response()->json(['data' => $guia], 201);
+        return response()->json(['data' => $guia->load(['piezas' => fn ($q) => $q->orderBy('nro_pieza')])], 201);
     }
 
     /** Historial de tracking de la guía -- lo que ve el cliente/comercio rastreando su envío. */
@@ -99,7 +108,7 @@ class GuiaController extends Controller
 
         return response(Storage::disk('local')->get($guia->label_path), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "inline; filename=\"{$guia->piezas->first()?->codigo}.pdf\"",
+            'Content-Disposition' => 'inline; filename="'.basename($guia->label_path).'"',
         ]);
     }
 

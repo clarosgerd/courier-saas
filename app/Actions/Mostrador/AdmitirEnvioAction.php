@@ -50,10 +50,7 @@ class AdmitirEnvioAction
             'direccion_entrega_id' => $d['destinatario']['direccion_id'] ?? null,
             'punto_entrega' => $this->punto($d),
         ]);
-        $guia->setRelation('piezas', collect([new Pieza([
-            'peso_kg' => $d['pieza']['peso_kg'], 'largo_cm' => $d['pieza']['largo_cm'] ?? null,
-            'ancho_cm' => $d['pieza']['ancho_cm'] ?? null, 'alto_cm' => $d['pieza']['alto_cm'] ?? null,
-        ])]));
+        $guia->setRelation('piezas', collect(CreateGuiaAction::piezasDe($d))->map(fn (array $p) => new Pieza($p)));
         $guia->setRelation('cliente', Cliente::find($d['cliente_id']));
         $guia->setRelation('servicio', Servicio::find($d['servicio_id']));
 
@@ -67,6 +64,9 @@ class AdmitirEnvioAction
             'importe_recargos' => $calculo['recargos'],
             'seguro' => $seguro,
             'total' => round($calculo['flete'] + $calculo['recargos'] + $seguro, 2),
+            'cantidad_piezas' => $guia->piezas->count(),
+            'peso_real_kg' => round((float) $guia->piezas->sum('peso_kg'), 2),
+            'peso_volumetrico_kg' => $calculo['peso_volumetrico_kg'],
             'peso_tarifable_kg' => $calculo['peso_tarifable_kg'],
             'monto_cod' => (float) ($d['monto_cod'] ?? 0),
         ];
@@ -111,10 +111,7 @@ class AdmitirEnvioAction
                 'sucursal_retiro_id' => $d['retira_en_sucursal_id'] ?? null,
                 'origin_city' => Ciudad::whereKey($sucursal->ciudad_id)->value('nombre'),
                 'destination_city' => $destino->nombre,
-                'weight_kg' => $d['pieza']['peso_kg'],
-                'length_cm' => $d['pieza']['largo_cm'] ?? null,
-                'width_cm' => $d['pieza']['ancho_cm'] ?? null,
-                'height_cm' => $d['pieza']['alto_cm'] ?? null,
+                'piezas' => $d['piezas'],
                 'modalidad_pago' => $modalidad,
                 'cod_amount' => $d['monto_cod'] ?? 0,
                 'seguro' => $d['seguro'] ?? null,

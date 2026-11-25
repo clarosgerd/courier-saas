@@ -14,11 +14,9 @@ use Illuminate\Support\Facades\Auth;
  * siempre un INSERT nuevo (la tabla es inmutable, ver fase 2) -- a diferencia
  * de shipment_events, nunca hay que "decidir" si crear uno o no: siempre se
  * crea, y el trigger de Postgres ya actualiza pieza.estado solo. guia.estado
- * SÍ se actualiza a mano acá (la guía no tiene su propio trigger -- hoy una
- * guía tiene 1 sola pieza, así que refleja 1 a 1; si en el futuro una guía
- * tiene varias piezas con estados distintos, esto hay que revisarlo --
- * "el estado de la guía se deriva del estado de sus piezas", sección 5 del
- * documento guía).
+ * SÍ se actualiza a mano acá (la guía no tiene su propio trigger). Es un evento
+ * de la GUÍA: se registra uno por cada pieza (todas pasan juntas al estado), así
+ * guía y piezas quedan alineadas también cuando hay varias.
  *
  * Diseño nuevo de esta sesión (base del "cierre de mensajero" sobre
  * `pago`+`jornada`, ver `DeclararArqueoAction`): cuando una guía COD llega
@@ -38,7 +36,6 @@ class RecordGuiaEventoAction
      */
     public function handle(Guia $guia, array $data): Guia
     {
-        $pieza = $guia->piezas()->first();
         $estadoAnterior = $guia->estado;
 
         $referencia = array_filter([
@@ -46,15 +43,17 @@ class RecordGuiaEventoAction
             'signature_url' => $data['signature_url'] ?? null,
         ]);
 
-        $guia->eventos()->create([
-            'pieza_id' => $pieza->id,
-            'estado' => $data['estado'],
-            'ocurrido_en' => now(),
-            'user_id' => Auth::id(),
-            'descripcion' => $data['note'] ?? null,
-            'referencia' => $referencia ?: null,
-            'punto' => (isset($data['lat'], $data['lng'])) ? [$data['lng'], $data['lat']] : null,
-        ]);
+        foreach ($guia->piezas()->orderBy('nro_pieza')->pluck('id') as $piezaId) {
+            $guia->eventos()->create([
+                'pieza_id' => $piezaId,
+                'estado' => $data['estado'],
+                'ocurrido_en' => now(),
+                'user_id' => Auth::id(),
+                'descripcion' => $data['note'] ?? null,
+                'referencia' => $referencia ?: null,
+                'punto' => (isset($data['lat'], $data['lng'])) ? [$data['lng'], $data['lat']] : null,
+            ]);
+        }
 
         // entregada_en lo pone Guia::booted() (invariante, vale sin importar quién llame al update()).
         $cambios = ['estado' => $data['estado']];
