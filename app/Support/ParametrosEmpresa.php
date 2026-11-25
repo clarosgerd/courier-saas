@@ -32,7 +32,9 @@ class ParametrosEmpresa
             'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
             'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
             // ADM-04: con true, la app del mensajero solo opera desde un celular aprobado (header X-Dispositivo).
-            'exigir_dispositivo' => ['default' => false, 'reglas' => ['required', 'boolean'], 'descripcion' => 'Los mensajeros solo operan desde un celular registrado y aprobado.'],
+            // Por defecto, encendido (STAGEADMIN_EXIGIR_DISPOSITIVO); las empresas que ya operaban sin
+            // celulares registrados quedaron en false (migración `exigir_dispositivo_en_empresas_existentes`).
+            'exigir_dispositivo' => ['default' => true, 'default_config' => 'services.dispositivos.exigir_por_defecto', 'reglas' => ['required', 'boolean'], 'descripcion' => 'Los mensajeros solo operan desde un celular registrado y aprobado.'],
         ],
         // ADM-06 F2: alertas de flota.
         'flota' => [
@@ -59,7 +61,7 @@ class ParametrosEmpresa
         $resultado = [];
         foreach (self::CATALOGO as $grupo => $claves) {
             foreach ($claves as $clave => $def) {
-                $resultado[$grupo][$clave] = array_key_exists("{$grupo}.{$clave}", $guardados) ? $guardados["{$grupo}.{$clave}"] : $def['default'];
+                $resultado[$grupo][$clave] = array_key_exists("{$grupo}.{$clave}", $guardados) ? $guardados["{$grupo}.{$clave}"] : self::porDefecto($def);
             }
         }
 
@@ -71,7 +73,13 @@ class ParametrosEmpresa
         $def = self::CATALOGO[$grupo][$clave] ?? throw new \InvalidArgumentException("Parámetro desconocido: {$grupo}.{$clave}");
         $fila = Parametro::find("{$grupo}.{$clave}");
 
-        return $fila ? $fila->valor : $def['default'];
+        return $fila ? $fila->valor : self::porDefecto($def);
+    }
+
+    /** El default del catálogo, o el de la configuración de la plataforma si el parámetro lo toma de ahí. */
+    private static function porDefecto(array $def): mixed
+    {
+        return isset($def['default_config']) ? config($def['default_config'], $def['default']) : $def['default'];
     }
 
     /** Reglas de validación con prefijo de grupo (`operacion.dias_custodia`), todas opcionales: el PATCH es parcial. */

@@ -90,4 +90,27 @@ class DispositivosApiTest extends StageAdminTestCase
         $cel($tMoto)->getJson("{$this->base}/me")->assertUnauthorized();
         $this->como($admin)->getJson("{$d}?user_id={$moto}")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.estado', 'REVOCADO');
     }
+
+    public function test_por_defecto_una_empresa_nueva_exige_celular_y_las_existentes_no_cambian(): void
+    {
+        // Como en producción (en las pruebas STAGEADMIN_EXIGIR_DISPOSITIVO=false).
+        config(['services.dispositivos.exigir_por_defecto' => true]);
+        $this->empresa('test-sa-exigir-def');
+        $this->usuario('admin@sa-exd.test');
+        $this->usuario('moto@sa-exd.test', 'mensajero');
+        $admin = $this->token('admin@sa-exd.test');
+        $tMoto = $this->token('moto@sa-exd.test');
+        $arqueo = "{$this->base}/jornada/arqueo";
+
+        $this->como($admin)->getJson("{$this->base}/admin/empresa")->assertOk()->assertJsonPath('data.operacion.exigir_dispositivo', true);
+        $this->como($tMoto)->postJson($arqueo)->assertForbidden()->assertJsonPath('codigo', 'DISPOSITIVO_REQUERIDO');
+        $this->como($tMoto)->getJson("{$this->base}/me")->assertOk(); // perfil y registro del celular, siempre
+        $this->como($admin)->getJson("{$this->base}/admin/usuarios")->assertOk(); // al resto del personal no le afecta
+
+        // Una empresa que ya operaba (tiene usuarios) queda como estaba: sin exigir.
+        $this->tenant->run(fn () => (require database_path('migrations/tenant/2026_11_25_170000_exigir_dispositivo_en_empresas_existentes.php'))->up());
+        tenancy()->end();
+        $this->como($admin)->getJson("{$this->base}/admin/empresa")->assertOk()->assertJsonPath('data.operacion.exigir_dispositivo', false);
+        $this->como($tMoto)->postJson($arqueo)->assertUnprocessable();
+    }
 }

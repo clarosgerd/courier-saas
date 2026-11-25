@@ -57,6 +57,12 @@ return [
         'driver' => env('FACTURACION_DRIVER', 'simulado'),
     ],
 
+    // ADM-04: valor por defecto de `operacion.exigir_dispositivo` para las empresas nuevas (los
+    // mensajeros solo operan desde un celular registrado y aprobado). Cada empresa lo cambia.
+    'dispositivos' => [
+        'exigir_por_defecto' => (bool) env('STAGEADMIN_EXIGIR_DISPOSITIVO', true),
+    ],
+
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'meta' => [
