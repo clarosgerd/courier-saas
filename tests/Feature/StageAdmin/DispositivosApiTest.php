@@ -31,7 +31,7 @@ class DispositivosApiTest extends StageAdminTestCase
         // Login de la app atado al celular.
         Auth::forgetGuards();
         $tMoto = $this->postJson("{$this->base}/login", ['email' => 'moto@sa-dis.test', 'password' => 'Clave2026x', 'dispositivo' => self::CEL])
-            ->assertOk()->assertJsonPath('user.permisos', ['dispositivo.registrar', 'guia.evento', 'jornada.cerrar'])->json('token');
+            ->assertOk()->assertJsonPath('user.permisos', ['dispositivo.registrar', 'guia.evento', 'jornada.cerrar', 'jornada.km'])->json('token');
         $cel = fn (string $token) => $this->como($token)->withHeader('X-Dispositivo', self::CEL);
         $arqueo = "{$this->base}/jornada/arqueo"; // ruta del mensajero: 422 (sin datos) si pasa el control, 403 si no
 

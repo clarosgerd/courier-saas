@@ -34,6 +34,11 @@ class ParametrosEmpresa
             // ADM-04: con true, la app del mensajero solo opera desde un celular aprobado (header X-Dispositivo).
             'exigir_dispositivo' => ['default' => false, 'reglas' => ['required', 'boolean'], 'descripcion' => 'Los mensajeros solo operan desde un celular registrado y aprobado.'],
         ],
+        // ADM-06 F2: alertas de flota.
+        'flota' => [
+            'dias_aviso_documentos' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:180'], 'descripcion' => 'Con cuántos días de anticipación se avisa que vence un documento del vehículo.'],
+            'km_aviso_mantenimiento' => ['default' => 500, 'reglas' => ['required', 'integer', 'min:0', 'max:10000'], 'descripcion' => 'Cuántos km antes del próximo mantenimiento se avisa.'],
+        ],
         // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
         'cod' => [
             'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],

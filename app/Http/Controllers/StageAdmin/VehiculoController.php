@@ -9,6 +9,7 @@ use App\Models\TipoTransporte;
 use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\VehiculoAsignacion;
+use App\Support\Flota\EstadoFlota;
 use App\Support\UltimoCambio;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -26,8 +27,9 @@ use Illuminate\Validation\ValidationException;
  * caja (largo × ancho × alto en cm) si vienen las tres; si no, se ingresa a mano. LOG-04 usa
  * ambos para no sobrecargar rutas.
  *
- * Km actual: el mayor `km_fin` registrado en las jornadas del vehículo. Mantenimientos,
- * inspecciones y documentos por vencer son F2 en la spec (todavía sin tablas).
+ * Km actual: el mayor registrado en jornadas (inicio/fin) o mantenimientos. F2 (FlotaController):
+ * estado (OPERATIVO / NO_APTO por inspección con fallas / INACTIVO), próximo mantenimiento,
+ * inspecciones, mantenimientos, documentos y alertas en la ficha.
  * Sin borrar: un vehículo tiene jornadas y rutas, se desactiva.
  */
 #[Group('ADM-06 Flota, capacidad y asignación', weight: 6)]
@@ -174,13 +176,14 @@ class VehiculoController extends Controller
 
     private function consulta()
     {
-        return Vehiculo::with(['sucursal:id,abreviatura,name', 'tipoTransporte'])
-            ->withMax('jornadas as km_actual', 'km_fin');
+        return Vehiculo::with(['sucursal:id,abreviatura,name', 'tipoTransporte']);
     }
 
     private function json(Vehiculo $v, bool $detalle = false): array
     {
         $vigente = VehiculoAsignacion::with('user:id,name')->where('vehiculo_id', $v->id)->vigente()->first();
+        $km = EstadoFlota::kmActual($v);
+        $estado = EstadoFlota::estado($v);
 
         $json = [
             'id' => $v->id,
@@ -198,7 +201,10 @@ class VehiculoController extends Controller
             'caja_alto_cm' => $v->caja_alto_cm !== null ? (float) $v->caja_alto_cm : null,
             'capacidad_m3' => (float) $v->capacidad_m3,
             'mensajero' => $vigente ? ['id' => $vigente->user->id, 'nombre' => $vigente->user->name, 'desde' => $vigente->desde->toDateString()] : null,
-            'km_actual' => $v->km_actual !== null ? (int) $v->km_actual : null,
+            'km_actual' => $km,
+            'proximo_mantenimiento' => EstadoFlota::proximoMantenimiento($v, $km),
+            'estado' => $estado['estado'],
+            'estado_motivo' => $estado['motivo'],
             'activo' => $v->activo,
         ];
 
@@ -213,6 +219,11 @@ class VehiculoController extends Controller
                 ->orderByDesc('fecha')->limit(30)->get(['fecha', 'km_inicio', 'km_fin'])
                 ->map(fn ($j) => ['fecha' => $j->fecha->toDateString(), 'km' => $j->km_fin - $j->km_inicio])->reverse()->values();
             $json['ultimo_cambio'] = UltimoCambio::de($v);
+            // F2: inspecciones diarias (fallas en rojo), mantenimientos, documentos y alertas.
+            $json['inspecciones'] = $v->inspecciones()->with('user:id,name')->limit(10)->get()->map(fn ($i) => FlotaController::inspeccionJson($i))->values();
+            $json['mantenimientos'] = $v->mantenimientos()->with('creadoPor:id,name')->limit(10)->get()->map(fn ($m) => FlotaController::mantenimientoJson($m))->values();
+            $json['documentos'] = $v->documentos()->get()->map(fn ($d) => FlotaController::documentoJson($d))->values();
+            $json['alertas'] = EstadoFlota::alertas($v->id);
         }
 
         return $json;

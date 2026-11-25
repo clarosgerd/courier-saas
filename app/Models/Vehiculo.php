@@ -54,6 +54,21 @@ class Vehiculo extends Model
         return $this->hasMany(VehiculoAsignacion::class)->orderByDesc('desde');
     }
 
+    public function inspecciones(): HasMany
+    {
+        return $this->hasMany(InspeccionVehiculo::class)->latest('realizada_en');
+    }
+
+    public function mantenimientos(): HasMany
+    {
+        return $this->hasMany(MantenimientoVehiculo::class)->orderByDesc('fecha')->orderByDesc('id');
+    }
+
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(DocumentoVehiculo::class)->orderBy('vence_en');
+    }
+
     public function jornadas(): HasMany
     {
         return $this->hasMany(Jornada::class);

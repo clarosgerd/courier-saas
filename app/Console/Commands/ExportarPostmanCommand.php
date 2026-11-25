@@ -87,6 +87,11 @@ class ExportarPostmanCommand extends Command
                 'plantilla_ext' => 'guia_en_camino', 'estado_meta' => 'APROBADA', 'activa' => true,
                 'botones' => [['tipo' => 'URL', 'texto' => 'Ver envío', 'url' => 'https://empresa.courier-saas.test/?guia={{1}}']],
             ],
+            'POST /admin/vehiculos/{vehiculo}/mantenimientos' => [
+                'tipo' => 'PREVENTIVO', 'descripcion' => 'Cambio de aceite y filtros', 'fecha' => $hoy, 'km' => 10000,
+                'costo' => 250, 'taller' => 'Taller Sur', 'proximo_km' => 15000, 'proxima_fecha' => now()->addMonths(3)->toDateString(),
+            ],
+            'POST /admin/vehiculos/{vehiculo}/documentos' => ['tipo' => 'SOAT', 'numero' => 'SOAT-2026-0001', 'emitido_en' => $hoy, 'vence_en' => now()->addYear()->toDateString()],
             'POST /admin/roles' => [
                 'codigo' => 'supervisor_log', 'nombre' => 'Supervisor de operaciones', 'descripcion' => 'Bandeja de excepciones y usuarios',
                 'permisos' => ['guia.ver', 'excepcion.gestionar', 'usuario.gestionar'],

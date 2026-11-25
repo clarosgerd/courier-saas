@@ -14,7 +14,7 @@ class Jornada extends Model
 
     protected $attributes = ['estado' => 'ABIERTA'];
 
-    protected $fillable = ['user_id', 'vehiculo_id', 'sucursal_id', 'fecha', 'inicio', 'fin', 'km_inicio', 'km_fin', 'estado'];
+    protected $fillable = ['user_id', 'vehiculo_id', 'sucursal_id', 'fecha', 'inicio', 'fin', 'km_inicio', 'km_fin', 'estado', 'foto_km_inicio_path', 'foto_km_fin_path'];
 
     protected function casts(): array
     {

@@ -36,6 +36,7 @@ class CatalogoPermisos
         'manifiesto.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Armar, despachar y recibir manifiestos.', 'rutas' => ['tenant.manifests.*']],
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
+        'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
         'dispositivo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Registrar el celular para usar la app de mensajero.', 'rutas' => ['tenant.dispositivos.*']],
         // ADMIN
@@ -54,7 +55,7 @@ class CatalogoPermisos
         'usuario.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).', 'rutas' => [
             'tenant.admin.usuarios.*', 'tenant.admin.personal.*', 'tenant.admin.roles.*', 'tenant.admin.permisos', 'tenant.admin.dispositivos.*',
         ]],
-        'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos y su asignación.', 'rutas' => ['tenant.admin.vehiculos.*']],
+        'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos, asignación, inspecciones, mantenimientos y documentos.', 'rutas' => ['tenant.admin.vehiculos.*']],
         'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*']],
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
         'excepcion.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reglas de excepción y SLA.', 'rutas' => ['tenant.admin.reglas-excepcion.*', 'tenant.admin.sla']],
@@ -70,7 +71,7 @@ class CatalogoPermisos
         'operador' => ['guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['guia.evento', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
     ];
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DestinatarioController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositi
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
+use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
@@ -332,6 +334,21 @@ Route::middleware([
             Route::patch('/vehiculos/{vehiculo}', [StageAdminVehiculo::class, 'update'])->whereNumber('vehiculo')->name('vehiculos.update');
             Route::post('/vehiculos/{vehiculo}/asignaciones', [StageAdminVehiculo::class, 'asignar'])->whereNumber('vehiculo')->name('vehiculos.asignar');
             Route::post('/vehiculos/{vehiculo}/liberar', [StageAdminVehiculo::class, 'liberar'])->whereNumber('vehiculo')->name('vehiculos.liberar');
+            // F2: alertas de la flota, inspecciones, mantenimientos y documentos con vencimiento.
+            Route::get('/flota/alertas', [StageAdminFlota::class, 'alertas'])->name('vehiculos.alertas');
+            Route::prefix('/vehiculos/{vehiculo}')->whereNumber('vehiculo')->name('vehiculos.')->group(function () {
+                Route::get('/inspecciones', [StageAdminFlota::class, 'inspecciones'])->name('inspecciones.index');
+                Route::get('/inspecciones/{inspeccion}/foto', [StageAdminFlota::class, 'fotoInspeccion'])->whereNumber('inspeccion')->name('inspecciones.foto');
+                Route::get('/mantenimientos', [StageAdminFlota::class, 'mantenimientos'])->name('mantenimientos.index');
+                Route::post('/mantenimientos', [StageAdminFlota::class, 'guardarMantenimiento'])->name('mantenimientos.store');
+                Route::patch('/mantenimientos/{mantenimiento}', [StageAdminFlota::class, 'guardarMantenimiento'])->whereNumber('mantenimiento')->name('mantenimientos.update');
+                Route::delete('/mantenimientos/{mantenimiento}', [StageAdminFlota::class, 'borrarMantenimiento'])->whereNumber('mantenimiento')->name('mantenimientos.destroy');
+                Route::get('/documentos', [StageAdminFlota::class, 'documentos'])->name('documentos.index');
+                Route::post('/documentos', [StageAdminFlota::class, 'guardarDocumento'])->name('documentos.store');
+                Route::post('/documentos/{documento}', [StageAdminFlota::class, 'guardarDocumento'])->whereNumber('documento')->name('documentos.update');
+                Route::get('/documentos/{documento}/archivo', [StageAdminFlota::class, 'archivoDocumento'])->whereNumber('documento')->name('documentos.archivo');
+                Route::delete('/documentos/{documento}', [StageAdminFlota::class, 'borrarDocumento'])->whereNumber('documento')->name('documentos.destroy');
+            });
 
             // ADM-10 Clientes: lista + bandeja de altas (?estado=PENDIENTE), ficha, usuarios del NIT y ventanas de recojo.
             Route::get('/clientes', [StageAdminCliente::class, 'index'])->name('clientes.index');
@@ -384,6 +401,9 @@ Route::middleware([
         // traduccion de una funcion de Postgres existente), ver
         // DeclararArqueoAction. Settlement/SettlementController (T22) sigue
         // activo en paralelo, sin tocarse.
+        // MSG-02 / ADM-06 F2: iniciar jornada (vehículo, km, checklist) y km final.
+        Route::post('/jornada/iniciar', [JornadaController::class, 'iniciar'])->name('jornada.iniciar');
+        Route::post('/jornada/finalizar', [JornadaController::class, 'finalizar'])->name('jornada.finalizar');
         Route::post('/jornada/arqueo', [ArqueoController::class, 'declarar'])
             ->name('jornada.arqueo.declarar');
         Route::post('/arqueos/{arqueo}/confirmar', [ArqueoController::class, 'confirmar'])
