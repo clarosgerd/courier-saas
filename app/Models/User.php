@@ -79,7 +79,8 @@ class User extends Authenticatable
      */
     public function rolesAdicionales(): BelongsToMany
     {
-        return $this->belongsToMany(Rol::class, 'rol_user');
+        // `sucursal_id` NULL = vale en todas; si no, solo en esa sucursal (roles por sucursal).
+        return $this->belongsToMany(Rol::class, 'rol_user')->withPivot('id', 'sucursal_id');
     }
 
     /** @return list<string> el principal y los adicionales */
@@ -115,6 +116,52 @@ class User extends Authenticatable
         }
 
         return $this->permisosCache;
+    }
+
+    /**
+     * Permisos en UNA sucursal: los del rol principal y los adicionales sin sucursal (valen en todas)
+     * más los adicionales de esa sucursal. `permisos()` es "en alguna sucursal".
+     *
+     * @return list<string>
+     */
+    public function permisosEn(int $sucursalId): array
+    {
+        if ($this->isAdmin()) {
+            return CatalogoPermisos::deAdmin();
+        }
+        $roles = DB::table('rol_user')->join('rol', 'rol.id', '=', 'rol_user.rol_id')->where('rol_user.user_id', $this->id)
+            ->where(fn ($q) => $q->whereNull('rol_user.sucursal_id')->orWhere('rol_user.sucursal_id', $sucursalId))
+            ->pluck('rol.codigo')->push($this->role)->unique()->all();
+
+        return DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')
+            ->whereIn('rol.codigo', $roles)->distinct()->orderBy('permiso')->pluck('permiso')->all();
+    }
+
+    public function tienePermisoEn(int $sucursalId, string ...$permisos): bool
+    {
+        return (bool) array_intersect($permisos, $this->permisosEn($sucursalId));
+    }
+
+    /**
+     * En qué sucursales tiene el permiso: null = en todas (admin, rol principal o adicional sin
+     * sucursal); si no, la lista de sucursales de sus roles adicionales limitados que lo dan.
+     *
+     * @return list<int>|null
+     */
+    public function sucursalesConPermiso(string $permiso): ?array
+    {
+        if ($this->isAdmin()) {
+            return null;
+        }
+        $filas = DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')->where('rol_permiso.permiso', $permiso)
+            ->leftJoin('rol_user', fn ($j) => $j->on('rol_user.rol_id', '=', 'rol.id')->where('rol_user.user_id', $this->id))
+            ->where(fn ($q) => $q->where('rol.codigo', $this->role)->orWhereNotNull('rol_user.id'))
+            ->get(['rol.codigo', 'rol_user.id as asignacion', 'rol_user.sucursal_id']);
+        if ($filas->contains(fn ($f) => $f->codigo === $this->role || ($f->asignacion && $f->sucursal_id === null))) {
+            return null;
+        }
+
+        return $filas->pluck('sucursal_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     /** Después de cambiarle los roles en este mismo request. */

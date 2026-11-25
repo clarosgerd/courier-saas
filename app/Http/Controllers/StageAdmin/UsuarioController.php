@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  * suman permisos (los permisos efectivos son la unión). Roles de la tabla `rol`: los de sistema o
  * los propios de la empresa (RolController). Dar el rol admin (principal o adicional) o tocarle
  * los roles a un admin solo lo puede hacer otro admin; nadie se cambia sus propios roles.
+ *
+ * Roles por sucursal: cada adicional es `"cajero"` (todas las sucursales) o
+ * `{"codigo": "cajero", "sucursal_id": 3}` (solo esa). El principal y el admin valen en todas.
  */
 #[Group('ADM-04 Usuarios y roles', weight: 4)]
 class UsuarioController extends Controller
@@ -40,19 +43,64 @@ class UsuarioController extends Controller
         }
     }
 
+    /** `"cajero"` → `{"codigo": "cajero", "sucursal_id": null}`, para validar todo igual. */
+    private function normalizarAdicionales(Request $request): void
+    {
+        if (is_array($request->input('roles_adicionales'))) {
+            $request->merge(['roles_adicionales' => array_map(
+                fn ($r) => is_array($r) ? ['codigo' => $r['codigo'] ?? null, 'sucursal_id' => $r['sucursal_id'] ?? null] : ['codigo' => $r, 'sucursal_id' => null],
+                $request->input('roles_adicionales'),
+            )]);
+        }
+    }
+
     private function reglasAdicionales(): array
     {
         return [
-            'roles_adicionales' => ['sometimes', 'array', 'max:10'],
-            'roles_adicionales.*' => ['string', 'distinct', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')],
+            'roles_adicionales' => ['sometimes', 'array', 'max:20'],
+            'roles_adicionales.*' => ['array'],
+            'roles_adicionales.*.codigo' => ['required', 'string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')],
+            'roles_adicionales.*.sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
         ];
     }
 
-    /** Guarda los adicionales (sin repetir el principal). */
-    private function sincronizarAdicionales(User $user, array $codigos): void
+    private const MENSAJES_ADICIONALES = ['roles_adicionales.*.codigo.exists' => 'Ese rol no existe.', 'roles_adicionales.*.sucursal_id.exists' => 'Esa sucursal no existe.'];
+
+    /**
+     * Adicionales sin repetir y sin el principal (que ya vale en todas). El admin no se limita a una
+     * sucursal.
+     *
+     * @return list<array{codigo: string, sucursal_id: ?int}>
+     */
+    private function adicionales(array $lista, string $principal): array
     {
-        $ids = Rol::whereIn('codigo', array_diff($codigos, [$user->role]))->pluck('id');
-        $user->rolesAdicionales()->sync($ids);
+        $limpios = collect($lista)->reject(fn ($r) => $r['codigo'] === $principal)
+            ->map(fn ($r) => ['codigo' => $r['codigo'], 'sucursal_id' => $r['sucursal_id'] !== null ? (int) $r['sucursal_id'] : null])
+            ->unique(fn ($r) => $r['codigo'].'@'.($r['sucursal_id'] ?? '*'))->values();
+        if ($limpios->contains(fn ($r) => $r['codigo'] === 'admin' && $r['sucursal_id'] !== null)) {
+            throw ValidationException::withMessages(['roles_adicionales' => 'El rol administrador vale en todas las sucursales: no se limita a una.']);
+        }
+
+        return $limpios->all();
+    }
+
+    /** @return list<string> claves "codigo@sucursal" para comparar antes/después */
+    private function claves(array $adicionales): array
+    {
+        return collect($adicionales)->map(fn ($r) => $r['codigo'].'@'.($r['sucursal_id'] ?? '*'))->sort()->values()->all();
+    }
+
+    /** @return list<array{codigo: string, sucursal_id: ?int}> */
+    private function adicionalesActuales(User $user): array
+    {
+        return $user->rolesAdicionales()->get()->map(fn ($r) => ['codigo' => $r->codigo, 'sucursal_id' => $r->pivot->sucursal_id])->all();
+    }
+
+    private function sincronizarAdicionales(User $user, array $adicionales): void
+    {
+        $ids = Rol::whereIn('codigo', array_column($adicionales, 'codigo'))->pluck('id', 'codigo');
+        DB::table('rol_user')->where('user_id', $user->id)->delete();
+        DB::table('rol_user')->insert(array_map(fn ($r) => ['user_id' => $user->id, 'rol_id' => $ids[$r['codigo']], 'sucursal_id' => $r['sucursal_id']], $adicionales));
         $user->olvidarPermisos();
     }
 
@@ -90,6 +138,7 @@ class UsuarioController extends Controller
     /** Invitar: crea el usuario con contraseña temporal y se la manda por correo. */
     public function store(Request $request): JsonResponse
     {
+        $this->normalizarAdicionales($request);
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
@@ -98,13 +147,14 @@ class UsuarioController extends Controller
             'sucursal_ids' => ['sometimes', 'array'],
             'sucursal_ids.*' => ['integer', Rule::exists('branches', 'id')],
             ...$this->reglasAdicionales(),
-        ], ['email.unique' => 'Ya hay un usuario con ese correo en la empresa.', 'role.exists' => 'Ese rol no existe.', 'roles_adicionales.*.exists' => 'Ese rol no existe.']);
+        ], ['email.unique' => 'Ya hay un usuario con ese correo en la empresa.', 'role.exists' => 'Ese rol no existe.', ...self::MENSAJES_ADICIONALES]);
+        $adicionales = $this->adicionales($datos['roles_adicionales'] ?? [], $datos['role']);
         $this->exigirAdminParaRolAdmin($request, $datos['role']);
-        $this->exigirAdminParaRolAdmin($request, in_array('admin', $datos['roles_adicionales'] ?? [], true) ? 'admin' : null, 'roles_adicionales');
+        $this->exigirAdminParaRolAdmin($request, in_array('admin', array_column($adicionales, 'codigo'), true) ? 'admin' : null, 'roles_adicionales');
 
         $resultado = $this->acceso->invitar($datos);
-        if (! empty($datos['roles_adicionales'])) {
-            $this->sincronizarAdicionales($resultado['usuario'], $datos['roles_adicionales']);
+        if ($adicionales) {
+            $this->sincronizarAdicionales($resultado['usuario'], $adicionales);
         }
 
         return response()->json(['data' => [
@@ -117,6 +167,7 @@ class UsuarioController extends Controller
     public function update(Request $request, int $usuario): JsonResponse
     {
         $user = $this->personal($usuario);
+        $this->normalizarAdicionales($request);
         $datos = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
@@ -124,12 +175,13 @@ class UsuarioController extends Controller
             'sucursal_ids' => ['sometimes', 'array'],
             'sucursal_ids.*' => ['integer', Rule::exists('branches', 'id')],
             ...$this->reglasAdicionales(),
-        ], ['role.exists' => 'Ese rol no existe.', 'roles_adicionales.*.exists' => 'Ese rol no existe.']);
+        ], ['role.exists' => 'Ese rol no existe.', ...self::MENSAJES_ADICIONALES]);
 
-        if (array_key_exists('roles_adicionales', $datos)) {
-            $antes = $user->rolesAdicionales()->pluck('codigo')->sort()->values()->all();
-            $despues = collect($datos['roles_adicionales'])->reject(fn ($c) => $c === ($datos['role'] ?? $user->role))->sort()->values()->all();
-            if ($antes !== $despues) {
+        $nuevos = array_key_exists('roles_adicionales', $datos) ? $this->adicionales($datos['roles_adicionales'], $datos['role'] ?? $user->role) : null;
+        if ($nuevos !== null) {
+            $antes = array_column($this->adicionalesActuales($user), 'codigo');
+            $despues = array_column($nuevos, 'codigo');
+            if ($this->claves($this->adicionalesActuales($user)) !== $this->claves($nuevos)) {
                 if ($user->is($request->user())) {
                     throw ValidationException::withMessages(['roles_adicionales' => 'No podés cambiar tus propios roles.']);
                 }
@@ -152,16 +204,16 @@ class UsuarioController extends Controller
                 throw ValidationException::withMessages(['role' => 'Solo un administrador puede cambiar el rol de otro administrador.']);
             }
             // Si sigue siendo admin por un rol adicional, no deja a la empresa sin admin.
-            $adicionales = $datos['roles_adicionales'] ?? $user->rolesAdicionales()->pluck('codigo')->all();
+            $adicionales = array_column($nuevos ?? $this->adicionalesActuales($user), 'codigo');
             if ($datos['role'] !== 'admin' && ! in_array('admin', $adicionales, true)) {
                 $this->acceso->exigirOtroAdminActivo($user);
             }
         }
 
-        DB::transaction(function () use ($user, $datos) {
+        DB::transaction(function () use ($user, $datos, $nuevos) {
             $user->update(collect($datos)->only(['name', 'phone', 'role'])->all());
-            if (array_key_exists('roles_adicionales', $datos)) {
-                $this->sincronizarAdicionales($user, $datos['roles_adicionales']);
+            if ($nuevos !== null) {
+                $this->sincronizarAdicionales($user, $nuevos);
             }
             if (array_key_exists('sucursal_ids', $datos)) {
                 $user->sucursales()->sync($datos['sucursal_ids']);
@@ -206,7 +258,12 @@ class UsuarioController extends Controller
             'email' => $u->email,
             'phone' => $u->phone,
             'role' => $u->role,
-            'roles_adicionales' => $u->rolesAdicionales()->orderBy('codigo')->pluck('codigo')->all(),
+            // Cada adicional con su sucursal (null = vale en todas).
+            'roles_adicionales' => DB::table('rol_user')->join('rol', 'rol.id', '=', 'rol_user.rol_id')
+                ->leftJoin('branches', 'branches.id', '=', 'rol_user.sucursal_id')->where('rol_user.user_id', $u->id)
+                ->orderBy('rol.codigo')->orderBy('branches.abreviatura')
+                ->get(['rol.codigo', 'branches.id as sucursal_id', 'branches.abreviatura'])
+                ->map(fn ($r) => ['codigo' => $r->codigo, 'sucursal' => $r->sucursal_id ? ['id' => $r->sucursal_id, 'abreviatura' => $r->abreviatura] : null])->all(),
             'permisos' => $u->permisos(),
             'is_active' => (bool) $u->is_active,
             'debe_cambiar_password' => (bool) $u->debe_cambiar_password,

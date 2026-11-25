@@ -104,9 +104,9 @@ class RolesPermisosApiTest extends StageAdminTestCase
         $a = "{$this->base}/admin";
 
         // El operador también cubre la caja: rol adicional cajero (el principal repetido se ignora).
-        $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['merchant']])->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales.0');
+        $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['merchant']])->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales.0.codigo');
         $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['operador', 'cajero']])->assertOk()
-            ->assertJsonPath('data.role', 'operador')->assertJsonPath('data.roles_adicionales', ['cajero'])
+            ->assertJsonPath('data.role', 'operador')->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => null]])
             ->assertJsonPath('data.permisos', fn ($p) => in_array('factura.gestionar', $p, true) && in_array('guia.crear', $p, true));
         $tOpe = $this->token('ope@sa-mr.test');
         $this->como($tOpe)->getJson("{$this->base}/me")->assertOk()->assertJsonPath('roles', ['operador', 'cajero']);

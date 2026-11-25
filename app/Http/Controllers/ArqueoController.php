@@ -37,8 +37,10 @@ class ArqueoController extends Controller
         return response()->json(['data' => $action->handle($jornada, $data)], 201);
     }
 
-    public function confirmar(Arqueo $arqueo, ConfirmarArqueoAction $action): JsonResponse
+    public function confirmar(Request $request, Arqueo $arqueo, ConfirmarArqueoAction $action): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'caja.gestionar', $arqueo->sucursal_id);
+
         return response()->json(['data' => $action->handle($arqueo)]);
     }
 }

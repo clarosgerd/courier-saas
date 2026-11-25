@@ -68,6 +68,8 @@ class ExcepcionController extends Controller
             ->when($f['tipo'] ?? null, fn ($q, $v) => $q->where('tipo', $v))
             ->when($f['severidad'] ?? null, fn ($q, $v) => $q->where('severidad', $v))
             ->when($f['sucursal_id'] ?? null, fn ($q, $v) => $q->where('sucursal_id', $v))
+            // Roles por sucursal: solo las de sus sucursales (y las que no son de ninguna).
+            ->when($this->sucursalesPermitidas($request, 'excepcion.gestionar'), fn ($q, $ids) => $q->where(fn ($w) => $w->whereIn('sucursal_id', $ids)->orWhereNull('sucursal_id')))
             ->when(isset($f['responsable_id']), fn ($q) => $f['responsable_id'] ? $q->where('responsable_id', $f['responsable_id']) : $q->whereNull('responsable_id'))
             ->when($f['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w
                 ->whereHas('pieza', fn ($p) => $p->where('codigo', 'ilike', '%'.Str::upper($v).'%'))
@@ -91,6 +93,7 @@ class ExcepcionController extends Controller
     /** Detalle: timeline completo de la pieza (eventos + lecturas), regla, notas y reclamo. */
     public function show(Excepcion $excepcion): JsonResponse
     {
+        $this->exigirPermisoEnSucursal(request(), 'excepcion.gestionar', $excepcion->sucursal_id);
         $excepcion->load(['guia:id,numero,estado,destinatario', 'pieza:id,codigo,estado', 'sucursal:id,abreviatura,name', 'responsable:id,name',
             'regla', 'notas.user:id,name', 'reclamos:id,excepcion_id,numero,tipo,estado']);
         $ultimos = $this->ultimosEventos(array_filter([$excepcion->pieza_id]));
@@ -155,6 +158,7 @@ class ExcepcionController extends Controller
     #[BodyParameter('severidad', type: '\'BAJA\'|\'MEDIA\'|\'ALTA\'')]
     public function update(Request $request, Excepcion $excepcion): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'excepcion.gestionar', $excepcion->sucursal_id);
         $this->exigirAbierta($excepcion);
         $d = $request->validate([
             'responsable_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
@@ -181,6 +185,7 @@ class ExcepcionController extends Controller
     #[BodyParameter('texto', type: 'string', required: true)]
     public function nota(Request $request, Excepcion $excepcion): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'excepcion.gestionar', $excepcion->sucursal_id);
         $d = $request->validate(['texto' => ['required', 'string', 'max:2000']]);
         $this->anotar($excepcion, $request->user(), $d['texto']);
 
@@ -193,6 +198,7 @@ class ExcepcionController extends Controller
     #[BodyParameter('monto_reclamado', type: 'float|null', description: 'Solo RECLAMO.')]
     public function resolver(Request $request, Excepcion $excepcion): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'excepcion.gestionar', $excepcion->sucursal_id);
         $this->exigirAbierta($excepcion);
         $d = $request->validate([
             'resolucion' => ['required', Rule::in(array_keys(self::RESOLUCIONES))],

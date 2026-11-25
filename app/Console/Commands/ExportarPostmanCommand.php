@@ -68,7 +68,7 @@ class ExportarPostmanCommand extends Command
                 'telefono' => '33445566', 'lat' => -17.7833, 'lng' => -63.1821,
                 'horarios' => [['dia_semana' => 1, 'desde' => '08:00', 'hasta' => '12:30'], ['dia_semana' => 1, 'desde' => '14:30', 'hasta' => '19:00']],
             ],
-            'POST /admin/usuarios' => ['name' => 'Rosa Cajera', 'email' => 'rosa@empresa.test', 'role' => 'cajero', 'roles_adicionales' => ['operador'], 'sucursal_ids' => [1]],
+            'POST /admin/usuarios' => ['name' => 'Rosa Cajera', 'email' => 'rosa@empresa.test', 'role' => 'cajero', 'roles_adicionales' => ['operador', ['codigo' => 'cajero', 'sucursal_id' => 1]], 'sucursal_ids' => [1]],
             'POST /admin/clientes' => [
                 'tipo_persona' => 'CORPORATIVO', 'nombre' => 'Importadora Sol', 'razon_social' => 'Importadora Sol SRL', 'nit' => '1020304050',
                 'celular' => '70011122', 'modalidad_pago' => 'CREDITO', 'tipo_cliente_id' => 1, 'limite_credito' => 5000, 'dias_credito' => 30,

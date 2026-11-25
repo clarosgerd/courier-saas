@@ -1,0 +1,78 @@
+<?php
+
+namespace Tests\Feature\StageAdmin;
+
+use App\Models\Arqueo;
+use App\Models\Branch;
+use App\Models\Ciudad;
+use App\Models\Excepcion;
+use App\Models\User;
+
+/** ADM-04 roles por sucursal: un rol adicional que vale solo en una sucursal. */
+class RolesPorSucursalTest extends StageAdminTestCase
+{
+    public function test_un_rol_adicional_limitado_a_una_sucursal(): void
+    {
+        $this->empresa('test-sa-rol-sucursal');
+        $this->usuario('admin@sa-rs.test');
+        $ope = $this->usuario('ope@sa-rs.test', 'operador');
+        $caja = $this->usuario('caja@sa-rs.test', 'cajero');
+        [$scz, $lpz, $arqScz, $arqLpz, $excScz, $excLpz] = $this->tenant->run(function () use ($ope) {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $lpb = Ciudad::where('codigo', 'LPB')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => $lpb->nombre, 'ciudad_id' => $lpb->id, 'address' => 'y']);
+            User::find($ope)->sucursales()->sync([$scz->id, $lpz->id]);
+            $arqueo = fn (Branch $s) => Arqueo::create(['sucursal_id' => $s->id, 'responsable_id' => $ope, 'realizado_por' => $ope, 'importe_esperado' => 10,
+                'importe_entregado' => 10, 'estado' => 'DECLARADO', 'declarado_en' => now(), 'realizado_en' => now()])->id;
+            $excepcion = fn (?Branch $s) => Excepcion::create(['tipo' => 'DANO', 'severidad' => 'MEDIA', 'sucursal_id' => $s?->id, 'detalle' => 'x', 'detectada_en' => now()])->id;
+            $excepcion(null); // sin sucursal: la ven todos los que gestionan excepciones
+
+            return [$scz->id, $lpz->id, $arqueo($scz), $arqueo($lpz), $excepcion($scz), $excepcion($lpz)];
+        });
+        tenancy()->end();
+        $admin = $this->token('admin@sa-rs.test');
+        $u = "{$this->base}/admin/usuarios";
+
+        // El operador además es cajero, pero solo en La Paz. El admin no se limita a una sucursal.
+        $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'admin', 'sucursal_id' => $lpz]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales');
+        $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => 999]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales.0.sucursal_id');
+        $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz]]])->assertOk()
+            ->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => ['id' => $lpz, 'abreviatura' => 'LPZ']]]);
+        $tOpe = $this->token('ope@sa-rs.test');
+
+        // Caja: en La Paz sí, en Santa Cruz no; la bandeja solo trae La Paz.
+        $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$lpz}")->assertOk();
+        $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$scz}")->assertForbidden()
+            ->assertJsonPath('codigo', 'SIN_PERMISO')->assertJsonPath('permiso', 'caja.gestionar');
+        $this->como($tOpe)->getJson("{$this->base}/caja/bandeja")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $arqLpz);
+        $this->como($tOpe)->postJson("{$this->base}/caja/arqueos/{$arqScz}/confirmar")->assertForbidden()->assertJsonPath('sucursal_id', $scz);
+        $this->como($tOpe)->postJson("{$this->base}/caja/arqueos/{$arqLpz}/confirmar")->assertOk();
+        // Lo de su rol principal (operador) sigue valiendo en todas.
+        $this->como($tOpe)->getJson("{$this->base}/mostrador/caja?sucursal_id={$scz}")->assertOk();
+
+        // El cajero, además despachador solo en Santa Cruz: excepciones de Santa Cruz y sin sucursal.
+        $this->como($admin)->patchJson("{$u}/{$caja}", ['roles_adicionales' => [['codigo' => 'despachador', 'sucursal_id' => $scz]]])->assertOk();
+        $tCaja = $this->token('caja@sa-rs.test');
+        $this->como($tCaja)->getJson("{$this->base}/excepciones")->assertOk()->assertJsonCount(2, 'data');
+        $this->como($tCaja)->getJson("{$this->base}/excepciones/{$excScz}")->assertOk();
+        $this->como($tCaja)->getJson("{$this->base}/excepciones/{$excLpz}")->assertForbidden();
+        $this->como($tCaja)->postJson("{$this->base}/excepciones/{$excLpz}/resolver", ['resolucion' => 'ENCONTRADA'])->assertForbidden();
+
+        // Mostrador con la sucursal implícita (una sola asignada): el adicional de otra sucursal no alcanza.
+        $this->tenant->run(fn () => User::find($caja)->sucursales()->sync([$lpz]));
+        tenancy()->end();
+        $this->como($admin)->patchJson("{$u}/{$caja}", ['role' => 'despachador', 'roles_adicionales' => [['codigo' => 'operador', 'sucursal_id' => $scz]]])->assertOk();
+        $tCaja = $this->token('caja@sa-rs.test');
+        $this->como($tCaja)->getJson("{$this->base}/mostrador/caja")->assertForbidden()->assertJsonPath('sucursal_id', $lpz);
+
+        // El mismo rol en dos sucursales; en todas = sin sucursal.
+        $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => [['codigo' => 'cajero', 'sucursal_id' => $lpz], ['codigo' => 'cajero', 'sucursal_id' => $scz]]])->assertOk()
+            ->assertJsonCount(2, 'data.roles_adicionales');
+        $this->como($tOpe)->getJson("{$this->base}/caja/dia?sucursal_id={$scz}")->assertOk();
+        $this->como($admin)->patchJson("{$u}/{$ope}", ['roles_adicionales' => ['cajero']])->assertOk()
+            ->assertJsonPath('data.roles_adicionales', [['codigo' => 'cajero', 'sucursal' => null]]);
+    }
+}

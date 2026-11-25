@@ -407,6 +407,8 @@ class MostradorController extends Controller
         if ($suyas->isNotEmpty() && ! $suyas->contains($id)) {
             throw ValidationException::withMessages(['sucursal_id' => 'No estás asignado a esa sucursal.']);
         }
+        // Roles por sucursal: atender el mostrador tiene que valer en esta sucursal.
+        $this->exigirPermisoEnSucursal($request, 'mostrador.atender', (int) $id);
 
         return Branch::where('activa', true)->findOrFail($id);
     }

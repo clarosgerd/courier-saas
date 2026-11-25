@@ -112,6 +112,8 @@ class CajaController extends Controller
         $arqueos = Arqueo::with(['responsable:id,name', 'jornada:id,fecha', 'sucursal:id,abreviatura,name'])
             ->where('estado', 'DECLARADO')
             ->when($datos['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
+            // Roles por sucursal: solo las sucursales donde puede manejar la caja.
+            ->when($this->sucursalesPermitidas($request, 'caja.gestionar'), fn ($q, $ids) => $q->whereIn('sucursal_id', $ids))
             ->orderBy('declarado_en')->get();
 
         return response()->json(['data' => $arqueos->map(fn (Arqueo $a) => [
@@ -128,6 +130,7 @@ class CajaController extends Controller
     #[BodyParameter('observaciones', type: 'string|null')]
     public function arquearJornada(Request $request, Jornada $jornada): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'caja.gestionar', $jornada->sucursal_id);
         $datos = $this->validarConteo($request, 'importe_entregado');
 
         $arqueo = DB::transaction(function () use ($jornada, $datos) {
@@ -149,6 +152,7 @@ class CajaController extends Controller
     #[BodyParameter('observaciones', type: 'string|null')]
     public function confirmarArqueo(Request $request, Arqueo $arqueo): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'caja.gestionar', $arqueo->sucursal_id);
         $datos = $this->validarConteo($request, 'importe_contado', requerido: false);
 
         $arqueo = DB::transaction(function () use ($arqueo, $datos) {
@@ -174,6 +178,7 @@ class CajaController extends Controller
     /** Conciliar un pago QR con el banco, o rechazarlo (no se acreditó). */
     public function conciliarPago(Request $request, Pago $pago): JsonResponse
     {
+        $this->exigirPermisoEnSucursal($request, 'caja.gestionar', $pago->sucursal_id);
         $datos = $request->validate([
             'resultado' => ['required', Rule::in(['CONCILIADO', 'RECHAZADO'])],
             'observaciones' => ['required_if:resultado,RECHAZADO', 'nullable', 'string', 'max:500'],
