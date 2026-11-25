@@ -20,8 +20,9 @@ use Illuminate\Validation\ValidationException;
  * o ampliar el tope (`hasta`) y activar/desactivar. Dos rangos del mismo tipo no se pueden
  * superponer (también lo impide la base).
  *
- * "Dispositivo" de la spec (rangos para celulares de mensajeros) queda para cuando existan los
- * dispositivos registrados.
+ * Rangos de dispositivo (`dispositivo_id`): bandas para el celular de un mensajero, que numera
+ * guías sin conexión (MSG-14) y las sincroniza con `POST /api/shipments` + `numero`. La numeración
+ * del servidor nunca los usa.
  */
 #[Group('ADM-18 Numeración', weight: 18)]
 class NumeracionController extends Controller
@@ -35,12 +36,14 @@ class NumeracionController extends Controller
         $filtros = $request->validate([
             'tipo' => ['sometimes', Rule::in(self::TIPOS)],
             'sucursal_id' => ['sometimes', 'integer'],
+            'dispositivo_id' => ['sometimes', 'integer'],
             'activo' => ['sometimes', 'boolean'],
         ]);
 
-        $rangos = RangoNumeracion::with('sucursal:id,abreviatura,name')
+        $rangos = RangoNumeracion::with(['sucursal:id,abreviatura,name', 'dispositivo.user:id,name'])
             ->when($filtros['tipo'] ?? null, fn ($q, $tipo) => $q->where('tipo', $tipo))
             ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
+            ->when($filtros['dispositivo_id'] ?? null, fn ($q, $id) => $q->where('dispositivo_id', $id))
             ->when(isset($filtros['activo']), fn ($q) => $q->where('activo', $request->boolean('activo')))
             ->orderBy('tipo')->orderBy('desde')
             ->get()
@@ -62,9 +65,14 @@ class NumeracionController extends Controller
         $datos = $request->validate([
             'tipo' => ['required', Rule::in(self::TIPOS)],
             'sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
+            // Celular de un mensajero (aprobado): numera sin conexión con esta banda. Solo guías.
+            'dispositivo_id' => ['nullable', 'integer', Rule::exists('dispositivo', 'id')->where('estado', 'ACTIVO')],
             'desde' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'hasta' => ['required', 'integer', 'gte:desde', 'max:999999999999'],
-        ], ['hasta.gte' => 'El "hasta" tiene que ser mayor o igual que el "desde".']);
+        ], ['hasta.gte' => 'El "hasta" tiene que ser mayor o igual que el "desde".', 'dispositivo_id.exists' => 'El celular no existe o no está aprobado.']);
+        if (! empty($datos['dispositivo_id']) && $datos['tipo'] !== 'GUIA') {
+            throw ValidationException::withMessages(['tipo' => 'Un celular solo numera guías.']);
+        }
 
         $this->exigirSinSuperposicion($datos['tipo'], (int) $datos['desde'], (int) $datos['hasta']);
 
@@ -72,7 +80,7 @@ class NumeracionController extends Controller
         activity()->performedOn($rango)->causedBy($request->user())->event('created')
             ->log("Rango {$rango->tipo} {$rango->desde}–{$rango->hasta} asignado");
 
-        return response()->json(['data' => $this->json($rango->load('sucursal:id,abreviatura,name'))], 201);
+        return response()->json(['data' => $this->json($rango->load(['sucursal:id,abreviatura,name', 'dispositivo.user:id,name']))], 201);
     }
 
     /** Solo `hasta` (achicar hasta lo ya usado, o ampliar sin pisar otro rango) y `activo`. */
@@ -97,7 +105,7 @@ class NumeracionController extends Controller
         activity()->performedOn($rango)->causedBy($request->user())->event('updated')
             ->log("Rango {$rango->tipo} {$rango->desde}–{$rango->hasta}".($rango->activo ? '' : ' (inactivo)'));
 
-        return response()->json(['data' => $this->json($rango->fresh()->load('sucursal:id,abreviatura,name'))]);
+        return response()->json(['data' => $this->json($rango->fresh()->load(['sucursal:id,abreviatura,name', 'dispositivo.user:id,name']))]);
     }
 
     private function exigirSinSuperposicion(string $tipo, int $desde, int $hasta, ?int $ignorarId = null): void
@@ -121,6 +129,7 @@ class NumeracionController extends Controller
             'id' => $r->id,
             'tipo' => $r->tipo,
             'sucursal' => $r->sucursal ? ['id' => $r->sucursal->id, 'abreviatura' => $r->sucursal->abreviatura, 'nombre' => $r->sucursal->name] : null,
+            'dispositivo' => $r->dispositivo ? ['id' => $r->dispositivo->id, 'modelo' => $r->dispositivo->modelo, 'estado' => $r->dispositivo->estado, 'usuario' => $r->dispositivo->user?->name] : null,
             'desde' => $r->desde,
             'hasta' => $r->hasta,
             'siguiente' => $r->siguiente,

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RangoNumeracion extends Model
 {
@@ -12,7 +13,7 @@ class RangoNumeracion extends Model
 
     protected $table = 'rango_numeracion';
 
-    protected $fillable = ['tipo', 'sucursal_id', 'desde', 'hasta', 'siguiente', 'activo'];
+    protected $fillable = ['tipo', 'sucursal_id', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'activo'];
 
     protected function casts(): array
     {
@@ -22,6 +23,35 @@ class RangoNumeracion extends Model
     public function sucursal(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'sucursal_id');
+    }
+
+    public function dispositivo(): BelongsTo
+    {
+        return $this->belongsTo(Dispositivo::class);
+    }
+
+    /**
+     * ADM-18 · MSG-14: el celular numeró una guía sin conexión con su rango. Valida que el número
+     * esté en un rango activo de ESE dispositivo y que no se haya usado, y corre `siguiente` (el
+     * celular puede sincronizar fuera de orden: queda en el mayor usado + 1).
+     *
+     * @throws ValidationException
+     */
+    public static function usarNumeroDeDispositivo(int $dispositivoId, int $numero, string $tipo = 'GUIA'): void
+    {
+        DB::transaction(function () use ($dispositivoId, $numero, $tipo) {
+            $rango = static::where('tipo', $tipo)->where('dispositivo_id', $dispositivoId)->where('activo', true)
+                ->where('desde', '<=', $numero)->where('hasta', '>=', $numero)->lockForUpdate()->first();
+            if (! $rango) {
+                throw ValidationException::withMessages(['numero' => "El número {$numero} no está en un rango activo asignado a este celular."]);
+            }
+            if (Guia::withTrashed()->where('numero', $numero)->exists()) {
+                throw ValidationException::withMessages(['numero' => "El número {$numero} ya está usado por otra guía."]);
+            }
+            if ($numero >= $rango->siguiente) {
+                $rango->update(['siguiente' => $numero + 1]);
+            }
+        });
     }
 
     /**
@@ -47,7 +77,8 @@ class RangoNumeracion extends Model
             // StageADMIN (ADM-18): los rangos agotados se saltean -- "asignar nuevo rango" agrega uno
             // y el viejo queda como historial. Entre los usables: primero el de la sucursal, después
             // el global; dentro de cada uno, el de banda más baja.
-            $rango = static::where('tipo', $tipo)->where('activo', true)
+            // Los rangos de dispositivo los usa solo el celular (numeración sin conexión).
+            $rango = static::where('tipo', $tipo)->where('activo', true)->whereNull('dispositivo_id')
                 ->whereColumn('siguiente', '<=', 'hasta')
                 ->where(function ($query) use ($sucursalId) {
                     $query->where('sucursal_id', $sucursalId)->orWhereNull('sucursal_id');
@@ -61,10 +92,12 @@ class RangoNumeracion extends Model
                 // El resguardo automático solo vale para una empresa que TODAVÍA no tiene ningún
                 // rango de este tipo: si ya hubo rangos (agotados o desactivados), crear 1..99999999
                 // volvería a entregar números ya usados.
-                if (static::where('tipo', $tipo)->exists()) {
+                if (static::where('tipo', $tipo)->whereNull('dispositivo_id')->exists()) {
                     throw new \RuntimeException("No hay ningún rango de numeración '{$tipo}' disponible: asigná uno nuevo en StageADMIN → Numeración.");
                 }
-                $rango = static::create(['tipo' => $tipo, 'sucursal_id' => null, 'desde' => 1, 'hasta' => 99999999, 'siguiente' => 1]);
+                // Si ya hay bandas de celulares, el global arranca después de la última (no se superponen).
+                $desde = (int) (static::where('tipo', $tipo)->max('hasta') ?? 0) + 1;
+                $rango = static::create(['tipo' => $tipo, 'sucursal_id' => null, 'desde' => $desde, 'hasta' => $desde + 99999998, 'siguiente' => $desde]);
             }
 
             $numero = $rango->siguiente;

@@ -145,6 +145,7 @@ Route::middleware([
         // ADM-04 · Dispositivos, lado app del mensajero: registrar el celular (queda PENDIENTE hasta
         // que lo aprueban) y consultar su estado (pantalla de espera).
         Route::post('/dispositivos', [StageAdminDispositivo::class, 'registrar'])->name('dispositivos.registrar');
+        Route::get('/dispositivos/numeracion', [StageAdminDispositivo::class, 'numeracion'])->name('dispositivos.numeracion');
 
         // StageADMIN · ADM-13 Facturación ERPbo (admin, cajero).
         Route::prefix('facturas')->name('facturas.')->group(function () {
@@ -370,6 +371,7 @@ Route::middleware([
 
         // Admision de guia (ventanilla) -- solo quien puede recibir un envio nuevo.
         Route::post('/shipments', [GuiaController::class, 'apiStore'])
+            ->middleware('idempotent') // el celular reintenta al sincronizar: mismo Idempotency-Key, misma respuesta
             ->name('shipments.store');
 
         Route::get('/shipments/{guia}/events', [GuiaController::class, 'apiEvents'])

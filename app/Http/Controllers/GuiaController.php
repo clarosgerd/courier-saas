@@ -6,8 +6,10 @@ use App\Actions\CreateGuiaAction;
 use App\Actions\RecordGuiaEventoAction;
 use App\Actions\RegistrarCambioEntregaAction;
 use App\Jobs\SendWhatsAppEnlace;
+use App\Models\Dispositivo;
 use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
+use App\Models\RangoNumeracion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -51,6 +53,8 @@ class GuiaController extends Controller
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
+            // MSG-14: número que el celular del mensajero le dio a la guía sin conexión (de su rango).
+            'numero' => ['nullable', 'integer', 'min:1', 'max:999999999999'],
             // Varias piezas (bultos): si viene, reemplaza a weight_kg/length_cm/width_cm/height_cm.
             'piezas' => ['nullable', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
             'piezas.*' => ['array'],
@@ -80,9 +84,19 @@ class GuiaController extends Controller
             'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
         ]);
 
-        // Ventanilla (quien pega esta ruta es admin/operador, ver routes/tenant.php):
-        // el cliente trae el paquete, ya está en la sucursal.
-        $guia = $action->handle([...$data, 'canal' => 'MOSTRADOR']);
+        // Ventanilla: el cliente trae el paquete, ya está en la sucursal (MOSTRADOR → REC).
+        // Celular del mensajero (X-Dispositivo aprobado, ver EnsureDispositivoAprobado): la registra
+        // en el recojo con el paquete en la mano (APP → REC), con su número si la numeró sin conexión.
+        $dispositivo = $request->hasHeader('X-Dispositivo')
+            ? Dispositivo::where('identificador', (string) $request->header('X-Dispositivo'))->where('user_id', $request->user()->id)->where('estado', 'ACTIVO')->first()
+            : null;
+        if (! empty($data['numero'])) {
+            if (! $dispositivo) {
+                throw ValidationException::withMessages(['numero' => 'Solo el celular aprobado de un mensajero trae su propio número de guía.']);
+            }
+            RangoNumeracion::usarNumeroDeDispositivo($dispositivo->id, (int) $data['numero']);
+        }
+        $guia = $action->handle([...$data, 'canal' => $dispositivo ? 'APP' : 'MOSTRADOR', 'recogida' => true]);
 
         return response()->json(['data' => $guia->load(['piezas' => fn ($q) => $q->orderBy('nro_pieza')])], 201);
     }

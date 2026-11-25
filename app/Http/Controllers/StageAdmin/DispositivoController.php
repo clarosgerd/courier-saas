@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dispositivo;
+use App\Models\RangoNumeracion;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -57,6 +58,34 @@ class DispositivoController extends Controller
         }
 
         return response()->json(['data' => $this->json($dispositivo->fresh('user'))], $dispositivo->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * App del mensajero (con `X-Dispositivo`): los rangos de numeración de ESTE celular, para numerar
+     * guías sin conexión. `siguiente` es el próximo libre según el servidor (el mayor número ya
+     * sincronizado + 1); el celular sigue desde el mayor entre ese y el suyo propio.
+     */
+    public function numeracion(Request $request): JsonResponse
+    {
+        $dispositivo = Dispositivo::where('identificador', (string) $request->header('X-Dispositivo'))
+            ->where('user_id', $request->user()->id)->where('estado', 'ACTIVO')->first();
+        if (! $dispositivo) {
+            throw ValidationException::withMessages(['dispositivo' => 'Mandá el header X-Dispositivo de un celular aprobado.']);
+        }
+        $rangos = RangoNumeracion::where('dispositivo_id', $dispositivo->id)->where('activo', true)->orderBy('desde')->get();
+        $disponibles = $rangos->sum(fn (RangoNumeracion $r) => $r->disponibles());
+        $total = $rangos->sum(fn (RangoNumeracion $r) => $r->hasta - $r->desde + 1);
+
+        return response()->json(['data' => [
+            'rangos' => $rangos->map(fn (RangoNumeracion $r) => [
+                'id' => $r->id, 'tipo' => $r->tipo, 'desde' => $r->desde, 'hasta' => $r->hasta, 'siguiente' => $r->siguiente,
+                'disponibles' => $r->disponibles(), 'consumido_pct' => $r->consumidoPct(),
+            ])->values(),
+            'disponibles' => $disponibles,
+            // Avisarle al mensajero que pida más números antes de quedarse sin (sin conexión no puede pedir).
+            'aviso' => $rangos->isEmpty() ? 'Este celular no tiene números asignados: pedile un rango a tu supervisor.'
+                : ($total > 0 && $disponibles * 100 / $total <= 20 ? "Te quedan {$disponibles} números: pedile más a tu supervisor." : null),
+        ]]);
     }
 
     #[QueryParameter('estado', type: 'string', description: 'PENDIENTE, ACTIVO o REVOCADO.')]

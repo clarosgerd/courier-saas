@@ -78,9 +78,12 @@ class CreateGuiaAction
         $guia = Guia::create([
             'cliente_id' => $cliente->id,
             'canal' => $canal,
-            // MOSTRADOR: el cliente trae el paquete, ya está en la sucursal (REC).
+            // MOSTRADOR: el cliente trae el paquete, ya está en la sucursal (REC). `recogida`: el
+            // mensajero la registra en el recojo con el paquete en la mano (REC).
             // Cualquier otro canal: todavía no hay nadie físicamente con el paquete (PRE).
-            'estado' => $canal === 'MOSTRADOR' ? 'REC' : 'PRE',
+            'estado' => $canal === 'MOSTRADOR' || ! empty($data['recogida']) ? 'REC' : 'PRE',
+            // MSG-14: número dado por el celular sin conexión (ya validado contra su rango); si no, se reserva.
+            'numero' => $data['numero'] ?? null,
             'remitente' => [
                 'nombre' => $data['sender_name'], 'telefono' => $data['sender_phone'], 'direccion' => $data['sender_address'],
             ],

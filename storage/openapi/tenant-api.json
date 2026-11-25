@@ -3406,6 +3406,103 @@
                 }
             }
         },
+        "/dispositivos/numeracion": {
+            "get": {
+                "operationId": "tenant.dispositivos.numeracion",
+                "summary": "App del mensajero (con `X-Dispositivo`): los rangos de numeraci\u00f3n de ESTE celular, para numerar\ngu\u00edas sin conexi\u00f3n. `siguiente` es el pr\u00f3ximo libre seg\u00fan el servidor (el mayor n\u00famero ya\nsincronizado + 1); el celular sigue desde el mayor entre ese y el suyo propio",
+                "tags": [
+                    "ADM-04 Usuarios y roles"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rangos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "hasta": {
+                                                                "type": "string"
+                                                            },
+                                                            "siguiente": {
+                                                                "type": "string"
+                                                            },
+                                                            "disponibles": {
+                                                                "type": "integer"
+                                                            },
+                                                            "consumido_pct": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "desde",
+                                                            "hasta",
+                                                            "siguiente",
+                                                            "disponibles",
+                                                            "consumido_pct"
+                                                        ]
+                                                    }
+                                                },
+                                                "disponibles": {
+                                                    "type": "string"
+                                                },
+                                                "aviso": {
+                                                    "description": "Avisarle al mensajero que pida m\u00e1s n\u00fameros antes de quedarse sin (sin conexi\u00f3n no puede pedir).",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Este celular no tiene n\u00fameros asignados: pedile un rango a tu supervisor."
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "rangos",
+                                                "disponibles",
+                                                "aviso"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/usuarios": {
             "get": {
                 "operationId": "tenant.admin.usuarios.index",
@@ -4412,7 +4509,7 @@
                                                                     "type": "string",
                                                                     "enum": [
                                                                         "Ver gu\u00edas, su historial y reimprimir etiquetas.",
-                                                                        "Registrar gu\u00edas nuevas (ventanilla / API interna).",
+                                                                        "Registrar gu\u00edas nuevas (ventanilla, API interna o el mensajero en el recojo, con la numeraci\u00f3n de su celular).",
                                                                         "Registrar eventos de tracking (estado, POD, GPS).",
                                                                         "Generar el enlace de autogesti\u00f3n del destinatario.",
                                                                         "Registrar cambios de entrega pedidos por tel\u00e9fono.",
@@ -27077,6 +27174,13 @@
                         }
                     },
                     {
+                        "name": "dispositivo_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "activo",
                         "in": "query",
                         "schema": {
@@ -27125,6 +27229,32 @@
                                                             "nombre"
                                                         ]
                                                     },
+                                                    "dispositivo": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "modelo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "modelo",
+                                                            "estado",
+                                                            "usuario"
+                                                        ]
+                                                    },
                                                     "desde": {
                                                         "type": "string"
                                                     },
@@ -27160,6 +27290,7 @@
                                                     "id",
                                                     "tipo",
                                                     "sucursal",
+                                                    "dispositivo",
                                                     "desde",
                                                     "hasta",
                                                     "siguiente",
@@ -27263,6 +27394,13 @@
                                             "null"
                                         ]
                                     },
+                                    "dispositivo_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Celular de un mensajero (aprobado): numera sin conexi\u00f3n con esta banda. Solo gu\u00edas."
+                                    },
                                     "desde": {
                                         "type": "integer",
                                         "minimum": 1,
@@ -27321,6 +27459,32 @@
                                                         "nombre"
                                                     ]
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "estado",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "desde": {
                                                     "type": "string"
                                                 },
@@ -27356,6 +27520,7 @@
                                                 "id",
                                                 "tipo",
                                                 "sucursal",
+                                                "dispositivo",
                                                 "desde",
                                                 "hasta",
                                                 "siguiente",
@@ -27459,6 +27624,32 @@
                                                         "nombre"
                                                     ]
                                                 },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "modelo",
+                                                        "estado",
+                                                        "usuario"
+                                                    ]
+                                                },
                                                 "desde": {
                                                     "type": "string"
                                                 },
@@ -27494,6 +27685,7 @@
                                                 "id",
                                                 "tipo",
                                                 "sucursal",
+                                                "dispositivo",
                                                 "desde",
                                                 "hasta",
                                                 "siguiente",
@@ -27796,7 +27988,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_130",
+                "operationId": "stageAdmin.almacen.guardarZona_131",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -27921,7 +28113,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_131",
+                "operationId": "stageAdmin.almacen.guardarZona_132",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -31514,6 +31706,15 @@
                                             "null"
                                         ],
                                         "minimum": 0
+                                    },
+                                    "numero": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "MSG-14: n\u00famero que el celular del mensajero le dio a la gu\u00eda sin conexi\u00f3n (de su rango).",
+                                        "minimum": 1,
+                                        "maximum": 999999999999
                                     },
                                     "piezas": {
                                         "type": [

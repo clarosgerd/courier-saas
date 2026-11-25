@@ -29,7 +29,7 @@ class CatalogoPermisos
     public const PERMISOS = [
         // LOG
         'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label']],
-        'guia.crear' => ['modulo' => 'LOG', 'descripcion' => 'Registrar guías nuevas (ventanilla / API interna).', 'rutas' => ['tenant.shipments.store']],
+        'guia.crear' => ['modulo' => 'LOG', 'descripcion' => 'Registrar guías nuevas (ventanilla, API interna o el mensajero en el recojo, con la numeración de su celular).', 'rutas' => ['tenant.shipments.store']],
         'guia.evento' => ['modulo' => 'LOG', 'descripcion' => 'Registrar eventos de tracking (estado, POD, GPS).', 'rutas' => ['tenant.shipments.record-event']],
         'destinatario.enlace' => ['modulo' => 'LOG', 'descripcion' => 'Generar el enlace de autogestión del destinatario.', 'rutas' => ['tenant.shipments.enlace-destinatario']],
         'destinatario.cambios' => ['modulo' => 'LOG', 'descripcion' => 'Registrar cambios de entrega pedidos por teléfono.', 'rutas' => ['tenant.shipments.cambios-entrega']],
@@ -71,7 +71,7 @@ class CatalogoPermisos
         'operador' => ['guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
     ];
 
