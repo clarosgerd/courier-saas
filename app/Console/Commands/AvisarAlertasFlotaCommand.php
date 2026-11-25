@@ -45,7 +45,7 @@ class AvisarAlertasFlotaCommand extends Command
 
         $roles = DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')
             ->where('rol_permiso.permiso', 'flota.gestionar')->pluck('rol.codigo')->push('admin')->unique();
-        $destinatarios = User::whereIn('role', $roles)->where('is_active', true)->whereNotNull('email')->pluck('email');
+        $destinatarios = User::conRol($roles->all())->where('is_active', true)->whereNotNull('email')->pluck('email');
         foreach ($destinatarios as $email) {
             Mail::to($email)->queue(new AlertasFlota((string) (tenant('name') ?? tenant('id')), $alertas));
         }

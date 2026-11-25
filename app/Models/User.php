@@ -7,6 +7,7 @@ use App\Support\Permisos\CatalogoPermisos;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -60,30 +61,67 @@ class User extends Authenticatable
         'merchant' => 'Cliente e-commerce: carga sus envíos por portal o API.',
     ];
 
+    /** Admin por su rol principal o por uno adicional. */
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array('admin', $this->codigosRol(), true);
     }
 
-    /** @var list<string>|null permisos del rol, cacheados en la instancia (una consulta por request) */
+    /** @var list<string>|null permisos de sus roles, cacheados en la instancia (una consulta por request) */
     private ?array $permisosCache = null;
 
+    /** @var list<string>|null */
+    private ?array $codigosRolCache = null;
+
     /**
-     * ADM-04: permisos efectivos del rol del usuario. El admin tiene todos los de la empresa
-     * (no se editan: así nunca queda una empresa sin quien la administre).
+     * ADM-04: roles ADICIONALES (suman permisos). El principal sigue en `role` y define quién es
+     * (mensajero, comercio…) para la lógica que depende de eso.
+     */
+    public function rolesAdicionales(): BelongsToMany
+    {
+        return $this->belongsToMany(Rol::class, 'rol_user');
+    }
+
+    /** @return list<string> el principal y los adicionales */
+    public function codigosRol(): array
+    {
+        return $this->codigosRolCache ??= array_values(array_unique([
+            $this->role, ...DB::table('rol_user')->join('rol', 'rol.id', '=', 'rol_user.rol_id')->where('rol_user.user_id', $this->id)->pluck('rol.codigo')->all(),
+        ]));
+    }
+
+    /** Usuarios que tienen alguno de esos roles, como principal o adicional. */
+    public function scopeConRol(Builder $query, string|array $codigos): Builder
+    {
+        $codigos = (array) $codigos;
+
+        return $query->where(fn ($q) => $q->whereIn('role', $codigos)
+            ->orWhereHas('rolesAdicionales', fn ($r) => $r->whereIn('codigo', $codigos)));
+    }
+
+    /**
+     * ADM-04: permisos efectivos = unión de los de todos sus roles. El admin (principal o adicional)
+     * tiene todos los de la empresa (no se editan: así nunca queda una empresa sin quien la administre).
      *
      * @return list<string>
      */
     public function permisos(): array
     {
         if ($this->permisosCache === null) {
-            $this->permisosCache = $this->role === 'admin'
+            $this->permisosCache = $this->isAdmin()
                 ? CatalogoPermisos::deAdmin()
                 : DB::table('rol_permiso')->join('rol', 'rol.id', '=', 'rol_permiso.rol_id')
-                    ->where('rol.codigo', $this->role)->orderBy('permiso')->pluck('permiso')->all();
+                    ->whereIn('rol.codigo', $this->codigosRol())->distinct()->orderBy('permiso')->pluck('permiso')->all();
         }
 
         return $this->permisosCache;
+    }
+
+    /** Después de cambiarle los roles en este mismo request. */
+    public function olvidarPermisos(): void
+    {
+        $this->permisosCache = null;
+        $this->codigosRolCache = null;
     }
 
     public function tienePermiso(string ...$permisos): bool

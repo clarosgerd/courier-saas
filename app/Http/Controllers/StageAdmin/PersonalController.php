@@ -37,7 +37,7 @@ class PersonalController extends Controller
         ]);
 
         $personal = $this->consulta()
-            ->when($filtros['role'] ?? null, fn ($q, $rol) => $q->where('role', $rol))
+            ->when($filtros['role'] ?? null, fn ($q, $rol) => $q->conRol($rol))
             ->when($filtros['estado_personal'] ?? null, fn ($q, $estado) => $q->where('estado_personal', $estado))
             ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where(fn ($w) => $w
                 ->whereHas('sucursales', fn ($s) => $s->whereKey($id))->orWhereDoesntHave('sucursales')))
@@ -137,6 +137,7 @@ class PersonalController extends Controller
             'email' => $u->email,
             'celular' => $u->phone,
             'role' => $u->role,
+            'roles' => $u->codigosRol(),
             'tipo_documento' => $u->tipo_documento,
             'nro_documento' => $u->nro_documento,
             'codigo_interno' => $u->codigo_interno,

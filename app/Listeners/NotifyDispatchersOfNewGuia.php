@@ -12,7 +12,7 @@ class NotifyDispatchersOfNewGuia implements ShouldQueue
 {
     public function handle(GuiaCreated $event): void
     {
-        User::where('role', 'despachador')->get()->each(
+        User::conRol('despachador')->get()->each(
             fn (User $despachador) => $despachador->notify(new NewGuiaNotification($event->guia)),
         );
     }

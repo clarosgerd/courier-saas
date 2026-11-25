@@ -83,6 +83,8 @@ class AuthController extends Controller
     {
         return [
             ...$user->only(['id', 'name', 'email', 'role']),
+            // ADM-04: principal + adicionales (los permisos son la unión de todos).
+            'roles' => $user->codigosRol(),
             'debe_cambiar_password' => (bool) $user->debe_cambiar_password,
             // ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto).
             'permisos' => $user->permisos(),

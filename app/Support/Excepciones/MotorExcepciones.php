@@ -321,7 +321,7 @@ class MotorExcepciones
         /** @var array<int, Collection> $porUsuario */
         $porUsuario = [];
         foreach ($reglas as $regla) {
-            foreach (User::where('role', $regla->rol_notificar)->where('is_active', true)->whereNotNull('email')->get() as $user) {
+            foreach (User::conRol($regla->rol_notificar)->where('is_active', true)->whereNotNull('email')->get() as $user) {
                 $porUsuario[$user->id] ??= collect();
                 $porUsuario[$user->id] = $porUsuario[$user->id]->merge($this->avisar[$regla->id]);
             }

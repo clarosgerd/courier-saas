@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Rol;
+use App\Models\User;
 use App\Support\Permisos\CatalogoPermisos;
 use App\Support\UltimoCambio;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -114,7 +115,7 @@ class RolController extends Controller
         if ($rol->es_sistema) {
             throw ValidationException::withMessages(['rol' => 'Los roles de sistema no se borran.']);
         }
-        if ($n = $rol->usuarios()->count()) {
+        if ($n = User::conRol($rol->codigo)->count()) {
             throw ValidationException::withMessages(['rol' => "El rol tiene {$n} usuario(s): asignales otro rol antes de borrarlo."]);
         }
         $rol->delete();
@@ -167,7 +168,8 @@ class RolController extends Controller
                 'permisos' => collect(CatalogoPermisos::PERMISOS)->filter(fn ($p) => $p['modulo'] === $modulo)
                     ->map(fn ($p, $codigo) => ['codigo' => $codigo, 'activo' => in_array($codigo, $permisos, true)])->values(),
             ])->values(),
-            'usuarios' => (int) ($r->usuarios_count ?? 0),
+            // Con este rol como principal o adicional.
+            'usuarios' => User::conRol($r->codigo)->count(),
         ];
     }
 }

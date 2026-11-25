@@ -76,8 +76,8 @@ class AccesoUsuarioAction
     /** La empresa nunca puede quedarse sin un admin activo (nadie podría administrarla salvo StageBACK). */
     public function exigirOtroAdminActivo(User $usuario): void
     {
-        if ($usuario->role === 'admin' && $usuario->is_active
-            && ! User::where('role', 'admin')->where('is_active', true)->whereKeyNot($usuario->id)->exists()) {
+        if ($usuario->isAdmin() && $usuario->is_active
+            && ! User::conRol('admin')->where('is_active', true)->whereKeyNot($usuario->id)->exists()) {
             throw ValidationException::withMessages(['usuario' => 'Es el único administrador activo de la empresa: creá o activá otro antes.']);
         }
     }

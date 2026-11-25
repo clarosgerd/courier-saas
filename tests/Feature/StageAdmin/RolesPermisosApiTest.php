@@ -3,6 +3,7 @@
 namespace Tests\Feature\StageAdmin;
 
 use App\Http\Middleware\EnsurePermiso;
+use App\Models\User;
 use App\Support\Permisos\CatalogoPermisos;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -91,5 +92,51 @@ class RolesPermisosApiTest extends StageAdminTestCase
         $this->como($admin)->patchJson("{$a}/usuarios/{$sup}", ['role' => 'operador'])->assertOk();
         $this->como($admin)->deleteJson("{$a}/roles/{$supervisor}")->assertNoContent();
         $this->como($admin)->getJson("{$a}/roles")->assertOk()->assertJsonCount(5, 'data');
+    }
+
+    public function test_varios_roles_por_usuario_suman_permisos(): void
+    {
+        $this->empresa('test-sa-multirol');
+        $this->usuario('admin@sa-mr.test');
+        $ope = $this->usuario('ope@sa-mr.test', 'operador');
+        $caja = $this->usuario('caja@sa-mr.test', 'cajero');
+        $admin = $this->token('admin@sa-mr.test');
+        $a = "{$this->base}/admin";
+
+        // El operador también cubre la caja: rol adicional cajero (el principal repetido se ignora).
+        $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['merchant']])->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales.0');
+        $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['operador', 'cajero']])->assertOk()
+            ->assertJsonPath('data.role', 'operador')->assertJsonPath('data.roles_adicionales', ['cajero'])
+            ->assertJsonPath('data.permisos', fn ($p) => in_array('factura.gestionar', $p, true) && in_array('guia.crear', $p, true));
+        $tOpe = $this->token('ope@sa-mr.test');
+        $this->como($tOpe)->getJson("{$this->base}/me")->assertOk()->assertJsonPath('roles', ['operador', 'cajero']);
+        $this->como($tOpe)->getJson("{$this->base}/facturas")->assertOk();          // del cajero
+        $this->como($tOpe)->getJson("{$this->base}/excepciones")->assertOk();       // del operador
+        $this->como($tOpe)->getJson("{$a}/tablero")->assertForbidden();             // de ninguno
+        $this->como($admin)->getJson("{$a}/usuarios?role=cajero")->assertOk()->assertJsonCount(2, 'data');
+        $roles = $this->como($admin)->getJson("{$a}/roles")->assertOk()->collect('data')->keyBy('codigo');
+        $this->assertSame(2, $roles['cajero']['usuarios']);
+
+        // Avisos por rol (motor de excepciones, flota, despachadores) también ven los adicionales.
+        $this->assertEqualsCanonicalizing([$ope, $caja], $this->tenant->run(fn () => User::conRol('cajero')->pluck('id')->all()));
+        tenancy()->end();
+
+        // Un rol propio "rrhh" (usuarios) como adicional: puede gestionar usuarios pero no dar admin ni tocarse.
+        $this->como($admin)->postJson("{$a}/roles", ['codigo' => 'rrhh', 'nombre' => 'RR.HH.', 'permisos' => ['usuario.gestionar']])->assertCreated();
+        $this->como($admin)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => ['cajero', 'rrhh']])->assertOk();
+        $this->como($tOpe)->patchJson("{$a}/usuarios/{$caja}", ['roles_adicionales' => ['admin']])->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales');
+        $this->como($tOpe)->patchJson("{$a}/usuarios/{$ope}", ['roles_adicionales' => []])->assertUnprocessable()->assertJsonValidationErrors('roles_adicionales');
+        $this->como($tOpe)->patchJson("{$a}/usuarios/{$caja}", ['roles_adicionales' => ['operador']])->assertOk(); // esto sí
+        $rrhh = $this->como($admin)->getJson("{$a}/roles")->collect('data')->firstWhere('codigo', 'rrhh')['id'];
+        $this->como($admin)->deleteJson("{$a}/roles/{$rrhh}")->assertUnprocessable()->assertJsonValidationErrors('rol'); // lo tiene como adicional
+
+        // Admin como rol adicional: tiene todo; sacárselo le saca todo.
+        $this->como($admin)->patchJson("{$a}/usuarios/{$caja}", ['roles_adicionales' => ['admin']])->assertOk();
+        $tCaja = $this->token('caja@sa-mr.test');
+        $this->como($tCaja)->getJson("{$this->base}/me")->assertOk()->assertJsonPath('permisos', CatalogoPermisos::deAdmin());
+        $this->como($tCaja)->getJson("{$a}/tablero")->assertOk();
+        $this->como($admin)->patchJson("{$a}/usuarios/{$caja}", ['roles_adicionales' => []])->assertOk();
+        $this->como($tCaja)->getJson("{$a}/tablero")->assertForbidden();
+        $this->como($tCaja)->getJson("{$this->base}/facturas")->assertOk();
     }
 }
