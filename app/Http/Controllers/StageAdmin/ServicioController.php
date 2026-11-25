@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * StageADMIN · ADM-07 Servicios (solo admin). Mismas reglas que el panel web (`ServicioReglas`).
+ * StageADMIN · ADM-07 Servicios (solo admin). Reglas y defaults en `ServicioReglas`.
  * Sin borrar: un servicio puede estar en guías (`guia.servicio_id`), se desactiva con `activo: false`.
  */
 #[Group('ADM-07 Servicios', weight: 7)]

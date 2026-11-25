@@ -9,11 +9,9 @@
 </head>
 <body class="min-h-screen bg-[#f2f7fa] font-sans text-ink antialiased">
     @php
-        // StageADMIN (sección 9 de la spec de pantallas): mismo menú lateral, solo con lo que ya existe.
+        // La gestión de la empresa (StageADMIN) es API para las apps React/Android; acá queda solo el inicio.
         $navItems = [
             ['route' => 'empresa.panel', 'activo' => 'empresa.panel', 'icon' => 'dashboard', 'label' => 'Inicio'],
-            ['route' => 'empresa.servicios', 'activo' => 'empresa.servicios', 'icon' => 'local_shipping', 'label' => 'Servicios'],
-            ['route' => 'empresa.tarifarios', 'activo' => 'empresa.tarifarios*', 'icon' => 'request_quote', 'label' => 'Tarifarios'],
         ];
         $usuario = auth('web')->user();
     @endphp

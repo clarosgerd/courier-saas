@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * ADM-08 -- carga de precios de un tarifario, compartida por el editor web (Livewire) y la API de
- * StageADMIN:
+ * ADM-08 -- carga de precios de un tarifario (API de StageADMIN):
  * - MATRIZ: rangos de peso por ruta (ciudad origen → destino), con "copiar a" otras rutas.
  * - DISTANCIA: tramos de km del tarifario.
  *

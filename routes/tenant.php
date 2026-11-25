@@ -48,9 +48,6 @@ use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\RejectSuspendedTenant;
 use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
 use App\Livewire\Empresa\Login as EmpresaLogin;
-use App\Livewire\Empresa\Servicios\Index as ServiciosIndex;
-use App\Livewire\Empresa\Tarifarios\Editor as TarifarioEditor;
-use App\Livewire\Empresa\Tarifarios\Index as TarifariosIndex;
 use App\Support\Integraciones\ProbadorIntegraciones;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -90,11 +87,8 @@ Route::middleware([
     Route::middleware('auth:web')->group(function () {
         Route::get('/password', EmpresaCambiarPassword::class)->name('empresa.password');
         Route::middleware(EnsurePasswordCambiada::class)->group(function () {
+            // Servicios y tarifarios (ADM-07/08) se gestionan por la API de StageADMIN (/api/admin/...).
             Route::get('/panel', PanelController::class)->name('empresa.panel');
-            // StageADMIN · ADM-07 / ADM-08
-            Route::get('/panel/servicios', ServiciosIndex::class)->name('empresa.servicios');
-            Route::get('/panel/tarifarios', TarifariosIndex::class)->name('empresa.tarifarios');
-            Route::get('/panel/tarifarios/{tarifario}', TarifarioEditor::class)->name('empresa.tarifarios.editor');
         });
     });
 
@@ -259,7 +253,7 @@ Route::middleware([
             Route::post('/usuarios/{usuario}/desbloquear', [StageAdminUsuario::class, 'desbloquear'])->whereNumber('usuario')->name('usuarios.desbloquear');
             Route::post('/usuarios/{usuario}/restablecer-acceso', [StageAdminUsuario::class, 'restablecerAcceso'])->whereNumber('usuario')->name('usuarios.restablecer');
 
-            // ADM-07/08 -- misma lógica que el panel web (ServicioReglas, TarifarioReglas, PreciosTarifarioAction).
+            // ADM-07/08 -- reglas en ServicioReglas, TarifarioReglas y PreciosTarifarioAction.
             Route::get('/catalogos', [StageAdminServicio::class, 'catalogos'])->name('catalogos');
             Route::get('/servicios', [StageAdminServicio::class, 'index'])->name('servicios.index');
             Route::post('/servicios', [StageAdminServicio::class, 'store'])->name('servicios.store');

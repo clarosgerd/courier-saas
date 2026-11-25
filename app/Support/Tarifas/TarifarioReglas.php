@@ -4,7 +4,7 @@ namespace App\Support\Tarifas;
 
 use Illuminate\Validation\Rule;
 
-/** ADM-08 -- reglas de la cabecera de un tarifario (panel web y API de StageADMIN). */
+/** ADM-08 -- reglas de la cabecera de un tarifario (API de StageADMIN). */
 class TarifarioReglas
 {
     public const METODOS = ['MATRIZ', 'DISTANCIA'];

@@ -29,10 +29,8 @@
     @if ($conteos[0]['valor'] === 0 || $conteos[1]['valor'] === 0)
         <div class="mt-8 rounded-xl border border-line bg-white p-5 text-sm text-muted">
             <b class="text-ink">Para que tu cotizador en línea muestre precios</b> necesitás al menos un
-            <a href="{{ route('empresa.servicios') }}" class="font-semibold text-web-blue hover:underline">servicio</a>
-            visible para clientes y un
-            <a href="{{ route('empresa.tarifarios') }}" class="font-semibold text-web-blue hover:underline">tarifario</a>
-            vigente con precios por ruta.
+            servicio visible para clientes y un tarifario vigente con precios por ruta. Cargalos desde la
+            app de gestión (StageADMIN → Servicios y Tarifarios).
         </div>
     @endif
 </x-layouts.empresa>

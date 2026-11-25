@@ -4,6 +4,8 @@ namespace Tests\Feature\StageAdmin;
 
 use App\Models\Ciudad;
 use App\Models\TarifaRango;
+use App\Models\Tarifario;
+use App\Support\Publico\CotizacionPublicaResolver;
 
 /** StageADMIN · ADM-07 Servicios y ADM-08 Tarifarios por API. */
 class ServiciosTarifariosApiTest extends StageAdminTestCase
@@ -98,6 +100,23 @@ class ServiciosTarifariosApiTest extends StageAdminTestCase
         $this->como($admin)->getJson($t)->assertOk()
             ->assertJsonPath('data.ultimo_cambio.por', 'Admin')
             ->assertJsonPath('data.ultimo_cambio.descripcion', fn ($d) => str_contains($d, 'eliminados'));
+
+        // Copiar "a todas las vacías" no pisa las rutas que ya tienen precio.
+        $this->como($admin)->putJson("{$t}/rutas/{$lpb}/{$scz}", ['filas' => [['desde' => 0, 'hasta' => null, 'base' => 40, 'adicional' => 9]]])->assertOk();
+        $this->como($admin)->postJson("{$t}/rutas/{$scz}/{$lpb}/copiar", ['alcance' => 'vacias'])->assertOk();
+        [$total, $ciudades, $adicionalInversa, $cotizacion, $creadoPor] = $this->tenant->run(fn () => [
+            TarifaRango::where('tarifario_id', $tarifario)->count(),
+            Ciudad::where('activo', true)->count(),
+            (float) TarifaRango::where('tarifario_id', $tarifario)->where('ciudad_origen_id', $lpb)->where('ciudad_destino_id', $scz)->value('importe_kg_adicional'),
+            // Lo cargado por la API es lo que cotiza el sitio público (Santa Cruz → Cochabamba quedó con la copia).
+            (new CotizacionPublicaResolver)->cotizar(['origin_city' => 'Santa Cruz', 'destination_city' => 'Cochabamba', 'servicio_id' => $servicio, 'weight_kg' => 7]),
+            Tarifario::find($tarifario)->created_by,
+        ]);
+        tenancy()->end();
+        $this->assertSame(($ciudades * $ciudades - 1) * 2 + 1, $total);
+        $this->assertSame(9.0, $adicionalInversa);
+        $this->assertSame(38.0, $cotizacion['price']);
+        $this->assertNotNull($creadoPor);
 
         // DISTANCIA: tramos de km y simulación por km.
         $porKm = $this->como($admin)->postJson("{$this->base}/admin/tarifarios", [

@@ -5,8 +5,8 @@ namespace App\Support\Tarifas;
 use Illuminate\Validation\Rule;
 
 /**
- * ADM-07 -- reglas y defaults de un servicio, compartidos por el panel web (Livewire) y la API
- * de StageADMIN. Defaults = los de la tabla `servicio` (migración de fase 3).
+ * ADM-07 -- reglas y defaults de un servicio (API
+ * de StageADMIN). Defaults = los de la tabla `servicio` (migración de fase 3).
  */
 class ServicioReglas
 {
