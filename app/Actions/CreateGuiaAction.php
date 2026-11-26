@@ -116,7 +116,7 @@ class CreateGuiaAction
             // para el mensajero y la factura.
             ...collect($data)->only([
                 'cliente_usuario_id', 'ventana_desde', 'ventana_hasta', 'permite_cambios_destinatario', 'fecha_estimada',
-                'descripcion', 'medio_pago_previsto', 'imprime_mensajero', 'nota_recojo', 'factura_datos',
+                'descripcion', 'medio_pago_previsto', 'imprime_mensajero', 'nota_recojo', 'factura_datos', 'guia_original_id', 'es_retorno',
             ])->filter(fn ($v) => $v !== null)->all(),
         ]);
 

@@ -4914,6 +4914,7 @@
                                                                         "flota.gestionar",
                                                                         "tarifa.editar",
                                                                         "cliente.gestionar",
+                                                                        "reclamo.gestionar",
                                                                         "excepcion.configurar",
                                                                         "cli.portal",
                                                                         "comercio.api"
@@ -4945,6 +4946,7 @@
                                                                         "Veh\u00edculos, asignaci\u00f3n, inspecciones, mantenimientos y documentos.",
                                                                         "Servicios, tarifarios y recargos.",
                                                                         "Clientes: alta, aprobaci\u00f3n, bloqueo, cr\u00e9dito, usuarios y ventanas.",
+                                                                        "Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.",
                                                                         "Reglas de excepci\u00f3n y SLA.",
                                                                         "StageCLI: el portal del cliente (sus env\u00edos, recojos, libreta, pagos y perfil).",
                                                                         "Portal/API del comercio: sus env\u00edos, cargas masivas, estado de cuenta e integraciones."
@@ -5074,6 +5076,7 @@
                                                                                     "flota.gestionar",
                                                                                     "tarifa.editar",
                                                                                     "cliente.gestionar",
+                                                                                    "reclamo.gestionar",
                                                                                     "excepcion.configurar",
                                                                                     "cli.portal",
                                                                                     "comercio.api"
@@ -5169,6 +5172,7 @@
                                                 "flota.gestionar",
                                                 "tarifa.editar",
                                                 "cliente.gestionar",
+                                                "reclamo.gestionar",
                                                 "excepcion.configurar",
                                                 "cli.portal",
                                                 "comercio.api"
@@ -5284,6 +5288,7 @@
                                                                                 "flota.gestionar",
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
+                                                                                "reclamo.gestionar",
                                                                                 "excepcion.configurar",
                                                                                 "cli.portal",
                                                                                 "comercio.api"
@@ -5444,6 +5449,7 @@
                                                                                 "flota.gestionar",
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
+                                                                                "reclamo.gestionar",
                                                                                 "excepcion.configurar",
                                                                                 "cli.portal",
                                                                                 "comercio.api"
@@ -5580,6 +5586,7 @@
                                                 "flota.gestionar",
                                                 "tarifa.editar",
                                                 "cliente.gestionar",
+                                                "reclamo.gestionar",
                                                 "excepcion.configurar",
                                                 "cli.portal",
                                                 "comercio.api"
@@ -5686,6 +5693,7 @@
                                                                                 "flota.gestionar",
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
+                                                                                "reclamo.gestionar",
                                                                                 "excepcion.configurar",
                                                                                 "cli.portal",
                                                                                 "comercio.api"
@@ -16042,6 +16050,1776 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos": {
+            "get": {
+                "operationId": "tenant.admin.reclamos.index",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "Default \"abiertos\" (recibidos y en revisi\u00f3n).",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "RECIBIDO",
+                                "EN_REVISION",
+                                "APROBADO",
+                                "RECHAZADO",
+                                "PAGADO",
+                                "abiertos"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero"
+                                                        ]
+                                                    },
+                                                    "tipo": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "monto_reclamado": {
+                                                        "type": "number"
+                                                    },
+                                                    "monto_aprobado": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "tope_asegurado": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                    },
+                                                    "plazo_respuesta": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "plazo_vencido": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "creado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cliente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero",
+                                                    "guia",
+                                                    "tipo",
+                                                    "estado",
+                                                    "monto_reclamado",
+                                                    "monto_aprobado",
+                                                    "tope_asegurado",
+                                                    "plazo_respuesta",
+                                                    "plazo_vencido",
+                                                    "creado_en",
+                                                    "cliente"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}": {
+            "get": {
+                "operationId": "tenant.admin.reclamos.show",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/revisar": {
+            "post": {
+                "operationId": "tenant.admin.reclamos.revisar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/aprobar": {
+            "post": {
+                "operationId": "tenant.admin.reclamos.aprobar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "monto_aprobado": {
+                                        "type": "number",
+                                        "description": "Hasta el monto asegurado si la gu\u00eda iba asegurada."
+                                    },
+                                    "resolucion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "monto_aprobado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/rechazar": {
+            "post": {
+                "operationId": "tenant.admin.reclamos.rechazar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "resolucion": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "resolucion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/pagar": {
+            "post": {
+                "operationId": "tenant.admin.reclamos.pagar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "referencia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Comprobante de la transferencia."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/mensajes": {
+            "post": {
+                "operationId": "tenant.admin.reclamos.mensajes",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "adjuntos": {
+                                        "type": "array",
+                                        "format": "binary",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 10240 kilobytes."
+                                        }
+                                    },
+                                    "texto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero"
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "monto_reclamado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_aprobado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tope_asegurado": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si la gu\u00eda iba asegurada: lo m\u00e1ximo que se puede reclamar y aprobar."
+                                                },
+                                                "plazo_respuesta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "plazo_vencido": {
+                                                    "type": "boolean"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_bancarios": {
+                                                    "type": "string"
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "description": "L\u00ednea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "archivo": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "mime": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "nombre",
+                                                                    "mime"
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "autor",
+                                                            "texto",
+                                                            "archivo",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "guia",
+                                                "tipo",
+                                                "estado",
+                                                "monto_reclamado",
+                                                "monto_aprobado",
+                                                "tope_asegurado",
+                                                "plazo_respuesta",
+                                                "plazo_vencido",
+                                                "creado_en",
+                                                "cliente",
+                                                "descripcion",
+                                                "resolucion",
+                                                "datos_bancarios",
+                                                "pagado_en",
+                                                "timeline"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/reclamos/{reclamo}/adjuntos/{documento}": {
+            "get": {
+                "operationId": "tenant.admin.reclamos.adjunto",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "reclamo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The reclamo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "documento",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

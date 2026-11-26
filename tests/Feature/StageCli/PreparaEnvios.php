@@ -46,6 +46,7 @@ trait PreparaEnvios
             foreach ([$exp, $std] as $s) {
                 $t = Tarifario::create(['nombre' => $s->nombre, 'servicio_id' => $s->id, 'metodo' => 'MATRIZ', 'vigente_desde' => '2026-01-01']);
                 TarifaRango::create(['tarifario_id' => $t->id, 'ciudad_origen_id' => $vvi->id, 'ciudad_destino_id' => $lpb->id, 'peso_desde' => 0, 'importe_base' => 40, 'importe_kg_adicional' => 0]);
+                TarifaRango::create(['tarifario_id' => $t->id, 'ciudad_origen_id' => $lpb->id, 'ciudad_destino_id' => $vvi->id, 'peso_desde' => 0, 'importe_base' => 40, 'importe_kg_adicional' => 0]);
             }
             TarifaSeguro::create(['categoria' => 'ELECTRONICO', 'tasa' => 0.015, 'prima_minima' => 10]);
 

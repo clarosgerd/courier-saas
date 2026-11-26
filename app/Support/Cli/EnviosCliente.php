@@ -139,6 +139,11 @@ class EnviosCliente
                 'anular' => in_array($g->estado, ['PRE', 'RAS'], true),
                 'reimprimir' => ! in_array($g->estado, ['ANU'], true),
                 'constancia' => $g->estado === 'ENT',
+                /** CLI-16: reclamar (después de registrada y salvo anulada). */
+                'reclamar' => ! in_array($g->estado, ['PRE', 'ANU'], true),
+                /** CLI-17: crear la devolución de un envío entregado (una sola). */
+                'devolver' => $g->estado === 'ENT' && ! $g->es_retorno
+                    && ! Guia::where('guia_original_id', $g->id)->where('es_retorno', true)->where('estado', '<>', 'ANU')->exists(),
                 'pagar_qr' => $g->medio_pago_previsto === 'QR' && ! in_array($g->estado, ['ANU'], true)
                     && ! Pago::where('guia_id', $g->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->exists(),
             ],

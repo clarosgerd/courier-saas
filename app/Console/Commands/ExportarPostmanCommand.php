@@ -251,8 +251,24 @@ class ExportarPostmanCommand extends Command
         }
 
         // Subida de archivo: multipart, no JSON.
-        if ($path === '/admin/empresa/logo' && $metodo === 'post') {
-            $request['body'] = ['mode' => 'formdata', 'formdata' => [['key' => 'logo', 'type' => 'file', 'src' => '', 'description' => 'PNG, JPG o WEBP, hasta 1 MB.']]];
+        $archivos = [
+            '/admin/empresa/logo' => [['key' => 'logo', 'type' => 'file', 'src' => '', 'description' => 'PNG, JPG o WEBP, hasta 1 MB.']],
+            '/cli/cargas-masivas' => [['key' => 'archivo', 'type' => 'file', 'src' => '', 'description' => 'La plantilla completa (XLSX o CSV).'],
+                ['key' => 'servicio_id', 'type' => 'text', 'value' => '1', 'description' => 'Servicio para las filas que no lo indican.']],
+            '/cli/reclamos' => [['key' => 'guia_id', 'type' => 'text', 'value' => '', 'description' => 'La guía (de GET /cli/envios).'],
+                ['key' => 'tipo', 'type' => 'text', 'value' => 'DANO', 'description' => 'PERDIDA, DANO, DEMORA, FALTANTE o COBRO.'],
+                ['key' => 'descripcion', 'type' => 'text', 'value' => 'Llegó con la caja rota.'],
+                ['key' => 'monto_reclamado', 'type' => 'text', 'value' => '100'],
+                ['key' => 'fotos[]', 'type' => 'file', 'src' => '', 'description' => 'Al menos una para daño.'],
+                ['key' => 'documentos[]', 'type' => 'file', 'src' => '', 'disabled' => true]],
+            '/cli/reclamos/{reclamo}/mensajes' => [['key' => 'texto', 'type' => 'text', 'value' => 'Adjunto la foto que pidieron.'], ['key' => 'adjuntos[]', 'type' => 'file', 'src' => '', 'disabled' => true]],
+            '/admin/reclamos/{reclamo}/mensajes' => [['key' => 'texto', 'type' => 'text', 'value' => 'Mandanos una foto del IMEI, por favor.'], ['key' => 'adjuntos[]', 'type' => 'file', 'src' => '', 'disabled' => true]],
+            '/cli/direcciones/{direccion}/adjuntos' => [['key' => 'foto', 'type' => 'file', 'src' => '', 'description' => 'Foto de la fachada.'],
+                ['key' => 'audio', 'type' => 'file', 'src' => '', 'description' => 'Nota de voz (hasta 60 s).', 'disabled' => true]],
+        ];
+        if ($metodo === 'post' && isset($archivos[$path])) {
+            $request['header'] = array_values(array_filter($request['header'], fn ($h) => $h['key'] !== 'Content-Type'));
+            $request['body'] = ['mode' => 'formdata', 'formdata' => $archivos[$path]];
         }
 
         $item = ['name' => $this->nombre($op, $metodo, $path), 'request' => $request];

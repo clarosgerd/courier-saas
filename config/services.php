@@ -91,6 +91,10 @@ return [
         // StageCLI · alta de servicio resuelta. {{1}} = servicio, {{2}} = empresa ({{3}} = motivo, solo el rechazo).
         'plantilla_servicio_habilitado' => env('WHATSAPP_PLANTILLA_SERVICIO_HABILITADO', 'servicio_habilitado'),
         'plantilla_servicio_rechazado' => env('WHATSAPP_PLANTILLA_SERVICIO_RECHAZADO', 'servicio_rechazado'),
+        // StageCLI · CLI-16: novedad de un reclamo. {{1}} = Nº de reclamo, {{2}} = guía, {{3}} = novedad (estado o mensaje).
+        'plantilla_reclamo_actualizado' => env('WHATSAPP_PLANTILLA_RECLAMO_ACTUALIZADO', 'reclamo_actualizado'),
+        // StageCLI · CLI-17: al que devuelve. {{1}} = nombre, {{2}} = empresa, {{3}} = guía de retorno, {{4}} = enlace.
+        'plantilla_devolucion_enlace' => env('WHATSAPP_PLANTILLA_DEVOLUCION_ENLACE', 'devolucion_enlace'),
         'plantilla_aviso_remitente' => env('WHATSAPP_PLANTILLA_AVISO_REMITENTE', 'aviso_remitente'),
         // StageCLI · CLI-01/02: código de acceso (plantilla de autenticación de Meta). {{1}} = código.
         'plantilla_codigo_acceso' => env('WHATSAPP_PLANTILLA_CODIGO_ACCESO', 'codigo_acceso'),

@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageCLI API",
-        "_postman_id": "8ce7547e-b6c1-409f-853f-dd243295936e",
+        "_postman_id": "4d3167f2-c63f-4f65-bf8c-1ed6b7ac825c",
         "description": "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagecli` desde `storage/openapi/stagecli-api.json`. Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -1131,6 +1131,390 @@
             ]
         },
         {
+            "name": "CLI-13 Carga masiva",
+            "item": [
+                {
+                    "name": "Cargas masivas · Plantilla",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/plantilla",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                "plantilla"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "archivo",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "La plantilla completa (XLSX o CSV)."
+                                },
+                                {
+                                    "key": "servicio_id",
+                                    "type": "text",
+                                    "value": "1",
+                                    "description": "Servicio para las filas que no lo indican."
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": [
+                                {
+                                    "key": "solo_errores",
+                                    "value": "1",
+                                    "description": "Filtro \"Solo errores\".",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"direccion_recojo_id\": 1,\n    \"sucursal_origen_id\": 1,\n    \"servicio_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Filas · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/filas/:fila",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "filas",
+                                ":fila"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "fila",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"datos\": {}\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Filas · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/filas/:fila",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "filas",
+                                ":fila"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "fila",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Confirmar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/confirmar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "confirmar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"pago\": \"MENSAJERO\",\n    \"imprime_mensajero\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Etiquetas",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/etiquetas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "etiquetas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
             "name": "CLI-14 Libreta",
             "item": [
                 {
@@ -1297,7 +1681,25 @@
                             ],
                             "query": []
                         },
-                        "description": null
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "foto",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Foto de la fachada."
+                                },
+                                {
+                                    "key": "audio",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Nota de voz (hasta 60 s).",
+                                    "disabled": true
+                                }
+                            ]
+                        }
                     }
                 },
                 {
@@ -1762,6 +2164,344 @@
                                 "qr"
                             ],
                             "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "CLI-16 Reclamos",
+            "item": [
+                {
+                    "name": "Reclamos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/reclamos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "reclamos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "RECIBIDO",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reclamos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/reclamos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "reclamos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "guia_id",
+                                    "type": "text",
+                                    "value": "",
+                                    "description": "La guía (de GET /cli/envios)."
+                                },
+                                {
+                                    "key": "tipo",
+                                    "type": "text",
+                                    "value": "DANO",
+                                    "description": "PERDIDA, DANO, DEMORA, FALTANTE o COBRO."
+                                },
+                                {
+                                    "key": "descripcion",
+                                    "type": "text",
+                                    "value": "Llegó con la caja rota."
+                                },
+                                {
+                                    "key": "monto_reclamado",
+                                    "type": "text",
+                                    "value": "100"
+                                },
+                                {
+                                    "key": "fotos[]",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Al menos una para daño."
+                                },
+                                {
+                                    "key": "documentos[]",
+                                    "type": "file",
+                                    "src": "",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/reclamos/:reclamo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "reclamos",
+                                ":reclamo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reclamos · Mensajes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/reclamos/:reclamo/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "reclamos",
+                                ":reclamo",
+                                "mensajes"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "texto",
+                                    "type": "text",
+                                    "value": "Adjunto la foto que pidieron."
+                                },
+                                {
+                                    "key": "adjuntos[]",
+                                    "type": "file",
+                                    "src": "",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/reclamos/:reclamo/adjuntos/:documento",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "reclamos",
+                                ":reclamo",
+                                "adjuntos",
+                                ":documento"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "documento",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "CLI-17 Devoluciones",
+            "item": [
+                {
+                    "name": "Envios · Devolucion · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/envios/:guia/devolucion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "envios",
+                                ":guia",
+                                "devolucion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Envios · Devolucion · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/envios/:guia/devolucion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "envios",
+                                ":guia",
+                                "devolucion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"paga\": \"REMITENTE\",\n    \"devuelve\": {\n        \"nombre\": \"Nombre\",\n        \"celular\": \"70000000\",\n        \"direccion\": {}\n    },\n    \"recojo\": {\n        \"modo\": \"DIRECCION\",\n        \"fecha\": \"2026-11-26\",\n        \"desde\": \"2026-11-26\",\n        \"hasta\": \"2026-11-26\",\n        \"sucursal_id\": 1,\n        \"nota\": \"Nota\"\n    },\n    \"destino\": {\n        \"direccion_id\": 1,\n        \"sucursal_id\": 1\n    },\n    \"servicio_id\": 1,\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Envios · Enviar enlace",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/envios/:guia/enviar-enlace",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "envios",
+                                ":guia",
+                                "enviar-enlace"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
                             "query": []
                         },
                         "description": null

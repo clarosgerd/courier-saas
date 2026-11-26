@@ -30,6 +30,7 @@ use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
+use App\Http\Controllers\StageAdmin\ReclamoController as StageAdminReclamo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
 use App\Http\Controllers\StageAdmin\ReporteController as StageAdminReporte;
 use App\Http\Controllers\StageAdmin\RolController as StageAdminRol;
@@ -42,13 +43,16 @@ use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
+use App\Http\Controllers\StageCli\CargaMasivaController as CliCargaMasiva;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
 use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
 use App\Http\Controllers\StageCli\CuentaController as CliCuenta;
+use App\Http\Controllers\StageCli\DevolucionController as CliDevolucion;
 use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageCli\MisEnviosController as CliMisEnvios;
 use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
+use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageWebController;
@@ -224,6 +228,30 @@ Route::middleware([
             Route::get('/sesiones', [CliPerfil::class, 'sesiones'])->name('sesiones.index');
             Route::post('/sesiones/cerrar-otras', [CliPerfil::class, 'cerrarOtras'])->name('sesiones.cerrar-otras');
             Route::delete('/sesiones/{sesion}', [CliPerfil::class, 'cerrarSesion'])->whereNumber('sesion')->name('sesiones.destroy');
+
+            // CLI-13 Carga masiva desde Excel
+            Route::get('/cargas-masivas/plantilla', [CliCargaMasiva::class, 'plantilla'])->name('cargas-masivas.plantilla');
+            Route::get('/cargas-masivas', [CliCargaMasiva::class, 'index'])->name('cargas-masivas.index');
+            Route::post('/cargas-masivas', [CliCargaMasiva::class, 'store'])->middleware('throttle:20,1')->name('cargas-masivas.store');
+            Route::get('/cargas-masivas/{carga}', [CliCargaMasiva::class, 'show'])->whereNumber('carga')->name('cargas-masivas.show');
+            Route::patch('/cargas-masivas/{carga}', [CliCargaMasiva::class, 'update'])->whereNumber('carga')->name('cargas-masivas.update');
+            Route::delete('/cargas-masivas/{carga}', [CliCargaMasiva::class, 'destroy'])->whereNumber('carga')->name('cargas-masivas.destroy');
+            Route::patch('/cargas-masivas/{carga}/filas/{fila}', [CliCargaMasiva::class, 'corregirFila'])->whereNumber(['carga', 'fila'])->name('cargas-masivas.filas.update');
+            Route::delete('/cargas-masivas/{carga}/filas/{fila}', [CliCargaMasiva::class, 'quitarFila'])->whereNumber(['carga', 'fila'])->name('cargas-masivas.filas.destroy');
+            Route::post('/cargas-masivas/{carga}/confirmar', [CliCargaMasiva::class, 'confirmar'])->whereNumber('carga')->name('cargas-masivas.confirmar');
+            Route::get('/cargas-masivas/{carga}/etiquetas', [CliCargaMasiva::class, 'etiquetas'])->whereNumber('carga')->name('cargas-masivas.etiquetas');
+
+            // CLI-16 Reclamos
+            Route::get('/reclamos', [CliReclamos::class, 'index'])->name('reclamos.index');
+            Route::post('/reclamos', [CliReclamos::class, 'store'])->name('reclamos.store');
+            Route::get('/reclamos/{reclamo}', [CliReclamos::class, 'show'])->whereNumber('reclamo')->name('reclamos.show');
+            Route::post('/reclamos/{reclamo}/mensajes', [CliReclamos::class, 'mensaje'])->whereNumber('reclamo')->name('reclamos.mensajes');
+            Route::get('/reclamos/{reclamo}/adjuntos/{documento}', [CliReclamos::class, 'adjunto'])->whereNumber(['reclamo', 'documento'])->name('reclamos.adjunto');
+
+            // CLI-17 Devoluciones
+            Route::get('/envios/{guia}/devolucion', [CliDevolucion::class, 'show'])->name('envios.devolucion.show');
+            Route::post('/envios/{guia}/devolucion', [CliDevolucion::class, 'store'])->name('envios.devolucion.store');
+            Route::post('/envios/{guia}/enviar-enlace', [CliDevolucion::class, 'enviarEnlace'])->name('envios.enviar-enlace');
 
             // Alta de servicio (mockup)
             Route::get('/servicios', [CliServicios::class, 'index'])->name('servicios.index');
@@ -449,6 +477,16 @@ Route::middleware([
 
             // ADM-10 Clientes: lista + bandeja de altas (?estado=PENDIENTE), ficha, usuarios del NIT y ventanas de recojo.
             Route::get('/clientes', [StageAdminCliente::class, 'index'])->name('clientes.index');
+            // Reclamos de clientes (StageCLI CLI-16 o abiertos desde una excepción).
+            Route::get('/reclamos', [StageAdminReclamo::class, 'index'])->name('reclamos.index');
+            Route::get('/reclamos/{reclamo}', [StageAdminReclamo::class, 'show'])->whereNumber('reclamo')->name('reclamos.show');
+            Route::post('/reclamos/{reclamo}/revisar', [StageAdminReclamo::class, 'revisar'])->whereNumber('reclamo')->name('reclamos.revisar');
+            Route::post('/reclamos/{reclamo}/aprobar', [StageAdminReclamo::class, 'aprobar'])->whereNumber('reclamo')->name('reclamos.aprobar');
+            Route::post('/reclamos/{reclamo}/rechazar', [StageAdminReclamo::class, 'rechazar'])->whereNumber('reclamo')->name('reclamos.rechazar');
+            Route::post('/reclamos/{reclamo}/pagar', [StageAdminReclamo::class, 'pagar'])->whereNumber('reclamo')->name('reclamos.pagar');
+            Route::post('/reclamos/{reclamo}/mensajes', [StageAdminReclamo::class, 'mensaje'])->whereNumber('reclamo')->name('reclamos.mensajes');
+            Route::get('/reclamos/{reclamo}/adjuntos/{documento}', [StageAdminReclamo::class, 'adjunto'])->whereNumber(['reclamo', 'documento'])->name('reclamos.adjunto');
+
             // Horarios especiales de recojo pedidos desde StageCLI (CLI-10).
             Route::get('/clientes/horarios-especiales', [StageAdminHorarioEspecial::class, 'index'])->name('clientes.horarios-especiales.index');
             // "Alta de servicio" pedidas desde StageCLI.

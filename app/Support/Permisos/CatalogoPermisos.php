@@ -58,6 +58,7 @@ class CatalogoPermisos
         'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos, asignación, inspecciones, mantenimientos y documentos.', 'rutas' => ['tenant.admin.vehiculos.*']],
         'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*']],
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
+        'reclamo.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.', 'rutas' => ['tenant.admin.reclamos.*']],
         'excepcion.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reglas de excepción y SLA.', 'rutas' => ['tenant.admin.reglas-excepcion.*', 'tenant.admin.sla']],
         // CLI
         'cli.portal' => ['modulo' => 'CLI', 'descripcion' => 'StageCLI: el portal del cliente (sus envíos, recojos, libreta, pagos y perfil).', 'rutas' => ['tenant.cli.*']],
