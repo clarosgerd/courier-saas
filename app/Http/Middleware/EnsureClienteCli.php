@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureClienteCli
 {
-    public const SIN_ACTIVAR = ['tenant.cli.me', 'tenant.cli.logout', 'tenant.cli.cotizar', 'tenant.cli.catalogos'];
+    public const SIN_ACTIVAR = ['tenant.cli.me', 'tenant.cli.logout', 'tenant.cli.cotizar', 'tenant.cli.catalogos', 'tenant.cli.zonas.ubicar'];
 
     public function handle(Request $request, Closure $next): Response
     {

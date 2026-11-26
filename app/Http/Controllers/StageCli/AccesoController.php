@@ -7,6 +7,7 @@ use App\Models\ClienteUsuario;
 use App\Models\OtpCodigo;
 use App\Models\User;
 use App\Support\Cli\CodigoAcceso;
+use App\Support\Cli\LibretaCliente;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ use Illuminate\Validation\ValidationException;
 #[Group('CLI-01/02 Ingreso y registro', weight: 1)]
 class AccesoController extends CliController
 {
-    public function __construct(private CodigoAcceso $codigos) {}
+    public function __construct(private CodigoAcceso $codigos, private LibretaCliente $libreta) {}
 
     /**
      * Pedir el código de ingreso.
@@ -111,9 +112,16 @@ class AccesoController extends CliController
             'factura.nit_ci' => ['nullable', 'string', 'max:20'],
             'factura.razon_social' => ['nullable', 'string', 'max:200'],
             'acepta_terminos' => ['accepted'],
+            /** "Tu dirección de recojo" (opcional): queda como predeterminada de la libreta. */
+            'direccion' => ['nullable', 'array'],
+            ...($request->filled('direccion') ? LibretaCliente::reglas(true, false, 'direccion.') : []),
         ], ['carnet.regex' => 'El carnet tiene que empezar con su número.'], [
             'nombre_administrador' => 'nombre del administrador', 'acepta_terminos' => 'términos y condiciones',
+            'direccion.ciudad_id' => 'ciudad', 'direccion.lat' => 'punto en el mapa', 'direccion.lng' => 'punto en el mapa',
         ]);
+        $horario = validator($request->all(), []);
+        $horario->after(fn ($v) => LibretaCliente::validarHorario($v, 'direccion.'));
+        $horario->validate();
         $this->exigirSinCuenta($d);
         $this->exigirPuedeEnviar($d['celular']);
 
@@ -167,6 +175,9 @@ class AccesoController extends CliController
                 'activo' => true,
             ]);
             $cliente->update(['user_id' => $this->usuarioDe($cu)->id]);
+            if (! empty($datos['direccion'])) {
+                $this->libreta->guardar($cliente, $cu, [...$datos['direccion'], 'predeterminada' => true, 'sirve_recojo' => true]);
+            }
 
             return $cu;
         });

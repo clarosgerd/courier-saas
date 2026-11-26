@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageCLI API",
-        "_postman_id": "537ccb5f-72fb-4be1-a302-a3e4f7185921",
+        "_postman_id": "b4839b22-0f96-4590-b689-ff5b4651d762",
         "description": "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagecli` desde `storage/openapi/stagecli-api.json`. Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -22,6 +22,75 @@
         }
     ],
     "item": [
+        {
+            "name": "CLI-00 Catálogos",
+            "item": [
+                {
+                    "name": "Catalogos",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/catalogos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "catalogos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Zonas · Ubicar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/zonas/ubicar?lat=10.5&lng=10.5",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "zonas",
+                                "ubicar"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "lat",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "lng",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
         {
             "name": "CLI-01/02 Ingreso y registro",
             "item": [
@@ -291,6 +360,428 @@
                             "query": []
                         },
                         "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "CLI-14 Libreta",
+            "item": [
+                {
+                    "name": "Direcciones · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "recojo",
+                                    "value": "1",
+                                    "description": "Solo las que sirven para recojo (paso 1 de la pre-guía).",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Direcciones · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"alias\": \"Alias\",\n    \"ciudad_id\": 1,\n    \"calle\": \"Calle\",\n    \"numero\": \"Numero\",\n    \"piso_depto\": \"Piso depto\",\n    \"zona_barrio\": \"Zona barrio\",\n    \"referencia\": \"Referencia\",\n    \"lat\": 10.5,\n    \"lng\": 10.5,\n    \"predeterminada\": true,\n    \"sirve_recojo\": true,\n    \"contacto_sitio\": \"Contacto sitio\",\n    \"celular_sitio\": \"Celular sitio\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Direcciones · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones/:direccion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones",
+                                ":direccion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "direccion",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Direcciones · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones/:direccion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones",
+                                ":direccion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "direccion",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Direcciones · Adjuntos",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones/:direccion/adjuntos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones",
+                                ":direccion",
+                                "adjuntos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "direccion",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Direcciones · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/direcciones/:direccion/:tipo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "direcciones",
+                                ":direccion",
+                                ":tipo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "direccion",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Destinatarios · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Busca por nombre, celular o empresa (combobox de destinatarios frecuentes).",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Destinatarios · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"celular\": \"70000000\",\n    \"empresa\": \"Empresa\",\n    \"email\": \"usuario@empresa.test\",\n    \"tipo_documento_codigo\": \"Tipo documento codigo\",\n    \"nro_documento\": \"Nro documento\",\n    \"nit\": \"Nit\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Destinatarios · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios/:destinatario",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios",
+                                ":destinatario"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "destinatario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Destinatarios · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios/:destinatario",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios",
+                                ":destinatario"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "destinatario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Destinatarios · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios/:destinatario",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios",
+                                ":destinatario"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "destinatario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Destinatarios · Direcciones · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/destinatarios/:destinatario/direcciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "destinatarios",
+                                ":destinatario",
+                                "direcciones"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "destinatario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"alias\": \"Alias\",\n    \"ciudad_id\": 1,\n    \"calle\": \"Calle\",\n    \"numero\": \"Numero\",\n    \"piso_depto\": \"Piso depto\",\n    \"zona_barrio\": \"Zona barrio\",\n    \"referencia\": \"Referencia\",\n    \"lat\": 10.5,\n    \"lng\": 10.5,\n    \"predeterminada\": true,\n    \"sirve_recojo\": true,\n    \"contacto_sitio\": \"Contacto sitio\",\n    \"celular_sitio\": \"Celular sitio\"\n}"
+                        }
                     }
                 }
             ]

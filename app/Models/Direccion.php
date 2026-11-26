@@ -24,12 +24,12 @@ class Direccion extends Model
         'cliente_id', 'cliente_usuario_id', 'contacto_id', 'alias', 'ciudad_id',
         'calle', 'numero', 'piso_depto', 'zona_barrio', 'referencia', 'punto',
         'zona_reparto_id', 'audio_url', 'foto_url', 'celular', 'email',
-        'predeterminada', 'sirve_recojo', 'contacto_sitio', 'celular_sitio',
+        'predeterminada', 'sirve_recojo', 'contacto_sitio', 'celular_sitio', 'horario_recepcion',
     ];
 
     protected function casts(): array
     {
-        return ['predeterminada' => 'boolean', 'sirve_recojo' => 'boolean'];
+        return ['predeterminada' => 'boolean', 'sirve_recojo' => 'boolean', 'horario_recepcion' => 'array'];
     }
 
     public function setPuntoAttribute(mixed $value): void
@@ -55,6 +55,11 @@ class Direccion extends Model
     public function contacto(): BelongsTo
     {
         return $this->belongsTo(Contacto::class);
+    }
+
+    public function zonaReparto(): BelongsTo
+    {
+        return $this->belongsTo(ZonaReparto::class);
     }
 
     public function ciudad(): BelongsTo

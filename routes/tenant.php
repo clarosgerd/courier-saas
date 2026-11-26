@@ -40,6 +40,8 @@ use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
+use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
+use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
@@ -162,6 +164,22 @@ Route::middleware([
         Route::middleware(EnsureClienteCli::class)->prefix('cli')->name('cli.')->group(function () {
             Route::get('/me', [CliAcceso::class, 'me'])->name('me');
             Route::post('/logout', [CliAcceso::class, 'logout'])->name('logout');
+            Route::get('/catalogos', [CliCatalogo::class, 'index'])->name('catalogos');
+            Route::get('/zonas/ubicar', [CliCatalogo::class, 'ubicar'])->name('zonas.ubicar');
+
+            // CLI-14 Libreta
+            Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');
+            Route::post('/direcciones', [CliLibreta::class, 'crearDireccion'])->name('direcciones.store');
+            Route::patch('/direcciones/{direccion}', [CliLibreta::class, 'editarDireccion'])->whereNumber('direccion')->name('direcciones.update');
+            Route::delete('/direcciones/{direccion}', [CliLibreta::class, 'eliminarDireccion'])->whereNumber('direccion')->name('direcciones.destroy');
+            Route::post('/direcciones/{direccion}/adjuntos', [CliLibreta::class, 'adjuntos'])->whereNumber('direccion')->name('direcciones.adjuntos');
+            Route::get('/direcciones/{direccion}/{tipo}', [CliLibreta::class, 'adjunto'])->whereNumber('direccion')->whereIn('tipo', ['foto', 'audio'])->name('direcciones.adjunto');
+            Route::get('/destinatarios', [CliLibreta::class, 'destinatarios'])->name('destinatarios.index');
+            Route::post('/destinatarios', [CliLibreta::class, 'crearDestinatario'])->name('destinatarios.store');
+            Route::get('/destinatarios/{destinatario}', [CliLibreta::class, 'destinatario'])->whereNumber('destinatario')->name('destinatarios.show');
+            Route::patch('/destinatarios/{destinatario}', [CliLibreta::class, 'editarDestinatario'])->whereNumber('destinatario')->name('destinatarios.update');
+            Route::delete('/destinatarios/{destinatario}', [CliLibreta::class, 'eliminarDestinatario'])->whereNumber('destinatario')->name('destinatarios.destroy');
+            Route::post('/destinatarios/{destinatario}/direcciones', [CliLibreta::class, 'crearDireccionDestinatario'])->whereNumber('destinatario')->name('destinatarios.direcciones.store');
         });
 
         // StageADMIN · ADM-13 Facturación ERPbo (admin, cajero).
