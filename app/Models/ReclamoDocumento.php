@@ -11,7 +11,7 @@ class ReclamoDocumento extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['reclamo_id', 'tipo', 'url', 'texto', 'autor_tipo'];
+    protected $fillable = ['reclamo_id', 'tipo', 'url', 'nombre', 'mime', 'texto', 'autor_tipo', 'user_id'];
 
     public function reclamo(): BelongsTo
     {

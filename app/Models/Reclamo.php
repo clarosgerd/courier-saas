@@ -15,7 +15,7 @@ class Reclamo extends Model
     protected $attributes = ['monto_reclamado' => 0, 'estado' => 'RECIBIDO'];
 
     protected $fillable = [
-        'numero', 'guia_id', 'cliente_id', 'tipo', 'descripcion', 'monto_reclamado', 'monto_aprobado',
+        'numero', 'guia_id', 'cliente_id', 'cliente_usuario_id', 'resuelto_por', 'resuelto_en', 'tipo', 'descripcion', 'monto_reclamado', 'monto_aprobado',
         'tope_asegurado', 'estado', 'plazo_respuesta', 'resolucion', 'excepcion_id', 'datos_pago',
         'pagado_en', 'created_by',
     ];
