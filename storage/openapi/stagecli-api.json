@@ -24,6 +24,12 @@
             "name": "CLI-05/09 Pre-gu\u00eda"
         },
         {
+            "name": "CLI-10 Mis recojos"
+        },
+        {
+            "name": "CLI-03/11/12 Mis env\u00edos"
+        },
+        {
             "name": "CLI-14 Libreta"
         }
     ],
@@ -2352,6 +2358,180 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            },
+            "get": {
+                "operationId": "tenant.cli.envios.index",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "parameters": [
+                    {
+                        "name": "filtro",
+                        "in": "query",
+                        "description": "Chips de la lista (default todos).",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "todos",
+                                "activos",
+                                "entregados",
+                                "incidencia",
+                                "por_cobrar"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "N\u00famero de gu\u00eda, destinatario o su celular.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (fecha de creaci\u00f3n).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero": {
+                                                        "type": "string"
+                                                    },
+                                                    "creada_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "destinatario": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "destino": {
+                                                        "type": "string"
+                                                    },
+                                                    "servicio": {
+                                                        "type": "string"
+                                                    },
+                                                    "piezas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total": {
+                                                        "type": "number"
+                                                    },
+                                                    "modalidad_pago": {
+                                                        "type": "string"
+                                                    },
+                                                    "fecha_estimada": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Fecha estimada, o la de entrega si ya se entreg\u00f3."
+                                                    },
+                                                    "entregada_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "con_incidencia": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero",
+                                                    "creada_en",
+                                                    "estado",
+                                                    "destinatario",
+                                                    "destino",
+                                                    "servicio",
+                                                    "piezas",
+                                                    "total",
+                                                    "modalidad_pago",
+                                                    "fecha_estimada",
+                                                    "entregada_en",
+                                                    "con_incidencia"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/cli/envios/{guia}/qr": {
@@ -2679,6 +2859,2889 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojos": {
+            "get": {
+                "operationId": "tenant.cli.recojos.index",
+                "tags": [
+                    "CLI-10 Mis recojos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "proximos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "direccion": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "alias": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "texto": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "alias",
+                                                                    "texto"
+                                                                ]
+                                                            },
+                                                            "desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "hasta": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "programado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "guias": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "numero": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "piezas": {
+                                                                            "type": "integer"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "id",
+                                                                        "numero",
+                                                                        "piezas"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "mensajero": {
+                                                                "type": "string",
+                                                                "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                            },
+                                                            "motivo_fallo": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                            },
+                                                            "horario_especial": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                                "properties": {
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "desde": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hasta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "respuesta": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "estado",
+                                                                    "desde",
+                                                                    "hasta",
+                                                                    "respuesta"
+                                                                ]
+                                                            },
+                                                            "acciones": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "cambiar_horario": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "cancelar": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "reprogramar": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "cambiar_horario",
+                                                                    "cancelar",
+                                                                    "reprogramar"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "direccion",
+                                                            "desde",
+                                                            "hasta",
+                                                            "estado",
+                                                            "programado",
+                                                            "guias",
+                                                            "piezas",
+                                                            "mensajero",
+                                                            "motivo_fallo",
+                                                            "horario_especial",
+                                                            "acciones"
+                                                        ]
+                                                    }
+                                                },
+                                                "programados": {
+                                                    "type": "object",
+                                                    "description": "Recojos fijos asignados por el courier: las ventanas y los pr\u00f3ximos ya generados.",
+                                                    "properties": {
+                                                        "ventanas": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "dias_semana": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hora_desde": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hora_hasta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "direccion": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "alias": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "texto": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "id",
+                                                                            "alias",
+                                                                            "texto"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "dias_semana",
+                                                                    "hora_desde",
+                                                                    "hora_hasta",
+                                                                    "direccion"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "proximos": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "direccion": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "alias": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "texto": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "id",
+                                                                            "alias",
+                                                                            "texto"
+                                                                        ]
+                                                                    },
+                                                                    "desde": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hasta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "nombre": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "codigo",
+                                                                            "nombre"
+                                                                        ]
+                                                                    },
+                                                                    "programado": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "guias": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "id": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "numero": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "piezas": {
+                                                                                    "type": "integer"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "id",
+                                                                                "numero",
+                                                                                "piezas"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "piezas": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "mensajero": {
+                                                                        "type": "string",
+                                                                        "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                                    },
+                                                                    "motivo_fallo": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ],
+                                                                        "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                                    },
+                                                                    "horario_especial": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                                        "properties": {
+                                                                            "estado": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "desde": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "hasta": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "respuesta": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "estado",
+                                                                            "desde",
+                                                                            "hasta",
+                                                                            "respuesta"
+                                                                        ]
+                                                                    },
+                                                                    "acciones": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "cambiar_horario": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "cancelar": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "reprogramar": {
+                                                                                "type": "boolean"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "cambiar_horario",
+                                                                            "cancelar",
+                                                                            "reprogramar"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "direccion",
+                                                                    "desde",
+                                                                    "hasta",
+                                                                    "estado",
+                                                                    "programado",
+                                                                    "guias",
+                                                                    "piezas",
+                                                                    "mensajero",
+                                                                    "motivo_fallo",
+                                                                    "horario_especial",
+                                                                    "acciones"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ventanas",
+                                                        "proximos"
+                                                    ]
+                                                },
+                                                "historial": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "direccion": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "alias": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "texto": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "alias",
+                                                                    "texto"
+                                                                ]
+                                                            },
+                                                            "desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "hasta": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "programado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "guias": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "numero": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "piezas": {
+                                                                            "type": "integer"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "id",
+                                                                        "numero",
+                                                                        "piezas"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "mensajero": {
+                                                                "type": "string",
+                                                                "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                            },
+                                                            "motivo_fallo": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                            },
+                                                            "horario_especial": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                                "properties": {
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "desde": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hasta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "respuesta": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "estado",
+                                                                    "desde",
+                                                                    "hasta",
+                                                                    "respuesta"
+                                                                ]
+                                                            },
+                                                            "acciones": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "cambiar_horario": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "cancelar": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "reprogramar": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "cambiar_horario",
+                                                                    "cancelar",
+                                                                    "reprogramar"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "direccion",
+                                                            "desde",
+                                                            "hasta",
+                                                            "estado",
+                                                            "programado",
+                                                            "guias",
+                                                            "piezas",
+                                                            "mensajero",
+                                                            "motivo_fallo",
+                                                            "horario_especial",
+                                                            "acciones"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "proximos",
+                                                "programados",
+                                                "historial"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojos/{recojo}": {
+            "patch": {
+                "operationId": "tenant.cli.recojos.update",
+                "summary": "Cambiar horario (fecha y horario de `GET /cli/recojo/opciones`)",
+                "tags": [
+                    "CLI-10 Mis recojos"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "desde": {
+                                        "type": "string"
+                                    },
+                                    "hasta": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "alias": {
+                                                            "type": "string"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "alias",
+                                                        "texto"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "programado": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "piezas"
+                                                        ]
+                                                    }
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string",
+                                                    "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                },
+                                                "motivo_fallo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                },
+                                                "horario_especial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "respuesta": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "desde",
+                                                        "hasta",
+                                                        "respuesta"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "cambiar_horario": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "cancelar": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reprogramar": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "cambiar_horario",
+                                                        "cancelar",
+                                                        "reprogramar"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "direccion",
+                                                "desde",
+                                                "hasta",
+                                                "estado",
+                                                "programado",
+                                                "guias",
+                                                "piezas",
+                                                "mensajero",
+                                                "motivo_fallo",
+                                                "horario_especial",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojos/{recojo}/cancelar": {
+            "post": {
+                "operationId": "tenant.cli.recojos.cancelar",
+                "summary": "Cancelar el recojo: sus gu\u00edas vuelven a borrador",
+                "tags": [
+                    "CLI-10 Mis recojos"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "alias": {
+                                                            "type": "string"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "alias",
+                                                        "texto"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "programado": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "piezas"
+                                                        ]
+                                                    }
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string",
+                                                    "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                },
+                                                "motivo_fallo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                },
+                                                "horario_especial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "respuesta": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "desde",
+                                                        "hasta",
+                                                        "respuesta"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "cambiar_horario": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "cancelar": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reprogramar": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "cambiar_horario",
+                                                        "cancelar",
+                                                        "reprogramar"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "direccion",
+                                                "desde",
+                                                "hasta",
+                                                "estado",
+                                                "programado",
+                                                "guias",
+                                                "piezas",
+                                                "mensajero",
+                                                "motivo_fallo",
+                                                "horario_especial",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojos/{recojo}/horario-especial": {
+            "post": {
+                "operationId": "tenant.cli.recojos.horario-especial",
+                "summary": "\"Pedir horario especial\" fuera de las ventanas asignadas: lo aprueba la empresa",
+                "tags": [
+                    "CLI-10 Mis recojos"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "desde": {
+                                        "type": "string"
+                                    },
+                                    "hasta": {
+                                        "type": "string"
+                                    },
+                                    "motivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "alias": {
+                                                            "type": "string"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "alias",
+                                                        "texto"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "programado": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "piezas"
+                                                        ]
+                                                    }
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string",
+                                                    "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                },
+                                                "motivo_fallo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                },
+                                                "horario_especial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "respuesta": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "desde",
+                                                        "hasta",
+                                                        "respuesta"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "cambiar_horario": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "cancelar": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reprogramar": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "cambiar_horario",
+                                                        "cancelar",
+                                                        "reprogramar"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "direccion",
+                                                "desde",
+                                                "hasta",
+                                                "estado",
+                                                "programado",
+                                                "guias",
+                                                "piezas",
+                                                "mensajero",
+                                                "motivo_fallo",
+                                                "horario_especial",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojos/{recojo}/reprogramar": {
+            "post": {
+                "operationId": "tenant.cli.recojos.reprogramar",
+                "summary": "Reprogramar un recojo fallido: uno nuevo, con las mismas gu\u00edas, en el horario elegido",
+                "tags": [
+                    "CLI-10 Mis recojos"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "desde": {
+                                        "type": "string"
+                                    },
+                                    "hasta": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "alias": {
+                                                            "type": "string"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "alias",
+                                                        "texto"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "programado": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "piezas"
+                                                        ]
+                                                    }
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string",
+                                                    "description": "Cuando ya lo tom\u00f3 un mensajero."
+                                                },
+                                                "motivo_fallo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Motivo del fallo (bot\u00f3n \"Reprogramar\")."
+                                                },
+                                                "horario_especial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "El \u00faltimo pedido de horario especial: PENDIENTE (\"Esperando aprobaci\u00f3n\"), APROBADO o RECHAZADO.",
+                                                    "properties": {
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "respuesta": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estado",
+                                                        "desde",
+                                                        "hasta",
+                                                        "respuesta"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "cambiar_horario": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "cancelar": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reprogramar": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "cambiar_horario",
+                                                        "cancelar",
+                                                        "reprogramar"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "direccion",
+                                                "desde",
+                                                "hasta",
+                                                "estado",
+                                                "programado",
+                                                "guias",
+                                                "piezas",
+                                                "mensajero",
+                                                "motivo_fallo",
+                                                "horario_especial",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/inicio": {
+            "get": {
+                "operationId": "tenant.cli.inicio",
+                "summary": "CLI-03: indicadores, \"En camino hoy\", env\u00edos activos (5) y el aviso de saldo vencido",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "saludo": {
+                                                    "type": "string"
+                                                },
+                                                "kpis": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "activos": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "entregados_mes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "con_incidencia": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "saldo_por_pagar": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "activos",
+                                                        "entregados_mes",
+                                                        "con_incidencia",
+                                                        "saldo_por_pagar"
+                                                    ]
+                                                },
+                                                "en_camino_hoy": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": "string"
+                                                            },
+                                                            "servicio": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "modalidad_pago": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha_estimada": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Fecha estimada, o la de entrega si ya se entreg\u00f3."
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "con_incidencia": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "creada_en",
+                                                            "estado",
+                                                            "destinatario",
+                                                            "destino",
+                                                            "servicio",
+                                                            "piezas",
+                                                            "total",
+                                                            "modalidad_pago",
+                                                            "fecha_estimada",
+                                                            "entregada_en",
+                                                            "con_incidencia"
+                                                        ]
+                                                    }
+                                                },
+                                                "activos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "creada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": "string"
+                                                            },
+                                                            "servicio": {
+                                                                "type": "string"
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "modalidad_pago": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha_estimada": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Fecha estimada, o la de entrega si ya se entreg\u00f3."
+                                                            },
+                                                            "entregada_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "con_incidencia": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "creada_en",
+                                                            "estado",
+                                                            "destinatario",
+                                                            "destino",
+                                                            "servicio",
+                                                            "piezas",
+                                                            "total",
+                                                            "modalidad_pago",
+                                                            "fecha_estimada",
+                                                            "entregada_en",
+                                                            "con_incidencia"
+                                                        ]
+                                                    }
+                                                },
+                                                "credito": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solo clientes a cr\u00e9dito. `bloqueado`: tiene saldo vencido (\"Paga para seguir enviando a cr\u00e9dito\").",
+                                                    "properties": {
+                                                        "linea": {
+                                                            "type": "number"
+                                                        },
+                                                        "saldo": {
+                                                            "type": "number"
+                                                        },
+                                                        "disponible": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vencido": {
+                                                            "type": "number"
+                                                        },
+                                                        "bloqueado": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "linea",
+                                                        "saldo",
+                                                        "disponible",
+                                                        "vencido",
+                                                        "bloqueado"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "saludo",
+                                                "kpis",
+                                                "en_camino_hoy",
+                                                "activos",
+                                                "credito"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/exportar": {
+            "get": {
+                "operationId": "tenant.cli.envios.exportar",
+                "summary": "\"Exportar a Excel\" con los mismos filtros de la lista",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.xlsx"
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}": {
+            "get": {
+                "operationId": "tenant.cli.envios.show",
+                "summary": "CLI-12: detalle (timeline, piezas, prueba de entrega, importes, pagos, facturas y acciones posibles)",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "creada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "destinatario": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "destino": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": "string"
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "tipo_embalaje": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "estado",
+                                                            "tipo_embalaje",
+                                                            "peso_kg",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Fecha estimada, o la de entrega si ya se entreg\u00f3."
+                                                },
+                                                "entregada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "con_incidencia": {
+                                                    "type": "boolean"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "remitente": {
+                                                    "type": "string"
+                                                },
+                                                "destinatario_datos": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "retira_en_sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "direccion": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "direccion"
+                                                    ]
+                                                },
+                                                "entregado_parcial": {
+                                                    "type": "boolean",
+                                                    "description": "\"Entregado parcial\" cuando las piezas no est\u00e1n todas en el mismo estado."
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "fecha": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "titulo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "detalle": {
+                                                                        "type": "null"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "fecha",
+                                                                    "estado",
+                                                                    "titulo",
+                                                                    "detalle"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "string"
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "en_camino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "En camino: la ventana horaria y el mensajero (la posici\u00f3n en vivo llegar\u00e1 con el GPS de StageMESSENGER).",
+                                                    "properties": {
+                                                        "mensajero": {
+                                                            "type": "string"
+                                                        },
+                                                        "llega_desde": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llega_hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "mensajero",
+                                                        "llega_desde",
+                                                        "llega_hasta"
+                                                    ]
+                                                },
+                                                "prueba_entrega": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "recibio": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "documento": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "CI parcial: solo los 3 \u00faltimos d\u00edgitos."
+                                                        },
+                                                        "parentesco": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "hora": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "tiene_foto": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "tiene_firma": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "recibio",
+                                                        "documento",
+                                                        "parentesco",
+                                                        "hora",
+                                                        "tiene_foto",
+                                                        "tiene_firma"
+                                                    ]
+                                                },
+                                                "importes": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "flete": {
+                                                            "type": "number"
+                                                        },
+                                                        "recargos": {
+                                                            "type": "number"
+                                                        },
+                                                        "seguro": {
+                                                            "type": "number"
+                                                        },
+                                                        "total": {
+                                                            "type": "number"
+                                                        },
+                                                        "monto_cod": {
+                                                            "type": "number"
+                                                        },
+                                                        "detalle": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "concepto": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "importe": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "concepto",
+                                                                    "importe"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "flete",
+                                                        "recargos",
+                                                        "seguro",
+                                                        "total",
+                                                        "monto_cod",
+                                                        "detalle"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "pagos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "concepto": {
+                                                                "type": "string"
+                                                            },
+                                                            "medio": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "pagado_en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "concepto",
+                                                            "medio",
+                                                            "importe",
+                                                            "pagado_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "facturas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "pdf": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "estado",
+                                                            "importe",
+                                                            "pdf"
+                                                        ]
+                                                    }
+                                                },
+                                                "recojo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "desde",
+                                                        "hasta",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "anular": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reimprimir": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "constancia": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "pagar_qr": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "anular",
+                                                        "reimprimir",
+                                                        "constancia",
+                                                        "pagar_qr"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "creada_en",
+                                                "estado",
+                                                "destinatario",
+                                                "destino",
+                                                "servicio",
+                                                "piezas",
+                                                "total",
+                                                "modalidad_pago",
+                                                "fecha_estimada",
+                                                "entregada_en",
+                                                "con_incidencia",
+                                                "origen",
+                                                "remitente",
+                                                "destinatario_datos",
+                                                "retira_en_sucursal",
+                                                "entregado_parcial",
+                                                "timeline",
+                                                "en_camino",
+                                                "prueba_entrega",
+                                                "importes",
+                                                "medio_pago",
+                                                "pagos",
+                                                "facturas",
+                                                "recojo",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/constancia": {
+            "get": {
+                "operationId": "tenant.cli.envios.constancia",
+                "summary": "\"Descargar constancia de entrega (PDF)\"",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/anular": {
+            "post": {
+                "operationId": "tenant.cli.envios.anular",
+                "summary": "Anular (solo antes del recojo, con motivo): sale de su recojo, se anula su QR pendiente y, si era\na cr\u00e9dito, se revierte el cargo. Si ya se pag\u00f3, hay que pedirlo a la empresa",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "creada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "destinatario": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "destino": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": "string"
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "tipo_embalaje": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "estado",
+                                                            "tipo_embalaje",
+                                                            "peso_kg",
+                                                            "descripcion"
+                                                        ]
+                                                    }
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Fecha estimada, o la de entrega si ya se entreg\u00f3."
+                                                },
+                                                "entregada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "con_incidencia": {
+                                                    "type": "boolean"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "remitente": {
+                                                    "type": "string"
+                                                },
+                                                "destinatario_datos": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "retira_en_sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "direccion": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "direccion"
+                                                    ]
+                                                },
+                                                "entregado_parcial": {
+                                                    "type": "boolean",
+                                                    "description": "\"Entregado parcial\" cuando las piezas no est\u00e1n todas en el mismo estado."
+                                                },
+                                                "timeline": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "fecha": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "titulo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "detalle": {
+                                                                        "type": "null"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "fecha",
+                                                                    "estado",
+                                                                    "titulo",
+                                                                    "detalle"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "string"
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "en_camino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "En camino: la ventana horaria y el mensajero (la posici\u00f3n en vivo llegar\u00e1 con el GPS de StageMESSENGER).",
+                                                    "properties": {
+                                                        "mensajero": {
+                                                            "type": "string"
+                                                        },
+                                                        "llega_desde": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llega_hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "mensajero",
+                                                        "llega_desde",
+                                                        "llega_hasta"
+                                                    ]
+                                                },
+                                                "prueba_entrega": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "recibio": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "documento": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "CI parcial: solo los 3 \u00faltimos d\u00edgitos."
+                                                        },
+                                                        "parentesco": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "hora": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "tiene_foto": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "tiene_firma": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "recibio",
+                                                        "documento",
+                                                        "parentesco",
+                                                        "hora",
+                                                        "tiene_foto",
+                                                        "tiene_firma"
+                                                    ]
+                                                },
+                                                "importes": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "flete": {
+                                                            "type": "number"
+                                                        },
+                                                        "recargos": {
+                                                            "type": "number"
+                                                        },
+                                                        "seguro": {
+                                                            "type": "number"
+                                                        },
+                                                        "total": {
+                                                            "type": "number"
+                                                        },
+                                                        "monto_cod": {
+                                                            "type": "number"
+                                                        },
+                                                        "detalle": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "concepto": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "importe": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "concepto",
+                                                                    "importe"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "flete",
+                                                        "recargos",
+                                                        "seguro",
+                                                        "total",
+                                                        "monto_cod",
+                                                        "detalle"
+                                                    ]
+                                                },
+                                                "medio_pago": {
+                                                    "type": "string"
+                                                },
+                                                "pagos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "concepto": {
+                                                                "type": "string"
+                                                            },
+                                                            "medio": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "pagado_en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "concepto",
+                                                            "medio",
+                                                            "importe",
+                                                            "pagado_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "facturas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "pdf": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "estado",
+                                                            "importe",
+                                                            "pdf"
+                                                        ]
+                                                    }
+                                                },
+                                                "recojo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "desde",
+                                                        "hasta",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "acciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "anular": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reimprimir": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "constancia": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "pagar_qr": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "anular",
+                                                        "reimprimir",
+                                                        "constancia",
+                                                        "pagar_qr"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "creada_en",
+                                                "estado",
+                                                "destinatario",
+                                                "destino",
+                                                "servicio",
+                                                "piezas",
+                                                "total",
+                                                "modalidad_pago",
+                                                "fecha_estimada",
+                                                "entregada_en",
+                                                "con_incidencia",
+                                                "origen",
+                                                "remitente",
+                                                "destinatario_datos",
+                                                "retira_en_sucursal",
+                                                "entregado_parcial",
+                                                "timeline",
+                                                "en_camino",
+                                                "prueba_entrega",
+                                                "importes",
+                                                "medio_pago",
+                                                "pagos",
+                                                "facturas",
+                                                "recojo",
+                                                "acciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/duplicar": {
+            "post": {
+                "operationId": "tenant.cli.envios.duplicar",
+                "summary": "\"Duplicar env\u00edo\": los datos para precargar el asistente de pre-gu\u00eda (no crea nada)",
+                "tags": [
+                    "CLI-03/11/12 Mis env\u00edos"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "entrega_courier": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "RECOJO",
+                                                        "SUCURSAL"
+                                                    ]
+                                                },
+                                                "recojo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "direccion_id": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "direccion_id"
+                                                    ]
+                                                },
+                                                "sucursal_origen_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "destinatario": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "entrega": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "sucursal_id": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "sucursal_id"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "array"
+                                                        }
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "servicio_id": {
+                                                    "type": "string"
+                                                },
+                                                "monto_cod": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "pago": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "MENSAJERO"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio"
+                                                    ]
+                                                },
+                                                "factura": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "entrega_courier",
+                                                "recojo",
+                                                "sucursal_origen_id",
+                                                "destinatario",
+                                                "entrega",
+                                                "piezas",
+                                                "servicio_id",
+                                                "monto_cod",
+                                                "pago",
+                                                "factura"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

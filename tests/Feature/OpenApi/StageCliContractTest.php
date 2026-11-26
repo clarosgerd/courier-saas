@@ -25,7 +25,8 @@ class StageCliContractTest extends TestCase
 
         foreach (['/cli/acceso/codigo', '/cli/acceso', '/cli/registro', '/cli/registro/verificar', '/cli/me', '/cli/logout',
             '/cli/catalogos', '/cli/zonas/ubicar', '/cli/cotizar', '/cli/recojo/opciones', '/cli/envios', '/cli/envios/validar',
-            '/cli/envios/{guia}/qr', '/cli/envios/{guia}/etiquetas', '/cli/envios/{guia}/guia-electronica', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
+            '/cli/envios/{guia}/qr', '/cli/envios/{guia}/etiquetas', '/cli/envios/{guia}/guia-electronica',
+            '/cli/inicio', '/cli/envios/exportar', '/cli/envios/{guia}', '/cli/envios/{guia}/anular', '/cli/recojos', '/cli/recojos/{recojo}/horario-especial', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
             '/cli/destinatarios/{destinatario}/direcciones'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageCLI");
         }
