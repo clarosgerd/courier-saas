@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Guia;
 use App\Models\SolicitudCambioEntrega;
+use App\Support\Cli\NotificadorRemitente;
 use App\Support\Notificaciones\NotificadorGuia;
 
 /**
@@ -31,6 +32,8 @@ class RegistrarCambioEntregaAction
         if ($evento) {
             (new NotificadorGuia)->notificar($guia->fresh(), $evento);
         }
+        // StageCLI: y al remitente, si lo pidió en sus notificaciones.
+        (new NotificadorRemitente)->notificar($guia->fresh(), 'CAMBIO_DESTINATARIO');
 
         return $cambio;
     }

@@ -79,7 +79,7 @@ class CotizadorController extends CliController
         [$ciudadDestino, $direccionEntrega, $punto, $zona, $cobertura] = $this->destino($d['destino'], $libreta, $cliente);
         $piezas = $this->piezas($d['piezas']);
 
-        $servicios = Servicio::where('activo', true)->where('visible_cliente', true)
+        $servicios = Servicio::paraCliente($cliente)
             ->when($d['servicio_id'] ?? null, fn ($q, $id) => $q->whereKey($id))->orderBy('nombre')->get();
         if (($d['servicio_id'] ?? null) && $servicios->isEmpty()) {
             throw ValidationException::withMessages(['servicio_id' => 'Ese servicio no está disponible.']);

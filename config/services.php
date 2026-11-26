@@ -85,6 +85,13 @@ return [
         // ({{3}} = motivo, solo en el rechazo).
         'plantilla_cliente_aprobado' => env('WHATSAPP_PLANTILLA_CLIENTE_APROBADO', 'cliente_aprobado'),
         'plantilla_cliente_rechazado' => env('WHATSAPP_PLANTILLA_CLIENTE_RECHAZADO', 'cliente_rechazado'),
+        // StageCLI · CLI-18: aviso al remitente. {{1}} = empresa, {{2}} = guía, {{3}} = destinatario, {{4}} = estado.
+        // StageCLI · CLI-18: invitación a un usuario del NIT. {{1}} = nombre, {{2}} = cuenta, {{3}} = empresa.
+        'plantilla_invitacion_cliente' => env('WHATSAPP_PLANTILLA_INVITACION_CLIENTE', 'invitacion_cliente'),
+        // StageCLI · alta de servicio resuelta. {{1}} = servicio, {{2}} = empresa ({{3}} = motivo, solo el rechazo).
+        'plantilla_servicio_habilitado' => env('WHATSAPP_PLANTILLA_SERVICIO_HABILITADO', 'servicio_habilitado'),
+        'plantilla_servicio_rechazado' => env('WHATSAPP_PLANTILLA_SERVICIO_RECHAZADO', 'servicio_rechazado'),
+        'plantilla_aviso_remitente' => env('WHATSAPP_PLANTILLA_AVISO_REMITENTE', 'aviso_remitente'),
         // StageCLI · CLI-01/02: código de acceso (plantilla de autenticación de Meta). {{1}} = código.
         'plantilla_codigo_acceso' => env('WHATSAPP_PLANTILLA_CODIGO_ACCESO', 'codigo_acceso'),
         // ADM-21: constancia de entrega en ventanilla. {{1}} = guía, {{2}} = quién retiró, {{3}} = fecha y hora.

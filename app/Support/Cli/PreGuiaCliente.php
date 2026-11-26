@@ -105,7 +105,7 @@ class PreGuiaCliente
      */
     public function preparar(Cliente $cliente, ClienteUsuario $usuario, array $d): array
     {
-        $servicio = Servicio::where('activo', true)->where('visible_cliente', true)->find($d['servicio_id'])
+        $servicio = Servicio::paraCliente($cliente)->find($d['servicio_id'])
             ?? throw ValidationException::withMessages(['servicio_id' => 'Ese servicio no está disponible.']);
 
         // Paso 1: recojo o sucursal.

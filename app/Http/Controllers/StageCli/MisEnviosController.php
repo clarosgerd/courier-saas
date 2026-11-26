@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\StageCli;
 
+use App\Actions\CuentasCorrientes\CuentaCorrienteAction;
 use App\Models\CobroQr;
 use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
@@ -38,8 +39,9 @@ class MisEnviosController extends CliController
     {
         $cliente = $this->cliente($request);
         $base = fn () => $this->envios->base($cliente);
-        $vencido = (float) CuentaCorrienteMov::where('cliente_id', $cliente->id)->where('importe', '>', 0)
-            ->whereNotNull('vence_en')->where('vence_en', '<', today()->toDateString())->sum('importe');
+        // Mismo cálculo que el estado de cuenta (y StageADMIN): cargos vencidos menos lo abonado.
+        $estado = $cliente->modalidad_pago === 'CREDITO' ? app(CuentaCorrienteAction::class)->estado($cliente) : null;
+        $vencido = (float) ($estado['vencido'] ?? 0);
         $saldo = CreditoCliente::saldo($cliente);
 
         return response()->json(['data' => [

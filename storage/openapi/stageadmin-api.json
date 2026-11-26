@@ -11892,6 +11892,17 @@
                                     "visible_cliente": {
                                         "type": "boolean"
                                     },
+                                    "requiere_habilitacion": {
+                                        "type": "boolean",
+                                        "description": "StageCLI \"Alta de servicio\": el cliente lo pide; AUTOMATICA se habilita sola, MANUAL la revisa la empresa."
+                                    },
+                                    "habilitacion": {
+                                        "type": "string",
+                                        "enum": [
+                                            "AUTOMATICA",
+                                            "MANUAL"
+                                        ]
+                                    },
                                     "activo": {
                                         "type": "boolean"
                                     }
@@ -12156,6 +12167,16 @@
                                     },
                                     "visible_cliente": {
                                         "type": "boolean"
+                                    },
+                                    "requiere_habilitacion": {
+                                        "type": "boolean"
+                                    },
+                                    "habilitacion": {
+                                        "type": "string",
+                                        "enum": [
+                                            "AUTOMATICA",
+                                            "MANUAL"
+                                        ]
                                     },
                                     "activo": {
                                         "type": "boolean"
@@ -16178,6 +16199,605 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/clientes/solicitudes-servicio": {
+            "get": {
+                "operationId": "tenant.admin.clientes.solicitudes-servicio.index",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "Default PENDIENTE.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "PENDIENTE",
+                                "ACTIVO",
+                                "RECHAZADO",
+                                "SUSPENDIDO"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "servicio": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": "string",
+                                                        "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                    },
+                                                    "ciudad_origen": {
+                                                        "type": "string"
+                                                    },
+                                                    "destinos": {
+                                                        "type": "string"
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_por": {
+                                                        "type": "string"
+                                                    },
+                                                    "creado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "motivo_rechazo": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "servicio",
+                                                    "estado",
+                                                    "ciudad_origen",
+                                                    "destinos",
+                                                    "descripcion",
+                                                    "solicitado_por",
+                                                    "creado_en",
+                                                    "resuelto_en",
+                                                    "motivo_rechazo",
+                                                    "cliente"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/clientes/solicitudes-servicio/{solicitud}/aprobar": {
+            "post": {
+                "operationId": "tenant.admin.clientes.solicitudes-servicio.aprobar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "solicitud",
+                        "in": "path",
+                        "required": true,
+                        "description": "The solicitud ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                },
+                                                "ciudad_origen": {
+                                                    "type": "string"
+                                                },
+                                                "destinos": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_por": {
+                                                    "type": "string"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "servicio",
+                                                "estado",
+                                                "ciudad_origen",
+                                                "destinos",
+                                                "descripcion",
+                                                "solicitado_por",
+                                                "creado_en",
+                                                "resuelto_en",
+                                                "motivo_rechazo",
+                                                "cliente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/clientes/solicitudes-servicio/{solicitud}/rechazar": {
+            "post": {
+                "operationId": "tenant.admin.clientes.solicitudes-servicio.rechazar",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "solicitud",
+                        "in": "path",
+                        "required": true,
+                        "description": "The solicitud ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                },
+                                                "ciudad_origen": {
+                                                    "type": "string"
+                                                },
+                                                "destinos": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_por": {
+                                                    "type": "string"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "servicio",
+                                                "estado",
+                                                "ciudad_origen",
+                                                "destinos",
+                                                "descripcion",
+                                                "solicitado_por",
+                                                "creado_en",
+                                                "resuelto_en",
+                                                "motivo_rechazo",
+                                                "cliente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/clientes/solicitudes-servicio/{solicitud}/suspender": {
+            "post": {
+                "operationId": "tenant.admin.clientes.solicitudes-servicio.suspender",
+                "summary": "Suspender un servicio habilitado (deja de ofrec\u00e9rselo al cliente)",
+                "tags": [
+                    "ADM-10 Clientes"
+                ],
+                "parameters": [
+                    {
+                        "name": "solicitud",
+                        "in": "path",
+                        "required": true,
+                        "description": "The solicitud ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                },
+                                                "ciudad_origen": {
+                                                    "type": "string"
+                                                },
+                                                "destinos": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_por": {
+                                                    "type": "string"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "servicio",
+                                                "estado",
+                                                "ciudad_origen",
+                                                "destinos",
+                                                "descripcion",
+                                                "solicitado_por",
+                                                "creado_en",
+                                                "resuelto_en",
+                                                "motivo_rechazo",
+                                                "cliente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

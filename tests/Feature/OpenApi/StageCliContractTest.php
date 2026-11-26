@@ -26,7 +26,9 @@ class StageCliContractTest extends TestCase
         foreach (['/cli/acceso/codigo', '/cli/acceso', '/cli/registro', '/cli/registro/verificar', '/cli/me', '/cli/logout',
             '/cli/catalogos', '/cli/zonas/ubicar', '/cli/cotizar', '/cli/recojo/opciones', '/cli/envios', '/cli/envios/validar',
             '/cli/envios/{guia}/qr', '/cli/envios/{guia}/etiquetas', '/cli/envios/{guia}/guia-electronica',
-            '/cli/inicio', '/cli/envios/exportar', '/cli/envios/{guia}', '/cli/envios/{guia}/anular', '/cli/recojos', '/cli/recojos/{recojo}/horario-especial', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
+            '/cli/inicio', '/cli/envios/exportar', '/cli/envios/{guia}', '/cli/envios/{guia}/anular', '/cli/recojos', '/cli/recojos/{recojo}/horario-especial',
+            '/cli/pagos', '/cli/facturas', '/cli/estado-cuenta', '/cli/estado-cuenta/qr', '/cli/perfil', '/cli/perfil/celular', '/cli/usuarios',
+            '/cli/notificaciones', '/cli/sesiones', '/cli/sesiones/cerrar-otras', '/cli/servicios', '/cli/servicios/solicitudes', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
             '/cli/destinatarios/{destinatario}/direcciones'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageCLI");
         }

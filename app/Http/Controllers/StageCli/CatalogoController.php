@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 #[Group('CLI-00 Catálogos', weight: 0)]
 class CatalogoController extends CliController
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $sucursales = Branch::with(['horarios' => fn ($q) => $q->orderBy('dia_semana')->orderBy('hora_desde')])
             ->select('branches.*')->selectRaw('ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng')
@@ -43,7 +43,8 @@ class CatalogoController extends CliController
             'tipos_embalaje' => TipoEmbalaje::orderBy('codigo')->get(['codigo', 'descripcion', 'requiere_dimensiones', 'peso_maximo_kg'])
                 ->map(fn ($t) => [...$t->toArray(), 'peso_maximo_kg' => $t->peso_maximo_kg !== null ? (float) $t->peso_maximo_kg : null]),
             'tipos_documento' => TipoDocumento::orderBy('codigo')->get(['codigo', 'descripcion']),
-            'servicios' => Servicio::where('activo', true)->where('visible_cliente', true)->orderBy('nombre')->get()->map(fn (Servicio $s) => [
+            /** Los que puede contratar (los que requieren habilitación, una vez habilitados: ver `/cli/servicios`). */
+            'servicios' => Servicio::paraCliente($this->cliente($request))->orderBy('nombre')->get()->map(fn (Servicio $s) => [
                 'id' => $s->id, 'codigo' => $s->codigo, 'nombre' => $s->nombre, 'ambito' => $s->ambito, 'tipo_carga' => $s->tipo_carga,
                 'horas_compromiso' => $s->horas_compromiso, 'admite_seguro' => (bool) $s->admite_seguro,
                 'permite_ventana_entrega' => (bool) $s->permite_ventana_entrega,

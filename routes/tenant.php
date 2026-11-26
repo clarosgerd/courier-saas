@@ -34,6 +34,7 @@ use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaE
 use App\Http\Controllers\StageAdmin\ReporteController as StageAdminReporte;
 use App\Http\Controllers\StageAdmin\RolController as StageAdminRol;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
+use App\Http\Controllers\StageAdmin\SolicitudServicioController as StageAdminSolicitudServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
@@ -43,10 +44,13 @@ use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaRepar
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
 use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
+use App\Http\Controllers\StageCli\CuentaController as CliCuenta;
 use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageCli\MisEnviosController as CliMisEnvios;
+use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
+use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
@@ -198,6 +202,33 @@ Route::middleware([
             Route::post('/recojos/{recojo}/cancelar', [CliRecojos::class, 'cancelar'])->whereNumber('recojo')->name('recojos.cancelar');
             Route::post('/recojos/{recojo}/horario-especial', [CliRecojos::class, 'horarioEspecial'])->whereNumber('recojo')->name('recojos.horario-especial');
             Route::post('/recojos/{recojo}/reprogramar', [CliRecojos::class, 'reprogramar'])->whereNumber('recojo')->name('recojos.reprogramar');
+
+            // CLI-15 Pagos, facturas y estado de cuenta
+            Route::get('/pagos', [CliCuenta::class, 'pagos'])->name('pagos.index');
+            Route::get('/facturas', [CliCuenta::class, 'facturas'])->name('facturas.index');
+            Route::get('/facturas/{factura}/pdf', [CliCuenta::class, 'facturaPdf'])->whereNumber('factura')->name('facturas.pdf');
+            Route::get('/estado-cuenta', [CliCuenta::class, 'estado'])->name('estado-cuenta');
+            Route::post('/estado-cuenta/qr', [CliCuenta::class, 'pagarSaldo'])->name('estado-cuenta.qr.nuevo');
+            Route::get('/estado-cuenta/qr', [CliCuenta::class, 'qrSaldo'])->name('estado-cuenta.qr');
+
+            // CLI-18 Perfil, usuarios, notificaciones y sesiones
+            Route::get('/perfil', [CliPerfil::class, 'show'])->name('perfil.show');
+            Route::patch('/perfil', [CliPerfil::class, 'update'])->name('perfil.update');
+            Route::post('/perfil/celular', [CliPerfil::class, 'celular'])->middleware('throttle:10,1')->name('perfil.celular');
+            Route::post('/perfil/celular/verificar', [CliPerfil::class, 'verificarCelular'])->middleware('throttle:10,1')->name('perfil.celular.verificar');
+            Route::get('/usuarios', [CliPerfil::class, 'usuarios'])->name('usuarios.index');
+            Route::post('/usuarios', [CliPerfil::class, 'crearUsuario'])->name('usuarios.store');
+            Route::patch('/usuarios/{usuario}', [CliPerfil::class, 'editarUsuario'])->whereNumber('usuario')->name('usuarios.update');
+            Route::get('/notificaciones', [CliPerfil::class, 'notificaciones'])->name('notificaciones.show');
+            Route::put('/notificaciones', [CliPerfil::class, 'guardarNotificaciones'])->name('notificaciones.update');
+            Route::get('/sesiones', [CliPerfil::class, 'sesiones'])->name('sesiones.index');
+            Route::post('/sesiones/cerrar-otras', [CliPerfil::class, 'cerrarOtras'])->name('sesiones.cerrar-otras');
+            Route::delete('/sesiones/{sesion}', [CliPerfil::class, 'cerrarSesion'])->whereNumber('sesion')->name('sesiones.destroy');
+
+            // Alta de servicio (mockup)
+            Route::get('/servicios', [CliServicios::class, 'index'])->name('servicios.index');
+            Route::get('/servicios/solicitudes', [CliServicios::class, 'solicitudes'])->name('servicios.solicitudes.index');
+            Route::post('/servicios/solicitudes', [CliServicios::class, 'solicitar'])->name('servicios.solicitudes.store');
 
             // CLI-14 Libreta
             Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');
@@ -420,6 +451,11 @@ Route::middleware([
             Route::get('/clientes', [StageAdminCliente::class, 'index'])->name('clientes.index');
             // Horarios especiales de recojo pedidos desde StageCLI (CLI-10).
             Route::get('/clientes/horarios-especiales', [StageAdminHorarioEspecial::class, 'index'])->name('clientes.horarios-especiales.index');
+            // "Alta de servicio" pedidas desde StageCLI.
+            Route::get('/clientes/solicitudes-servicio', [StageAdminSolicitudServicio::class, 'index'])->name('clientes.solicitudes-servicio.index');
+            Route::post('/clientes/solicitudes-servicio/{solicitud}/aprobar', [StageAdminSolicitudServicio::class, 'aprobar'])->whereNumber('solicitud')->name('clientes.solicitudes-servicio.aprobar');
+            Route::post('/clientes/solicitudes-servicio/{solicitud}/rechazar', [StageAdminSolicitudServicio::class, 'rechazar'])->whereNumber('solicitud')->name('clientes.solicitudes-servicio.rechazar');
+            Route::post('/clientes/solicitudes-servicio/{solicitud}/suspender', [StageAdminSolicitudServicio::class, 'suspender'])->whereNumber('solicitud')->name('clientes.solicitudes-servicio.suspender');
             Route::post('/clientes/horarios-especiales/{horario}/aprobar', [StageAdminHorarioEspecial::class, 'aprobar'])->whereNumber('horario')->name('clientes.horarios-especiales.aprobar');
             Route::post('/clientes/horarios-especiales/{horario}/rechazar', [StageAdminHorarioEspecial::class, 'rechazar'])->whereNumber('horario')->name('clientes.horarios-especiales.rechazar');
             Route::post('/clientes', [StageAdminCliente::class, 'store'])->name('clientes.store');

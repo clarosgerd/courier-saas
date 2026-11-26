@@ -6,6 +6,7 @@ use App\Actions\Facturacion\FacturarCobroAction;
 use App\Models\Cliente;
 use App\Models\ClienteUsuario;
 use App\Models\CobroQr;
+use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
 use App\Models\Pago;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,14 @@ class CobrosQr
                 'referencia_externa' => $referencia, 'sucursal_id' => $guia?->sucursal_origen_id, 'pagado_en' => now(),
             ]);
             $cobro->update(['estado' => 'PAGADO', 'pagado_en' => now()->format('Y-m-d H:i:s'), 'pago_id' => $pago->id, 'referencia_proveedor' => $referencia]);
+
+            // Pago del saldo de la cuenta corriente: el abono (como uno registrado en StageADMIN).
+            if ($cobro->concepto === 'SALDO') {
+                CuentaCorrienteMov::create([
+                    'cliente_id' => $cobro->cliente_id, 'tipo' => 'ABONO', 'pago_id' => $pago->id, 'importe' => -abs((float) $cobro->monto),
+                    'descripcion' => "Pago QR {$referencia}", 'fecha' => now(),
+                ]);
+            }
 
             if ($guia) {
                 $cliente = $cobro->cliente;

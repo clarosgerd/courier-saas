@@ -46,12 +46,14 @@ class Cliente extends Model
         'email', 'celular', 'tipo_cliente_id', 'tarifario_id', 'sucursal_id', 'modalidad_pago',
         'limite_credito', 'dias_credito', 'expedidor_conocido', 'expedidor_conocido_vence',
         'estado', 'canal_alta', 'aprobado_por', 'aprobado_en', 'motivo_rechazo',
+        'preferencias_notificacion',
     ];
 
     protected function casts(): array
     {
         return [
             'limite_credito' => 'decimal:2',
+            'preferencias_notificacion' => 'array',
             'dias_credito' => 'integer',
             'expedidor_conocido' => 'boolean',
             'expedidor_conocido_vence' => 'date',

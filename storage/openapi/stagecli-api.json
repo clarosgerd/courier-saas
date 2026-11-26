@@ -31,6 +31,15 @@
         },
         {
             "name": "CLI-14 Libreta"
+        },
+        {
+            "name": "CLI-15 Pagos y facturas"
+        },
+        {
+            "name": "CLI-18 Perfil"
+        },
+        {
+            "name": "CLI-19 Alta de servicio"
         }
     ],
     "security": [
@@ -172,6 +181,7 @@
                                                 },
                                                 "servicios": {
                                                     "type": "array",
+                                                    "description": "Los que puede contratar (los que requieren habilitaci\u00f3n, una vez habilitados: ver `/cli/servicios`).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -8193,6 +8203,2437 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/pagos": {
+            "get": {
+                "operationId": "tenant.cli.pagos.index",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "fecha": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "guia": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero"
+                                                        ]
+                                                    },
+                                                    "concepto": {
+                                                        "type": "string",
+                                                        "description": "FLETE (de una gu\u00eda), COD (contra entrega) o ABONO_CC (pago de la cuenta corriente)."
+                                                    },
+                                                    "medio": {
+                                                        "type": "string"
+                                                    },
+                                                    "importe": {
+                                                        "type": "number"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "referencia": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "fecha",
+                                                    "guia",
+                                                    "concepto",
+                                                    "medio",
+                                                    "importe",
+                                                    "estado",
+                                                    "referencia"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/facturas": {
+            "get": {
+                "operationId": "tenant.cli.facturas.index",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero": {
+                                                        "type": "string",
+                                                        "description": "N\u00famero de ERPbo (null hasta que se emite)."
+                                                    },
+                                                    "fecha": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "periodo": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "importe": {
+                                                        "type": "number"
+                                                    },
+                                                    "guias": {
+                                                        "type": "integer"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string",
+                                                        "description": "PENDIENTE / ENVIADA (en proceso), EMITIDA, RECHAZADA."
+                                                    },
+                                                    "tiene_pdf": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero",
+                                                    "fecha",
+                                                    "tipo",
+                                                    "periodo",
+                                                    "importe",
+                                                    "guias",
+                                                    "estado",
+                                                    "tiene_pdf"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/facturas/{factura}/pdf": {
+            "get": {
+                "operationId": "tenant.cli.facturas.pdf",
+                "summary": "Descargar el PDF de la factura (el de ERPbo)",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "parameters": [
+                    {
+                        "name": "factura",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "",
+                        "headers": {
+                            "Location": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "enum": [
+                                                "La factura no tiene PDF disponible.",
+                                                "La factura todav\u00eda no fue emitida."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/estado-cuenta": {
+            "get": {
+                "operationId": "tenant.cli.estado-cuenta",
+                "summary": "Estado de cuenta (solo clientes a cr\u00e9dito)",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (movimientos desde; el saldo inicial se calcula).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "saldo": {
+                                                    "type": "number"
+                                                },
+                                                "vencido": {
+                                                    "type": "number",
+                                                    "description": "En rojo: \"Tu cuenta tiene saldo vencido de Bs \u2026\"."
+                                                },
+                                                "dias_mora": {
+                                                    "type": "integer"
+                                                },
+                                                "linea": {
+                                                    "type": "number"
+                                                },
+                                                "disponible": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "dias_credito": {
+                                                    "type": "integer"
+                                                },
+                                                "ultimo_pago": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "saldo_inicial": {
+                                                    "type": "number"
+                                                },
+                                                "movimientos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "factura": {
+                                                                "type": "string"
+                                                            },
+                                                            "cargo": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "abono": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "vence_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "saldo": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "tipo",
+                                                            "descripcion",
+                                                            "guia",
+                                                            "factura",
+                                                            "cargo",
+                                                            "abono",
+                                                            "vence_en",
+                                                            "saldo"
+                                                        ]
+                                                    }
+                                                },
+                                                "cortes": {
+                                                    "type": "array",
+                                                    "description": "Cortes mensuales: la factura agrupada de cada mes.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "factura_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "periodo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guias": {
+                                                                "type": "integer"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "factura_id",
+                                                            "periodo",
+                                                            "guias",
+                                                            "importe",
+                                                            "estado",
+                                                            "numero"
+                                                        ]
+                                                    }
+                                                },
+                                                "qr_pendiente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "saldo",
+                                                "vencido",
+                                                "dias_mora",
+                                                "linea",
+                                                "disponible",
+                                                "dias_credito",
+                                                "ultimo_pago",
+                                                "saldo_inicial",
+                                                "movimientos",
+                                                "cortes",
+                                                "qr_pendiente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/estado-cuenta/qr": {
+            "post": {
+                "operationId": "tenant.cli.estado-cuenta.qr.nuevo",
+                "summary": "\"Pagar saldo con QR\": por defecto todo el saldo; se puede pagar una parte",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "importe": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Default: el saldo. No puede superarlo."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "tenant.cli.estado-cuenta.qr",
+                "summary": "El QR de pago de saldo en curso (estado al d\u00eda)",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/perfil": {
+            "get": {
+                "operationId": "tenant.cli.perfil.show",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "usuario": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "cargo": {
+                                                            "type": "string"
+                                                        },
+                                                        "area": {
+                                                            "type": "string"
+                                                        },
+                                                        "es_admin": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "puede_credito": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "usuario",
+                                                        "email",
+                                                        "celular",
+                                                        "cargo",
+                                                        "area",
+                                                        "es_admin",
+                                                        "puede_credito"
+                                                    ]
+                                                },
+                                                "cuenta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo_persona": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "numero": {
+                                                                    "type": "string"
+                                                                },
+                                                                "complemento": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "numero",
+                                                                "complemento"
+                                                            ]
+                                                        },
+                                                        "modalidad_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "email",
+                                                        "celular",
+                                                        "documento",
+                                                        "modalidad_pago",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "factura": {
+                                                    "type": "object",
+                                                    "description": "\"Datos para tu factura\".",
+                                                    "properties": {
+                                                        "nit_ci": {
+                                                            "type": "string"
+                                                        },
+                                                        "razon_social": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nit_ci",
+                                                        "razon_social"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "usuario",
+                                                "cuenta",
+                                                "factura"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.cli.perfil.update",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cuenta": {
+                                        "type": "object",
+                                        "description": "Solo el administrador: correo de la cuenta y datos de facturaci\u00f3n (el NIT de una cuenta corporativa no se cambia).",
+                                        "properties": {
+                                            "email": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "email",
+                                                "maxLength": 255
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            },
+                                            "nit": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            }
+                                        }
+                                    },
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "cargo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "usuario": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "cargo": {
+                                                            "type": "string"
+                                                        },
+                                                        "area": {
+                                                            "type": "string"
+                                                        },
+                                                        "es_admin": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "puede_credito": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "usuario",
+                                                        "email",
+                                                        "celular",
+                                                        "cargo",
+                                                        "area",
+                                                        "es_admin",
+                                                        "puede_credito"
+                                                    ]
+                                                },
+                                                "cuenta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo_persona": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "numero": {
+                                                                    "type": "string"
+                                                                },
+                                                                "complemento": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "numero",
+                                                                "complemento"
+                                                            ]
+                                                        },
+                                                        "modalidad_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "email",
+                                                        "celular",
+                                                        "documento",
+                                                        "modalidad_pago",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "factura": {
+                                                    "type": "object",
+                                                    "description": "\"Datos para tu factura\".",
+                                                    "properties": {
+                                                        "nit_ci": {
+                                                            "type": "string"
+                                                        },
+                                                        "razon_social": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nit_ci",
+                                                        "razon_social"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "usuario",
+                                                "cuenta",
+                                                "factura"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/perfil/celular": {
+            "post": {
+                "operationId": "tenant.cli.perfil.celular",
+                "summary": "Cambiar el celular (paso 1): manda un c\u00f3digo al celular nuevo",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "celular": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "celular"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "solicitud": {
+                                            "type": "string"
+                                        },
+                                        "enviado_a": {
+                                            "type": "string"
+                                        },
+                                        "reenviar_en": {
+                                            "type": "integer",
+                                            "const": 45
+                                        }
+                                    },
+                                    "required": [
+                                        "solicitud",
+                                        "enviado_a",
+                                        "reenviar_en"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/perfil/celular/verificar": {
+            "post": {
+                "operationId": "tenant.cli.perfil.celular.verificar",
+                "summary": "Cambiar el celular (paso 2): con el c\u00f3digo, queda el nuevo",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "solicitud": {
+                                        "type": "string"
+                                    },
+                                    "codigo": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "solicitud",
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "usuario": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "usuario": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "cargo": {
+                                                            "type": "string"
+                                                        },
+                                                        "area": {
+                                                            "type": "string"
+                                                        },
+                                                        "es_admin": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "puede_credito": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "usuario",
+                                                        "email",
+                                                        "celular",
+                                                        "cargo",
+                                                        "area",
+                                                        "es_admin",
+                                                        "puede_credito"
+                                                    ]
+                                                },
+                                                "cuenta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo_persona": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "numero": {
+                                                                    "type": "string"
+                                                                },
+                                                                "complemento": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "numero",
+                                                                "complemento"
+                                                            ]
+                                                        },
+                                                        "modalidad_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "email",
+                                                        "celular",
+                                                        "documento",
+                                                        "modalidad_pago",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "factura": {
+                                                    "type": "object",
+                                                    "description": "\"Datos para tu factura\".",
+                                                    "properties": {
+                                                        "nit_ci": {
+                                                            "type": "string"
+                                                        },
+                                                        "razon_social": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nit_ci",
+                                                        "razon_social"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "usuario",
+                                                "cuenta",
+                                                "factura"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/usuarios": {
+            "get": {
+                "operationId": "tenant.cli.usuarios.index",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "carnet": {
+                                                        "type": "string"
+                                                    },
+                                                    "usuario": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "celular": {
+                                                        "type": "string"
+                                                    },
+                                                    "cargo": {
+                                                        "type": "string"
+                                                    },
+                                                    "area": {
+                                                        "type": "string"
+                                                    },
+                                                    "rol": {
+                                                        "type": "string",
+                                                        "description": "Administrador o Usuario.",
+                                                        "enum": [
+                                                            "ADMINISTRADOR",
+                                                            "USUARIO"
+                                                        ]
+                                                    },
+                                                    "puede_credito": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "activo": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "ultimo_ingreso": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "nombre",
+                                                    "carnet",
+                                                    "usuario",
+                                                    "email",
+                                                    "celular",
+                                                    "cargo",
+                                                    "area",
+                                                    "rol",
+                                                    "puede_credito",
+                                                    "activo",
+                                                    "ultimo_ingreso"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.cli.usuarios.store",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "carnet": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "usuario": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Usuario de ingreso (o el correo): uno de los dos es obligatorio."
+                                    },
+                                    "email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "celular": {
+                                        "type": "string",
+                                        "description": "Le llega el aviso y el c\u00f3digo de ingreso."
+                                    },
+                                    "cargo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "area": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "es_admin": {
+                                        "type": "boolean",
+                                        "description": "Rol Administrador (gestiona usuarios y la cuenta) o Usuario."
+                                    },
+                                    "puede_credito": {
+                                        "type": "boolean",
+                                        "description": "Puede enviar a la cuenta corriente del NIT."
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "celular"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "carnet": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "cargo": {
+                                                    "type": "string"
+                                                },
+                                                "area": {
+                                                    "type": "string"
+                                                },
+                                                "rol": {
+                                                    "type": "string",
+                                                    "description": "Administrador o Usuario.",
+                                                    "enum": [
+                                                        "ADMINISTRADOR",
+                                                        "USUARIO"
+                                                    ]
+                                                },
+                                                "puede_credito": {
+                                                    "type": "boolean"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "ultimo_ingreso": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "carnet",
+                                                "usuario",
+                                                "email",
+                                                "celular",
+                                                "cargo",
+                                                "area",
+                                                "rol",
+                                                "puede_credito",
+                                                "activo",
+                                                "ultimo_ingreso"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/usuarios/{usuario}": {
+            "patch": {
+                "operationId": "tenant.cli.usuarios.update",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "parameters": [
+                    {
+                        "name": "usuario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "carnet": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "cargo": {
+                                                    "type": "string"
+                                                },
+                                                "area": {
+                                                    "type": "string"
+                                                },
+                                                "rol": {
+                                                    "type": "string",
+                                                    "description": "Administrador o Usuario.",
+                                                    "enum": [
+                                                        "ADMINISTRADOR",
+                                                        "USUARIO"
+                                                    ]
+                                                },
+                                                "puede_credito": {
+                                                    "type": "boolean"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "ultimo_ingreso": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "carnet",
+                                                "usuario",
+                                                "email",
+                                                "celular",
+                                                "cargo",
+                                                "area",
+                                                "rol",
+                                                "puede_credito",
+                                                "activo",
+                                                "ultimo_ingreso"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/notificaciones": {
+            "get": {
+                "operationId": "tenant.cli.notificaciones.show",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "canales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "WHATSAPP",
+                                                                    "EMAIL",
+                                                                    "PUSH"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "WhatsApp",
+                                                                    "Correo",
+                                                                    "Push"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "eventos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "REGISTRADO",
+                                                                    "RECOGIDO",
+                                                                    "EN_CAMINO",
+                                                                    "ENTREGADO",
+                                                                    "INTENTO_FALLIDO",
+                                                                    "CAMBIO_DESTINATARIO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Registrado",
+                                                                    "Recogido",
+                                                                    "En camino",
+                                                                    "Entregado",
+                                                                    "Intento fallido",
+                                                                    "Cambio del destinatario"
+                                                                ]
+                                                            },
+                                                            "canales": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre",
+                                                            "canales"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "canales",
+                                                "eventos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "tenant.cli.notificaciones.update",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "eventos": {
+                                        "type": "array",
+                                        "description": "Por evento (REGISTRADO, RECOGIDO, EN_CAMINO, ENTREGADO, INTENTO_FALLIDO, CAMBIO_DESTINATARIO), los canales activos (WHATSAPP, EMAIL, PUSH).",
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "WHATSAPP",
+                                                    "EMAIL",
+                                                    "PUSH"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "eventos"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "canales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "WHATSAPP",
+                                                                    "EMAIL",
+                                                                    "PUSH"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "WhatsApp",
+                                                                    "Correo",
+                                                                    "Push"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "eventos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "REGISTRADO",
+                                                                    "RECOGIDO",
+                                                                    "EN_CAMINO",
+                                                                    "ENTREGADO",
+                                                                    "INTENTO_FALLIDO",
+                                                                    "CAMBIO_DESTINATARIO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Registrado",
+                                                                    "Recogido",
+                                                                    "En camino",
+                                                                    "Entregado",
+                                                                    "Intento fallido",
+                                                                    "Cambio del destinatario"
+                                                                ]
+                                                            },
+                                                            "canales": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "nombre",
+                                                            "canales"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "canales",
+                                                "eventos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/sesiones": {
+            "get": {
+                "operationId": "tenant.cli.sesiones.index",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "equipo": {
+                                                        "type": "string",
+                                                        "description": "Equipo o app (\"Chrome\", \"Android\"\u2026)."
+                                                    },
+                                                    "creada_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ultimo_uso": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "expira_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "actual": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "equipo",
+                                                    "creada_en",
+                                                    "ultimo_uso",
+                                                    "expira_en",
+                                                    "actual"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/sesiones/cerrar-otras": {
+            "post": {
+                "operationId": "tenant.cli.sesiones.cerrar-otras",
+                "summary": "\"Cerrar todas las dem\u00e1s\"",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Se cerr\u00f3 1 sesi\u00f3n."
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "cerradas": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "cerradas"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/sesiones/{sesion}": {
+            "delete": {
+                "operationId": "tenant.cli.sesiones.destroy",
+                "tags": [
+                    "CLI-18 Perfil"
+                ],
+                "parameters": [
+                    {
+                        "name": "sesion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sesi\u00f3n cerrada."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/servicios": {
+            "get": {
+                "operationId": "tenant.cli.servicios.index",
+                "summary": "Servicios visibles con su estado para el cliente: DISPONIBLE, HABILITADO, PENDIENTE, RECHAZADO o SOLICITABLE",
+                "tags": [
+                    "CLI-19 Alta de servicio"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "ambito": {
+                                                        "type": "string"
+                                                    },
+                                                    "horas_compromiso": {
+                                                        "type": "string"
+                                                    },
+                                                    "requiere_habilitacion": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "habilitacion": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "AUTOMATICA (\"Habilitaci\u00f3n autom\u00e1tica\") o MANUAL (\"Revisi\u00f3n manual\", hasta 4 horas h\u00e1biles)."
+                                                    },
+                                                    "estado": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "DISPONIBLE",
+                                                            "HABILITADO",
+                                                            "PENDIENTE",
+                                                            "RECHAZADO",
+                                                            "SOLICITABLE"
+                                                        ]
+                                                    },
+                                                    "motivo_rechazo": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "nombre",
+                                                    "ambito",
+                                                    "horas_compromiso",
+                                                    "requiere_habilitacion",
+                                                    "habilitacion",
+                                                    "estado",
+                                                    "motivo_rechazo"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/servicios/solicitudes": {
+            "get": {
+                "operationId": "tenant.cli.servicios.solicitudes.index",
+                "tags": [
+                    "CLI-19 Alta de servicio"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "servicio": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": "string",
+                                                        "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                    },
+                                                    "ciudad_origen": {
+                                                        "type": "string"
+                                                    },
+                                                    "destinos": {
+                                                        "type": "string"
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_por": {
+                                                        "type": "string"
+                                                    },
+                                                    "creado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "motivo_rechazo": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "servicio",
+                                                    "estado",
+                                                    "ciudad_origen",
+                                                    "destinos",
+                                                    "descripcion",
+                                                    "solicitado_por",
+                                                    "creado_en",
+                                                    "resuelto_en",
+                                                    "motivo_rechazo"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.cli.servicios.solicitudes.store",
+                "summary": "\"Solicita un nuevo servicio\"",
+                "tags": [
+                    "CLI-19 Alta de servicio"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "ciudad_origen_id": {
+                                        "type": "integer",
+                                        "description": "Ciudad de origen principal."
+                                    },
+                                    "destinos": {
+                                        "type": "string",
+                                        "description": "Destinos frecuentes (ej. \"Santa Cruz, Cochabamba y Sucre\")."
+                                    },
+                                    "descripcion": {
+                                        "type": "string",
+                                        "description": "C\u00f3mo va a usar el servicio."
+                                    }
+                                },
+                                "required": [
+                                    "servicio_id",
+                                    "ciudad_origen_id",
+                                    "destinos",
+                                    "descripcion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "servicio": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "PENDIENTE (\"Pendiente de aprobaci\u00f3n\"), ACTIVO, RECHAZADO o SUSPENDIDO."
+                                                },
+                                                "ciudad_origen": {
+                                                    "type": "string"
+                                                },
+                                                "destinos": {
+                                                    "type": "string"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_por": {
+                                                    "type": "string"
+                                                },
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "servicio",
+                                                "estado",
+                                                "ciudad_origen",
+                                                "destinos",
+                                                "descripcion",
+                                                "solicitado_por",
+                                                "creado_en",
+                                                "resuelto_en",
+                                                "motivo_rechazo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

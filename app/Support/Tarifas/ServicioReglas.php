@@ -43,6 +43,9 @@ class ServicioReglas
             'permite_autorizado' => ['boolean'],
             'max_dias_reprogramar' => ['required', 'integer', 'min:0', 'max:60'],
             'visible_cliente' => ['boolean'],
+            // StageCLI "Alta de servicio": el cliente lo pide; AUTOMATICA se habilita sola, MANUAL la revisa la empresa.
+            'requiere_habilitacion' => ['boolean'],
+            'habilitacion' => [Rule::in(['AUTOMATICA', 'MANUAL'])],
             'activo' => ['boolean'],
         ];
     }
