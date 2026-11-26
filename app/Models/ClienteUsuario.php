@@ -11,7 +11,7 @@ class ClienteUsuario extends Model
     protected $table = 'cliente_usuario';
 
     protected $fillable = [
-        'cliente_id', 'user_id', 'nombre', 'tipo_documento_codigo', 'nro_documento',
+        'cliente_id', 'user_id', 'nombre', 'usuario', 'email', 'cargo', 'tipo_documento_codigo', 'nro_documento',
         'celular', 'area', 'puede_credito', 'ciudad_id', 'es_admin', 'activo',
     ];
 

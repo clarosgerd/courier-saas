@@ -153,5 +153,25 @@ class AppServiceProvider extends ServiceProvider
 
                 return $document;
             });
+
+        // StageCLI: el portal del cliente del courier (PWA React) -- solo sus rutas (`/cli/*`).
+        Scramble::registerApi('stagecli')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), 'tenant.cli.'))
+            ->expose('docs/stagecli', 'docs/stagecli.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageCLI API';
+                $document->info->description = "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n"
+                    ."- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n"
+                    ."- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n"
+                    ."- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n"
+                    ."- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n"
+                    ."- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n"
+                    .'- Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
+
+                return $document;
+            });
     }
 }

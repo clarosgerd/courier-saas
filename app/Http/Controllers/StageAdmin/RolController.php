@@ -40,7 +40,7 @@ class RolController extends Controller
     /** Roles del personal (sin el de comercios), con sus permisos y cuántos usuarios lo tienen. */
     public function index(): JsonResponse
     {
-        $roles = Rol::where('codigo', '<>', 'merchant')->withCount('usuarios')->orderByDesc('es_sistema')->orderBy('id')->get();
+        $roles = Rol::whereNotIn('codigo', CatalogoPermisos::ROLES_PORTAL)->withCount('usuarios')->orderByDesc('es_sistema')->orderBy('id')->get();
 
         return response()->json(['data' => $roles->map(fn (Rol $r) => $this->json($r))]);
     }
@@ -92,8 +92,8 @@ class RolController extends Controller
         if ($rol->codigo === 'admin' && isset($d['permisos'])) {
             throw ValidationException::withMessages(['permisos' => 'El administrador tiene todos los permisos; su matriz no se edita.']);
         }
-        if ($rol->codigo === 'merchant') {
-            throw ValidationException::withMessages(['rol' => 'El rol de comercios no se edita desde acá.']);
+        if (in_array($rol->codigo, CatalogoPermisos::ROLES_PORTAL, true)) {
+            throw ValidationException::withMessages(['rol' => 'Los roles de clientes (comercios y portal) no se editan desde acá.']);
         }
 
         DB::transaction(function () use ($rol, $d) {

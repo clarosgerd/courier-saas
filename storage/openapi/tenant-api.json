@@ -15,6 +15,9 @@
             "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
         },
         {
+            "name": "CLI-01/02 Ingreso y registro"
+        },
+        {
             "name": "ADM-01 Tablero gerencial"
         },
         {
@@ -913,6 +916,900 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/acceso/codigo": {
+            "post": {
+                "operationId": "tenant.cli.acceso.codigo",
+                "summary": "Pedir el c\u00f3digo de ingreso",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PERSONA",
+                                            "CORPORATIVO"
+                                        ]
+                                    },
+                                    "carnet": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "usuario": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Usuario o correo corporativo del empleado (solo corporativo).",
+                                        "maxLength": 255
+                                    },
+                                    "celular": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "celular"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Si los datos corresponden a una cuenta, te enviamos un c\u00f3digo por WhatsApp."
+                                        },
+                                        "solicitud": {
+                                            "type": "string"
+                                        },
+                                        "enviado_a": {
+                                            "type": "string",
+                                            "description": "Celular enmascarado, para \"Te enviamos un c\u00f3digo por WhatsApp al +591 7\u2022\u2022\u2022\u2022 4521\"."
+                                        },
+                                        "reenviar_en": {
+                                            "type": "integer",
+                                            "const": 45
+                                        },
+                                        "vence_en": {
+                                            "type": "integer",
+                                            "const": 300
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "solicitud",
+                                        "enviado_a",
+                                        "reenviar_en",
+                                        "vence_en"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/cli/acceso": {
+            "post": {
+                "operationId": "tenant.cli.acceso",
+                "summary": "Ingresar con el c\u00f3digo",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        },
+                                        "expira_en": {
+                                            "type": "string"
+                                        },
+                                        "usuario": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "cargo": {
+                                                    "type": "string"
+                                                },
+                                                "area": {
+                                                    "type": "string"
+                                                },
+                                                "es_admin": {
+                                                    "type": "boolean"
+                                                },
+                                                "puede_credito": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "usuario",
+                                                "email",
+                                                "celular",
+                                                "cargo",
+                                                "area",
+                                                "es_admin",
+                                                "puede_credito"
+                                            ]
+                                        },
+                                        "cliente": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_persona": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "razon_social": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "documento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "complemento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "numero",
+                                                        "complemento"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ACTIVO; PENDIENTE (esperando aprobaci\u00f3n), RECHAZADO (ver `motivo_rechazo`), BLOQUEADO o INACTIVO."
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo_persona",
+                                                "nombre",
+                                                "razon_social",
+                                                "nit",
+                                                "documento",
+                                                "email",
+                                                "celular",
+                                                "modalidad_pago",
+                                                "estado",
+                                                "motivo_rechazo"
+                                            ]
+                                        },
+                                        "acceso": {
+                                            "type": "string",
+                                            "description": "COMPLETO, o LIMITADO mientras la cuenta no est\u00e1 activa (solo perfil y cotizador).",
+                                            "enum": [
+                                                "COMPLETO",
+                                                "LIMITADO"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "token",
+                                        "expira_en",
+                                        "usuario",
+                                        "cliente",
+                                        "acceso"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/cli/registro": {
+            "post": {
+                "operationId": "tenant.cli.registro",
+                "description": "Persona: nombre, carnet y celular. Corporativo (el NIT es la llave de la cuenta): raz\u00f3n social,\nNIT y los datos de quien la administra. Si el carnet o el NIT ya tienen cuenta: 409\n`CUENTA_EXISTENTE` (\"Ya tienes una cuenta. Ingresa\").",
+                "summary": "Registrarse (paso 1): valida los datos y manda el c\u00f3digo al celular",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PERSONA",
+                                            "CORPORATIVO"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Persona",
+                                        "maxLength": 150
+                                    },
+                                    "carnet": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "N\u00famero de carnet (ej. 6543210 o 6543210 LP: cuentan los d\u00edgitos).",
+                                        "pattern": "^\\s*\\d+",
+                                        "maxLength": 30
+                                    },
+                                    "complemento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 5
+                                    },
+                                    "tipo_documento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "CI (por defecto), PAS o CE."
+                                    },
+                                    "razon_social": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Corporativo",
+                                        "maxLength": 200
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "nombre_administrador": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "cargo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 80
+                                    },
+                                    "celular": {
+                                        "type": "string",
+                                        "description": "Los dos",
+                                        "pattern": "^\\+?[\\d\\s-]{7,20}$",
+                                        "maxLength": 20
+                                    },
+                                    "email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "email",
+                                        "description": "Correo; obligatorio (corporativo) para un cliente corporativo.",
+                                        "maxLength": 255
+                                    },
+                                    "ciudad_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "Datos para la factura (si no vienen, los de la cuenta).",
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    },
+                                    "acepta_terminos": {
+                                        "enum": [
+                                            "yes",
+                                            "on",
+                                            "1",
+                                            1,
+                                            "true",
+                                            true
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "celular"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Te enviamos un c\u00f3digo por WhatsApp para verificar tu celular."
+                                        },
+                                        "solicitud": {
+                                            "type": "string"
+                                        },
+                                        "enviado_a": {
+                                            "type": "string",
+                                            "description": "Celular enmascarado, para \"Te enviamos un c\u00f3digo por WhatsApp al +591 7\u2022\u2022\u2022\u2022 4521\"."
+                                        },
+                                        "reenviar_en": {
+                                            "type": "integer",
+                                            "const": 45
+                                        },
+                                        "vence_en": {
+                                            "type": "integer",
+                                            "const": 300
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "solicitud",
+                                        "enviado_a",
+                                        "reenviar_en",
+                                        "vence_en"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/cli/registro/verificar": {
+            "post": {
+                "operationId": "tenant.cli.registro.verificar",
+                "description": "Seg\u00fan la empresa (ADM-02 `clientes.alta_persona` / `alta_corporativo`) la cuenta queda ACTIVA o\nPENDIENTE de aprobaci\u00f3n: con PENDIENTE la app muestra \"Recibimos tu solicitud\" y deja cotizar.",
+                "summary": "Registrarse (paso 2): verificar el celular con el c\u00f3digo y crear la cuenta",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        },
+                                        "expira_en": {
+                                            "type": "string"
+                                        },
+                                        "usuario": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "cargo": {
+                                                    "type": "string"
+                                                },
+                                                "area": {
+                                                    "type": "string"
+                                                },
+                                                "es_admin": {
+                                                    "type": "boolean"
+                                                },
+                                                "puede_credito": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "usuario",
+                                                "email",
+                                                "celular",
+                                                "cargo",
+                                                "area",
+                                                "es_admin",
+                                                "puede_credito"
+                                            ]
+                                        },
+                                        "cliente": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_persona": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "razon_social": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "documento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "complemento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "numero",
+                                                        "complemento"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ACTIVO; PENDIENTE (esperando aprobaci\u00f3n), RECHAZADO (ver `motivo_rechazo`), BLOQUEADO o INACTIVO."
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo_persona",
+                                                "nombre",
+                                                "razon_social",
+                                                "nit",
+                                                "documento",
+                                                "email",
+                                                "celular",
+                                                "modalidad_pago",
+                                                "estado",
+                                                "motivo_rechazo"
+                                            ]
+                                        },
+                                        "acceso": {
+                                            "type": "string",
+                                            "description": "COMPLETO, o LIMITADO mientras la cuenta no est\u00e1 activa (solo perfil y cotizador).",
+                                            "enum": [
+                                                "COMPLETO",
+                                                "LIMITADO"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "token",
+                                        "expira_en",
+                                        "usuario",
+                                        "cliente",
+                                        "acceso"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/cli/me": {
+            "get": {
+                "operationId": "tenant.cli.me",
+                "summary": "Mi sesi\u00f3n: usuario, cliente y estado de la cuenta",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "usuario": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "usuario": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "cargo": {
+                                                    "type": "string"
+                                                },
+                                                "area": {
+                                                    "type": "string"
+                                                },
+                                                "es_admin": {
+                                                    "type": "boolean"
+                                                },
+                                                "puede_credito": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "usuario",
+                                                "email",
+                                                "celular",
+                                                "cargo",
+                                                "area",
+                                                "es_admin",
+                                                "puede_credito"
+                                            ]
+                                        },
+                                        "cliente": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_persona": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "razon_social": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "documento": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "complemento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo",
+                                                        "numero",
+                                                        "complemento"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ACTIVO; PENDIENTE (esperando aprobaci\u00f3n), RECHAZADO (ver `motivo_rechazo`), BLOQUEADO o INACTIVO."
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo_persona",
+                                                "nombre",
+                                                "razon_social",
+                                                "nit",
+                                                "documento",
+                                                "email",
+                                                "celular",
+                                                "modalidad_pago",
+                                                "estado",
+                                                "motivo_rechazo"
+                                            ]
+                                        },
+                                        "acceso": {
+                                            "type": "string",
+                                            "description": "COMPLETO, o LIMITADO mientras la cuenta no est\u00e1 activa (solo perfil y cotizador).",
+                                            "enum": [
+                                                "COMPLETO",
+                                                "LIMITADO"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "usuario",
+                                        "cliente",
+                                        "acceso"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/logout": {
+            "post": {
+                "operationId": "tenant.cli.logout",
+                "tags": [
+                    "CLI-01/02 Ingreso y registro"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sesi\u00f3n cerrada."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -4882,7 +5779,7 @@
                                                             "StageLOG \u00b7 operaci\u00f3n",
                                                             "StageMESSENGER \u00b7 mensajeros",
                                                             "StageADMIN \u00b7 gesti\u00f3n de la empresa",
-                                                            "StageCLI \u00b7 portal de comercios"
+                                                            "StageCLI \u00b7 portal del cliente y API de comercios"
                                                         ]
                                                     },
                                                     "permisos": {
@@ -4917,6 +5814,7 @@
                                                                         "tarifa.editar",
                                                                         "cliente.gestionar",
                                                                         "excepcion.configurar",
+                                                                        "cli.portal",
                                                                         "comercio.api"
                                                                     ]
                                                                 },
@@ -4947,6 +5845,7 @@
                                                                         "Servicios, tarifarios y recargos.",
                                                                         "Clientes: alta, aprobaci\u00f3n, bloqueo, cr\u00e9dito, usuarios y ventanas.",
                                                                         "Reglas de excepci\u00f3n y SLA.",
+                                                                        "StageCLI: el portal del cliente (sus env\u00edos, recojos, libreta, pagos y perfil).",
                                                                         "Portal/API del comercio: sus env\u00edos, cargas masivas, estado de cuenta e integraciones."
                                                                     ]
                                                                 }
@@ -5075,6 +5974,7 @@
                                                                                     "tarifa.editar",
                                                                                     "cliente.gestionar",
                                                                                     "excepcion.configurar",
+                                                                                    "cli.portal",
                                                                                     "comercio.api"
                                                                                 ]
                                                                             },
@@ -5169,6 +6069,7 @@
                                                 "tarifa.editar",
                                                 "cliente.gestionar",
                                                 "excepcion.configurar",
+                                                "cli.portal",
                                                 "comercio.api"
                                             ]
                                         }
@@ -5283,6 +6184,7 @@
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
                                                                                 "excepcion.configurar",
+                                                                                "cli.portal",
                                                                                 "comercio.api"
                                                                             ]
                                                                         },
@@ -5442,6 +6344,7 @@
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
                                                                                 "excepcion.configurar",
+                                                                                "cli.portal",
                                                                                 "comercio.api"
                                                                             ]
                                                                         },
@@ -5577,6 +6480,7 @@
                                                 "tarifa.editar",
                                                 "cliente.gestionar",
                                                 "excepcion.configurar",
+                                                "cli.portal",
                                                 "comercio.api"
                                             ]
                                         }
@@ -5682,6 +6586,7 @@
                                                                                 "tarifa.editar",
                                                                                 "cliente.gestionar",
                                                                                 "excepcion.configurar",
+                                                                                "cli.portal",
                                                                                 "comercio.api"
                                                                             ]
                                                                         },
@@ -28768,7 +29673,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_131",
+                "operationId": "stageAdmin.almacen.guardarZona_137",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -28893,7 +29798,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_132",
+                "operationId": "stageAdmin.almacen.guardarZona_138",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

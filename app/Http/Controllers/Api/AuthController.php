@@ -28,7 +28,8 @@ class AuthController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        // Los usuarios del portal StageCLI entran con código por WhatsApp (/cli/acceso), no acá.
+        if (! $user || $user->role === 'cliente' || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => ['Credenciales inválidas.']]);
         }
 

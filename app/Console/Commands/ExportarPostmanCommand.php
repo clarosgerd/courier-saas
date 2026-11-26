@@ -6,23 +6,41 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Colección Postman de StageADMIN generada desde el contrato OpenAPI (`storage/openapi/stageadmin-api.json`,
- * `composer openapi:export`), para que no se desactualice a mano:
+ * Colección Postman de una API (StageADMIN o StageCLI) generada desde su contrato OpenAPI
+ * (`storage/openapi/{api}-api.json`, `composer openapi:export`), para que no se desactualice a mano:
  *
  * - una carpeta por módulo (tags del contrato, ADM-01 a ADM-21), bodies de ejemplo armados desde
  *   los esquemas, parámetros de ruta y de query (los opcionales, desactivados);
- * - auth Bearer `{{token}}` a nivel colección; `POST /login` sin auth y con un script que guarda el
- *   token en el entorno;
- * - entorno "local" con `baseUrl` (empresa-demo), `email`, `password` y `token`.
+ * - auth Bearer `{{token}}` a nivel colección; el login sin auth y con un script que guarda el token
+ *   en el entorno (StageADMIN: `POST /login`; StageCLI: `POST /cli/acceso/codigo` guarda la
+ *   `solicitud` y `POST /cli/acceso` o `/cli/registro/verificar`, el token);
+ * - entorno "local" con `baseUrl` (empresa-demo), las credenciales de prueba y `token`.
  */
 class ExportarPostmanCommand extends Command
 {
-    protected $signature = 'postman:stageadmin
-        {--contrato=storage/openapi/stageadmin-api.json : Contrato OpenAPI de origen}
+    protected $signature = 'postman:exportar
+        {api=stageadmin : stageadmin o stagecli}
+        {--contrato= : Contrato OpenAPI de origen (por defecto storage/openapi/{api}-api.json)}
         {--salida=docs/postman : Carpeta destino}
         {--base-url=http://empresa-demo.courier-saas.test:8000/api : baseUrl del entorno local}';
 
-    protected $description = 'Genera la colección y el entorno de Postman de StageADMIN desde su contrato OpenAPI.';
+    protected $description = 'Genera la colección y el entorno de Postman de StageADMIN o StageCLI desde su contrato OpenAPI.';
+
+    /** Por API: nombre, cómo empezar y las variables de prueba del entorno (null = secreta, vacía). */
+    private const APIS = [
+        'stageadmin' => [
+            'nombre' => 'StageADMIN',
+            'inicio' => 'Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.',
+            'variables' => ['email' => 'admin@empresa-demo.test', 'password' => null],
+        ],
+        'stagecli' => [
+            'nombre' => 'StageCLI',
+            'inicio' => 'Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.',
+            'variables' => ['carnet' => '6543210', 'celular' => '71234567', 'solicitud' => '', 'codigo' => ''],
+        ],
+    ];
+
+    private string $api = 'stageadmin';
 
     private const ACCIONES = [
         'index' => 'Listar', 'store' => 'Crear', 'show' => 'Ver', 'update' => 'Editar', 'destroy' => 'Eliminar',
@@ -36,6 +54,10 @@ class ExportarPostmanCommand extends Command
         $hoy = now()->toDateString();
 
         return [
+            'POST /cli/acceso/codigo' => ['tipo' => 'PERSONA', 'carnet' => '{{carnet}}', 'celular' => '{{celular}}'],
+            'POST /cli/acceso' => ['solicitud' => '{{solicitud}}', 'codigo' => '{{codigo}}', 'recordar' => true, 'equipo' => 'Postman'],
+            'POST /cli/registro' => ['tipo' => 'PERSONA', 'nombre' => 'Marco Quispe', 'carnet' => '{{carnet}}', 'celular' => '{{celular}}', 'email' => 'marco@email.com', 'acepta_terminos' => true],
+            'POST /cli/registro/verificar' => ['solicitud' => '{{solicitud}}', 'codigo' => '{{codigo}}', 'recordar' => true, 'equipo' => 'Postman'],
             'POST /mostrador/admisiones' => [
                 'cliente_id' => 1, 'servicio_id' => 1, 'ciudad_destino_id' => 2,
                 'destinatario' => ['nombre' => 'Pedro Mamani', 'celular' => '76543210', 'documento' => '998877', 'direccion' => 'Calle 1 #23, Sopocachi'],
@@ -121,7 +143,14 @@ class ExportarPostmanCommand extends Command
 
     public function handle(): int
     {
-        $ruta = base_path($this->option('contrato'));
+        $this->api = (string) $this->argument('api');
+        if (! isset(self::APIS[$this->api])) {
+            $this->error('API desconocida: usá '.implode(' o ', array_keys(self::APIS)).'.');
+
+            return self::FAILURE;
+        }
+        $conf = self::APIS[$this->api];
+        $ruta = base_path($this->option('contrato') ?: "storage/openapi/{$this->api}-api.json");
         if (! is_file($ruta)) {
             $this->error("No existe {$ruta}: corré primero `composer openapi:export`.");
 
@@ -144,9 +173,9 @@ class ExportarPostmanCommand extends Command
 
         $coleccion = [
             'info' => [
-                'name' => 'StageADMIN API',
+                'name' => "{$conf['nombre']} API",
                 '_postman_id' => (string) Str::uuid(),
-                'description' => ($this->doc['info']['description'] ?? '')."\n\nGenerada con `php artisan postman:stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
+                'description' => ($this->doc['info']['description'] ?? '')."\n\nGenerada con `php artisan postman:exportar {$this->api}` desde `storage/openapi/{$this->api}-api.json`. {$conf['inicio']}",
                 'schema' => 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
             ],
             'auth' => ['type' => 'bearer', 'bearer' => [['key' => 'token', 'value' => '{{token}}', 'type' => 'string']]],
@@ -156,11 +185,10 @@ class ExportarPostmanCommand extends Command
 
         $entorno = [
             'id' => (string) Str::uuid(),
-            'name' => 'StageADMIN local (empresa-demo)',
+            'name' => "{$conf['nombre']} local (empresa-demo)",
             'values' => [
                 ['key' => 'baseUrl', 'value' => $this->option('base-url'), 'type' => 'default', 'enabled' => true],
-                ['key' => 'email', 'value' => 'admin@empresa-demo.test', 'type' => 'default', 'enabled' => true],
-                ['key' => 'password', 'value' => '', 'type' => 'secret', 'enabled' => true],
+                ...collect($conf['variables'])->map(fn ($v, $k) => ['key' => $k, 'value' => (string) $v, 'type' => $v === null ? 'secret' : 'default', 'enabled' => true])->values(),
                 ['key' => 'token', 'value' => '', 'type' => 'secret', 'enabled' => true],
             ],
             '_postman_variable_scope' => 'environment',
@@ -169,8 +197,8 @@ class ExportarPostmanCommand extends Command
         $dir = base_path($this->option('salida'));
         @mkdir($dir, 0775, true);
         $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
-        file_put_contents("{$dir}/StageADMIN.postman_collection.json", json_encode($coleccion, $flags)."\n");
-        file_put_contents("{$dir}/StageADMIN-local.postman_environment.json", json_encode($entorno, $flags)."\n");
+        file_put_contents("{$dir}/{$conf['nombre']}.postman_collection.json", json_encode($coleccion, $flags)."\n");
+        file_put_contents("{$dir}/{$conf['nombre']}-local.postman_environment.json", json_encode($entorno, $flags)."\n");
 
         $total = array_sum(array_map('count', $carpetas));
         $this->info("Colección: {$total} requests en ".count($carpetas)." carpetas → {$this->option('salida')}/");
@@ -234,10 +262,18 @@ class ExportarPostmanCommand extends Command
         }
         if ($path === '/login' && $metodo === 'post') {
             $item['request']['body']['raw'] = json_encode(['email' => '{{email}}', 'password' => '{{password}}'], JSON_PRETTY_PRINT);
+        }
+        // Scripts que guardan en el entorno lo que necesita el paso siguiente.
+        $guardar = match ($metodo === 'post' ? $path : null) {
+            '/login', '/cli/acceso', '/cli/registro/verificar' => 'token',
+            '/cli/acceso/codigo', '/cli/registro' => 'solicitud',
+            default => null,
+        };
+        if ($guardar) {
             $item['event'] = [['listen' => 'test', 'script' => ['type' => 'text/javascript', 'exec' => [
                 'const body = pm.response.json();',
-                'if (body.token) { pm.environment.set("token", body.token); }',
-                'pm.test("Login OK", () => pm.response.to.have.status(200));',
+                "if (body.{$guardar}) { pm.environment.set(\"{$guardar}\", body.{$guardar}); }",
+                'pm.test("OK", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));',
             ]]]];
         }
 
@@ -281,7 +317,7 @@ class ExportarPostmanCommand extends Command
     private function nombre(array $op, string $metodo, string $path): string
     {
         $partes = explode('.', Str::after($op['operationId'] ?? '', 'tenant.'));
-        if (($partes[0] ?? '') === 'admin') {
+        if (in_array($partes[0] ?? '', ['admin', 'cli'], true)) {
             array_shift($partes);
         }
         $accion = array_pop($partes) ?: $metodo;

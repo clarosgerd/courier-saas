@@ -6,6 +6,7 @@ use App\Actions\StageAdmin\AccesoUsuarioAction;
 use App\Http\Controllers\Controller;
 use App\Models\Rol;
 use App\Models\User;
+use App\Support\Permisos\CatalogoPermisos;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class UsuarioController extends Controller
     /** Roles asignables al personal: todos menos el de comercios. */
     private function reglaRol(): array
     {
-        return ['string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')];
+        return ['string', Rule::exists('rol', 'codigo')->whereNotIn('codigo', CatalogoPermisos::ROLES_PORTAL)];
     }
 
     private function exigirAdminParaRolAdmin(Request $request, ?string $rol, string $campo = 'role'): void
@@ -59,7 +60,7 @@ class UsuarioController extends Controller
         return [
             'roles_adicionales' => ['sometimes', 'array', 'max:20'],
             'roles_adicionales.*' => ['array'],
-            'roles_adicionales.*.codigo' => ['required', 'string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')],
+            'roles_adicionales.*.codigo' => ['required', 'string', Rule::exists('rol', 'codigo')->whereNotIn('codigo', CatalogoPermisos::ROLES_PORTAL)],
             'roles_adicionales.*.sucursal_id' => ['nullable', 'integer', Rule::exists('branches', 'id')],
         ];
     }
@@ -114,7 +115,7 @@ class UsuarioController extends Controller
         ]);
 
         $pagina = User::with('sucursales:id,abreviatura,name')
-            ->where('role', '<>', 'merchant')
+            ->whereNotIn('role', CatalogoPermisos::ROLES_PORTAL)
             ->when($filtros['role'] ?? null, fn ($q, $rol) => $q->conRol($rol))
             ->when(isset($filtros['activo']), fn ($q) => $q->where('is_active', $request->boolean('activo')))
             ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where(fn ($w) => $w
@@ -247,7 +248,7 @@ class UsuarioController extends Controller
 
     private function personal(int $id): User
     {
-        return User::with('sucursales:id,abreviatura,name')->where('role', '<>', 'merchant')->findOrFail($id);
+        return User::with('sucursales:id,abreviatura,name')->whereNotIn('role', CatalogoPermisos::ROLES_PORTAL)->findOrFail($id);
     }
 
     private function json(User $u): array

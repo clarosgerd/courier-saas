@@ -80,6 +80,8 @@ return [
         // ({{3}} = motivo, solo en el rechazo).
         'plantilla_cliente_aprobado' => env('WHATSAPP_PLANTILLA_CLIENTE_APROBADO', 'cliente_aprobado'),
         'plantilla_cliente_rechazado' => env('WHATSAPP_PLANTILLA_CLIENTE_RECHAZADO', 'cliente_rechazado'),
+        // StageCLI · CLI-01/02: código de acceso (plantilla de autenticación de Meta). {{1}} = código.
+        'plantilla_codigo_acceso' => env('WHATSAPP_PLANTILLA_CODIGO_ACCESO', 'codigo_acceso'),
         // ADM-21: constancia de entrega en ventanilla. {{1}} = guía, {{2}} = quién retiró, {{3}} = fecha y hora.
         'plantilla_constancia_entrega' => env('WHATSAPP_PLANTILLA_CONSTANCIA_ENTREGA', 'constancia_entrega'),
     ],

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ParametrosEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -84,7 +85,10 @@ class Cliente extends Model
                 return;
             }
 
-            if ($cliente->tipo_persona === 'NATURAL') {
+            // Altas del propio cliente (StageCLI) o del call center: según ADM-02 (por defecto, persona
+            // automática y corporativo con aprobación).
+            $alta = ParametrosEmpresa::valor('clientes', $cliente->tipo_persona === 'NATURAL' ? 'alta_persona' : 'alta_corporativo');
+            if ($alta === 'automatica') {
                 $cliente->estado = 'ACTIVO';
                 $cliente->aprobado_en ??= now();
             }

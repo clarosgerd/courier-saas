@@ -22,7 +22,7 @@ class CatalogoPermisos
         'LOG' => 'StageLOG · operación',
         'MESSENGER' => 'StageMESSENGER · mensajeros',
         'ADMIN' => 'StageADMIN · gestión de la empresa',
-        'CLI' => 'StageCLI · portal de comercios',
+        'CLI' => 'StageCLI · portal del cliente y API de comercios',
     ];
 
     /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
@@ -60,6 +60,7 @@ class CatalogoPermisos
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
         'excepcion.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reglas de excepción y SLA.', 'rutas' => ['tenant.admin.reglas-excepcion.*', 'tenant.admin.sla']],
         // CLI
+        'cli.portal' => ['modulo' => 'CLI', 'descripcion' => 'StageCLI: el portal del cliente (sus envíos, recojos, libreta, pagos y perfil).', 'rutas' => ['tenant.cli.*']],
         'comercio.api' => ['modulo' => 'CLI', 'descripcion' => 'Portal/API del comercio: sus envíos, cargas masivas, estado de cuenta e integraciones.', 'rutas' => ['tenant.merchant.*']],
     ];
 
@@ -73,7 +74,11 @@ class CatalogoPermisos
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
+        'cliente' => ['cli.portal'],
     ];
+
+    /** Roles de usuarios externos (clientes): no son personal de la empresa ni se asignan desde StageADMIN. */
+    public const ROLES_PORTAL = ['merchant', 'cliente'];
 
     public const ROLES_SISTEMA = [
         'admin' => ['Administrador', 'Configura la empresa, usuarios, sucursales, servicios y tarifas. Tiene todos los permisos.'],
@@ -82,6 +87,7 @@ class CatalogoPermisos
         'cajero' => ['Cajero', 'Cobros, arqueos y liquidaciones.'],
         'mensajero' => ['Mensajero', 'Recojos y entregas desde la app.'],
         'merchant' => ['Comercio', 'Cliente e-commerce: carga sus envíos por portal o API.'],
+        'cliente' => ['Cliente', 'Usuario del portal StageCLI (persona o empleado de un cliente corporativo).'],
     ];
 
     /** Todo lo de la empresa (lo que tiene el admin): todo menos el portal de comercios. */

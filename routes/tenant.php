@@ -39,8 +39,10 @@ use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
+use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
+use App\Http\Middleware\EnsureClienteCli;
 use App\Http\Middleware\EnsureDispositivoAprobado;
 use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\EnsurePasswordCambiadaApi;
@@ -126,6 +128,14 @@ Route::middleware([
         Route::post('/{token}/cambios', [DestinatarioController::class, 'store'])->name('cambios');
     });
 
+    // StageCLI · CLI-01/02: ingreso y registro del cliente con código por WhatsApp (público).
+    Route::middleware('throttle:20,1')->prefix('cli')->name('cli.')->group(function () {
+        Route::post('/acceso/codigo', [CliAcceso::class, 'codigo'])->name('acceso.codigo');
+        Route::post('/acceso', [CliAcceso::class, 'ingresar'])->name('acceso');
+        Route::post('/registro', [CliAcceso::class, 'registro'])->name('registro');
+        Route::post('/registro/verificar', [CliAcceso::class, 'verificarRegistro'])->name('registro.verificar');
+    });
+
     // T67: intake de pedidos Shopify/WooCommerce -- publico (esas plataformas no
     // pueden loguearse como un usuario), el webhookToken en la URL identifica al
     // comercio y la firma HMAC de cada plataforma lo autentica de verdad.
@@ -146,6 +156,13 @@ Route::middleware([
         // que lo aprueban) y consultar su estado (pantalla de espera).
         Route::post('/dispositivos', [StageAdminDispositivo::class, 'registrar'])->name('dispositivos.registrar');
         Route::get('/dispositivos/numeracion', [StageAdminDispositivo::class, 'numeracion'])->name('dispositivos.numeracion');
+
+        // StageCLI · portal del cliente (rol `cliente`, permiso cli.portal): el cliente sale del usuario
+        // autenticado (EnsureClienteCli), nunca del pedido.
+        Route::middleware(EnsureClienteCli::class)->prefix('cli')->name('cli.')->group(function () {
+            Route::get('/me', [CliAcceso::class, 'me'])->name('me');
+            Route::post('/logout', [CliAcceso::class, 'logout'])->name('logout');
+        });
 
         // StageADMIN · ADM-13 Facturación ERPbo (admin, cajero).
         Route::prefix('facturas')->name('facturas.')->group(function () {

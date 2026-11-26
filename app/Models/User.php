@@ -59,6 +59,7 @@ class User extends Authenticatable
         'cajero' => 'Cajero: cobros, arqueos y liquidaciones.',
         'mensajero' => 'Mensajero: recojos y entregas desde la app.',
         'merchant' => 'Cliente e-commerce: carga sus envíos por portal o API.',
+        'cliente' => 'Cliente: usuario del portal StageCLI.',
     ];
 
     /** Admin por su rol principal o por uno adicional. */

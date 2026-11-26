@@ -10,6 +10,7 @@ use App\Models\Tarea;
 use App\Models\TipoDocumento;
 use App\Models\User;
 use App\Models\VehiculoAsignacion;
+use App\Support\Permisos\CatalogoPermisos;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,7 +122,7 @@ class PersonalController extends Controller
     private function consulta()
     {
         // Personal = todo usuario que no es un comercio (roles de sistema y los propios de la empresa).
-        return User::where('role', '<>', 'merchant')
+        return User::whereNotIn('role', CatalogoPermisos::ROLES_PORTAL)
             ->with(['sucursales:id,abreviatura,name', 'zonas:id,codigo,nombre'])
             ->withAvg('calificaciones as puntaje', 'estrellas')
             ->withCount('calificaciones');

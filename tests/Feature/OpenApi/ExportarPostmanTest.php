@@ -5,7 +5,7 @@ namespace Tests\Feature\OpenApi;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** `php artisan postman:stageadmin`: colección Postman de StageADMIN generada desde su contrato OpenAPI. */
+/** `php artisan postman:exportar {api}`: colecciones Postman de StageADMIN y StageCLI generadas desde sus contratos OpenAPI. */
 class ExportarPostmanTest extends TestCase
 {
     public function test_genera_coleccion_por_modulo_con_login_que_guarda_el_token(): void
@@ -13,7 +13,7 @@ class ExportarPostmanTest extends TestCase
         $salida = 'storage/framework/testing/postman';
         File::deleteDirectory(base_path($salida));
 
-        $this->artisan('postman:stageadmin', ['--salida' => $salida])->assertSuccessful();
+        $this->artisan('postman:exportar', ['api' => 'stageadmin', '--salida' => $salida])->assertSuccessful();
 
         $coleccion = json_decode(File::get(base_path("{$salida}/StageADMIN.postman_collection.json")), true);
         $entorno = json_decode(File::get(base_path("{$salida}/StageADMIN-local.postman_environment.json")), true);
@@ -40,6 +40,30 @@ class ExportarPostmanTest extends TestCase
         foreach ($sinBody as $url) {
             $this->assertMatchesRegularExpression('#/(logout|bloquear|desbloquear|restablecer-acceso|reintentar|aprobar|enviar|evaluar|predeterminadas|probar)$#', $url);
         }
+
+        File::deleteDirectory(base_path($salida));
+    }
+
+    public function test_coleccion_de_stagecli_con_ingreso_en_dos_pasos(): void
+    {
+        $salida = 'storage/framework/testing/postman-cli';
+        File::deleteDirectory(base_path($salida));
+
+        $this->artisan('postman:exportar', ['api' => 'stagecli', '--salida' => $salida])->assertSuccessful();
+        $this->artisan('postman:exportar', ['api' => 'otra', '--salida' => $salida])->assertFailed();
+
+        $coleccion = json_decode(File::get(base_path("{$salida}/StageCLI.postman_collection.json")), true);
+        $entorno = json_decode(File::get(base_path("{$salida}/StageCLI-local.postman_environment.json")), true);
+        $this->assertSame('StageCLI API', $coleccion['info']['name']);
+        $this->assertSame(['baseUrl', 'carnet', 'celular', 'solicitud', 'codigo', 'token'], array_column($entorno['values'], 'key'));
+
+        // Pedir el código guarda la solicitud; ingresar guarda el token. Ninguno de los dos lleva auth.
+        $requests = collect($coleccion['item'])->flatMap(fn ($c) => $c['item'])->keyBy(fn ($i) => $i['request']['method'].' '.$i['request']['url']['raw']);
+        foreach (['POST {{baseUrl}}/cli/acceso/codigo' => 'solicitud', 'POST {{baseUrl}}/cli/acceso' => 'token'] as $clave => $variable) {
+            $this->assertSame('noauth', $requests[$clave]['request']['auth']['type']);
+            $this->assertStringContainsString("pm.environment.set(\"{$variable}\"", implode(' ', $requests[$clave]['event'][0]['script']['exec']));
+        }
+        $this->assertStringContainsString('{{solicitud}}', $requests['POST {{baseUrl}}/cli/acceso']['request']['body']['raw']);
 
         File::deleteDirectory(base_path($salida));
     }

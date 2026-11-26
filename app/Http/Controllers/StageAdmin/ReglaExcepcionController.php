@@ -7,6 +7,7 @@ use App\Models\Excepcion;
 use App\Models\ReglaExcepcion;
 use App\Models\Servicio;
 use App\Support\Excepciones\MotorExcepciones;
+use App\Support\Permisos\CatalogoPermisos;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -168,7 +169,7 @@ class ReglaExcepcionController extends Controller
             'tipo' => ['required', Rule::in(array_keys(self::TIPOS))],
             'descripcion' => ['required', 'string', 'max:200'],
             'severidad' => ['required', Rule::in(['BAJA', 'MEDIA', 'ALTA'])],
-            'rol_notificar' => ['nullable', 'string', Rule::exists('rol', 'codigo')->whereNot('codigo', 'merchant')],
+            'rol_notificar' => ['nullable', 'string', Rule::exists('rol', 'codigo')->whereNotIn('codigo', CatalogoPermisos::ROLES_PORTAL)],
             'responsable_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'activa' => ['boolean'],
             'parametros' => ['sometimes', 'array:horas,estados,umbral_pct'],
