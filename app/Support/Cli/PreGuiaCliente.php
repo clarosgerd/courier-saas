@@ -148,7 +148,8 @@ class PreGuiaCliente
         } else {
             $nueva = $entrega['direccion'];
             $ciudadDestino = (int) $nueva['ciudad_id'];
-            $punto = [(float) $nueva['lng'], (float) $nueva['lat']];
+            // Sin punto (carga masiva con advertencia): el courier la ubica antes de salir a entregar.
+            $punto = isset($nueva['lat'], $nueva['lng']) ? [(float) $nueva['lng'], (float) $nueva['lat']] : null;
             $direccionDestinoTexto = trim($nueva['calle'].' '.($nueva['numero'] ?? '')).(! empty($nueva['zona_barrio']) ? ", {$nueva['zona_barrio']}" : '');
         }
 
