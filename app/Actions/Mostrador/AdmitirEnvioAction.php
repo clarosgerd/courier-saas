@@ -12,6 +12,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\User;
+use App\Support\Clientes\CreditoCliente;
 use App\Support\Tarifas\CotizadorEnvio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -144,14 +145,7 @@ class AdmitirEnvioAction
 
     private function exigirCredito(Cliente $cliente, float $total): void
     {
-        if ($cliente->modalidad_pago !== 'CREDITO') {
-            throw ValidationException::withMessages(['modalidad_pago' => "{$cliente->nombre} no tiene crédito habilitado."]);
-        }
-        $saldo = (float) CuentaCorrienteMov::where('cliente_id', $cliente->id)->sum('importe');
-        $disponible = (float) $cliente->limite_credito - $saldo;
-        if ($total > $disponible) {
-            throw ValidationException::withMessages(['modalidad_pago' => 'El envío (Bs '.number_format($total, 2, ',', '.').') supera el crédito disponible (Bs '.number_format(max(0, $disponible), 2, ',', '.').').']);
-        }
+        CreditoCliente::exigir($cliente, $total);
     }
 
     /** Punto de entrega en EWKT (lo entiende el cast a geography de la base), si vienen lat/lng. */

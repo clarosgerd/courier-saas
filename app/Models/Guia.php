@@ -59,6 +59,8 @@ class Guia extends Model
         // Fase 2b -- no están en el .sql original (ver la migración que los agrega).
         'courier_id', 'manifest_id', 'settlement_id', 'external_platform', 'external_order_id',
         'label_path', 'label_generated_at',
+        // StageCLI · pre-guía del cliente.
+        'medio_pago_previsto', 'imprime_mensajero', 'nota_recojo', 'factura_datos',
     ];
 
     protected function casts(): array
@@ -83,6 +85,8 @@ class Guia extends Model
             'ventana_desde' => 'datetime',
             'ventana_hasta' => 'datetime',
             'permite_cambios_destinatario' => 'boolean',
+            'imprime_mensajero' => 'boolean',
+            'factura_datos' => 'array',
             'es_retorno' => 'boolean',
             'fecha_estimada' => 'date',
             'entregada_en' => 'datetime',

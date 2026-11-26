@@ -6,6 +6,8 @@ use App\Http\Middleware\InitializeTenancyForLivewireUpdate;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorErpbo;
 use App\Support\Facturacion\FacturadorSimulado;
+use App\Support\Pagos\PasarelaQr;
+use App\Support\Pagos\PasarelaQrSimulada;
 use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
@@ -28,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // StageCLI: cobros por QR. Hasta elegir proveedor (banco o pasarela), el simulado.
+        $this->app->bind(PasarelaQr::class, fn () => match (config('services.qr.driver')) {
+            default => new PasarelaQrSimulada,
+        });
+
         // Autogestión del destinatario (fase 8) -- 'log' por defecto hasta
         // que haya credenciales reales de Meta (WHATSAPP_DRIVER=meta).
         $this->app->bind(WhatsAppSender::class, function () {

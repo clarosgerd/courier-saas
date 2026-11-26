@@ -39,6 +39,9 @@
             "name": "CLI-04 Cotizador"
         },
         {
+            "name": "CLI-05/09 Pre-gu\u00eda"
+        },
+        {
             "name": "ADM-05 Personal y mensajeros"
         },
         {
@@ -8793,6 +8796,979 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/recojo/opciones": {
+            "get": {
+                "operationId": "tenant.cli.recojo.opciones",
+                "summary": "Paso 1: horarios de recojo de una direcci\u00f3n para un d\u00eda (y el primer d\u00eda disponible)",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "direccion_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Direcci\u00f3n propia que sirve para recojo.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "YYYY-MM-DD (default: el primer d\u00eda disponible).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "primera_fecha": {
+                                                    "type": "string"
+                                                },
+                                                "aviso_corte": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "L\u00ednea de ayuda cuando ya pas\u00f3 la hora de corte."
+                                                },
+                                                "fecha": {},
+                                                "modo": {
+                                                    "type": "string",
+                                                    "description": "VENTANAS: solo las asignadas por el courier; FRANJAS: ma\u00f1ana o tarde.",
+                                                    "enum": [
+                                                        "VENTANAS",
+                                                        "FRANJAS"
+                                                    ]
+                                                },
+                                                "horarios": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "tipo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "desde": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hasta": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "tipo",
+                                                                    "desde",
+                                                                    "hasta"
+                                                                ]
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "tipo": {
+                                                                        "type": "string",
+                                                                        "const": "FRANJA"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "tipo"
+                                                                ],
+                                                                "additionalProperties": {}
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "recojo_programado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "\"Tienes recojo programado hoy de 16:00 a 17:00 en Almac\u00e9n\": `recojo.programado = true` lo usa.",
+                                                    "properties": {
+                                                        "solicitud_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "solicitud_id",
+                                                        "desde",
+                                                        "hasta"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "primera_fecha",
+                                                "aviso_corte",
+                                                "fecha",
+                                                "modo",
+                                                "horarios",
+                                                "recojo_programado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/validar": {
+            "post": {
+                "operationId": "tenant.cli.envios.validar",
+                "summary": "Validar los pasos sin crear nada: devuelve la tarifa recalculada (panel \"Tu tarifa\") o los errores",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cotizacion": {},
+                                                "modalidad_pago": {},
+                                                "recojo": {}
+                                            },
+                                            "required": [
+                                                "cotizacion",
+                                                "modalidad_pago",
+                                                "recojo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios": {
+            "post": {
+                "operationId": "tenant.cli.envios.store",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "entrega_courier": {
+                                        "type": "string",
+                                        "description": "\"Rec\u00f3janlo en mi direcci\u00f3n\" o \"Lo llevo a una sucursal\".",
+                                        "enum": [
+                                            "RECOJO",
+                                            "SUCURSAL"
+                                        ]
+                                    },
+                                    "recojo": {
+                                        "type": "object",
+                                        "description": "Con RECOJO: direcci\u00f3n propia, fecha YYYY-MM-DD y horario HH:MM (de `GET /cli/recojo/opciones`), o `programado: true` para sumarlo al recojo fijo de ese d\u00eda.",
+                                        "properties": {
+                                            "direccion_id": {
+                                                "type": "integer"
+                                            },
+                                            "fecha": {
+                                                "type": "string"
+                                            },
+                                            "desde": {
+                                                "type": "string"
+                                            },
+                                            "hasta": {
+                                                "type": "string"
+                                            },
+                                            "programado": {
+                                                "type": "boolean"
+                                            },
+                                            "nota": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "direccion_id"
+                                        ]
+                                    },
+                                    "sucursal_origen_id": {
+                                        "type": "integer",
+                                        "description": "Con SUCURSAL: donde lo deja."
+                                    },
+                                    "remitente": {
+                                        "type": "object",
+                                        "description": "Por defecto, el usuario de la sesi\u00f3n.",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string"
+                                            },
+                                            "celular": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "destinatario": {
+                                        "type": "object",
+                                        "description": "Frecuente (`contacto_id`) o nuevo (se guarda en la libreta salvo `guardar: false`). CI obligatorio si va asegurado.",
+                                        "properties": {
+                                            "contacto_id": {
+                                                "type": "integer"
+                                            },
+                                            "nombre": {
+                                                "type": "string"
+                                            },
+                                            "celular": {
+                                                "type": "string"
+                                            },
+                                            "documento": {
+                                                "type": "string"
+                                            },
+                                            "empresa": {
+                                                "type": "string"
+                                            },
+                                            "email": {
+                                                "type": "string"
+                                            },
+                                            "guardar": {
+                                                "type": "boolean"
+                                            }
+                                        }
+                                    },
+                                    "entrega": {
+                                        "type": "object",
+                                        "description": "Direcci\u00f3n de la libreta, una nueva (mismos campos que la libreta) o la sucursal donde retira. `ventana`: horario de entrega (m\u00ednimo 1 hora).",
+                                        "properties": {
+                                            "direccion_id": {
+                                                "type": "integer"
+                                            },
+                                            "direccion": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            },
+                                            "guardar_direccion": {
+                                                "type": "boolean"
+                                            },
+                                            "sucursal_id": {
+                                                "type": "integer"
+                                            },
+                                            "ventana": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "fecha": {
+                                                        "type": "string"
+                                                    },
+                                                    "desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "hasta": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "fecha",
+                                                    "desde",
+                                                    "hasta"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tipo_embalaje": {
+                                                    "type": "string"
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "largo_cm": {
+                                                    "type": "number"
+                                                },
+                                                "ancho_cm": {
+                                                    "type": "number"
+                                                },
+                                                "alto_cm": {
+                                                    "type": "number"
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        }
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "seguro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "ELECTRONICO (con art\u00edculos), FRAGIL o GENERAL; `declaracion`: \"Declaro que el contenido es veraz\".",
+                                        "properties": {
+                                            "categoria": {
+                                                "type": "string"
+                                            },
+                                            "valor_asegurado": {
+                                                "type": "number"
+                                            },
+                                            "contenido": {
+                                                "type": "string"
+                                            },
+                                            "declaracion": {
+                                                "type": "boolean"
+                                            },
+                                            "items": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "articulo": {
+                                                            "type": "string"
+                                                        },
+                                                        "marca": {
+                                                            "type": "string"
+                                                        },
+                                                        "modelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "serie_imei": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "cantidad": {
+                                                            "type": "integer"
+                                                        },
+                                                        "valor_unitario": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "articulo",
+                                                        "modelo",
+                                                        "serie_imei",
+                                                        "estado",
+                                                        "valor_unitario"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "categoria",
+                                            "valor_asegurado",
+                                            "contenido",
+                                            "declaracion"
+                                        ]
+                                    },
+                                    "monto_cod": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Contra entrega: lo que se cobra al destinatario por la mercader\u00eda."
+                                    },
+                                    "permite_cambios": {
+                                        "type": "boolean",
+                                        "description": "\"Permitir que el destinatario cambie fecha o lugar\" (default s\u00ed; no aplica si va asegurado)."
+                                    },
+                                    "pago": {
+                                        "type": "object",
+                                        "properties": {
+                                            "medio": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "QR",
+                                                    "MENSAJERO",
+                                                    "POR_COBRAR",
+                                                    "CREDITO"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "medio"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": "string"
+                                            },
+                                            "razon_social": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "imprime_mensajero": {
+                                        "type": "boolean",
+                                        "description": "\"No tengo impresora: el mensajero las imprime\"."
+                                    }
+                                },
+                                "required": [
+                                    "entrega_courier",
+                                    "destinatario",
+                                    "entrega",
+                                    "piezas",
+                                    "servicio_id",
+                                    "pago"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "total": {
+                                                            "type": "number"
+                                                        },
+                                                        "modalidad_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "medio_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "total_piezas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "imprime_mensajero": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado",
+                                                        "total",
+                                                        "modalidad_pago",
+                                                        "medio_pago",
+                                                        "total_piezas",
+                                                        "imprime_mensajero"
+                                                    ]
+                                                },
+                                                "recojo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "El recojo donde qued\u00f3 (nuevo o el que ya exist\u00eda para ese lugar y horario); null si lo deja en sucursal.",
+                                                    "properties": {
+                                                        "solicitud_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "solicitud_id",
+                                                        "desde",
+                                                        "hasta",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                },
+                                                "enlaces": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "etiquetas": {
+                                                            "type": "string"
+                                                        },
+                                                        "guia_electronica": {
+                                                            "type": "string"
+                                                        },
+                                                        "seguimiento": {
+                                                            "type": "string",
+                                                            "description": "\"Compartir seguimiento por WhatsApp\"."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "etiquetas",
+                                                        "guia_electronica",
+                                                        "seguimiento"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "guia",
+                                                "recojo",
+                                                "qr",
+                                                "enlaces"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/qr": {
+            "get": {
+                "operationId": "tenant.cli.envios.qr",
+                "summary": "El QR de pago de una gu\u00eda (estado al d\u00eda: ESPERANDO, PAGADO, VENCIDO)",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.cli.envios.qr.nuevo",
+                "summary": "Generar el QR de pago de una gu\u00eda (el anterior vencido o sin usar se anula)",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/etiquetas": {
+            "get": {
+                "operationId": "tenant.cli.envios.etiquetas",
+                "summary": "CLI-09: etiquetas 10\u00d715 cm, una p\u00e1gina por pieza (PDF)",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/envios/{guia}/guia-electronica": {
+            "get": {
+                "operationId": "tenant.cli.envios.guia-electronica",
+                "summary": "Gu\u00eda electr\u00f3nica en media carta (PDF), con QR a la consulta p\u00fablica",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/pagos-qr/{codigo}/simular-pago": {
+            "post": {
+                "operationId": "tenant.cli.pagos-qr.simular",
+                "summary": "Solo con el proveedor simulado (desarrollo y pruebas): da por pagado un QR, como el aviso del banco",
+                "tags": [
+                    "CLI-05/09 Pre-gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -32919,7 +33895,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_152",
+                "operationId": "stageAdmin.almacen.guardarZona_160",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -33044,7 +34020,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_153",
+                "operationId": "stageAdmin.almacen.guardarZona_161",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

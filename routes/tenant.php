@@ -42,6 +42,7 @@ use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaRepar
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
 use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
+use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -168,6 +169,16 @@ Route::middleware([
             Route::get('/catalogos', [CliCatalogo::class, 'index'])->name('catalogos');
             Route::get('/zonas/ubicar', [CliCatalogo::class, 'ubicar'])->name('zonas.ubicar');
             Route::post('/cotizar', CliCotizador::class)->name('cotizar');
+
+            // CLI-05/09 Pre-guía, pago QR, etiquetas y guía electrónica
+            Route::get('/recojo/opciones', [CliEnvio::class, 'opcionesRecojo'])->name('recojo.opciones');
+            Route::post('/envios/validar', [CliEnvio::class, 'validar'])->name('envios.validar');
+            Route::post('/envios', [CliEnvio::class, 'crear'])->middleware('idempotent')->name('envios.store');
+            Route::get('/envios/{guia}/qr', [CliEnvio::class, 'qr'])->name('envios.qr');
+            Route::post('/envios/{guia}/qr', [CliEnvio::class, 'nuevoQr'])->name('envios.qr.nuevo');
+            Route::get('/envios/{guia}/etiquetas', [CliEnvio::class, 'etiquetas'])->name('envios.etiquetas');
+            Route::get('/envios/{guia}/guia-electronica', [CliEnvio::class, 'guiaElectronica'])->name('envios.guia-electronica');
+            Route::post('/pagos-qr/{codigo}/simular-pago', [CliEnvio::class, 'simularPago'])->name('pagos-qr.simular');
 
             // CLI-14 Libreta
             Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');

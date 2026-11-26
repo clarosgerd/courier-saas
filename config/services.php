@@ -63,6 +63,11 @@ return [
         'exigir_por_defecto' => (bool) env('STAGEADMIN_EXIGIR_DISPOSITIVO', true),
     ],
 
+    // StageCLI: cobros por QR. Proveedor todavía sin elegir: `simulado` mientras tanto.
+    'qr' => [
+        'driver' => env('QR_DRIVER', 'simulado'),
+    ],
+
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'meta' => [

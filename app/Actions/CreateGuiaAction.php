@@ -112,6 +112,12 @@ class CreateGuiaAction
             'external_order_id' => $data['external_order_id'] ?? null,
             'servicio_id' => $data['servicio_id'] ?? null,
             'direccion_recojo_id' => $data['direccion_recojo_id'] ?? null,
+            // StageCLI (pre-guía del cliente): quién la armó, ventana de entrega pedida, cómo paga y datos
+            // para el mensajero y la factura.
+            ...collect($data)->only([
+                'cliente_usuario_id', 'ventana_desde', 'ventana_hasta', 'permite_cambios_destinatario', 'fecha_estimada',
+                'descripcion', 'medio_pago_previsto', 'imprime_mensajero', 'nota_recojo', 'factura_datos',
+            ])->filter(fn ($v) => $v !== null)->all(),
         ]);
 
         foreach ($piezas as $i => $pieza) {
