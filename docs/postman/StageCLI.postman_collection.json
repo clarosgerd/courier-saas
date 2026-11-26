@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageCLI API",
-        "_postman_id": "4d3167f2-c63f-4f65-bf8c-1ed6b7ac825c",
+        "_postman_id": "4b0f1f70-fe87-49c2-bff2-8cb81be94155",
         "description": "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagecli` desde `storage/openapi/stagecli-api.json`. Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -2890,6 +2890,169 @@
                                     "description": null
                                 }
                             ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Integraciones · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/integraciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "integraciones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Integraciones · Api keys · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/integraciones/api-keys",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "integraciones",
+                                "api-keys"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nombre\": \"Nombre\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Integraciones · Api keys · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/integraciones/api-keys/:key",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "integraciones",
+                                "api-keys",
+                                ":key"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "key",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Integraciones · Webhook",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/integraciones/webhook",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "integraciones",
+                                "webhook"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"url\": \"https://ejemplo.test/archivo.pdf\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Integraciones · Webhook · Probar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/integraciones/webhook/probar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "integraciones",
+                                "webhook",
+                                "probar"
+                            ],
+                            "variable": [],
                             "query": []
                         },
                         "description": null

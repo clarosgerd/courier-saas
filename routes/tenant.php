@@ -49,6 +49,7 @@ use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
 use App\Http\Controllers\StageCli\CuentaController as CliCuenta;
 use App\Http\Controllers\StageCli\DevolucionController as CliDevolucion;
 use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
+use App\Http\Controllers\StageCli\IntegracionesController as CliIntegraciones;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageCli\MisEnviosController as CliMisEnvios;
 use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
@@ -228,6 +229,11 @@ Route::middleware([
             Route::get('/sesiones', [CliPerfil::class, 'sesiones'])->name('sesiones.index');
             Route::post('/sesiones/cerrar-otras', [CliPerfil::class, 'cerrarOtras'])->name('sesiones.cerrar-otras');
             Route::delete('/sesiones/{sesion}', [CliPerfil::class, 'cerrarSesion'])->whereNumber('sesion')->name('sesiones.destroy');
+            Route::get('/integraciones', [CliIntegraciones::class, 'show'])->name('integraciones.show');
+            Route::post('/integraciones/api-keys', [CliIntegraciones::class, 'crearKey'])->name('integraciones.api-keys.store');
+            Route::delete('/integraciones/api-keys/{key}', [CliIntegraciones::class, 'revocarKey'])->whereNumber('key')->name('integraciones.api-keys.destroy');
+            Route::put('/integraciones/webhook', [CliIntegraciones::class, 'webhook'])->name('integraciones.webhook');
+            Route::post('/integraciones/webhook/probar', [CliIntegraciones::class, 'probarWebhook'])->name('integraciones.webhook.probar');
 
             // CLI-13 Carga masiva desde Excel
             Route::get('/cargas-masivas/plantilla', [CliCargaMasiva::class, 'plantilla'])->name('cargas-masivas.plantilla');
