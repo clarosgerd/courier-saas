@@ -41,6 +41,7 @@ use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
+use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -166,6 +167,7 @@ Route::middleware([
             Route::post('/logout', [CliAcceso::class, 'logout'])->name('logout');
             Route::get('/catalogos', [CliCatalogo::class, 'index'])->name('catalogos');
             Route::get('/zonas/ubicar', [CliCatalogo::class, 'ubicar'])->name('zonas.ubicar');
+            Route::post('/cotizar', CliCotizador::class)->name('cotizar');
 
             // CLI-14 Libreta
             Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');

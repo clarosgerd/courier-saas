@@ -36,6 +36,9 @@
             "name": "ADM-04 Usuarios y roles"
         },
         {
+            "name": "CLI-04 Cotizador"
+        },
+        {
             "name": "ADM-05 Personal y mensajeros"
         },
         {
@@ -7569,6 +7572,455 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/cotizar": {
+            "post": {
+                "operationId": "tenant.cli.cotizar",
+                "tags": [
+                    "CLI-04 Cotizador"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "origen": {
+                                        "type": "object",
+                                        "description": "Ciudad, una direcci\u00f3n propia (recojo) o la sucursal donde lo deja.",
+                                        "properties": {
+                                            "ciudad_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "direccion_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "sucursal_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "destino": {
+                                        "type": "object",
+                                        "description": "Ciudad (y opcionalmente el punto en el mapa), una direcci\u00f3n de la libreta o la sucursal donde retira.",
+                                        "properties": {
+                                            "ciudad_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "direccion_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "lat": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": -90,
+                                                "maximum": 90
+                                            },
+                                            "lng": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": -180,
+                                                "maximum": 180
+                                            },
+                                            "sucursal_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "description": "`cantidad` repite la pieza (piezas iguales). Un SOBRE no lleva medidas.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tipo_embalaje": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number",
+                                                    "maximum": 99999
+                                                },
+                                                "largo_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "maximum": 9999
+                                                },
+                                                "ancho_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "maximum": 9999
+                                                },
+                                                "alto_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "maximum": 9999
+                                                },
+                                                "cantidad": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maximum": 99
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        }
+                                    },
+                                    "seguro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "ELECTRONICO, FRAGIL o GENERAL.",
+                                        "properties": {
+                                            "categoria": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "ELECTRONICO",
+                                                    "FRAGIL",
+                                                    "GENERAL"
+                                                ]
+                                            },
+                                            "valor_asegurado": {
+                                                "type": "number",
+                                                "minimum": 0.01
+                                            }
+                                        },
+                                        "required": [
+                                            "categoria",
+                                            "valor_asegurado"
+                                        ]
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "description": "COD suma el recargo por contra entrega.",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT",
+                                            "COD",
+                                            "CREDITO"
+                                        ]
+                                    },
+                                    "monto_cod": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Obligatorio con COD."
+                                    },
+                                    "servicio_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Solo ese servicio (al recalcular en el paso 3 de la pre-gu\u00eda)."
+                                    }
+                                },
+                                "required": [
+                                    "origen",
+                                    "destino",
+                                    "piezas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "origen": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "ciudad": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "nombre"
+                                                            ]
+                                                        },
+                                                        "sucursal_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ciudad",
+                                                        "sucursal_id"
+                                                    ]
+                                                },
+                                                "destino": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "ciudad": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "nombre"
+                                                            ]
+                                                        },
+                                                        "zona": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                },
+                                                                "es_extendida": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "nombre",
+                                                                "es_extendida"
+                                                            ]
+                                                        },
+                                                        "cobertura": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ciudad",
+                                                        "zona",
+                                                        "cobertura"
+                                                    ]
+                                                },
+                                                "servicios": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "servicio": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "ambito": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "horas_compromiso": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "codigo",
+                                                                    "nombre",
+                                                                    "ambito",
+                                                                    "horas_compromiso"
+                                                                ]
+                                                            },
+                                                            "disponible": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "null; SIN_TARIFA (no hace esa ruta), SIN_SEGURO (no admite seguro) o SIN_COBERTURA (\"No llegamos a esa zona todav\u00eda\").",
+                                                                "enum": [
+                                                                    "SIN_COBERTURA",
+                                                                    "SIN_SEGURO",
+                                                                    null
+                                                                ]
+                                                            },
+                                                            "total": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "desglose": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "flete": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "recargos": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "codigo": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "nombre": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "importe": {}
+                                                                            },
+                                                                            "required": [
+                                                                                "codigo",
+                                                                                "nombre",
+                                                                                "importe"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "seguro": {}
+                                                                },
+                                                                "required": [
+                                                                    "flete",
+                                                                    "recargos",
+                                                                    "seguro"
+                                                                ]
+                                                            },
+                                                            "peso_real_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "peso_volumetrico_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_tarifable_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "cantidad_piezas": {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                            },
+                                                            "fecha_estimada": {
+                                                                "type": "null",
+                                                                "description": "YYYY-MM-DD (\"Llega el jueves 21\"); null si el servicio no tiene plazo comprometido."
+                                                            },
+                                                            "zona_extendida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "servicio",
+                                                            "disponible",
+                                                            "motivo",
+                                                            "total",
+                                                            "desglose",
+                                                            "peso_real_kg",
+                                                            "peso_volumetrico_kg",
+                                                            "peso_tarifable_kg",
+                                                            "cantidad_piezas",
+                                                            "fecha_estimada",
+                                                            "zona_extendida"
+                                                        ]
+                                                    }
+                                                },
+                                                "nota": {
+                                                    "type": "string",
+                                                    "const": "Cobramos el mayor entre el peso real y el volum\u00e9trico (largo \u00d7 ancho \u00d7 alto \u00f7 factor del servicio), redondeado al medio kilo hacia arriba."
+                                                }
+                                            },
+                                            "required": [
+                                                "origen",
+                                                "destino",
+                                                "servicios",
+                                                "nota"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -32467,7 +32919,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_151",
+                "operationId": "stageAdmin.almacen.guardarZona_152",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -32592,7 +33044,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_152",
+                "operationId": "stageAdmin.almacen.guardarZona_153",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

@@ -10,11 +10,9 @@ use App\Models\Cliente;
 use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
 use App\Models\Pago;
-use App\Models\Pieza;
 use App\Models\Servicio;
 use App\Models\User;
-use App\Support\Seguros\SeguroResolver;
-use App\Support\Tarifas\TarifaResolver;
+use App\Support\Tarifas\CotizadorEnvio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -34,42 +32,23 @@ class AdmitirEnvioAction
 {
     public function __construct(
         private CreateGuiaAction $guias = new CreateGuiaAction,
-        private TarifaResolver $tarifas = new TarifaResolver,
-        private SeguroResolver $seguros = new SeguroResolver,
+        private CotizadorEnvio $cotizador = new CotizadorEnvio,
         private FacturarCobroAction $facturacion = new FacturarCobroAction,
     ) {}
 
     /** Precio antes de admitir: flete + recargos + seguro, con el mismo motor que la guía real. */
     public function cotizar(array $d, Branch $sucursal): array
     {
-        $guia = new Guia([
-            'cliente_id' => $d['cliente_id'], 'servicio_id' => $d['servicio_id'],
+        return $this->cotizador->cotizar([
+            'cliente' => Cliente::find($d['cliente_id']), 'servicio' => Servicio::find($d['servicio_id']),
             'ciudad_origen_id' => $sucursal->ciudad_id, 'ciudad_destino_id' => $this->ciudadDestinoId($d),
             'modalidad_pago' => $d['modalidad_pago'], 'monto_cod' => $d['monto_cod'] ?? 0,
             // Para el recargo "zona extendida": dónde se entrega (dirección registrada o punto).
             'direccion_entrega_id' => $d['destinatario']['direccion_id'] ?? null,
             'punto_entrega' => $this->punto($d),
+            'piezas' => CreateGuiaAction::piezasDe($d),
+            'seguro' => $d['seguro'] ?? null,
         ]);
-        $guia->setRelation('piezas', collect(CreateGuiaAction::piezasDe($d))->map(fn (array $p) => new Pieza($p)));
-        $guia->setRelation('cliente', Cliente::find($d['cliente_id']));
-        $guia->setRelation('servicio', Servicio::find($d['servicio_id']));
-
-        $calculo = $this->tarifas->resolve($guia);
-        $seguro = ! empty($d['seguro']) ? $this->seguros->calcularPrima($d['seguro']['categoria'], (float) $d['seguro']['valor_asegurado'])['prima'] : 0.0;
-
-        return [
-            'tiene_tarifa' => $calculo['flete'] > 0,
-            'flete' => $calculo['flete'],
-            'recargos' => $calculo['detalle_recargos'],
-            'importe_recargos' => $calculo['recargos'],
-            'seguro' => $seguro,
-            'total' => round($calculo['flete'] + $calculo['recargos'] + $seguro, 2),
-            'cantidad_piezas' => $guia->piezas->count(),
-            'peso_real_kg' => round((float) $guia->piezas->sum('peso_kg'), 2),
-            'peso_volumetrico_kg' => $calculo['peso_volumetrico_kg'],
-            'peso_tarifable_kg' => $calculo['peso_tarifable_kg'],
-            'monto_cod' => (float) ($d['monto_cod'] ?? 0),
-        ];
     }
 
     /** @return array{guia: Guia, pago: ?Pago, cambio: ?float, cotizacion: array} */

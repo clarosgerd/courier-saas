@@ -24,7 +24,7 @@ class StageCliContractTest extends TestCase
         $paths = array_keys($doc['paths']);
 
         foreach (['/cli/acceso/codigo', '/cli/acceso', '/cli/registro', '/cli/registro/verificar', '/cli/me', '/cli/logout',
-            '/cli/catalogos', '/cli/zonas/ubicar', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
+            '/cli/catalogos', '/cli/zonas/ubicar', '/cli/cotizar', '/cli/direcciones', '/cli/direcciones/{direccion}/adjuntos', '/cli/destinatarios',
             '/cli/destinatarios/{destinatario}/direcciones'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageCLI");
         }
@@ -38,7 +38,7 @@ class StageCliContractTest extends TestCase
         }
         $this->assertArrayNotHasKey('security', $doc['paths']['/cli/me']['get']);
 
-        foreach (['/cli/direcciones' => ['ciudad_id', 'calle', 'lat', 'lng', 'horario_recepcion'], '/cli/destinatarios' => ['nombre', 'celular', 'direcciones']] as $path => $campos) {
+        foreach (['/cli/cotizar' => ['origen', 'destino', 'piezas', 'seguro'], '/cli/direcciones' => ['ciudad_id', 'calle', 'lat', 'lng', 'horario_recepcion'], '/cli/destinatarios' => ['nombre', 'celular', 'direcciones']] as $path => $campos) {
             $body = $doc['paths'][$path]['post']['requestBody']['content']['application/json']['schema']['properties'] ?? [];
             foreach ($campos as $campo) {
                 $this->assertArrayHasKey($campo, $body, "POST {$path}: falta '{$campo}'");
