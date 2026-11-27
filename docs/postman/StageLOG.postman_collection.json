@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "d6961df4-ecb2-47ab-be11-13fd2825491b",
+        "_postman_id": "f729792e-8182-417e-a85f-b763ed6da46f",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -1305,6 +1305,369 @@
             ]
         },
         {
+            "name": "LOG-11 Red de hubs y tramos",
+            "item": [
+                {
+                    "name": "Log · Red · Mapa",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Red · Simular",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/simular?origen_id=1&destino_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "simular"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "origen_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "destino_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Red · Tramos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/tramos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "tramos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "origen_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "destino_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "transportista_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": "Sin el filtro, todos.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Red · Tramos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/tramos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "tramos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"transportista_id\": 1,\n    \"sucursal_origen_id\": 1,\n    \"sucursal_destino_id\": 1,\n    \"dias_semana\": [\n        1\n    ],\n    \"hora_salida\": \"09:00\",\n    \"hora_corte\": \"09:00\",\n    \"minutos_transito\": 1,\n    \"costo\": 10.5,\n    \"vigente_desde\": \"2026-11-27\",\n    \"vigente_hasta\": \"2026-11-27\",\n    \"activo\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Red · Tramos · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/tramos/:itinerario",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "tramos",
+                                ":itinerario"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "itinerario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"transportista_id\": 1,\n    \"sucursal_origen_id\": 1,\n    \"sucursal_destino_id\": 1,\n    \"hora_salida\": \"09:00\",\n    \"hora_corte\": \"09:00\",\n    \"minutos_transito\": 1,\n    \"costo\": 10.5,\n    \"vigente_desde\": \"2026-11-27\",\n    \"vigente_hasta\": \"2026-11-27\",\n    \"activo\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Red · Tramos · Desactivar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/tramos/:itinerario/desactivar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "tramos",
+                                ":itinerario",
+                                "desactivar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "itinerario",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"replanificar\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Red · Transportistas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/transportistas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "transportistas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Red · Transportistas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/transportistas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "transportistas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"abreviatura\": \"Abreviatura\",\n    \"tipo_transporte\": \"Tipo transporte\",\n    \"nit\": \"Nit\",\n    \"telefono\": \"70000000\",\n    \"contacto\": \"Contacto\",\n    \"direccion\": \"Direccion\",\n    \"activo\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Red · Transportistas · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/red/transportistas/:transportista",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "red",
+                                "transportistas",
+                                ":transportista"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "transportista",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"abreviatura\": \"Abreviatura\",\n    \"tipo_transporte\": \"Tipo transporte\",\n    \"nit\": \"Nit\",\n    \"telefono\": \"70000000\",\n    \"contacto\": \"Contacto\",\n    \"direccion\": \"Direccion\",\n    \"activo\": true\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Excepciones (bandeja)",
             "item": [
                 {
@@ -1582,7 +1945,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_27",
+                    "name": "StageAdmin · Almacen · GuardarZona_36",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1628,7 +1991,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_28",
+                    "name": "StageAdmin · Almacen · GuardarZona_37",
                     "request": {
                         "method": "PATCH",
                         "header": [

@@ -275,8 +275,8 @@ class RolesPorSucursalTest extends StageAdminTestCase
             $lpb = Ciudad::where('codigo', 'LPB')->first();
             $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
             $lpz = Branch::create(['abreviatura' => 'LPZ', 'name' => 'La Paz', 'city' => $lpb->nombre, 'ciudad_id' => $lpb->id, 'address' => 'y']);
-            // Una guía con origen en cada sucursal.
-            foreach ([[$scz, $vvi, $lpb], [$lpz, $lpb, $vvi]] as [$s, $o, $d]) {
+            // Una guía con origen en cada sucursal, más una local de Santa Cruz (las otras dos van de una a otra).
+            foreach ([[$scz, $vvi, $lpb], [$lpz, $lpb, $vvi], [$scz, $vvi, $vvi]] as [$s, $o, $d]) {
                 (new CreateGuiaAction)->handle(['branch_id' => $s->id, 'sender_name' => 'A', 'sender_phone' => '7', 'sender_address' => 'x',
                     'recipient_name' => 'B', 'recipient_phone' => '7', 'recipient_address' => 'y', 'origin_city' => $o->nombre, 'destination_city' => $d->nombre]);
             }
@@ -292,18 +292,18 @@ class RolesPorSucursalTest extends StageAdminTestCase
         $t = "{$this->base}/admin/tablero";
         $r = "{$this->base}/admin/reportes";
 
-        // La empresa entera para el admin; una sola sucursal (la suya, sola) para "una".
-        $this->como($admin)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 2);
+        // La empresa entera para el admin; una sola sucursal (la suya, sola) para "una": lo que sale y lo que llega a La Paz.
+        $this->como($admin)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 3);
         $tUna = $this->token('una@sa-rp.test');
-        $this->como($tUna)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 1);
+        $this->como($tUna)->getJson($t)->assertOk()->assertJsonPath('data.kpis.envios.valor', 2);
         $this->como($tUna)->getJson("{$t}?sucursal_id={$scz}")->assertForbidden();
-        $this->como($tUna)->getJson("{$r}/envios-periodo")->assertOk()->assertJsonCount(1, 'data.filas');
+        $this->como($tUna)->getJson("{$r}/envios-periodo")->assertOk()->assertJsonCount(2, 'data.filas');
         $this->como($tUna)->get("{$r}/envios-periodo/exportar?sucursal_id={$scz}")->assertForbidden();
 
         // Con varias sucursales hay que elegir una.
         $tDos = $this->token('dos@sa-rp.test');
         $this->como($tDos)->getJson($t)->assertUnprocessable()->assertJsonValidationErrors('sucursal_id');
-        $this->como($tDos)->getJson("{$t}?sucursal_id={$scz}")->assertOk()->assertJsonPath('data.kpis.envios.valor', 1);
+        $this->como($tDos)->getJson("{$t}?sucursal_id={$scz}")->assertOk()->assertJsonPath('data.kpis.envios.valor', 3);
         $this->como($tDos)->getJson("{$r}/envios-periodo")->assertUnprocessable()->assertJsonValidationErrors('sucursal_id');
 
         // Programados: el de "una" queda en La Paz; no ve ni toca los de toda la empresa.

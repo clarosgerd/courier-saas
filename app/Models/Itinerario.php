@@ -11,7 +11,7 @@ class Itinerario extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['transportista_id', 'sucursal_origen_id', 'sucursal_destino_id', 'dias_semana', 'hora_salida', 'hora_corte', 'minutos_transito', 'vigente_desde', 'vigente_hasta', 'activo'];
+    protected $fillable = ['transportista_id', 'sucursal_origen_id', 'sucursal_destino_id', 'dias_semana', 'hora_salida', 'hora_corte', 'minutos_transito', 'vigente_desde', 'vigente_hasta', 'activo', 'costo'];
 
     protected function casts(): array
     {

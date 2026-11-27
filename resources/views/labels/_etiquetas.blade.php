@@ -1,6 +1,10 @@
 {{-- Una etiqueta (página 4x6") por pieza de la guía: cada bulto lleva su propio código. --}}
     @foreach ($etiquetas as ['pieza' => $pieza, 'qrDataUri' => $qrDataUri])
     <div class="etiqueta">
+        @if ($guia->codigo_ruteo)
+        {{-- LOG-11: ciudad destino · hub de tránsito · zona, para clasificar sin consultar el sistema. --}}
+        <div class="ruteo">{{ $guia->codigo_ruteo }}</div>
+        @endif
         <div class="tracking">{{ $pieza->codigo }}</div>
         <div class="bulto">Bulto {{ $pieza->nro_pieza }} de {{ $guia->total_piezas }}@if ($pieza->peso_kg) · {{ rtrim(rtrim(number_format((float) $pieza->peso_kg, 2), '0'), '.') }} kg @endif</div>
         <div class="qr"><img src="{{ $qrDataUri }}" width="130" height="130"></div>

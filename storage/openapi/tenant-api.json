@@ -69,6 +69,9 @@
             "name": "ADM-10 Clientes"
         },
         {
+            "name": "LOG-11 Red de hubs y tramos"
+        },
+        {
             "name": "CLI-03/11/12 Mis env\u00edos"
         },
         {
@@ -7759,6 +7762,7 @@
                                                                         "manifiesto.gestionar",
                                                                         "torre.ver",
                                                                         "recojo.asignar",
+                                                                        "red.configurar",
                                                                         "chat.central",
                                                                         "excepcion.gestionar",
                                                                         "gps.reportar",
@@ -7796,6 +7800,7 @@
                                                                         "Armar, despachar y recibir manifiestos.",
                                                                         "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
                                                                         "StageLOG \u00b7 Recojos: bolsa, asignar a mensajeros (manual o autom\u00e1tica), reprogramar, cancelar y aprobar horarios especiales.",
+                                                                        "StageLOG \u00b7 Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.",
                                                                         "Chat con los mensajeros (lado central).",
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
@@ -7931,6 +7936,7 @@
                                                                                     "manifiesto.gestionar",
                                                                                     "torre.ver",
                                                                                     "recojo.asignar",
+                                                                                    "red.configurar",
                                                                                     "chat.central",
                                                                                     "excepcion.gestionar",
                                                                                     "gps.reportar",
@@ -8032,6 +8038,7 @@
                                                 "manifiesto.gestionar",
                                                 "torre.ver",
                                                 "recojo.asignar",
+                                                "red.configurar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -8153,6 +8160,7 @@
                                                                                 "manifiesto.gestionar",
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
+                                                                                "red.configurar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -8319,6 +8327,7 @@
                                                                                 "manifiesto.gestionar",
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
+                                                                                "red.configurar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -8461,6 +8470,7 @@
                                                 "manifiesto.gestionar",
                                                 "torre.ver",
                                                 "recojo.asignar",
+                                                "red.configurar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -8573,6 +8583,7 @@
                                                                                 "manifiesto.gestionar",
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
+                                                                                "red.configurar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -30906,6 +30917,1526 @@
                 }
             }
         },
+        "/log/red": {
+            "get": {
+                "operationId": "tenant.log.red.mapa",
+                "summary": "Vista mapa: nodos y tramos activos agrupados por origen \u2192 destino",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "nodos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "es_hub": {
+                                                                "type": "boolean",
+                                                                "description": "Hub de tr\u00e1nsito (cuadrado grande en el mapa)."
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre",
+                                                            "tipo",
+                                                            "es_hub",
+                                                            "lat",
+                                                            "lng"
+                                                        ]
+                                                    }
+                                                },
+                                                "tramos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "origen_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "destino_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "itinerarios": {
+                                                                "type": "integer"
+                                                            },
+                                                            "salidas_semana": {
+                                                                "type": "integer",
+                                                                "description": "Salidas por semana: el grosor de la l\u00ednea."
+                                                            },
+                                                            "minutos_transito_min": {
+                                                                "type": "integer"
+                                                            },
+                                                            "transportistas": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "origen_id",
+                                                            "destino_id",
+                                                            "itinerarios",
+                                                            "salidas_semana",
+                                                            "minutos_transito_min",
+                                                            "transportistas"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "nodos",
+                                                "tramos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/simular": {
+            "get": {
+                "operationId": "tenant.log.red.simular",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "origen_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "destino_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "camino": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "\"SCZ \u2192 HUB CBB \u2192 LPZ\""
+                                                },
+                                                "sin_camino": {
+                                                    "type": "boolean"
+                                                },
+                                                "tramos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "orden": {
+                                                                "type": "integer"
+                                                            },
+                                                            "desde": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "abreviatura": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "es_hub": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "texto": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "abreviatura",
+                                                                    "es_hub",
+                                                                    "texto"
+                                                                ]
+                                                            },
+                                                            "hasta": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "abreviatura": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "es_hub": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "texto": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "abreviatura",
+                                                                    "es_hub",
+                                                                    "texto"
+                                                                ]
+                                                            },
+                                                            "itinerario_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "transportista": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "minutos_transito": {
+                                                                "type": "integer"
+                                                            },
+                                                            "corte": {
+                                                                "type": "null"
+                                                            },
+                                                            "eta_salida": {
+                                                                "type": "null"
+                                                            },
+                                                            "eta_llegada": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "orden",
+                                                            "desde",
+                                                            "hasta",
+                                                            "itinerario_id",
+                                                            "transportista",
+                                                            "minutos_transito",
+                                                            "corte",
+                                                            "eta_salida",
+                                                            "eta_llegada"
+                                                        ]
+                                                    }
+                                                },
+                                                "minutos_total": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada": {
+                                                    "type": "null"
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Si se registra ahora."
+                                                },
+                                                "codigo_ruteo": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Ciudad destino \u00b7 hub (la zona de reparto se suma con la direcci\u00f3n de la gu\u00eda)."
+                                                }
+                                            },
+                                            "required": [
+                                                "camino",
+                                                "sin_camino",
+                                                "tramos",
+                                                "minutos_total",
+                                                "llegada",
+                                                "fecha_estimada",
+                                                "codigo_ruteo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/tramos": {
+            "get": {
+                "operationId": "tenant.log.red.tramos.index",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "origen_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "destino_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "transportista_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "Sin el filtro, todos.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "destino": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "transportista": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "abreviatura"
+                                                        ]
+                                                    },
+                                                    "dias_semana": {
+                                                        "type": "string"
+                                                    },
+                                                    "salida": {
+                                                        "type": "string"
+                                                    },
+                                                    "corte": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutos_transito": {
+                                                        "type": "integer"
+                                                    },
+                                                    "costo": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "vigente_desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "vigente_hasta": {
+                                                        "type": "string"
+                                                    },
+                                                    "activo": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "guias_activas": {
+                                                        "type": "integer",
+                                                        "description": "Gu\u00edas en curso con este tramo pendiente o en viaje (desactivarlo las replanifica)."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "origen",
+                                                    "destino",
+                                                    "transportista",
+                                                    "dias_semana",
+                                                    "salida",
+                                                    "corte",
+                                                    "minutos_transito",
+                                                    "costo",
+                                                    "vigente_desde",
+                                                    "vigente_hasta",
+                                                    "activo",
+                                                    "guias_activas"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.red.tramos.store",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "transportista_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_origen_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "dias_semana": {
+                                        "type": "array",
+                                        "description": "D\u00edas ISO: 1 = lunes \u2026 7 = domingo.",
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 7
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "uniqueItems": true
+                                    },
+                                    "hora_salida": {
+                                        "type": "string"
+                                    },
+                                    "hora_corte": {
+                                        "type": "string",
+                                        "description": "Hasta qu\u00e9 hora se recibe carga para esa salida (el mismo d\u00eda)."
+                                    },
+                                    "minutos_transito": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20160
+                                    },
+                                    "costo": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 99999999
+                                    },
+                                    "vigente_desde": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "vigente_hasta": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "transportista_id",
+                                    "sucursal_origen_id",
+                                    "sucursal_destino_id",
+                                    "dias_semana",
+                                    "hora_salida",
+                                    "hora_corte",
+                                    "minutos_transito"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "transportista": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "abreviatura"
+                                                    ]
+                                                },
+                                                "dias_semana": {
+                                                    "type": "string"
+                                                },
+                                                "salida": {
+                                                    "type": "string"
+                                                },
+                                                "corte": {
+                                                    "type": "string"
+                                                },
+                                                "minutos_transito": {
+                                                    "type": "integer"
+                                                },
+                                                "costo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": "string"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias_activas": {
+                                                    "type": "integer",
+                                                    "description": "Gu\u00edas en curso con este tramo pendiente o en viaje (desactivarlo las replanifica).",
+                                                    "const": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "origen",
+                                                "destino",
+                                                "transportista",
+                                                "dias_semana",
+                                                "salida",
+                                                "corte",
+                                                "minutos_transito",
+                                                "costo",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "activo",
+                                                "guias_activas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/tramos/{itinerario}": {
+            "patch": {
+                "operationId": "tenant.log.red.tramos.update",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "itinerario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "transportista_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_origen_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "dias_semana": {
+                                        "type": "array",
+                                        "description": "D\u00edas ISO: 1 = lunes \u2026 7 = domingo.",
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 7
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "uniqueItems": true
+                                    },
+                                    "hora_salida": {
+                                        "type": "string"
+                                    },
+                                    "hora_corte": {
+                                        "type": "string",
+                                        "description": "Hasta qu\u00e9 hora se recibe carga para esa salida (el mismo d\u00eda)."
+                                    },
+                                    "minutos_transito": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20160
+                                    },
+                                    "costo": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 99999999
+                                    },
+                                    "vigente_desde": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "vigente_hasta": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "transportista": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "abreviatura"
+                                                    ]
+                                                },
+                                                "dias_semana": {
+                                                    "type": "string"
+                                                },
+                                                "salida": {
+                                                    "type": "string"
+                                                },
+                                                "corte": {
+                                                    "type": "string"
+                                                },
+                                                "minutos_transito": {
+                                                    "type": "integer"
+                                                },
+                                                "costo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": "string"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "guias_activas": {
+                                                    "type": "integer",
+                                                    "description": "Gu\u00edas en curso con este tramo pendiente o en viaje (desactivarlo las replanifica)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "origen",
+                                                "destino",
+                                                "transportista",
+                                                "dias_semana",
+                                                "salida",
+                                                "corte",
+                                                "minutos_transito",
+                                                "costo",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "activo",
+                                                "guias_activas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/tramos/{itinerario}/desactivar": {
+            "post": {
+                "operationId": "tenant.log.red.tramos.desactivar",
+                "summary": "Desactivar un tramo: las gu\u00edas en curso que lo ten\u00edan pendiente se replanifican por otro camino\n(`replanificar: false` para no tocarlas). Responde cu\u00e1ntas gu\u00edas activas lo usaban",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "itinerario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "replanificar": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tramo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "abreviatura": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "abreviatura",
+                                                                "nombre"
+                                                            ]
+                                                        },
+                                                        "destino": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "abreviatura": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "abreviatura",
+                                                                "nombre"
+                                                            ]
+                                                        },
+                                                        "transportista": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                },
+                                                                "abreviatura": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "nombre",
+                                                                "abreviatura"
+                                                            ]
+                                                        },
+                                                        "dias_semana": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida": {
+                                                            "type": "string"
+                                                        },
+                                                        "corte": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos_transito": {
+                                                            "type": "integer"
+                                                        },
+                                                        "costo": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vigente_desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "vigente_hasta": {
+                                                            "type": "string"
+                                                        },
+                                                        "activo": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "guias_activas": {
+                                                            "type": "integer",
+                                                            "description": "Gu\u00edas en curso con este tramo pendiente o en viaje (desactivarlo las replanifica).",
+                                                            "const": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "origen",
+                                                        "destino",
+                                                        "transportista",
+                                                        "dias_semana",
+                                                        "salida",
+                                                        "corte",
+                                                        "minutos_transito",
+                                                        "costo",
+                                                        "vigente_desde",
+                                                        "vigente_hasta",
+                                                        "activo",
+                                                        "guias_activas"
+                                                    ]
+                                                },
+                                                "guias_activas": {
+                                                    "type": "integer"
+                                                },
+                                                "replanificadas": {
+                                                    "type": "integer"
+                                                },
+                                                "sin_camino": {
+                                                    "type": "array",
+                                                    "description": "Gu\u00edas que se quedaron sin camino a su destino (revisar la red).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "tramo",
+                                                "guias_activas",
+                                                "replanificadas",
+                                                "sin_camino"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/transportistas": {
+            "get": {
+                "operationId": "tenant.log.red.transportistas.index",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "transportistas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_transporte": {
+                                                                "type": "string"
+                                                            },
+                                                            "nit": {
+                                                                "type": "string"
+                                                            },
+                                                            "telefono": {
+                                                                "type": "string"
+                                                            },
+                                                            "contacto": {
+                                                                "type": "string"
+                                                            },
+                                                            "direccion": {
+                                                                "type": "string"
+                                                            },
+                                                            "activo": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "tramos_activos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "abreviatura",
+                                                            "tipo_transporte",
+                                                            "nit",
+                                                            "telefono",
+                                                            "contacto",
+                                                            "direccion",
+                                                            "activo",
+                                                            "tramos_activos"
+                                                        ]
+                                                    }
+                                                },
+                                                "tipos": {
+                                                    "type": "array",
+                                                    "description": "Para el selector de tipo.",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "transportistas",
+                                                "tipos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.red.transportistas.store",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "abreviatura": {
+                                        "type": "string",
+                                        "maxLength": 12
+                                    },
+                                    "tipo_transporte": {
+                                        "type": "string"
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "telefono": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "contacto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "direccion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "abreviatura",
+                                    "tipo_transporte"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "abreviatura": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "contacto": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": "string"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "tramos_activos": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "abreviatura",
+                                                "tipo_transporte",
+                                                "nit",
+                                                "telefono",
+                                                "contacto",
+                                                "direccion",
+                                                "activo",
+                                                "tramos_activos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/transportistas/{transportista}": {
+            "patch": {
+                "operationId": "tenant.log.red.transportistas.update",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "transportista",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "abreviatura": {
+                                        "type": "string",
+                                        "maxLength": 12
+                                    },
+                                    "tipo_transporte": {
+                                        "type": "string"
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "telefono": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "contacto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "direccion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    },
+                                    "activo": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "abreviatura": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "contacto": {
+                                                    "type": "string"
+                                                },
+                                                "direccion": {
+                                                    "type": "string"
+                                                },
+                                                "activo": {
+                                                    "type": "boolean"
+                                                },
+                                                "tramos_activos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "abreviatura",
+                                                "tipo_transporte",
+                                                "nit",
+                                                "telefono",
+                                                "contacto",
+                                                "direccion",
+                                                "activo",
+                                                "tramos_activos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/cuentas-corrientes": {
             "get": {
                 "operationId": "tenant.cuentas-corrientes.index",
@@ -47387,7 +48918,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_233",
+                "operationId": "stageAdmin.almacen.guardarZona_242",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -47512,7 +49043,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_234",
+                "operationId": "stageAdmin.almacen.guardarZona_243",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

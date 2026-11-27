@@ -9,6 +9,7 @@ use App\Models\Guia;
 use App\Models\GuiaSeguro;
 use App\Models\Pieza;
 use App\Support\Guias\ResuelveUbicacionGuia;
+use App\Support\Log\RedTramos;
 use App\Support\Seguros\SeguroResolver;
 use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Support\Carbon;
@@ -94,7 +95,7 @@ class CreateGuiaAction
             ], fn ($v) => $v !== null),
             'sucursal_origen_id' => $sucursalId,
             // "Retira en sucursal": la guía va a esa sucursal; si no, sigue el valor de siempre.
-            'sucursal_destino_id' => $sucursalRetiroId ?? $sucursalId,
+            'sucursal_destino_id' => $sucursalRetiroId ?? $this->sucursalDestino($sucursalId, $data['destination_city'] ?? null),
             'sucursal_retiro_id' => $sucursalRetiroId,
             'contacto_destino_id' => $data['contacto_destino_id'] ?? null,
             // Dónde se entrega: la dirección registrada y/o el punto [lng, lat]. La zona de reparto la
@@ -159,10 +160,29 @@ class CreateGuiaAction
             $this->confirmarPreguia($guia, $data);
         }
 
+        // LOG-11: plan de tramos por la red de hubs (ETA por tramo) y código de ruteo de la etiqueta.
+        app(RedTramos::class)->planificarGuia($guia->fresh());
+
         GuiaCreated::dispatch($guia);
         GenerateGuiaLabel::dispatch($guia);
 
         return $guia->fresh();
+    }
+
+    /**
+     * Sucursal de destino: la de la ciudad destino si es otra ciudad (la oficina primero); si no hay
+     * sucursal ahí, o es la misma ciudad, la de origen (la entrega sale de ahí).
+     */
+    private function sucursalDestino(?int $origenId, ?string $ciudadDestino): ?int
+    {
+        // Solo si la ciudad calza con el catálogo (sin el resguardo de "la primera ciudad").
+        $ciudadId = $ciudadDestino ? DB::table('ciudad')->whereRaw('lower(nombre) = lower(?)', [$ciudadDestino])->value('id') : null;
+        if (! $ciudadId || ! $origenId || DB::table('branches')->where('id', $origenId)->value('ciudad_id') === $ciudadId) {
+            return $origenId;
+        }
+
+        return DB::table('branches')->where('ciudad_id', $ciudadId)->where('activa', true)
+            ->orderByRaw("tipo = 'OFICINA' desc")->orderBy('id')->value('id') ?? $origenId;
     }
 
     /**

@@ -59,6 +59,7 @@ use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
+use App\Http\Controllers\StageLog\RedController as LogRed;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -201,6 +202,16 @@ Route::middleware([
             Route::post('/recojos/{recojo}/desasignar', [LogRecojos::class, 'desasignar'])->whereNumber('recojo')->name('recojos.desasignar');
             Route::post('/recojos/{recojo}/reprogramar', [LogRecojos::class, 'reprogramar'])->whereNumber('recojo')->name('recojos.reprogramar');
             Route::post('/recojos/{recojo}/cancelar', [LogRecojos::class, 'cancelar'])->whereNumber('recojo')->name('recojos.cancelar');
+            // LOG-11 Red de hubs y tramos
+            Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
+            Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');
+            Route::get('/red/tramos', [LogRed::class, 'tramos'])->name('red.tramos.index');
+            Route::post('/red/tramos', [LogRed::class, 'crearTramo'])->name('red.tramos.store');
+            Route::patch('/red/tramos/{itinerario}', [LogRed::class, 'editarTramo'])->whereNumber('itinerario')->name('red.tramos.update');
+            Route::post('/red/tramos/{itinerario}/desactivar', [LogRed::class, 'desactivarTramo'])->whereNumber('itinerario')->name('red.tramos.desactivar');
+            Route::get('/red/transportistas', [LogRed::class, 'transportistas'])->name('red.transportistas.index');
+            Route::post('/red/transportistas', [LogRed::class, 'crearTransportista'])->name('red.transportistas.store');
+            Route::patch('/red/transportistas/{transportista}', [LogRed::class, 'editarTransportista'])->whereNumber('transportista')->name('red.transportistas.update');
         });
 
         // StageCLI · portal del cliente (rol `cliente`, permiso cli.portal): el cliente sale del usuario
