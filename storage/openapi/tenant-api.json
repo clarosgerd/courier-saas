@@ -51,6 +51,9 @@
             "name": "ADM-05 Personal y mensajeros"
         },
         {
+            "name": "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+        },
+        {
             "name": "ADM-06 Flota, capacidad y asignaci\u00f3n"
         },
         {
@@ -7763,6 +7766,7 @@
                                                                         "torre.ver",
                                                                         "recojo.asignar",
                                                                         "red.configurar",
+                                                                        "almacen.operar",
                                                                         "chat.central",
                                                                         "excepcion.gestionar",
                                                                         "gps.reportar",
@@ -7801,6 +7805,7 @@
                                                                         "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
                                                                         "StageLOG \u00b7 Recojos: bolsa, asignar a mensajeros (manual o autom\u00e1tica), reprogramar, cancelar y aprobar horarios especiales.",
                                                                         "StageLOG \u00b7 Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.",
+                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida) y consolidaci\u00f3n en sacas y contenedores.",
                                                                         "Chat con los mensajeros (lado central).",
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
@@ -7937,6 +7942,7 @@
                                                                                     "torre.ver",
                                                                                     "recojo.asignar",
                                                                                     "red.configurar",
+                                                                                    "almacen.operar",
                                                                                     "chat.central",
                                                                                     "excepcion.gestionar",
                                                                                     "gps.reportar",
@@ -8039,6 +8045,7 @@
                                                 "torre.ver",
                                                 "recojo.asignar",
                                                 "red.configurar",
+                                                "almacen.operar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -8161,6 +8168,7 @@
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
                                                                                 "red.configurar",
+                                                                                "almacen.operar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -8328,6 +8336,7 @@
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
                                                                                 "red.configurar",
+                                                                                "almacen.operar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -8471,6 +8480,7 @@
                                                 "torre.ver",
                                                 "recojo.asignar",
                                                 "red.configurar",
+                                                "almacen.operar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -8584,6 +8594,7 @@
                                                                                 "torre.ver",
                                                                                 "recojo.asignar",
                                                                                 "red.configurar",
+                                                                                "almacen.operar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -16148,6 +16159,1660 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/lecturas": {
+            "post": {
+                "operationId": "tenant.log.lecturas.store",
+                "description": "`resultado`: OK (verde), AJENA (rojo), DUPLICADA (\u00e1mbar), DESCONOCIDA, UBICACION (se ley\u00f3 un\nestante: queda activo) o SIN_UBICACION (en Ubicar, falta leer el estante).",
+                "summary": "Una lectura. Para seguir la misma sesi\u00f3n, mand\u00e1 la `sesion` que devolvi\u00f3 la primera; en modo\nUBICAR, la `ubicacion_id` que devolvi\u00f3 la lectura de la ubicaci\u00f3n",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "modo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "LLEGADA",
+                                            "UBICAR",
+                                            "SALIDA"
+                                        ]
+                                    },
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "sesion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "ubicacion_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "modo",
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "AJENA",
+                                                                "DUPLICADA",
+                                                                "OK"
+                                                            ]
+                                                        },
+                                                        "mensaje": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Ya la le\u00edste en esta sesi\u00f3n.",
+                                                                        "Recibida en el almac\u00e9n.",
+                                                                        "Salida del almac\u00e9n."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        "lectura_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "sesion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "pieza": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nro": {
+                                                                    "type": "string"
+                                                                },
+                                                                "de": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "peso_kg": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "guia": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "numero": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "destino": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "codigo_ruteo": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "id",
+                                                                        "numero",
+                                                                        "destino",
+                                                                        "codigo_ruteo"
+                                                                    ]
+                                                                },
+                                                                "ubicacion": {},
+                                                                "contenedor": {}
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "nro",
+                                                                "de",
+                                                                "estado",
+                                                                "peso_kg",
+                                                                "guia",
+                                                                "ubicacion",
+                                                                "contenedor"
+                                                            ]
+                                                        },
+                                                        "ubicacion": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "lectura_id",
+                                                        "sesion",
+                                                        "pieza",
+                                                        "ubicacion"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "SIN_UBICACION"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string",
+                                                            "const": "Primero le\u00e9 la ubicaci\u00f3n (estante) de esta sucursal."
+                                                        },
+                                                        "lectura_id": {
+                                                            "type": "null"
+                                                        },
+                                                        "sesion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "pieza": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nro": {
+                                                                    "type": "string"
+                                                                },
+                                                                "de": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "peso_kg": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "guia": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "numero": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "destino": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "codigo_ruteo": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "id",
+                                                                        "numero",
+                                                                        "destino",
+                                                                        "codigo_ruteo"
+                                                                    ]
+                                                                },
+                                                                "ubicacion": {},
+                                                                "contenedor": {}
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "nro",
+                                                                "de",
+                                                                "estado",
+                                                                "peso_kg",
+                                                                "guia",
+                                                                "ubicacion",
+                                                                "contenedor"
+                                                            ]
+                                                        },
+                                                        "ubicacion": {
+                                                            "type": "null"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "lectura_id",
+                                                        "sesion",
+                                                        "pieza",
+                                                        "ubicacion"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "DESCONOCIDA"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string",
+                                                            "const": "C\u00f3digo desconocido."
+                                                        },
+                                                        "lectura_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "sesion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "pieza": {
+                                                            "type": "null"
+                                                        },
+                                                        "ubicacion": {
+                                                            "type": "null"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "lectura_id",
+                                                        "sesion",
+                                                        "pieza",
+                                                        "ubicacion"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "UBICACION"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "lectura_id": {
+                                                            "type": "null"
+                                                        },
+                                                        "sesion": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "pieza": {
+                                                            "type": "null"
+                                                        },
+                                                        "ubicacion": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "lectura_id",
+                                                        "sesion",
+                                                        "pieza",
+                                                        "ubicacion"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/lecturas/sesiones/{sesion}": {
+            "get": {
+                "operationId": "tenant.log.lecturas.sesion",
+                "summary": "Lista de la sesi\u00f3n de lecturas, la m\u00e1s reciente primero",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "sesion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "resultado": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "detalle": {
+                                                        "type": "string"
+                                                    },
+                                                    "leido_en": {
+                                                        "type": "string"
+                                                    },
+                                                    "pieza": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": "string"
+                                                    },
+                                                    "destino": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo_ruteo": {
+                                                        "type": "string"
+                                                    },
+                                                    "ubicacion": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tipo",
+                                                    "resultado",
+                                                    "codigo",
+                                                    "detalle",
+                                                    "leido_en",
+                                                    "pieza",
+                                                    "guia",
+                                                    "destino",
+                                                    "codigo_ruteo",
+                                                    "ubicacion"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores": {
+            "get": {
+                "operationId": "tenant.log.contenedores.index",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "contenedores": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "destino": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "abreviatura": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "abreviatura",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "cantidad_piezas": {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "precinto": {
+                                                                "type": "string"
+                                                            },
+                                                            "cerrado_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "transporte": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                                "properties": {
+                                                                    "itinerario_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "transportista": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "salida": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "corte": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "minutos_para_corte": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "itinerario_id",
+                                                                    "transportista",
+                                                                    "salida",
+                                                                    "corte",
+                                                                    "minutos_para_corte"
+                                                                ]
+                                                            },
+                                                            "piezas": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "tipo",
+                                                            "estado",
+                                                            "destino",
+                                                            "cantidad_piezas",
+                                                            "peso_kg",
+                                                            "precinto",
+                                                            "cerrado_en",
+                                                            "transporte",
+                                                            "piezas"
+                                                        ]
+                                                    }
+                                                },
+                                                "por_consolidar": {
+                                                    "type": "array",
+                                                    "description": "Piezas en el almac\u00e9n (sin contenedor) agrupadas por la pr\u00f3xima sucursal a la que viajan.",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "contenedores",
+                                                "por_consolidar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.contenedores.store",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "SACA",
+                                            "BULTO",
+                                            "PALLET",
+                                            "ULD",
+                                            "CARRO"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "sucursal_destino_id",
+                                    "tipo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "cantidad_piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "cerrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "transporte": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                    "properties": {
+                                                        "itinerario_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "transportista": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida": {
+                                                            "type": "string"
+                                                        },
+                                                        "corte": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos_para_corte": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "itinerario_id",
+                                                        "transportista",
+                                                        "salida",
+                                                        "corte",
+                                                        "minutos_para_corte"
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "codigo_ruteo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "peso_kg",
+                                                            "destino",
+                                                            "codigo_ruteo"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo",
+                                                "estado",
+                                                "destino",
+                                                "cantidad_piezas",
+                                                "peso_kg",
+                                                "precinto",
+                                                "cerrado_en",
+                                                "transporte",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores/{contenedor}": {
+            "get": {
+                "operationId": "tenant.log.contenedores.show",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "contenedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "cantidad_piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "cerrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "transporte": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                    "properties": {
+                                                        "itinerario_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "transportista": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida": {
+                                                            "type": "string"
+                                                        },
+                                                        "corte": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos_para_corte": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "itinerario_id",
+                                                        "transportista",
+                                                        "salida",
+                                                        "corte",
+                                                        "minutos_para_corte"
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "codigo_ruteo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "peso_kg",
+                                                            "destino",
+                                                            "codigo_ruteo"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo",
+                                                "estado",
+                                                "destino",
+                                                "cantidad_piezas",
+                                                "peso_kg",
+                                                "precinto",
+                                                "cerrado_en",
+                                                "transporte",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores/{contenedor}/piezas": {
+            "post": {
+                "operationId": "tenant.log.contenedores.piezas.store",
+                "summary": "Leer una pieza dentro del contenedor (alerta NO_CORRESPONDE si su pr\u00f3ximo tramo va a otro lado; `forzar` para meterla igual)",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "contenedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "forzar": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "contenedor": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "abreviatura": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "abreviatura",
+                                                                "nombre"
+                                                            ]
+                                                        },
+                                                        "cantidad_piezas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "precinto": {
+                                                            "type": "string"
+                                                        },
+                                                        "cerrado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "transporte": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                            "properties": {
+                                                                "itinerario_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "transportista": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "salida": {
+                                                                    "type": "string"
+                                                                },
+                                                                "corte": {
+                                                                    "type": "string"
+                                                                },
+                                                                "minutos_para_corte": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "itinerario_id",
+                                                                "transportista",
+                                                                "salida",
+                                                                "corte",
+                                                                "minutos_para_corte"
+                                                            ]
+                                                        },
+                                                        "piezas": {
+                                                            "type": "null"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "codigo",
+                                                        "tipo",
+                                                        "estado",
+                                                        "destino",
+                                                        "cantidad_piezas",
+                                                        "peso_kg",
+                                                        "precinto",
+                                                        "cerrado_en",
+                                                        "transporte",
+                                                        "piezas"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "contenedor"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores/{contenedor}/piezas/{pieza}": {
+            "delete": {
+                "operationId": "tenant.log.contenedores.piezas.destroy",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "contenedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "pieza",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "cantidad_piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "cerrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "transporte": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                    "properties": {
+                                                        "itinerario_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "transportista": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida": {
+                                                            "type": "string"
+                                                        },
+                                                        "corte": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos_para_corte": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "itinerario_id",
+                                                        "transportista",
+                                                        "salida",
+                                                        "corte",
+                                                        "minutos_para_corte"
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "codigo_ruteo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "peso_kg",
+                                                            "destino",
+                                                            "codigo_ruteo"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo",
+                                                "estado",
+                                                "destino",
+                                                "cantidad_piezas",
+                                                "peso_kg",
+                                                "precinto",
+                                                "cerrado_en",
+                                                "transporte",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores/{contenedor}/cerrar": {
+            "post": {
+                "operationId": "tenant.log.contenedores.cerrar",
+                "summary": "Cerrar: precinto y peso (sin peso, la suma de las piezas)",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "contenedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "precinto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    },
+                                    "peso_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 99999
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "destino": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "cantidad_piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "cerrado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "transporte": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Pr\u00f3ximo transporte hacia el destino del contenedor: salida y corte.",
+                                                    "properties": {
+                                                        "itinerario_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "transportista": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida": {
+                                                            "type": "string"
+                                                        },
+                                                        "corte": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos_para_corte": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "itinerario_id",
+                                                        "transportista",
+                                                        "salida",
+                                                        "corte",
+                                                        "minutos_para_corte"
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "destino": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "codigo_ruteo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "peso_kg",
+                                                            "destino",
+                                                            "codigo_ruteo"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "tipo",
+                                                "estado",
+                                                "destino",
+                                                "cantidad_piezas",
+                                                "peso_kg",
+                                                "precinto",
+                                                "cerrado_en",
+                                                "transporte",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/contenedores/{contenedor}/etiqueta": {
+            "get": {
+                "operationId": "tenant.log.contenedores.etiqueta",
+                "summary": "Etiqueta del contenedor (PDF 4x6\"): c\u00f3digo grande, destino, piezas, peso y precinto",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "contenedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -48918,7 +50583,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_242",
+                "operationId": "stageAdmin.almacen.guardarZona_251",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -49043,7 +50708,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_243",
+                "operationId": "stageAdmin.almacen.guardarZona_252",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

@@ -57,6 +57,7 @@ use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
+use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
@@ -202,6 +203,16 @@ Route::middleware([
             Route::post('/recojos/{recojo}/desasignar', [LogRecojos::class, 'desasignar'])->whereNumber('recojo')->name('recojos.desasignar');
             Route::post('/recojos/{recojo}/reprogramar', [LogRecojos::class, 'reprogramar'])->whereNumber('recojo')->name('recojos.reprogramar');
             Route::post('/recojos/{recojo}/cancelar', [LogRecojos::class, 'cancelar'])->whereNumber('recojo')->name('recojos.cancelar');
+            // LOG-06 Lecturas de almacén y LOG-08 Consolidación
+            Route::post('/lecturas', [LogAlmacen::class, 'leer'])->name('lecturas.store');
+            Route::get('/lecturas/sesiones/{sesion}', [LogAlmacen::class, 'sesion'])->whereUuid('sesion')->name('lecturas.sesion');
+            Route::get('/contenedores', [LogAlmacen::class, 'contenedores'])->name('contenedores.index');
+            Route::post('/contenedores', [LogAlmacen::class, 'crearContenedor'])->name('contenedores.store');
+            Route::get('/contenedores/{contenedor}', [LogAlmacen::class, 'contenedor'])->whereNumber('contenedor')->name('contenedores.show');
+            Route::post('/contenedores/{contenedor}/piezas', [LogAlmacen::class, 'agregarPieza'])->whereNumber('contenedor')->name('contenedores.piezas.store');
+            Route::delete('/contenedores/{contenedor}/piezas/{pieza}', [LogAlmacen::class, 'quitarPieza'])->whereNumber('contenedor')->whereUuid('pieza')->name('contenedores.piezas.destroy');
+            Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
+            Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');

@@ -161,7 +161,7 @@ class RedTramos
     }
 
     /** Primera salida del itinerario cuyo corte es igual o posterior a `$t` (hora de La Paz). */
-    private function proximaSalida(Itinerario $i, Carbon $t): ?Carbon
+    public function proximaSalida(Itinerario $i, Carbon $t): ?Carbon
     {
         for ($k = 0; $k <= self::DIAS_BUSQUEDA; $k++) {
             $dia = $t->copy()->startOfDay()->addDays($k);

@@ -37,6 +37,7 @@ class CatalogoPermisos
         'torre.ver' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Torre de control: operación del día, mapa de mensajeros y salidas troncales.', 'rutas' => ['tenant.log.torre']],
         'recojo.asignar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Recojos: bolsa, asignar a mensajeros (manual o automática), reprogramar, cancelar y aprobar horarios especiales.', 'rutas' => ['tenant.log.recojos.*', 'tenant.admin.clientes.horarios-especiales.*']],
         'red.configurar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.', 'rutas' => ['tenant.log.red.*']],
+        'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida) y consolidación en sacas y contenedores.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*']],
         'chat.central' => ['modulo' => 'LOG', 'descripcion' => 'Chat con los mensajeros (lado central).', 'rutas' => ['tenant.log.chats.*']],
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
@@ -77,7 +78,7 @@ class CatalogoPermisos
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
         'operador' => ['torre.ver', 'recojo.asignar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
-        'despachador' => ['torre.ver', 'red.configurar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
+        'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],

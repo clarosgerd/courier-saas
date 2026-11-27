@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "f729792e-8182-417e-a85f-b763ed6da46f",
+        "_postman_id": "874ceb44-a11e-4511-9dc5-1ae77e3f0f79",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -852,6 +852,348 @@
                             },
                             "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"es_extendida\": true,\n    \"activa\": true\n}"
                         }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "LOG-06/08 Almacén y consolidación",
+            "item": [
+                {
+                    "name": "Log · Lecturas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/lecturas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "lecturas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": "`resultado`: OK (verde), AJENA (rojo), DUPLICADA (ámbar), DESCONOCIDA, UBICACION (se leyó un\nestante: queda activo) o SIN_UBICACION (en Ubicar, falta leer el estante).",
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"modo\": \"LLEGADA\",\n    \"codigo\": \"Codigo\",\n    \"sesion\": \"Sesion\",\n    \"ubicacion_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Lecturas · Sesion",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/lecturas/sesiones/:sesion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "lecturas",
+                                "sesiones",
+                                ":sesion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "sesion",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"sucursal_destino_id\": 1,\n    \"tipo\": \"SACA\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Piezas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor/piezas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor",
+                                "piezas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"forzar\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Piezas · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor/piezas/:pieza",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor",
+                                "piezas",
+                                ":pieza"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "pieza",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Cerrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor/cerrar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor",
+                                "cerrar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"precinto\": \"Precinto\",\n    \"peso_kg\": 10.5\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Contenedores · Etiqueta",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor/etiqueta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor",
+                                "etiqueta"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
                     }
                 }
             ]
@@ -1945,7 +2287,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_36",
+                    "name": "StageAdmin · Almacen · GuardarZona_45",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1991,7 +2333,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_37",
+                    "name": "StageAdmin · Almacen · GuardarZona_46",
                     "request": {
                         "method": "PATCH",
                         "header": [

@@ -18,7 +18,7 @@ class Lectura extends Model
 
     protected $fillable = [
         'tipo', 'pieza_id', 'contenedor_id', 'almacen_id', 'ubicacion_id',
-        'ruta_id', 'acta_id', 'inventario_id', 'user_id', 'codigo_leido', 'resultado', 'leido_en',
+        'ruta_id', 'acta_id', 'inventario_id', 'user_id', 'codigo_leido', 'resultado', 'leido_en', 'sesion', 'sucursal_id', 'detalle',
     ];
 
     protected function casts(): array
