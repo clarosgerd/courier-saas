@@ -10,6 +10,7 @@ use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\Mensajero\AppMensajeroController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
@@ -56,6 +57,8 @@ use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
+use App\Http\Controllers\StageLog\ChatController as LogChat;
+use App\Http\Controllers\StageLog\TorreController as LogTorre;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
@@ -172,6 +175,24 @@ Route::middleware([
         // que lo aprueban) y consultar su estado (pantalla de espera).
         Route::post('/dispositivos', [StageAdminDispositivo::class, 'registrar'])->name('dispositivos.registrar');
         Route::get('/dispositivos/numeracion', [StageAdminDispositivo::class, 'numeracion'])->name('dispositivos.numeracion');
+
+        // App del mensajero (StageMESSENGER): posición GPS y chat con la central.
+        Route::prefix('mensajero')->name('mensajero.')->group(function () {
+            Route::post('/posiciones', [AppMensajeroController::class, 'posiciones'])->middleware('throttle:120,1')->name('posiciones');
+            Route::get('/chat', [AppMensajeroController::class, 'chat'])->name('chat.show');
+            Route::post('/chat/mensajes', [AppMensajeroController::class, 'enviar'])->name('chat.enviar');
+            Route::get('/chat/mensajes/{mensaje}/adjunto', [AppMensajeroController::class, 'adjunto'])->whereNumber('mensaje')->name('chat.adjunto');
+        });
+
+        // StageLOG · operación logística (supervisor y almacén).
+        Route::prefix('log')->name('log.')->group(function () {
+            Route::get('/torre', LogTorre::class)->name('torre');
+            Route::get('/chats', [LogChat::class, 'index'])->name('chats.index');
+            Route::post('/chats', [LogChat::class, 'abrir'])->name('chats.abrir');
+            Route::get('/chats/{chat}/mensajes', [LogChat::class, 'mensajes'])->whereNumber('chat')->name('chats.mensajes');
+            Route::post('/chats/{chat}/mensajes', [LogChat::class, 'enviar'])->whereNumber('chat')->name('chats.enviar');
+            Route::get('/chats/{chat}/mensajes/{mensaje}/adjunto', [LogChat::class, 'adjunto'])->whereNumber(['chat', 'mensaje'])->name('chats.adjunto');
+        });
 
         // StageCLI · portal del cliente (rol `cliente`, permiso cli.portal): el cliente sale del usuario
         // autenticado (EnsureClienteCli), nunca del pedido.

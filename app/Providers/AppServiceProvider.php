@@ -161,6 +161,27 @@ class AppServiceProvider extends ServiceProvider
                 return $document;
             });
 
+        // StageLOG: la consola de operación (supervisor y almacén) -- sus rutas y las que reusa de StageADMIN
+        // (excepciones, zonas de reparto, reclamos, horarios especiales).
+        Scramble::registerApi('stagelog')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), [
+                'tenant.log.', 'tenant.excepciones.', 'tenant.admin.zonas.', 'tenant.admin.reclamos.', 'tenant.admin.clientes.horarios-especiales.',
+            ]) || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me'], true))
+            ->expose('docs/stagelog', 'docs/stagelog.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageLOG API';
+                $document->info->description = "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n"
+                    ."- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n"
+                    ."- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n"
+                    ."- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n"
+                    .'- Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
+
+                return $document;
+            });
+
         // StageCLI: el portal del cliente del courier (PWA React) -- solo sus rutas (`/cli/*`).
         Scramble::registerApi('stagecli')
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), 'tenant.cli.'))

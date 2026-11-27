@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Feature\OpenApi;
+
+use Dedoc\Scramble\Generator;
+use Dedoc\Scramble\Scramble;
+use Tests\TestCase;
+
+/** Contrato OpenAPI de StageLOG (`storage/openapi/stagelog-api.json`): sus rutas y las que reusa de StageADMIN. */
+class StageLogContractTest extends TestCase
+{
+    private static ?array $documento = null;
+
+    private function documento(): array
+    {
+        ini_set('memory_limit', '512M');
+
+        return self::$documento ??= app(Generator::class)(Scramble::getGeneratorConfig('stagelog'));
+    }
+
+    public function test_rutas_de_stagelog_y_las_reusadas(): void
+    {
+        $paths = array_keys($this->documento()['paths']);
+
+        foreach ([
+            '/login', '/me', '/log/torre', '/log/chats', '/log/chats/{chat}/mensajes',
+            '/excepciones', '/admin/zonas', '/admin/reclamos', '/admin/clientes/horarios-especiales',
+        ] as $esperado) {
+            $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageLOG");
+        }
+        foreach ($paths as $path) {
+            $this->assertDoesNotMatchRegularExpression('#^/(cli|merchant|mostrador|caja|facturas|admin/(empresa|usuarios|tarifarios))#', $path, "{$path} no es de StageLOG");
+        }
+        $this->assertSame([['bearer' => []]], $this->documento()['security']);
+    }
+}

@@ -34,8 +34,12 @@ class CatalogoPermisos
         'destinatario.enlace' => ['modulo' => 'LOG', 'descripcion' => 'Generar el enlace de autogestión del destinatario.', 'rutas' => ['tenant.shipments.enlace-destinatario']],
         'destinatario.cambios' => ['modulo' => 'LOG', 'descripcion' => 'Registrar cambios de entrega pedidos por teléfono.', 'rutas' => ['tenant.shipments.cambios-entrega']],
         'manifiesto.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Armar, despachar y recibir manifiestos.', 'rutas' => ['tenant.manifests.*']],
+        'torre.ver' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Torre de control: operación del día, mapa de mensajeros y salidas troncales.', 'rutas' => ['tenant.log.torre']],
+        'chat.central' => ['modulo' => 'LOG', 'descripcion' => 'Chat con los mensajeros (lado central).', 'rutas' => ['tenant.log.chats.*']],
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
+        'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
+        'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
         'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
         'dispositivo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Registrar el celular para usar la app de mensajero.', 'rutas' => ['tenant.dispositivos.*']],
@@ -70,10 +74,10 @@ class CatalogoPermisos
 
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
-        'operador' => ['guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
-        'despachador' => ['guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
+        'operador' => ['torre.ver', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
+        'despachador' => ['torre.ver', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
     ];

@@ -1,0 +1,1387 @@
+{
+    "info": {
+        "name": "StageLOG API",
+        "_postman_id": "b1084f77-31e6-4f8c-89e9-52ade3e37831",
+        "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://empresa-demo.courier-saas.test:8000/api"
+        }
+    ],
+    "item": [
+        {
+            "name": "Autenticación",
+            "item": [
+                {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/login",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "login"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.token) { pm.environment.set(\"token\", body.token); }",
+                                    "pm.test(\"OK\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "logout"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Me",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/me",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "me"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "LOG-01 Torre de control",
+            "item": [
+                {
+                    "name": "Log · Torre",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/torre",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "torre"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": "Sucursal (selector de la barra superior). Sin ella, toda la empresa; obligatoria si `torre.ver` vale solo en varias sucursales.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Chats · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/chats",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "chats"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Chats · Abrir",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/chats",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "chats"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"user_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Chats · Mensajes",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/chats/:chat/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "chats",
+                                ":chat",
+                                "mensajes"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "chat",
+                                    "value": "1",
+                                    "description": "The chat ID"
+                                }
+                            ],
+                            "query": [
+                                {
+                                    "key": "desde_id",
+                                    "value": "1",
+                                    "description": "Solo los posteriores (para refrescar).",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Chats · Enviar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/chats/:chat/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "chats",
+                                ":chat",
+                                "mensajes"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "chat",
+                                    "value": "1",
+                                    "description": "The chat ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"texto\": \"Texto\",\n    \"adjunto\": \"Adjunto\",\n    \"lat\": 10.5,\n    \"lng\": 10.5\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Chats · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/chats/:chat/mensajes/:mensaje/adjunto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "chats",
+                                ":chat",
+                                "mensajes",
+                                ":mensaje",
+                                "adjunto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "chat",
+                                    "value": "1",
+                                    "description": "The chat ID"
+                                },
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Zonas de reparto",
+            "item": [
+                {
+                    "name": "Zonas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "activa",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "ZonaReparto · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"area\": {\n        \"type\": \"Type\",\n        \"coordinates\": [\n            \"Coordinate\"\n        ]\n    },\n    \"es_extendida\": true,\n    \"activa\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Zonas · Ubicar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/ubicar?lat=10.5&lng=10.5",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                "ubicar"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "lat",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "lng",
+                                    "value": "10.5",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Zonas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/:zona",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                ":zona"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "zona",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "ZonaReparto · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/zonas/:zona",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "zonas",
+                                ":zona"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "zona",
+                                    "value": "1",
+                                    "description": "The zona ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"es_extendida\": true,\n    \"activa\": true\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-10 Clientes",
+            "item": [
+                {
+                    "name": "Reclamos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "RECIBIDO",
+                                    "description": "Default \"abiertos\" (recibidos y en revisión).",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "cliente_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reclamos · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reclamos · Revisar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/revisar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "revisar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Reclamos · Aprobar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/aprobar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "aprobar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"monto_aprobado\": 10.5,\n    \"resolucion\": \"Resolucion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Rechazar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/rechazar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "rechazar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"resolucion\": \"Resolucion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Pagar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/pagar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "pagar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"referencia\": \"Referencia\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Mensajes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "mensajes"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "texto",
+                                    "type": "text",
+                                    "value": "Mandanos una foto del IMEI, por favor."
+                                },
+                                {
+                                    "key": "adjuntos[]",
+                                    "type": "file",
+                                    "src": "",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reclamos · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/reclamos/:reclamo/adjuntos/:documento",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "reclamos",
+                                ":reclamo",
+                                "adjuntos",
+                                ":documento"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "reclamo",
+                                    "value": "1",
+                                    "description": "The reclamo ID"
+                                },
+                                {
+                                    "key": "documento",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Clientes · Horarios especiales · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/clientes/horarios-especiales",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "clientes",
+                                "horarios-especiales"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "PENDIENTE",
+                                    "description": "Default PENDIENTE.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Clientes · Horarios especiales · Aprobar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/clientes/horarios-especiales/:horario/aprobar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "clientes",
+                                "horarios-especiales",
+                                ":horario",
+                                "aprobar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "horario",
+                                    "value": "1",
+                                    "description": "The horario ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Clientes · Horarios especiales · Rechazar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/clientes/horarios-especiales/:horario/rechazar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "clientes",
+                                "horarios-especiales",
+                                ":horario",
+                                "rechazar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "horario",
+                                    "value": "1",
+                                    "description": "The horario ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"respuesta\": \"Respuesta\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Excepciones (bandeja)",
+            "item": [
+                {
+                    "name": "Excepciones · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "ABIERTA, EN_GESTION, CERRADA o \"pendientes\" (default: ABIERTA + EN_GESTION).",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "Tipo",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "severidad",
+                                    "value": "Severidad",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "responsable_id",
+                                    "value": "1",
+                                    "description": "0 = sin responsable.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Número de guía o código de pieza.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Excepciones · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tipo\": \"DANO\",\n    \"severidad\": \"MEDIA\",\n    \"codigo_pieza\": \"EMP-00000001-1/1\",\n    \"detalle\": \"Caja aplastada en el mostrador\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Excepciones · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"responsable_id\": 2\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Notas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion/notas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion",
+                                "notas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"texto\": \"Buscando en el estante B\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Excepciones · Resolver",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/excepciones/:excepcion/resolver",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "excepciones",
+                                ":excepcion",
+                                "resolver"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "excepcion",
+                                    "value": "1",
+                                    "description": "The excepcion ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"resolucion\": \"ENCONTRADA\",\n    \"comentario\": \"Estaba mal ubicada en B-03\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-19 Almacenes, zonas y ubicaciones",
+            "item": [
+                {
+                    "name": "StageAdmin · Almacen · GuardarZona_20",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/almacenes/:almacen/zonas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "almacenes",
+                                ":almacen",
+                                "zonas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "almacen",
+                                    "value": "1",
+                                    "description": "The almacen ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"tipo\": \"GENERAL\",\n    \"sucursal_destino_id\": 1,\n    \"activa\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "StageAdmin · Almacen · GuardarZona_21",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/almacenes/:almacen/zonas/:zona",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "almacenes",
+                                ":almacen",
+                                "zonas",
+                                ":zona"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "almacen",
+                                    "value": "1",
+                                    "description": "The almacen ID"
+                                },
+                                {
+                                    "key": "zona",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"tipo\": \"GENERAL\",\n    \"sucursal_destino_id\": 1,\n    \"activa\": true\n}"
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

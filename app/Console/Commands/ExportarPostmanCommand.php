@@ -33,6 +33,11 @@ class ExportarPostmanCommand extends Command
             'inicio' => 'Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.',
             'variables' => ['email' => 'admin@empresa-demo.test', 'password' => null],
         ],
+        'stagelog' => [
+            'nombre' => 'StageLOG',
+            'inicio' => 'Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.',
+            'variables' => ['email' => 'admin@empresa-demo.test', 'password' => null, 'sucursal_id' => '1'],
+        ],
         'stagecli' => [
             'nombre' => 'StageCLI',
             'inicio' => 'Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.',

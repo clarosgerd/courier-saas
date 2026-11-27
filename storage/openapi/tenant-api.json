@@ -21,6 +21,9 @@
             "name": "CLI-01/02 Ingreso y registro"
         },
         {
+            "name": "LOG-01 Torre de control"
+        },
+        {
             "name": "ADM-01 Tablero gerencial"
         },
         {
@@ -122,6 +125,9 @@
         },
         {
             "name": "Jornada del mensajero"
+        },
+        {
+            "name": "MSG \u00b7 App del mensajero"
         }
     ],
     "security": [
@@ -2184,6 +2190,946 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/torre": {
+            "get": {
+                "operationId": "tenant.log.torre",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Sucursal (selector de la barra superior). Sin ella, toda la empresa; obligatoria si `torre.ver` vale solo en varias sucursales.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sucursal_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "kpis": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "recojos_pendientes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "piezas_en_almacen": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "en_ruta": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "entregadas_hoy": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "primer_intento_pct": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "excepciones_abiertas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "recojos_pendientes",
+                                                        "piezas_en_almacen",
+                                                        "en_ruta",
+                                                        "entregadas_hoy",
+                                                        "primer_intento_pct",
+                                                        "excepciones_abiertas"
+                                                    ]
+                                                },
+                                                "mensajeros": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "celular": {
+                                                                "type": "string"
+                                                            },
+                                                            "sucursal_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "vehiculo_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "posicion": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "lat": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "lng": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "en": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "bateria": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "SIN_SENAL",
+                                                                            "DETENIDO",
+                                                                            "EN_RUTA"
+                                                                        ]
+                                                                    },
+                                                                    "minutos_sin_reportar": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "lat",
+                                                                    "lng",
+                                                                    "en",
+                                                                    "bateria",
+                                                                    "estado",
+                                                                    "minutos_sin_reportar"
+                                                                ]
+                                                            },
+                                                            "ruta": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "description": "\"7 de 18\": paradas atendidas (entregadas o fallidas) de su ruta del d\u00eda.",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "hechas": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "hechas",
+                                                                    "total"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "celular",
+                                                            "sucursal_id",
+                                                            "vehiculo_id",
+                                                            "posicion",
+                                                            "ruta"
+                                                        ]
+                                                    }
+                                                },
+                                                "zonas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "es_extendida": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "area": {}
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre",
+                                                            "es_extendida",
+                                                            "area"
+                                                        ]
+                                                    }
+                                                },
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "es_hub": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre",
+                                                            "es_hub",
+                                                            "lat",
+                                                            "lng"
+                                                        ]
+                                                    }
+                                                },
+                                                "excepciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "severidad": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "detectada_en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "severidad",
+                                                            "guia",
+                                                            "detectada_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "salidas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "itinerario_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "transportista": {
+                                                                "type": "string"
+                                                            },
+                                                            "destino": {
+                                                                "type": "string"
+                                                            },
+                                                            "salida": {
+                                                                "type": "string"
+                                                            },
+                                                            "corte": {
+                                                                "type": "string"
+                                                            },
+                                                            "minutos_para_corte": {
+                                                                "type": "integer",
+                                                                "description": "Minutos que faltan para el cierre (negativo = ya cerr\u00f3 la carga)."
+                                                            },
+                                                            "consolidacion": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "contenedores_abiertos": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "piezas": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "contenedores_abiertos",
+                                                                    "piezas"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "itinerario_id",
+                                                            "transportista",
+                                                            "destino",
+                                                            "salida",
+                                                            "corte",
+                                                            "minutos_para_corte",
+                                                            "consolidacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sucursal_id",
+                                                "kpis",
+                                                "mensajeros",
+                                                "zonas",
+                                                "sucursales",
+                                                "excepciones",
+                                                "salidas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/chats": {
+            "get": {
+                "operationId": "tenant.log.chats.index",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "sucursal_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "mensajero": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "no_leidos": {
+                                                        "type": "integer"
+                                                    },
+                                                    "ultimo": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string",
+                                                                "description": "MENSAJERO o CENTRAL."
+                                                            },
+                                                            "autor_nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string",
+                                                                "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                            },
+                                                            "texto": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "ubicacion": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "lat": {},
+                                                                    "lng": {}
+                                                                },
+                                                                "required": [
+                                                                    "lat",
+                                                                    "lng"
+                                                                ]
+                                                            },
+                                                            "tiene_adjunto": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "enviado_en": {
+                                                                "type": "string"
+                                                            },
+                                                            "leido_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "autor",
+                                                            "autor_nombre",
+                                                            "tipo",
+                                                            "texto",
+                                                            "ubicacion",
+                                                            "tiene_adjunto",
+                                                            "enviado_en",
+                                                            "leido_en"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "sucursal_id",
+                                                    "mensajero",
+                                                    "no_leidos",
+                                                    "ultimo"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.chats.abrir",
+                "summary": "Abrir (o traer) la conversaci\u00f3n con un mensajero (\"Chat\" en su tarjeta del mapa)",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "user_id": {
+                                        "type": "integer",
+                                        "description": "El mensajero."
+                                    }
+                                },
+                                "required": [
+                                    "user_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "chat_id": {
+                                                    "type": "string"
+                                                },
+                                                "mensajes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string",
+                                                                "description": "MENSAJERO o CENTRAL."
+                                                            },
+                                                            "autor_nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string",
+                                                                "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                            },
+                                                            "texto": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "ubicacion": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "lat": {},
+                                                                    "lng": {}
+                                                                },
+                                                                "required": [
+                                                                    "lat",
+                                                                    "lng"
+                                                                ]
+                                                            },
+                                                            "tiene_adjunto": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "enviado_en": {
+                                                                "type": "string"
+                                                            },
+                                                            "leido_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "autor",
+                                                            "autor_nombre",
+                                                            "tipo",
+                                                            "texto",
+                                                            "ubicacion",
+                                                            "tiene_adjunto",
+                                                            "enviado_en",
+                                                            "leido_en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "chat_id",
+                                                "mensajes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/chats/{chat}/mensajes": {
+            "get": {
+                "operationId": "tenant.log.chats.mensajes",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "parameters": [
+                    {
+                        "name": "chat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The chat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "desde_id",
+                        "in": "query",
+                        "description": "Solo los posteriores (para refrescar).",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "autor": {
+                                                        "type": "string",
+                                                        "description": "MENSAJERO o CENTRAL."
+                                                    },
+                                                    "autor_nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string",
+                                                        "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                    },
+                                                    "texto": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ubicacion": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "lat": {},
+                                                            "lng": {}
+                                                        },
+                                                        "required": [
+                                                            "lat",
+                                                            "lng"
+                                                        ]
+                                                    },
+                                                    "tiene_adjunto": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "enviado_en": {
+                                                        "type": "string"
+                                                    },
+                                                    "leido_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "autor",
+                                                    "autor_nombre",
+                                                    "tipo",
+                                                    "texto",
+                                                    "ubicacion",
+                                                    "tiene_adjunto",
+                                                    "enviado_en",
+                                                    "leido_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.chats.enviar",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "parameters": [
+                    {
+                        "name": "chat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The chat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "texto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "adjunto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Foto o nota de voz, hasta 5 MB."
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Mandar una ubicaci\u00f3n (lat/lng)."
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "autor": {
+                                                    "type": "string",
+                                                    "description": "MENSAJERO o CENTRAL."
+                                                },
+                                                "autor_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string",
+                                                    "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                },
+                                                "texto": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ubicacion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "lat": {},
+                                                        "lng": {}
+                                                    },
+                                                    "required": [
+                                                        "lat",
+                                                        "lng"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "enviado_en": {
+                                                    "type": "string"
+                                                },
+                                                "leido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "autor",
+                                                "autor_nombre",
+                                                "tipo",
+                                                "texto",
+                                                "ubicacion",
+                                                "tiene_adjunto",
+                                                "enviado_en",
+                                                "leido_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/chats/{chat}/mensajes/{mensaje}/adjunto": {
+            "get": {
+                "operationId": "tenant.log.chats.adjunto",
+                "tags": [
+                    "LOG-01 Torre de control"
+                ],
+                "parameters": [
+                    {
+                        "name": "chat",
+                        "in": "path",
+                        "required": true,
+                        "description": "The chat ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -6170,7 +7116,11 @@
                                                                         "destinatario.enlace",
                                                                         "destinatario.cambios",
                                                                         "manifiesto.gestionar",
+                                                                        "torre.ver",
+                                                                        "chat.central",
                                                                         "excepcion.gestionar",
+                                                                        "gps.reportar",
+                                                                        "chat.usar",
                                                                         "jornada.km",
                                                                         "jornada.cerrar",
                                                                         "dispositivo.registrar",
@@ -6202,7 +7152,11 @@
                                                                         "Generar el enlace de autogesti\u00f3n del destinatario.",
                                                                         "Registrar cambios de entrega pedidos por tel\u00e9fono.",
                                                                         "Armar, despachar y recibir manifiestos.",
+                                                                        "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
+                                                                        "Chat con los mensajeros (lado central).",
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
+                                                                        "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
+                                                                        "Chat con la central desde la app del mensajero.",
                                                                         "Iniciar y terminar la jornada: veh\u00edculo, kilometraje e inspecci\u00f3n del veh\u00edculo.",
                                                                         "Declarar el efectivo al cerrar la jornada.",
                                                                         "Registrar el celular para usar la app de mensajero.",
@@ -6332,7 +7286,11 @@
                                                                                     "destinatario.enlace",
                                                                                     "destinatario.cambios",
                                                                                     "manifiesto.gestionar",
+                                                                                    "torre.ver",
+                                                                                    "chat.central",
                                                                                     "excepcion.gestionar",
+                                                                                    "gps.reportar",
+                                                                                    "chat.usar",
                                                                                     "jornada.km",
                                                                                     "jornada.cerrar",
                                                                                     "dispositivo.registrar",
@@ -6428,7 +7386,11 @@
                                                 "destinatario.enlace",
                                                 "destinatario.cambios",
                                                 "manifiesto.gestionar",
+                                                "torre.ver",
+                                                "chat.central",
                                                 "excepcion.gestionar",
+                                                "gps.reportar",
+                                                "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
                                                 "dispositivo.registrar",
@@ -6544,7 +7506,11 @@
                                                                                 "destinatario.enlace",
                                                                                 "destinatario.cambios",
                                                                                 "manifiesto.gestionar",
+                                                                                "torre.ver",
+                                                                                "chat.central",
                                                                                 "excepcion.gestionar",
+                                                                                "gps.reportar",
+                                                                                "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
                                                                                 "dispositivo.registrar",
@@ -6705,7 +7671,11 @@
                                                                                 "destinatario.enlace",
                                                                                 "destinatario.cambios",
                                                                                 "manifiesto.gestionar",
+                                                                                "torre.ver",
+                                                                                "chat.central",
                                                                                 "excepcion.gestionar",
+                                                                                "gps.reportar",
+                                                                                "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
                                                                                 "dispositivo.registrar",
@@ -6842,7 +7812,11 @@
                                                 "destinatario.enlace",
                                                 "destinatario.cambios",
                                                 "manifiesto.gestionar",
+                                                "torre.ver",
+                                                "chat.central",
                                                 "excepcion.gestionar",
+                                                "gps.reportar",
+                                                "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
                                                 "dispositivo.registrar",
@@ -6949,7 +7923,11 @@
                                                                                 "destinatario.enlace",
                                                                                 "destinatario.cambios",
                                                                                 "manifiesto.gestionar",
+                                                                                "torre.ver",
+                                                                                "chat.central",
                                                                                 "excepcion.gestionar",
+                                                                                "gps.reportar",
+                                                                                "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
                                                                                 "dispositivo.registrar",
@@ -28258,6 +29236,29 @@
                                                                 "null"
                                                             ]
                                                         },
+                                                        "posicion": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Posici\u00f3n del mensajero si report\u00f3 hace menos de 10 minutos (mapa en vivo).",
+                                                            "properties": {
+                                                                "lat": {
+                                                                    "type": "number"
+                                                                },
+                                                                "lng": {
+                                                                    "type": "number"
+                                                                },
+                                                                "actualizada_en": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "lat",
+                                                                "lng",
+                                                                "actualizada_en"
+                                                            ]
+                                                        },
                                                         "llega_desde": {
                                                             "type": [
                                                                 "string",
@@ -28273,6 +29274,7 @@
                                                     },
                                                     "required": [
                                                         "mensajero",
+                                                        "posicion",
                                                         "llega_desde",
                                                         "llega_hasta"
                                                     ]
@@ -28808,6 +29810,29 @@
                                                                 "null"
                                                             ]
                                                         },
+                                                        "posicion": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Posici\u00f3n del mensajero si report\u00f3 hace menos de 10 minutos (mapa en vivo).",
+                                                            "properties": {
+                                                                "lat": {
+                                                                    "type": "number"
+                                                                },
+                                                                "lng": {
+                                                                    "type": "number"
+                                                                },
+                                                                "actualizada_en": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "lat",
+                                                                "lng",
+                                                                "actualizada_en"
+                                                            ]
+                                                        },
                                                         "llega_desde": {
                                                             "type": [
                                                                 "string",
@@ -28823,6 +29848,7 @@
                                                     },
                                                     "required": [
                                                         "mensajero",
+                                                        "posicion",
                                                         "llega_desde",
                                                         "llega_hasta"
                                                     ]
@@ -45712,7 +46738,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_216",
+                "operationId": "stageAdmin.almacen.guardarZona_226",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -45837,7 +46863,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_217",
+                "operationId": "stageAdmin.almacen.guardarZona_227",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -49071,6 +50097,428 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/posiciones": {
+            "post": {
+                "operationId": "tenant.mensajero.posiciones",
+                "summary": "Reportar posiciones (cada 30\u201360 s durante la jornada). En lote: si el celular estuvo sin se\u00f1al,\nmanda todo lo acumulado (hasta 500 puntos)",
+                "tags": [
+                    "MSG \u00b7 App del mensajero"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "posiciones": {
+                                        "type": "array",
+                                        "description": "`registrado_en` en ISO 8601 con zona (la hora del celular cuando tom\u00f3 el punto).",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "lat": {
+                                                    "type": "number",
+                                                    "minimum": -90,
+                                                    "maximum": 90
+                                                },
+                                                "lng": {
+                                                    "type": "number",
+                                                    "minimum": -180,
+                                                    "maximum": 180
+                                                },
+                                                "registrado_en": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "precision_m": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 100000
+                                                },
+                                                "velocidad_kmh": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 500
+                                                },
+                                                "bateria": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 100
+                                                }
+                                            },
+                                            "required": [
+                                                "lat",
+                                                "lng",
+                                                "registrado_en"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "posiciones"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "recibidas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "recibidas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/chat": {
+            "get": {
+                "operationId": "tenant.mensajero.chat.show",
+                "summary": "Mi conversaci\u00f3n con la central (la abre si no hay) y sus mensajes",
+                "tags": [
+                    "MSG \u00b7 App del mensajero"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde_id",
+                        "in": "query",
+                        "description": "Solo los mensajes posteriores (para refrescar).",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "chat_id": {
+                                                    "type": "string"
+                                                },
+                                                "mensajes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "autor": {
+                                                                "type": "string",
+                                                                "description": "MENSAJERO o CENTRAL."
+                                                            },
+                                                            "autor_nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string",
+                                                                "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                            },
+                                                            "texto": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "ubicacion": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "lat": {},
+                                                                    "lng": {}
+                                                                },
+                                                                "required": [
+                                                                    "lat",
+                                                                    "lng"
+                                                                ]
+                                                            },
+                                                            "tiene_adjunto": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "enviado_en": {
+                                                                "type": "string"
+                                                            },
+                                                            "leido_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "autor",
+                                                            "autor_nombre",
+                                                            "tipo",
+                                                            "texto",
+                                                            "ubicacion",
+                                                            "tiene_adjunto",
+                                                            "enviado_en",
+                                                            "leido_en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "chat_id",
+                                                "mensajes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/chat/mensajes": {
+            "post": {
+                "operationId": "tenant.mensajero.chat.enviar",
+                "summary": "Escribirle a la central: texto, foto, audio (`adjunto`) o la ubicaci\u00f3n (`lat`/`lng`)",
+                "tags": [
+                    "MSG \u00b7 App del mensajero"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "texto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "adjunto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Foto (JPG/PNG/WEBP) o nota de voz (MP3/M4A/OGG/WEBM), hasta 5 MB."
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "autor": {
+                                                    "type": "string",
+                                                    "description": "MENSAJERO o CENTRAL."
+                                                },
+                                                "autor_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string",
+                                                    "description": "TEXTO, FOTO, AUDIO o UBICACION."
+                                                },
+                                                "texto": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ubicacion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "lat": {},
+                                                        "lng": {}
+                                                    },
+                                                    "required": [
+                                                        "lat",
+                                                        "lng"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "enviado_en": {
+                                                    "type": "string"
+                                                },
+                                                "leido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "autor",
+                                                "autor_nombre",
+                                                "tipo",
+                                                "texto",
+                                                "ubicacion",
+                                                "tiene_adjunto",
+                                                "enviado_en",
+                                                "leido_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/chat/mensajes/{mensaje}/adjunto": {
+            "get": {
+                "operationId": "tenant.mensajero.chat.adjunto",
+                "tags": [
+                    "MSG \u00b7 App del mensajero"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

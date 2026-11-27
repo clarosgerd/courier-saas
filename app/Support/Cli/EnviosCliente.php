@@ -112,6 +112,8 @@ class EnviosCliente
             /** En camino: la ventana horaria y el mensajero (la posición en vivo llegará con el GPS de StageMESSENGER). */
             'en_camino' => $enRuta ? [
                 'mensajero' => $enRuta->user?->name,
+                /** Posición del mensajero si reportó hace menos de 10 minutos (mapa en vivo). */
+                'posicion' => $this->posicionMensajero($enRuta->user_id),
                 'llega_desde' => $enRuta->ventana_desde ? substr((string) $enRuta->getRawOriginal('ventana_desde'), 11, 5) : null,
                 'llega_hasta' => $enRuta->ventana_hasta ? substr((string) $enRuta->getRawOriginal('ventana_hasta'), 11, 5) : null,
             ] : null,
@@ -180,6 +182,16 @@ class EnviosCliente
             ]);
 
         return $eventos->concat($cambios)->sortBy('fecha')->values()->all();
+    }
+
+    private function posicionMensajero(?int $userId): ?array
+    {
+        $u = $userId ? DB::selectOne('select ultima_posicion_en as en, ST_Y(ultima_posicion::geometry) as lat, ST_X(ultima_posicion::geometry) as lng from users where id = ?', [$userId]) : null;
+        if (! $u?->en || substr((string) $u->en, 0, 19) < now()->subMinutes(10)->format('Y-m-d H:i:s')) {
+            return null;
+        }
+
+        return ['lat' => (float) $u->lat, 'lng' => (float) $u->lng, 'actualizada_en' => substr((string) $u->en, 0, 19)];
     }
 
     public function recojoCorto(SolicitudRecojo $r): array
