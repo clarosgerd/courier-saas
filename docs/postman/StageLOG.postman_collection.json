@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "4861d501-1fc5-4009-a0f0-df5ceac4dca7",
+        "_postman_id": "fee453ef-8e29-4512-bb96-68ecc490d62c",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -852,6 +852,326 @@
                             },
                             "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"sucursal_id\": 1,\n    \"es_extendida\": true,\n    \"activa\": true\n}"
                         }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "LOG-04 Rutas de entrega",
+            "item": [
+                {
+                    "name": "Log · Rutas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "fecha",
+                                    "value": "2026-11-27",
+                                    "description": "Y-m-d (La Paz). Default hoy.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Planificacion",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/planificacion?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                "planificacion"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "fecha",
+                                    "value": "2026-11-27",
+                                    "description": "Y-m-d (La Paz). Default hoy.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Optimizar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/optimizar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                "optimizar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"fecha\": \"2026-11-27\",\n    \"asignaciones\": [\n        {\n            \"user_id\": 1,\n            \"zona_ids\": [\n                1\n            ]\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Publicar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/publicar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                "publicar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"fecha\": \"2026-11-27\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Reoptimizar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/:ruta/reoptimizar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                ":ruta",
+                                "reoptimizar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "ruta",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Bloquear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/:ruta/bloquear",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                ":ruta",
+                                "bloquear"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "ruta",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"bloqueada\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Paradas · Mover",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/paradas/:tarea/mover",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                "paradas",
+                                ":tarea",
+                                "mover"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tarea",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"ruta_id\": 1,\n    \"posicion\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Rutas · Paradas · Posponer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/rutas/paradas/:tarea/posponer",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "rutas",
+                                "paradas",
+                                ":tarea",
+                                "posponer"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tarea",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
                     }
                 }
             ]
@@ -2846,7 +3166,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_60",
+                    "name": "StageAdmin · Almacen · GuardarZona_68",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2892,7 +3212,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_61",
+                    "name": "StageAdmin · Almacen · GuardarZona_69",
                     "request": {
                         "method": "PATCH",
                         "header": [

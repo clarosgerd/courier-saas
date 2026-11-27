@@ -23,7 +23,7 @@ class StageLogContractTest extends TestCase
         $paths = array_keys($this->documento()['paths']);
 
         foreach ([
-            '/login', '/me', '/log/torre', '/log/chats', '/log/chats/{chat}/mensajes', '/log/recojos', '/log/recojos/{recojo}/asignar', '/log/recojos/asignacion-automatica', '/log/red', '/log/red/simular', '/log/red/tramos', '/log/red/transportistas', '/log/lecturas', '/log/contenedores', '/log/contenedores/{contenedor}/piezas', '/log/despachos', '/log/despachos/transbordo', '/log/recepciones/{numero}', '/log/recepciones/{numero}/recibir-todo',
+            '/login', '/me', '/log/torre', '/log/chats', '/log/chats/{chat}/mensajes', '/log/recojos', '/log/recojos/{recojo}/asignar', '/log/recojos/asignacion-automatica', '/log/red', '/log/red/simular', '/log/red/tramos', '/log/red/transportistas', '/log/lecturas', '/log/contenedores', '/log/contenedores/{contenedor}/piezas', '/log/despachos', '/log/despachos/transbordo', '/log/rutas', '/log/rutas/planificacion', '/log/rutas/optimizar', '/log/rutas/publicar', '/log/recepciones/{numero}', '/log/recepciones/{numero}/recibir-todo',
             '/excepciones', '/admin/zonas', '/admin/reclamos', '/admin/clientes/horarios-especiales',
         ] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageLOG");

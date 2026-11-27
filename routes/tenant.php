@@ -62,6 +62,7 @@ use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
+use App\Http\Controllers\StageLog\RutasController as LogRutas;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -230,6 +231,15 @@ Route::middleware([
             Route::post('/recepciones/{numero}/recibir-todo', [LogDespachos::class, 'recibirTodo'])->whereNumber('numero')->name('recepciones.recibir-todo');
             Route::post('/recepciones/{numero}/lecturas', [LogDespachos::class, 'leerRecepcion'])->whereNumber('numero')->name('recepciones.lecturas');
             Route::post('/recepciones/{numero}/cerrar', [LogDespachos::class, 'cerrarRecepcion'])->whereNumber('numero')->name('recepciones.cerrar');
+            // LOG-04 Rutas de entrega
+            Route::get('/rutas', [LogRutas::class, 'index'])->name('rutas.index');
+            Route::get('/rutas/planificacion', [LogRutas::class, 'planificacion'])->name('rutas.planificacion');
+            Route::post('/rutas/optimizar', [LogRutas::class, 'optimizar'])->name('rutas.optimizar');
+            Route::post('/rutas/publicar', [LogRutas::class, 'publicar'])->name('rutas.publicar');
+            Route::post('/rutas/{ruta}/reoptimizar', [LogRutas::class, 'reoptimizar'])->whereNumber('ruta')->name('rutas.reoptimizar');
+            Route::post('/rutas/{ruta}/bloquear', [LogRutas::class, 'bloquear'])->whereNumber('ruta')->name('rutas.bloquear');
+            Route::post('/rutas/paradas/{tarea}/mover', [LogRutas::class, 'mover'])->whereNumber('tarea')->name('rutas.paradas.mover');
+            Route::post('/rutas/paradas/{tarea}/posponer', [LogRutas::class, 'posponer'])->whereNumber('tarea')->name('rutas.paradas.posponer');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');

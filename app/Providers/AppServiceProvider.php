@@ -8,6 +8,8 @@ use App\Support\Facturacion\FacturadorErpbo;
 use App\Support\Facturacion\FacturadorSimulado;
 use App\Support\Pagos\PasarelaQr;
 use App\Support\Pagos\PasarelaQrSimulada;
+use App\Support\Rutas\OptimizadorHeuristico;
+use App\Support\Rutas\OptimizadorRutas;
 use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
@@ -30,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // StageLOG · LOG-04: optimizador de rutas propio (cambiable por VROOM/OSRM o Google).
+        $this->app->bind(OptimizadorRutas::class, OptimizadorHeuristico::class);
+
         // StageCLI: cobros por QR. Hasta elegir proveedor (banco o pasarela), el simulado.
         $this->app->bind(PasarelaQr::class, fn () => match (config('services.qr.driver')) {
             default => new PasarelaQrSimulada,

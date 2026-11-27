@@ -14,11 +14,11 @@ class Ruta extends Model
 
     protected $attributes = ['estado' => 'PLANIFICADA'];
 
-    protected $fillable = ['jornada_id', 'user_id', 'vehiculo_id', 'fecha', 'estado', 'distancia_km', 'duracion_min', 'optimizada_en'];
+    protected $fillable = ['jornada_id', 'user_id', 'vehiculo_id', 'fecha', 'estado', 'distancia_km', 'duracion_min', 'optimizada_en', 'sucursal_id', 'publicada_en', 'bloqueada'];
 
     protected function casts(): array
     {
-        return ['fecha' => 'date', 'distancia_km' => 'decimal:2', 'optimizada_en' => 'datetime'];
+        return ['fecha' => 'date', 'distancia_km' => 'decimal:2', 'optimizada_en' => 'datetime', 'publicada_en' => 'datetime', 'bloqueada' => 'boolean'];
     }
 
     public function jornada(): BelongsTo

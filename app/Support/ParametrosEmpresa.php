@@ -31,6 +31,10 @@ class ParametrosEmpresa
             'dias_custodia' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:365'], 'descripcion' => 'Días que se guarda un envío no retirado.'],
             'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
             'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
+            // StageLOG · LOG-04: optimizador de rutas de entrega.
+            'hora_inicio_reparto' => ['default' => '09:00', 'reglas' => ['required', 'date_format:H:i'], 'descripcion' => 'Hora a la que salen las rutas de entrega (ETA de la primera parada).'],
+            'velocidad_reparto_kmh' => ['default' => 20, 'reglas' => ['required', 'numeric', 'min:5', 'max:80'], 'descripcion' => 'Velocidad media en la ciudad para estimar las rutas de entrega.'],
+            'minutos_por_parada' => ['default' => 6, 'reglas' => ['required', 'integer', 'min:1', 'max:60'], 'descripcion' => 'Minutos que se calculan por cada entrega.'],
             // ADM-04: con true, la app del mensajero solo opera desde un celular aprobado (header X-Dispositivo).
             // Por defecto, encendido (STAGEADMIN_EXIGIR_DISPOSITIVO); las empresas que ya operaban sin
             // celulares registrados quedaron en false (migración `exigir_dispositivo_en_empresas_existentes`).
