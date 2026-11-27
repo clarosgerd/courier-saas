@@ -60,6 +60,7 @@ use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
+use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
 use App\Http\Controllers\StageLog\RutasController as LogRutas;
@@ -240,6 +241,17 @@ Route::middleware([
             Route::post('/rutas/{ruta}/bloquear', [LogRutas::class, 'bloquear'])->whereNumber('ruta')->name('rutas.bloquear');
             Route::post('/rutas/paradas/{tarea}/mover', [LogRutas::class, 'mover'])->whereNumber('tarea')->name('rutas.paradas.mover');
             Route::post('/rutas/paradas/{tarea}/posponer', [LogRutas::class, 'posponer'])->whereNumber('tarea')->name('rutas.paradas.posponer');
+            // LOG-16 Inventarios
+            Route::get('/inventarios', [LogInventarios::class, 'index'])->name('inventarios.index');
+            Route::post('/inventarios', [LogInventarios::class, 'store'])->name('inventarios.store');
+            Route::get('/inventarios/{inventario}', [LogInventarios::class, 'show'])->whereNumber('inventario')->name('inventarios.show');
+            Route::post('/inventarios/{inventario}/lecturas', [LogInventarios::class, 'leer'])->whereNumber('inventario')->name('inventarios.lecturas');
+            Route::get('/inventarios/{inventario}/items', [LogInventarios::class, 'items'])->whereNumber('inventario')->name('inventarios.items');
+            Route::post('/inventarios/{inventario}/corregir-ubicacion', [LogInventarios::class, 'corregirUbicacion'])->whereNumber('inventario')->name('inventarios.corregir-ubicacion');
+            Route::post('/inventarios/{inventario}/excepciones', [LogInventarios::class, 'excepciones'])->whereNumber('inventario')->name('inventarios.excepciones');
+            Route::post('/inventarios/{inventario}/cerrar', [LogInventarios::class, 'cerrar'])->whereNumber('inventario')->name('inventarios.cerrar');
+            Route::post('/inventarios/{inventario}/anular', [LogInventarios::class, 'anular'])->whereNumber('inventario')->name('inventarios.anular');
+            Route::get('/inventarios/{inventario}/excel', [LogInventarios::class, 'excel'])->whereNumber('inventario')->name('inventarios.excel');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');

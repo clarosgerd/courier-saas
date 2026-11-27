@@ -108,6 +108,9 @@
             "name": "ADM-15 Plantillas de WhatsApp y notificaciones"
         },
         {
+            "name": "LOG-16 Inventarios"
+        },
+        {
             "name": "CLI-16 Reclamos"
         },
         {
@@ -7826,7 +7829,7 @@
                                                                         "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
                                                                         "StageLOG \u00b7 Recojos: bolsa, asignar a mensajeros (manual o autom\u00e1tica), reprogramar, cancelar y aprobar horarios especiales.",
                                                                         "StageLOG \u00b7 Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.",
-                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida) y consolidaci\u00f3n en sacas y contenedores.",
+                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, e inventarios.",
                                                                         "StageLOG \u00b7 Despachos y manifiestos (armar, emitir, salida, transbordo) y recepci\u00f3n de despachos (te\u00f3rica y f\u00edsica).",
                                                                         "StageLOG \u00b7 Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.",
                                                                         "Chat con los mensajeros (lado central).",
@@ -48885,6 +48888,792 @@
                 }
             }
         },
+        "/log/inventarios": {
+            "get": {
+                "operationId": "tenant.log.inventarios.index",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "ABIERTO",
+                                "CERRADO",
+                                "ANULADO"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "inventarios": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "almacen": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "alcance": {
+                                                                "description": "TOTAL (todo el almac\u00e9n), ZONA o UBICACION.",
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "UBICACION"
+                                                                            },
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "codigo"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "ZONA"
+                                                                            },
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "codigo"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "tipo": {
+                                                                                "type": "string",
+                                                                                "const": "TOTAL"
+                                                                            },
+                                                                            "codigo": {
+                                                                                "type": "null"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "tipo",
+                                                                            "codigo"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "responsable": {
+                                                                "type": "string"
+                                                            },
+                                                            "iniciado_en": {
+                                                                "type": "string"
+                                                            },
+                                                            "cerrado_en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "observaciones": {
+                                                                "type": "string"
+                                                            },
+                                                            "contador": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "esperado": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "encontradas": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "texto": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "resultados": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "ok": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "faltantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "sobrantes": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "mal_ubicadas": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "ok",
+                                                                            "faltantes",
+                                                                            "sobrantes",
+                                                                            "mal_ubicadas"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "esperado",
+                                                                    "encontradas",
+                                                                    "texto",
+                                                                    "resultados"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "almacen",
+                                                            "tipo",
+                                                            "estado",
+                                                            "alcance",
+                                                            "responsable",
+                                                            "iniciado_en",
+                                                            "cerrado_en",
+                                                            "observaciones",
+                                                            "contador"
+                                                        ]
+                                                    }
+                                                },
+                                                "almacenes": {
+                                                    "type": "array",
+                                                    "description": "Para \"Nuevo inventario\": almacenes de la sucursal con sus zonas.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "zonas": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "tipo",
+                                                            "zonas"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "inventarios",
+                                                "almacenes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.inventarios.store",
+                "summary": "\"Iniciar\": crea el inventario y carga lo que el sistema espera encontrar",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "almacen_id": {
+                                        "type": "integer"
+                                    },
+                                    "zona_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "ubicacion_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "TOTAL",
+                                            "PARCIAL",
+                                            "CICLICO"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "almacen_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}": {
+            "get": {
+                "operationId": "tenant.log.inventarios.show",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/lecturas": {
+            "post": {
+                "operationId": "tenant.log.inventarios.lecturas",
+                "summary": "Una lectura: una ubicaci\u00f3n (queda activa: mand\u00e1 su `ubicacion_id` con las piezas) o una pieza.\n`resultado`: UBICACION, OK, MAL_UBICADA, SOBRANTE, DUPLICADA, DESCONOCIDA, SIN_UBICACION o FUERA_DE_ALCANCE",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "ubicacion_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/items": {
+            "get": {
+                "operationId": "tenant.log.inventarios.items",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "resultado",
+                        "in": "query",
+                        "description": "Pesta\u00f1a. Sin el filtro, todos.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "OK",
+                                "FALTANTE",
+                                "SOBRANTE",
+                                "MAL_UBICADA"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/corregir-ubicacion": {
+            "post": {
+                "operationId": "tenant.log.inventarios.corregir-ubicacion",
+                "summary": "\"Corregir ubicaci\u00f3n\" en masa (mal ubicadas y sobrantes \u2192 donde se encontraron); sin `pieza_ids`, todas",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/excepciones": {
+            "post": {
+                "operationId": "tenant.log.inventarios.excepciones",
+                "summary": "Excepci\u00f3n (LOG-02) por cada faltante; sin `pieza_ids`, todas",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "excepciones": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "excepciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/cerrar": {
+            "post": {
+                "operationId": "tenant.log.inventarios.cerrar",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/anular": {
+            "post": {
+                "operationId": "tenant.log.inventarios.anular",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/inventarios/{inventario}/excel": {
+            "get": {
+                "operationId": "tenant.log.inventarios.excel",
+                "summary": "Resultados en Excel",
+                "tags": [
+                    "LOG-16 Inventarios"
+                ],
+                "parameters": [
+                    {
+                        "name": "inventario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.xlsx"
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/reportes": {
             "get": {
                 "operationId": "tenant.admin.reportes.catalogo",
@@ -54911,7 +55700,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_274",
+                "operationId": "stageAdmin.almacen.guardarZona_284",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -55036,7 +55825,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_275",
+                "operationId": "stageAdmin.almacen.guardarZona_285",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
