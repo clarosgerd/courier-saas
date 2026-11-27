@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "79fabf46-78e9-4d14-8659-de8ec5238121",
+        "_postman_id": "40a0289e-078b-4862-a2a5-e7701a0e0892",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -2889,6 +2889,357 @@
             ]
         },
         {
+            "name": "LOG-12/13 Guías y cambios del destinatario",
+            "item": [
+                {
+                    "name": "Log · Guias · Buscar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/guias/buscar?q=Q",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "guias",
+                                "buscar"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Guias · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/guias/:guia",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "guias",
+                                ":guia"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": [
+                                {
+                                    "key": "pieza_id",
+                                    "value": "Pieza id",
+                                    "description": "Tracking de una sola pieza.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "solo_publicos",
+                                    "value": "1",
+                                    "description": "Tracking: \"Mostrar solo eventos públicos\".",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Guias · Eventos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/guias/:guia/eventos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "guias",
+                                ":guia",
+                                "eventos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"estado\": \"Estado\",\n    \"motivo\": \"Motivo\",\n    \"pieza_id\": \"Pieza id\",\n    \"sucursal_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Guias · Eventos · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/guias/:guia/eventos/:evento/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "guias",
+                                ":guia",
+                                "eventos",
+                                ":evento",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "evento",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Guias · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/guias/:guia/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "guias",
+                                ":guia",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Cambios · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/cambios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "cambios"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "PENDIENTES",
+                                    "description": "Default PENDIENTES (aprobación o pago).",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "FECHA",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": "Sucursal de destino de la guía.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Cambios · Aprobar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/cambios/:cambio/aprobar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "cambios",
+                                ":cambio",
+                                "aprobar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cambio",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Cambios · Rechazar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/cambios/:cambio/rechazar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "cambios",
+                                ":cambio",
+                                "rechazar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cambio",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "LOG-16 Inventarios",
             "item": [
                 {
@@ -3582,7 +3933,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_78",
+                    "name": "StageAdmin · Almacen · GuardarZona_86",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -3628,7 +3979,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_79",
+                    "name": "StageAdmin · Almacen · GuardarZona_87",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -3677,6 +4028,43 @@
                             },
                             "raw": "{\n    \"codigo\": \"Codigo\",\n    \"nombre\": \"Nombre\",\n    \"tipo\": \"GENERAL\",\n    \"sucursal_destino_id\": 1,\n    \"activa\": true\n}"
                         }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Guia",
+            "item": [
+                {
+                    "name": "Shipments · Label",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/shipments/:guia/label",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "shipments",
+                                ":guia",
+                                "label"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": "The guia ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
                     }
                 }
             ]

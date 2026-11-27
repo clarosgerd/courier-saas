@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Guia;
 use App\Models\SolicitudCambioEntrega;
 use App\Support\Cli\NotificadorRemitente;
+use App\Support\Log\CambiosDestinatario;
 use App\Support\Notificaciones\NotificadorGuia;
 
 /**
@@ -26,6 +27,8 @@ class RegistrarCambioEntregaAction
     {
         $cambio = SolicitudCambioEntrega::create([...$data, 'guia_id' => $guia->id, 'canal' => $canal]);
         $cambio->refresh(); // el trigger decide el estado (APLICADA / PENDIENTE_APROBACION / PENDIENTE_PAGO)
+        // StageLOG · LOG-13: un cambio aplicado se lleva a la guía (dirección o retiro en sucursal).
+        app(CambiosDestinatario::class)->aplicar($cambio);
 
         // ADM-15: avisar al destinatario si hay plantilla aprobada para el evento.
         $evento = ['APLICADA' => 'CAMBIO_CONFIRMADO', 'PENDIENTE_APROBACION' => 'CAMBIO_PENDIENTE'][$cambio->estado] ?? null;

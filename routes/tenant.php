@@ -60,6 +60,7 @@ use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
+use App\Http\Controllers\StageLog\GuiasController as LogGuias;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
@@ -252,6 +253,15 @@ Route::middleware([
             Route::post('/inventarios/{inventario}/cerrar', [LogInventarios::class, 'cerrar'])->whereNumber('inventario')->name('inventarios.cerrar');
             Route::post('/inventarios/{inventario}/anular', [LogInventarios::class, 'anular'])->whereNumber('inventario')->name('inventarios.anular');
             Route::get('/inventarios/{inventario}/excel', [LogInventarios::class, 'excel'])->whereNumber('inventario')->name('inventarios.excel');
+            // LOG-12 Búsqueda y detalle interno de guía, LOG-13 Cambios del destinatario
+            Route::get('/guias/buscar', [LogGuias::class, 'buscar'])->name('guias.buscar');
+            Route::get('/guias/{guia}', [LogGuias::class, 'show'])->name('guias.show');
+            Route::post('/guias/{guia}/eventos', [LogGuias::class, 'evento'])->name('guias.eventos.store');
+            Route::post('/guias/{guia}/eventos/{evento}/anular', [LogGuias::class, 'anularEvento'])->whereUuid('evento')->name('guias.eventos.anular');
+            Route::post('/guias/{guia}/anular', [LogGuias::class, 'anular'])->name('guias.anular');
+            Route::get('/cambios', [LogGuias::class, 'cambios'])->name('cambios.index');
+            Route::post('/cambios/{cambio}/aprobar', [LogGuias::class, 'aprobarCambio'])->whereNumber('cambio')->name('cambios.aprobar');
+            Route::post('/cambios/{cambio}/rechazar', [LogGuias::class, 'rechazarCambio'])->whereNumber('cambio')->name('cambios.rechazar');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');

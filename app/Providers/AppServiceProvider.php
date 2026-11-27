@@ -170,7 +170,7 @@ class AppServiceProvider extends ServiceProvider
         // (excepciones, zonas de reparto, reclamos, horarios especiales).
         Scramble::registerApi('stagelog')
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), [
-                'tenant.log.', 'tenant.excepciones.', 'tenant.admin.zonas.', 'tenant.admin.reclamos.', 'tenant.admin.clientes.horarios-especiales.',
+                'tenant.log.', 'tenant.excepciones.', 'tenant.admin.zonas.', 'tenant.shipments.label', 'tenant.admin.reclamos.', 'tenant.admin.clientes.horarios-especiales.',
             ]) || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me'], true))
             ->expose('docs/stagelog', 'docs/stagelog.json')
             ->withOperationTransformers($sinLogin)

@@ -28,9 +28,11 @@ class CatalogoPermisos
     /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
     public const PERMISOS = [
         // LOG
-        'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label']],
+        'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label', 'tenant.log.guias.buscar', 'tenant.log.guias.show']],
         'guia.crear' => ['modulo' => 'LOG', 'descripcion' => 'Registrar guías nuevas (ventanilla, API interna o el mensajero en el recojo, con la numeración de su celular).', 'rutas' => ['tenant.shipments.store']],
-        'guia.evento' => ['modulo' => 'LOG', 'descripcion' => 'Registrar eventos de tracking (estado, POD, GPS).', 'rutas' => ['tenant.shipments.record-event']],
+        'guia.evento' => ['modulo' => 'LOG', 'descripcion' => 'Registrar eventos de tracking (estado, POD, GPS).', 'rutas' => ['tenant.shipments.record-event', 'tenant.log.guias.eventos.*']],
+        'guia.anular' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Anular una guía desde su detalle interno (con motivo).', 'rutas' => ['tenant.log.guias.anular']],
+        'cambio_destinatario.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Solicitudes de cambio del destinatario: ver y aprobar o rechazar las pendientes.', 'rutas' => ['tenant.log.cambios.*']],
         'destinatario.enlace' => ['modulo' => 'LOG', 'descripcion' => 'Generar el enlace de autogestión del destinatario.', 'rutas' => ['tenant.shipments.enlace-destinatario']],
         'destinatario.cambios' => ['modulo' => 'LOG', 'descripcion' => 'Registrar cambios de entrega pedidos por teléfono.', 'rutas' => ['tenant.shipments.cambios-entrega']],
         'manifiesto.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Armar, despachar y recibir manifiestos.', 'rutas' => ['tenant.manifests.*']],
@@ -79,7 +81,7 @@ class CatalogoPermisos
 
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
-        'operador' => ['torre.ver', 'recojo.asignar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
+        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
