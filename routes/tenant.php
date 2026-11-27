@@ -59,6 +59,7 @@ use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
+use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
@@ -213,6 +214,22 @@ Route::middleware([
             Route::delete('/contenedores/{contenedor}/piezas/{pieza}', [LogAlmacen::class, 'quitarPieza'])->whereNumber('contenedor')->whereUuid('pieza')->name('contenedores.piezas.destroy');
             Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
             Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
+            Route::post('/contenedores/{contenedor}/desconsolidar', [LogAlmacen::class, 'desconsolidar'])->whereNumber('contenedor')->name('contenedores.desconsolidar');
+            // LOG-09 Despachos y manifiestos, LOG-10 Recepción
+            Route::get('/despachos', [LogDespachos::class, 'index'])->name('despachos.index');
+            Route::post('/despachos', [LogDespachos::class, 'store'])->name('despachos.store');
+            Route::get('/despachos/transbordo', [LogDespachos::class, 'transbordo'])->name('despachos.transbordo');
+            Route::get('/despachos/{despacho}', [LogDespachos::class, 'show'])->whereNumber('despacho')->name('despachos.show');
+            Route::post('/despachos/{despacho}/items', [LogDespachos::class, 'agregarItem'])->whereNumber('despacho')->name('despachos.items.store');
+            Route::delete('/despachos/{despacho}/items/{item}', [LogDespachos::class, 'quitarItem'])->whereNumber(['despacho', 'item'])->name('despachos.items.destroy');
+            Route::post('/despachos/{despacho}/manifiestos', [LogDespachos::class, 'agregarManifiesto'])->whereNumber('despacho')->name('despachos.manifiestos.store');
+            Route::post('/despachos/{despacho}/emitir', [LogDespachos::class, 'emitir'])->whereNumber('despacho')->name('despachos.emitir');
+            Route::get('/despachos/{despacho}/manifiesto', [LogDespachos::class, 'pdf'])->whereNumber('despacho')->name('despachos.pdf');
+            Route::post('/despachos/{despacho}/salida', [LogDespachos::class, 'salida'])->whereNumber('despacho')->name('despachos.salida');
+            Route::get('/recepciones/{numero}', [LogDespachos::class, 'recepcion'])->whereNumber('numero')->name('recepciones.show');
+            Route::post('/recepciones/{numero}/recibir-todo', [LogDespachos::class, 'recibirTodo'])->whereNumber('numero')->name('recepciones.recibir-todo');
+            Route::post('/recepciones/{numero}/lecturas', [LogDespachos::class, 'leerRecepcion'])->whereNumber('numero')->name('recepciones.lecturas');
+            Route::post('/recepciones/{numero}/cerrar', [LogDespachos::class, 'cerrarRecepcion'])->whereNumber('numero')->name('recepciones.cerrar');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');

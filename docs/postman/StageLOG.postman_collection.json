@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "874ceb44-a11e-4511-9dc5-1ae77e3f0f79",
+        "_postman_id": "4861d501-1fc5-4009-a0f0-df5ceac4dca7",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -1195,6 +1195,565 @@
                         },
                         "description": null
                     }
+                },
+                {
+                    "name": "Log · Contenedores · Desconsolidar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/contenedores/:contenedor/desconsolidar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "contenedores",
+                                ":contenedor",
+                                "desconsolidar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "contenedor",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "LOG-09/10 Despachos, manifiestos y recepción",
+            "item": [
+                {
+                    "name": "Log · Despachos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "salientes",
+                                    "description": "Default salientes.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "fecha",
+                                    "value": "2026-11-27",
+                                    "description": "Día de salida (Y-m-d). Default hoy; los abiertos y en tránsito salen siempre.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"transportista_id\": 1,\n    \"itinerario_id\": 1,\n    \"sucursal_destino_id\": 1,\n    \"vehiculo_id\": 1,\n    \"guia_transportista\": \"Guia transportista\",\n    \"salida_en\": \"Salida en\",\n    \"costo\": 10.5,\n    \"descripcion\": \"Descripcion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Transbordo",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/transbordo?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                "transbordo"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Items · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/items",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "items"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"forzar\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Items · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/items/:item",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "items",
+                                ":item"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "item",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Manifiestos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/manifiestos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "manifiestos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"manifiesto_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Emitir",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/emitir",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "emitir"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Pdf",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/manifiesto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "manifiesto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Despachos · Salida",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/despachos/:despacho/salida",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "despachos",
+                                ":despacho",
+                                "salida"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "despacho",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Recepciones · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recepciones/:numero",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recepciones",
+                                ":numero"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "numero",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Recepciones · Recibir todo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recepciones/:numero/recibir-todo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recepciones",
+                                ":numero",
+                                "recibir-todo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "numero",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Recepciones · Lecturas",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recepciones/:numero/lecturas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recepciones",
+                                ":numero",
+                                "lecturas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "numero",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Recepciones · Cerrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recepciones/:numero/cerrar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recepciones",
+                                ":numero",
+                                "cerrar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "numero",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
                 }
             ]
         },
@@ -2287,7 +2846,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_45",
+                    "name": "StageAdmin · Almacen · GuardarZona_60",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2333,7 +2892,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_46",
+                    "name": "StageAdmin · Almacen · GuardarZona_61",
                     "request": {
                         "method": "PATCH",
                         "header": [

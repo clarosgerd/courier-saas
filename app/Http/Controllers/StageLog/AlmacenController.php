@@ -8,6 +8,7 @@ use App\Models\Guia;
 use App\Models\Pieza;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Consolidacion;
+use App\Support\Log\Despachos;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -132,6 +133,16 @@ class AlmacenController extends Controller
         ])->setPaper([0, 0, 288, 432]);
 
         return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "inline; filename=\"{$c->codigo}.pdf\""]);
+    }
+
+    /** LOG-10 paso 3: abrir un contenedor recibido en esta sucursal y pasar sus piezas al almacén (después, Ubicar o reparto). */
+    public function desconsolidar(Request $request, int $contenedor, Despachos $despachos): JsonResponse
+    {
+        $c = Contenedor::findOrFail($contenedor);
+        $this->exigirPermisoEnSucursal($request, 'almacen.operar', $c->sucursal_destino_id);
+        $n = $despachos->desconsolidar($c, $request->user());
+
+        return response()->json(['data' => ['contenedor' => $c->codigo, 'estado' => 'DESCONSOLIDADO', 'piezas' => $n]]);
     }
 
     // ---- interno ----------------------------------------------------------------------------
