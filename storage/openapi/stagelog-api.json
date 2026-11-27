@@ -19,6 +19,9 @@
             "name": "LOG-01 Torre de control"
         },
         {
+            "name": "LOG-03 Recojos y asignaci\u00f3n"
+        },
+        {
             "name": "Zonas de reparto"
         },
         {
@@ -1246,6 +1249,644 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos": {
+            "get": {
+                "operationId": "tenant.log.recojos.index",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Sucursal (selector de la barra superior); obligatoria si `recojo.asignar` vale solo en varias sucursales.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "tab",
+                        "in": "query",
+                        "description": "Default bolsa.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "bolsa",
+                                "asignados",
+                                "en_curso",
+                                "completados",
+                                "fallidos",
+                                "programados_hoy"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "D\u00eda (Y-m-d, La Paz). Default hoy. La bolsa tambi\u00e9n muestra los atrasados.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sucursal_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "tab": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "bolsa"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "contadores": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "recojos": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "mensajeros": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "celular": {
+                                                                "type": "string"
+                                                            },
+                                                            "sucursal_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "posicion": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "lat": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "lng": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "en": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "bateria": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "SIN_SENAL",
+                                                                            "DETENIDO",
+                                                                            "EN_RUTA"
+                                                                        ]
+                                                                    },
+                                                                    "minutos_sin_reportar": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "lat",
+                                                                    "lng",
+                                                                    "en",
+                                                                    "bateria",
+                                                                    "estado",
+                                                                    "minutos_sin_reportar"
+                                                                ]
+                                                            },
+                                                            "recojos_activos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "celular",
+                                                            "sucursal_id",
+                                                            "posicion",
+                                                            "recojos_activos"
+                                                        ]
+                                                    }
+                                                },
+                                                "limite_por_mensajero": {
+                                                    "type": "integer"
+                                                },
+                                                "radio_metros": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "sucursal_id",
+                                                "fecha",
+                                                "tab",
+                                                "contadores",
+                                                "recojos",
+                                                "mensajeros",
+                                                "limite_por_mensajero",
+                                                "radio_metros"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/asignacion-automatica": {
+            "post": {
+                "operationId": "tenant.log.recojos.automatica",
+                "summary": "Asignaci\u00f3n autom\u00e1tica por cercan\u00eda: los de la bolsa del d\u00eda (o los elegidos), por franja, al\nmensajero con jornada abierta y se\u00f1al m\u00e1s cercano, dentro del radio y con lugar",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "recojos": {
+                                        "type": "array",
+                                        "description": "Solo estos recojos (de la bolsa). Sin la lista, toda la bolsa hasta hoy.",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 300
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "asignados": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "recojo_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "mensajero": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nombre": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "nombre"
+                                                                ]
+                                                            },
+                                                            "distancia_m": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "recojo_id",
+                                                            "mensajero",
+                                                            "distancia_m"
+                                                        ]
+                                                    }
+                                                },
+                                                "sin_asignar": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "recojo_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "motivo": {
+                                                                        "type": "string",
+                                                                        "const": "SIN_UBICACION"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "recojo_id",
+                                                                    "motivo"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "recojo_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "motivo": {
+                                                                        "type": "string",
+                                                                        "const": "SIN_MENSAJERO_CERCA"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "recojo_id",
+                                                                    "motivo"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "radio_metros": {
+                                                    "type": "integer"
+                                                },
+                                                "limite_por_mensajero": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "asignados",
+                                                "sin_asignar",
+                                                "radio_metros",
+                                                "limite_por_mensajero"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/programados": {
+            "post": {
+                "operationId": "tenant.log.recojos.programados",
+                "summary": "Genera los recojos fijos de los clientes (ventanas FIJO) del d\u00eda que falten. Tambi\u00e9n corre solo a las 05:00",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "generados": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "fecha",
+                                                "generados"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/{recojo}/asignar": {
+            "post": {
+                "operationId": "tenant.log.recojos.asignar",
+                "summary": "Asignar (o reasignar) a un mensajero: le llega como tarea RECOJO",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "user_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "user_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {}
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/{recojo}/desasignar": {
+            "post": {
+                "operationId": "tenant.log.recojos.desasignar",
+                "summary": "Sacarlo al mensajero: vuelve a la bolsa",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {}
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/{recojo}/reprogramar": {
+            "post": {
+                "operationId": "tenant.log.recojos.reprogramar",
+                "summary": "Otra franja; uno fallido se reprograma como un recojo nuevo con las mismas gu\u00edas",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "desde": {
+                                        "type": "string"
+                                    },
+                                    "hasta": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recojos/{recojo}/cancelar": {
+            "post": {
+                "operationId": "tenant.log.recojos.cancelar",
+                "summary": "Cancelar con motivo: las gu\u00edas del recojo vuelven a borrador",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {}
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -6330,7 +6971,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_20",
+                "operationId": "stageAdmin.almacen.guardarZona_27",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -6455,7 +7096,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_21",
+                "operationId": "stageAdmin.almacen.guardarZona_28",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

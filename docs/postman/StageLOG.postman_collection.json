@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageLOG API",
-        "_postman_id": "b1084f77-31e6-4f8c-89e9-52ade3e37831",
+        "_postman_id": "d6961df4-ecb2-47ab-be11-13fd2825491b",
         "description": "Consola de operación logística del courier (LOG-01 a LOG-16) para la app React: torre de control, recojos, rutas de entrega, almacén, despachos y recepción, red de hubs y búsqueda de guías.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Selector de sucursal: `sucursal_id` en cada pantalla. Con un rol limitado a algunas sucursales (ver `/me` → `permisos_por_sucursal`) es obligatorio si tiene varias; pedir otra responde 403 `SIN_PERMISO`.\n- Permisos por pantalla (matriz de roles de StageADMIN): sin el permiso, 403 `SIN_PERMISO` con el `permiso` que falta.\n- Reusa de StageADMIN: Excepciones (LOG-02, `/excepciones`), Zonas de reparto (LOG-05, `/admin/zonas`), reclamos y horarios especiales.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagelog` desde `storage/openapi/stagelog-api.json`. Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -357,6 +357,304 @@
                             "query": []
                         },
                         "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "LOG-03 Recojos y asignación",
+            "item": [
+                {
+                    "name": "Log · Recojos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": "Sucursal (selector de la barra superior); obligatoria si `recojo.asignar` vale solo en varias sucursales.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "tab",
+                                    "value": "bolsa",
+                                    "description": "Default bolsa.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "fecha",
+                                    "value": "2026-11-27",
+                                    "description": "Día (Y-m-d, La Paz). Default hoy. La bolsa también muestra los atrasados.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Automatica",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/asignacion-automatica",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                "asignacion-automatica"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Programados",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/programados",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                "programados"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"fecha\": \"2026-11-27\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Asignar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/:recojo/asignar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                ":recojo",
+                                "asignar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "recojo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"user_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Desasignar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/:recojo/desasignar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                ":recojo",
+                                "desasignar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "recojo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Reprogramar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/:recojo/reprogramar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                ":recojo",
+                                "reprogramar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "recojo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"fecha\": \"2026-11-27\",\n    \"desde\": \"2026-11-27\",\n    \"hasta\": \"2026-11-27\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Log · Recojos · Cancelar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/log/recojos/:recojo/cancelar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "log",
+                                "recojos",
+                                ":recojo",
+                                "cancelar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "recojo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
                     }
                 }
             ]
@@ -1284,7 +1582,7 @@
             "name": "ADM-19 Almacenes, zonas y ubicaciones",
             "item": [
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_20",
+                    "name": "StageAdmin · Almacen · GuardarZona_27",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1330,7 +1628,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_21",
+                    "name": "StageAdmin · Almacen · GuardarZona_28",
                     "request": {
                         "method": "PATCH",
                         "header": [

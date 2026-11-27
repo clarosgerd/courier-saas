@@ -23,7 +23,7 @@ class StageLogContractTest extends TestCase
         $paths = array_keys($this->documento()['paths']);
 
         foreach ([
-            '/login', '/me', '/log/torre', '/log/chats', '/log/chats/{chat}/mensajes',
+            '/login', '/me', '/log/torre', '/log/chats', '/log/chats/{chat}/mensajes', '/log/recojos', '/log/recojos/{recojo}/asignar', '/log/recojos/asignacion-automatica',
             '/excepciones', '/admin/zonas', '/admin/reclamos', '/admin/clientes/horarios-especiales',
         ] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageLOG");

@@ -8,6 +8,7 @@ use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
 use App\Models\VentanaRecojo;
 use App\Support\Cli\PreGuiaCliente;
+use App\Support\Log\RecojosLog;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -82,20 +83,7 @@ class RecojosController extends CliController
         $r = $this->delCliente($request, $recojo);
         $this->exigirModificable($r);
 
-        DB::transaction(function () use ($r, $request) {
-            foreach ($r->guias()->get() as $g) {
-                if ($g->estado === 'RAS') {
-                    foreach ($g->piezas()->pluck('id') as $piezaId) {
-                        $g->eventos()->create(['pieza_id' => $piezaId, 'estado' => 'PRE', 'ocurrido_en' => now(), 'user_id' => $request->user()->id,
-                            'descripcion' => 'Recojo cancelado por el cliente']);
-                    }
-                    $g->update(['estado' => 'PRE']);
-                }
-            }
-            DB::table('solicitud_recojo_guia')->where('solicitud_id', $r->id)->delete();
-            $r->update(['estado' => 'CANCELADA']);
-            RecojoHorarioEspecial::where('solicitud_id', $r->id)->where('estado', 'PENDIENTE')->update(['estado' => 'CANCELADO']);
-        });
+        app(RecojosLog::class)->cancelar($r, $request->user(), 'Cancelado por el cliente', 'Recojo cancelado por el cliente');
 
         return response()->json(['data' => $this->json($r->fresh(['direccion', 'guias', 'aceptadaPor']))]);
     }

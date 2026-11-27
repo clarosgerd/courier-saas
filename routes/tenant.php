@@ -58,6 +58,7 @@ use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
+use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
@@ -192,6 +193,14 @@ Route::middleware([
             Route::get('/chats/{chat}/mensajes', [LogChat::class, 'mensajes'])->whereNumber('chat')->name('chats.mensajes');
             Route::post('/chats/{chat}/mensajes', [LogChat::class, 'enviar'])->whereNumber('chat')->name('chats.enviar');
             Route::get('/chats/{chat}/mensajes/{mensaje}/adjunto', [LogChat::class, 'adjunto'])->whereNumber(['chat', 'mensaje'])->name('chats.adjunto');
+            // LOG-03 Recojos y asignación
+            Route::get('/recojos', [LogRecojos::class, 'index'])->name('recojos.index');
+            Route::post('/recojos/asignacion-automatica', [LogRecojos::class, 'automatica'])->name('recojos.automatica');
+            Route::post('/recojos/programados', [LogRecojos::class, 'programados'])->name('recojos.programados');
+            Route::post('/recojos/{recojo}/asignar', [LogRecojos::class, 'asignar'])->whereNumber('recojo')->name('recojos.asignar');
+            Route::post('/recojos/{recojo}/desasignar', [LogRecojos::class, 'desasignar'])->whereNumber('recojo')->name('recojos.desasignar');
+            Route::post('/recojos/{recojo}/reprogramar', [LogRecojos::class, 'reprogramar'])->whereNumber('recojo')->name('recojos.reprogramar');
+            Route::post('/recojos/{recojo}/cancelar', [LogRecojos::class, 'cancelar'])->whereNumber('recojo')->name('recojos.cancelar');
         });
 
         // StageCLI · portal del cliente (rol `cliente`, permiso cli.portal): el cliente sale del usuario

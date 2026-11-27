@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RecojoHorarioEspecial;
+use App\Support\Log\RecojosLog;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -34,11 +35,14 @@ class HorarioEspecialController extends Controller
     {
         $this->exigirPendiente($horario);
         DB::transaction(function () use ($horario, $request) {
+            // Otro horario: vuelve a la bolsa; si ya lo tenía un mensajero, se le saca la tarea.
+            app(RecojosLog::class)->tareaActiva($horario->solicitud)
+                ?->update(['estado' => 'CANCELADA', 'cerrada_en' => now()->format('Y-m-d H:i:s'), 'observaciones' => 'Horario especial aprobado: vuelve a la bolsa']);
             $horario->solicitud->update([
                 'ventana_desde' => substr((string) $horario->getRawOriginal('desde'), 0, 19),
                 'ventana_hasta' => substr((string) $horario->getRawOriginal('hasta'), 0, 19),
                 'fuera_ventana_autorizado_por' => $request->user()->id,
-                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null,
+                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => RecojosLog::ahoraLocal(),
             ]);
             $horario->update(['estado' => 'APROBADO', 'resuelto_por' => $request->user()->id, 'resuelto_en' => now()->format('Y-m-d H:i:s')]);
         });
