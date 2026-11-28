@@ -11,6 +11,7 @@ use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
+use App\Http\Controllers\Mensajero\AvisosController as MsgAvisos;
 use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
@@ -24,6 +25,7 @@ use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
+use App\Http\Controllers\StageAdmin\ComunicadoController as StageAdminComunicado;
 use App\Http\Controllers\StageAdmin\CuentaCorrienteController as StageAdminCuentaCorriente;
 use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositivo;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
@@ -229,6 +231,10 @@ Route::middleware([
             Route::post('/cierre/descarga', [MsgCierre::class, 'descarga'])->middleware('idempotent')->name('cierre.descarga');
             Route::post('/cierre/cerrar', [MsgCierre::class, 'cerrar'])->middleware('idempotent')->name('cierre.cerrar');
             Route::get('/sincronizacion', [MsgCierre::class, 'sincronizacion'])->name('sincronizacion');
+            // MSG-17 Avisos y puntaje
+            Route::get('/avisos', [MsgAvisos::class, 'avisos'])->name('avisos.index');
+            Route::post('/avisos/{aviso}/leido', [MsgAvisos::class, 'leido'])->whereNumber('aviso')->middleware('idempotent')->name('avisos.leido');
+            Route::get('/puntaje', [MsgAvisos::class, 'puntaje'])->name('puntaje');
         });
 
         // StageLOG · operación logística (supervisor y almacén).
@@ -626,6 +632,10 @@ Route::middleware([
             });
 
             // ADM-10 Clientes: lista + bandeja de altas (?estado=PENDIENTE), ficha, usuarios del NIT y ventanas de recojo.
+            // Comunicados a los mensajeros (MSG-17 Avisos).
+            Route::get('/comunicados', [StageAdminComunicado::class, 'index'])->name('comunicados.index');
+            Route::post('/comunicados', [StageAdminComunicado::class, 'store'])->name('comunicados.store');
+            Route::delete('/comunicados/{comunicado}', [StageAdminComunicado::class, 'destroy'])->whereNumber('comunicado')->name('comunicados.destroy');
             Route::get('/clientes', [StageAdminCliente::class, 'index'])->name('clientes.index');
             // Reclamos de clientes (StageCLI CLI-16 o abiertos desde una excepción).
             Route::get('/reclamos', [StageAdminReclamo::class, 'index'])->name('reclamos.index');

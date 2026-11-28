@@ -37,6 +37,9 @@
             "name": "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
         },
         {
+            "name": "MSG-17 Avisos y puntaje"
+        },
+        {
             "name": "Jornada del mensajero"
         },
         {
@@ -4304,6 +4307,346 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/avisos": {
+            "get": {
+                "operationId": "tenant.mensajero.avisos.index",
+                "tags": [
+                    "MSG-17 Avisos y puntaje"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "no_leidos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "avisos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "titulo": {
+                                                                "type": "string"
+                                                            },
+                                                            "cuerpo": {
+                                                                "type": "string"
+                                                            },
+                                                            "importante": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "leido": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "titulo",
+                                                            "cuerpo",
+                                                            "importante",
+                                                            "fecha",
+                                                            "leido"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "no_leidos",
+                                                "avisos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/avisos/{aviso}/leido": {
+            "post": {
+                "operationId": "tenant.mensajero.avisos.leido",
+                "tags": [
+                    "MSG-17 Avisos y puntaje"
+                ],
+                "parameters": [
+                    {
+                        "name": "aviso",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "no_leidos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "avisos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "titulo": {
+                                                                "type": "string"
+                                                            },
+                                                            "cuerpo": {
+                                                                "type": "string"
+                                                            },
+                                                            "importante": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "leido": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "titulo",
+                                                            "cuerpo",
+                                                            "importante",
+                                                            "fecha",
+                                                            "leido"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "no_leidos",
+                                                "avisos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/puntaje": {
+            "get": {
+                "operationId": "tenant.mensajero.puntaje",
+                "tags": [
+                    "MSG-17 Avisos y puntaje"
+                ],
+                "parameters": [
+                    {
+                        "name": "mes",
+                        "in": "query",
+                        "description": "YYYY-MM (La Paz). Default el mes actual.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "mes": {
+                                                    "type": "string"
+                                                },
+                                                "puntos": {
+                                                    "type": "integer"
+                                                },
+                                                "ranking": {
+                                                    "type": "object",
+                                                    "description": "Posici\u00f3n en el ranking de la sucursal (1 = el primero) y de cu\u00e1ntos.",
+                                                    "properties": {
+                                                        "posicion": {
+                                                            "type": "integer"
+                                                        },
+                                                        "de": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "posicion",
+                                                        "de"
+                                                    ]
+                                                },
+                                                "entregas": {
+                                                    "type": "integer"
+                                                },
+                                                "recojos": {
+                                                    "type": "integer"
+                                                },
+                                                "a_tiempo_pct": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "calificacion": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "promedio": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "cantidad": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "promedio",
+                                                        "cantidad"
+                                                    ]
+                                                },
+                                                "ultimas_calificaciones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estrellas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "comentario": {
+                                                                "type": "string"
+                                                            },
+                                                            "origen": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estrellas",
+                                                            "comentario",
+                                                            "origen",
+                                                            "guia",
+                                                            "fecha"
+                                                        ]
+                                                    }
+                                                },
+                                                "reglas": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "entrega": {
+                                                            "type": "integer",
+                                                            "const": 10
+                                                        },
+                                                        "a_tiempo": {
+                                                            "type": "integer",
+                                                            "const": 5
+                                                        },
+                                                        "recojo": {
+                                                            "type": "integer",
+                                                            "const": 8
+                                                        },
+                                                        "estrella_5": {
+                                                            "type": "integer",
+                                                            "const": 5
+                                                        },
+                                                        "estrella_4": {
+                                                            "type": "integer",
+                                                            "const": 2
+                                                        },
+                                                        "estrella_baja": {
+                                                            "type": "integer",
+                                                            "const": -5
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "entrega",
+                                                        "a_tiempo",
+                                                        "recojo",
+                                                        "estrella_5",
+                                                        "estrella_4",
+                                                        "estrella_baja"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "mes",
+                                                "puntos",
+                                                "ranking",
+                                                "entregas",
+                                                "recojos",
+                                                "a_tiempo_pct",
+                                                "calificacion",
+                                                "ultimas_calificaciones",
+                                                "reglas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
