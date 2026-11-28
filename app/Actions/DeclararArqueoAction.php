@@ -35,7 +35,8 @@ class DeclararArqueoAction
         }
 
         $importeEsperado = Pago::where('jornada_id', $jornada->id)
-            ->where('concepto', 'COD')->where('medio', 'EFECTIVO')->where('estado', 'CONFIRMADO')
+            // El efectivo que tiene encima: contra entrega (COD) y envíos cobrados (FLETE: por cobrar o al contado en el recojo).
+            ->whereIn('concepto', ['COD', 'FLETE'])->where('medio', 'EFECTIVO')->where('estado', 'CONFIRMADO')
             ->sum('importe');
 
         $arqueo = Arqueo::create([

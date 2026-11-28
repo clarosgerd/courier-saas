@@ -126,6 +126,9 @@
             "name": "ADM-15 Plantillas de WhatsApp y notificaciones"
         },
         {
+            "name": "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
+        },
+        {
             "name": "LOG-16 Inventarios"
         },
         {
@@ -9447,7 +9450,7 @@
                                                                         "Recojo con validaci\u00f3n (peso y medidas reales, cobro al contado), recojo sin pre-gu\u00eda y etiquetas ZPL.",
                                                                         "Chat con la central desde la app del mensajero.",
                                                                         "Iniciar y terminar la jornada: veh\u00edculo, kilometraje e inspecci\u00f3n del veh\u00edculo.",
-                                                                        "Declarar el efectivo al cerrar la jornada.",
+                                                                        "Cerrar la jornada: descarga de piezas en la oficina, efectivo por denominaci\u00f3n y kilometraje final.",
                                                                         "Registrar el celular para usar la app de mensajero.",
                                                                         "Mostrador: admitir y cobrar env\u00edos, entregar en ventanilla, caja propia.",
                                                                         "Caja del d\u00eda, arqueos de mensajeros y conciliaci\u00f3n de pagos.",
@@ -56763,6 +56766,514 @@
                 }
             }
         },
+        "/mensajero/cierre": {
+            "get": {
+                "operationId": "tenant.mensajero.cierre.show",
+                "tags": [
+                    "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "jornada": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "km_inicio": {
+                                                            "type": "string"
+                                                        },
+                                                        "vehiculo_id": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "fecha",
+                                                        "estado",
+                                                        "km_inicio",
+                                                        "vehiculo_id"
+                                                    ]
+                                                },
+                                                "pendientes": {
+                                                    "type": "object",
+                                                    "description": "Paso 1.",
+                                                    "properties": {
+                                                        "no_entregadas": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "recogidas": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "tareas_sin_atender": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "no_entregadas",
+                                                        "recogidas",
+                                                        "tareas_sin_atender"
+                                                    ]
+                                                },
+                                                "descarga": {
+                                                    "type": "object",
+                                                    "description": "Paso 2: \"8 de 9\".",
+                                                    "properties": {
+                                                        "acta_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "esperadas": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "integer"
+                                                                },
+                                                                {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            ]
+                                                        },
+                                                        "leidas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "acta_id",
+                                                        "esperadas",
+                                                        "leidas",
+                                                        "texto"
+                                                    ]
+                                                },
+                                                "efectivo": {
+                                                    "type": "object",
+                                                    "description": "Paso 3: por concepto (FLETE = env\u00edos cobrados, COD = contra entrega).",
+                                                    "properties": {
+                                                        "por_concepto": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "total": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "denominaciones": {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "200"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "100"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "50"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "20"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "10"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "monedas"
+                                                                }
+                                                            ],
+                                                            "minItems": 6,
+                                                            "maxItems": 6
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por_concepto",
+                                                        "total",
+                                                        "qr",
+                                                        "denominaciones"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "jornada",
+                                                "pendientes",
+                                                "descarga",
+                                                "efectivo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/cierre/descarga": {
+            "post": {
+                "operationId": "tenant.mensajero.cierre.descarga",
+                "summary": "Paso 2: una pieza dejada en la oficina (OK, DUPLICADA, AJENA o DESCONOCIDA)",
+                "tags": [
+                    "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/cierre/cerrar": {
+            "post": {
+                "operationId": "tenant.mensajero.cierre.cerrar",
+                "summary": "\"Cerrar jornada\" (multipart si va la `foto_tablero`). `faltantes` = [{pieza_id, motivo}] de lo no\nle\u00eddo; efectivo: `denominaciones` ({\"200\": 1, \"50\": 2, \"monedas\": 3.5}) o `importe_entregado`",
+                "tags": [
+                    "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "km_fin": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9999999
+                                    },
+                                    "foto_tablero": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "importe_entregado": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "denominaciones": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "number",
+                                            "minimum": 0
+                                        }
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "faltantes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pieza_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "motivo": {
+                                                    "type": "string",
+                                                    "maxLength": 200
+                                                }
+                                            },
+                                            "required": [
+                                                "pieza_id",
+                                                "motivo"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "km_fin"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "entregas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "fallidas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recojos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "km": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "efectivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "number"
+                                                        },
+                                                        "entregado": {
+                                                            "type": "number"
+                                                        },
+                                                        "diferencia": {
+                                                            "type": "number"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "DECLARADO = \"Esperando confirmaci\u00f3n de caja\"; despu\u00e9s CONFIRMADO o CON_DIFERENCIA."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "entregado",
+                                                        "diferencia",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "puntaje": {
+                                                    "type": "null",
+                                                    "description": "Puntaje (MSG-17, F2)."
+                                                }
+                                            },
+                                            "required": [
+                                                "entregas",
+                                                "fallidas",
+                                                "recojos",
+                                                "km",
+                                                "efectivo",
+                                                "puntaje"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/sincronizacion": {
+            "get": {
+                "operationId": "tenant.mensajero.sincronizacion",
+                "summary": "MSG-18: lo que el servidor recibi\u00f3 hoy de este mensajero y su celular",
+                "tags": [
+                    "MSG-16/18 Cierre de jornada y sincronizaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "hora_servidor": {
+                                                    "type": "string"
+                                                },
+                                                "dispositivo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "identificador": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "identificador",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "ultima_sincronizacion": {
+                                                    "type": "string",
+                                                    "description": "La \u00faltima vez que lleg\u00f3 algo del celular."
+                                                },
+                                                "recibido_hoy": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "eventos": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "evidencias": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "lecturas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "posiciones": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "mensajes_chat": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "eventos",
+                                                        "evidencias",
+                                                        "lecturas",
+                                                        "posiciones",
+                                                        "mensajes_chat"
+                                                    ]
+                                                },
+                                                "jornada_abierta": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "hora_servidor",
+                                                "dispositivo",
+                                                "ultima_sincronizacion",
+                                                "recibido_hoy",
+                                                "jornada_abierta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/reportes": {
             "get": {
                 "operationId": "tenant.admin.reportes.catalogo",
@@ -62789,7 +63300,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_317",
+                "operationId": "stageAdmin.almacen.guardarZona_321",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -62914,7 +63425,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_318",
+                "operationId": "stageAdmin.almacen.guardarZona_322",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

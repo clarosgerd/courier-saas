@@ -13,6 +13,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
 use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
+use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
 use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
@@ -223,6 +224,11 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
+            // MSG-16 Cierre de jornada, MSG-18 Sincronización
+            Route::get('/cierre', [MsgCierre::class, 'show'])->name('cierre.show');
+            Route::post('/cierre/descarga', [MsgCierre::class, 'descarga'])->middleware('idempotent')->name('cierre.descarga');
+            Route::post('/cierre/cerrar', [MsgCierre::class, 'cerrar'])->middleware('idempotent')->name('cierre.cerrar');
+            Route::get('/sincronizacion', [MsgCierre::class, 'sincronizacion'])->name('sincronizacion');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

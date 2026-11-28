@@ -46,14 +46,14 @@ class CatalogoPermisos
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
-        'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*']],
+        'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
         'carga.vehiculo' => ['modulo' => 'MESSENGER', 'descripcion' => 'Cargar el vehículo leyendo cada pieza de su ruta y salir a ruta (acta de carga).', 'rutas' => ['tenant.mensajero.carga.*']],
         'entrega.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Entregar con prueba (receptor, fotos, firma, GPS), cobrar en efectivo o QR y registrar entregas fallidas.', 'rutas' => ['tenant.mensajero.entrega.*']],
         'recojo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Recojo con validación (peso y medidas reales, cobro al contado), recojo sin pre-guía y etiquetas ZPL.', 'rutas' => ['tenant.mensajero.recojo.*']],
         'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
         'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
-        'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
+        'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Cerrar la jornada: descarga de piezas en la oficina, efectivo por denominación y kilometraje final.', 'rutas' => ['tenant.jornada.arqueo.declarar', 'tenant.mensajero.cierre.*']],
         'dispositivo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Registrar el celular para usar la app de mensajero.', 'rutas' => ['tenant.dispositivos.*']],
         // ADMIN
         'mostrador.atender' => ['modulo' => 'ADMIN', 'descripcion' => 'Mostrador: admitir y cobrar envíos, entregar en ventanilla, caja propia.', 'rutas' => ['tenant.mostrador.*']],
