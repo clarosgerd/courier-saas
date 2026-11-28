@@ -117,6 +117,9 @@
             "name": "ADM-13 Facturaci\u00f3n ERPbo"
         },
         {
+            "name": "LOG-14 Devoluciones y custodia"
+        },
+        {
             "name": "CLI-14 Libreta"
         },
         {
@@ -3447,6 +3450,16 @@
                                                 "type": "integer",
                                                 "minimum": 1,
                                                 "maximum": 365
+                                            },
+                                            "custodia_dias_gratis": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 365
+                                            },
+                                            "custodia_cargo_diario": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 10000
                                             },
                                             "limite_recojos_por_mensajero": {
                                                 "type": "integer",
@@ -9398,6 +9411,7 @@
                                                                         "almacen.operar",
                                                                         "despacho.gestionar",
                                                                         "ruta.planificar",
+                                                                        "devolucion.gestionar",
                                                                         "chat.central",
                                                                         "excepcion.gestionar",
                                                                         "gps.reportar",
@@ -9448,6 +9462,7 @@
                                                                         "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, e inventarios.",
                                                                         "StageLOG \u00b7 Despachos y manifiestos (armar, emitir, salida, transbordo) y recepci\u00f3n de despachos (te\u00f3rica y f\u00edsica).",
                                                                         "StageLOG \u00b7 Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.",
+                                                                        "StageLOG \u00b7 Devoluciones y custodia: iniciar devoluciones, pasar a custodia, extender plazos, registrar retiros y cerrar vencidas.",
                                                                         "Chat con los mensajeros (lado central).",
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
@@ -9596,6 +9611,7 @@
                                                                                     "almacen.operar",
                                                                                     "despacho.gestionar",
                                                                                     "ruta.planificar",
+                                                                                    "devolucion.gestionar",
                                                                                     "chat.central",
                                                                                     "excepcion.gestionar",
                                                                                     "gps.reportar",
@@ -9710,6 +9726,7 @@
                                                 "almacen.operar",
                                                 "despacho.gestionar",
                                                 "ruta.planificar",
+                                                "devolucion.gestionar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -9844,6 +9861,7 @@
                                                                                 "almacen.operar",
                                                                                 "despacho.gestionar",
                                                                                 "ruta.planificar",
+                                                                                "devolucion.gestionar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -10023,6 +10041,7 @@
                                                                                 "almacen.operar",
                                                                                 "despacho.gestionar",
                                                                                 "ruta.planificar",
+                                                                                "devolucion.gestionar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -10178,6 +10197,7 @@
                                                 "almacen.operar",
                                                 "despacho.gestionar",
                                                 "ruta.planificar",
+                                                "devolucion.gestionar",
                                                 "chat.central",
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
@@ -10303,6 +10323,7 @@
                                                                                 "almacen.operar",
                                                                                 "despacho.gestionar",
                                                                                 "ruta.planificar",
+                                                                                "devolucion.gestionar",
                                                                                 "chat.central",
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
@@ -53399,6 +53420,653 @@
                 }
             }
         },
+        "/log/devoluciones": {
+            "get": {
+                "operationId": "tenant.log.devoluciones.index",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "en_devolucion": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "por_devolver": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "intentos": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "destinatario": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "remitente": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "origen": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "motivo": {}
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero",
+                                                                    "estado",
+                                                                    "intentos",
+                                                                    "destinatario",
+                                                                    "remitente",
+                                                                    "origen",
+                                                                    "motivo"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "en_curso": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "remitente": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "retorno": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "description": "La gu\u00eda de retorno y su estado.",
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "numero": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "estado": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "estado_nombre": {}
+                                                                        },
+                                                                        "required": [
+                                                                            "id",
+                                                                            "numero",
+                                                                            "estado",
+                                                                            "estado_nombre"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero",
+                                                                    "remitente",
+                                                                    "retorno"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "por_devolver",
+                                                        "en_curso"
+                                                    ]
+                                                },
+                                                "en_custodia": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "en_devolucion",
+                                                "en_custodia"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/devoluciones/guias/{guia}/iniciar": {
+            "post": {
+                "operationId": "tenant.log.devoluciones.iniciar",
+                "summary": "\"Iniciar devoluci\u00f3n\" de una gu\u00eda de la sucursal (intentos agotados, rechazada o en custodia)",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "original": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "retorno": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "para": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado",
+                                                        "para"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "original",
+                                                "retorno"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/devoluciones/custodia": {
+            "post": {
+                "operationId": "tenant.log.devoluciones.custodia.store",
+                "summary": "Pasar a custodia (por n\u00famero de gu\u00eda): se retira en esta sucursal y vence en `operacion.dias_custodia` d\u00edas",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "numero": {
+                                        "type": "integer"
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "NO_RECLAMADO",
+                                            "RETIRO_SUCURSAL",
+                                            "RETENIDO",
+                                            "RECHAZADO"
+                                        ]
+                                    },
+                                    "accion_al_vencer": {
+                                        "type": "string",
+                                        "enum": [
+                                            "DEVOLVER",
+                                            "DESTRUIR",
+                                            "REMATAR"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "numero"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "custodia": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "custodia"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/devoluciones/custodia/{custodia}/extender": {
+            "post": {
+                "operationId": "tenant.log.devoluciones.custodia.extender",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "parameters": [
+                    {
+                        "name": "custodia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "dias": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 180
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "dias",
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "custodia": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "custodia"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/devoluciones/custodia/{custodia}/retiro": {
+            "post": {
+                "operationId": "tenant.log.devoluciones.custodia.retiro",
+                "summary": "Registrar el retiro en sucursal: la entrega en ventanilla (lee las piezas, receptor y cobro si hay por cobrar)",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "parameters": [
+                    {
+                        "name": "custodia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "receptor_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "receptor_doc": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "receptor_parentesco": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 40
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "cobro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "medio": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR",
+                                                    null
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            }
+                                        }
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "receptor_nombre",
+                                    "receptor_doc",
+                                    "piezas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/devoluciones/custodia/{custodia}/cerrar": {
+            "post": {
+                "operationId": "tenant.log.devoluciones.custodia.cerrar",
+                "summary": "Ya vencida, con acci\u00f3n DESTRUIR o REMATAR: confirmarlo (la gu\u00eda se anula con el motivo)",
+                "tags": [
+                    "LOG-14 Devoluciones y custodia"
+                ],
+                "parameters": [
+                    {
+                        "name": "custodia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "accion": {
+                                        "type": "string",
+                                        "enum": [
+                                            "DESTRUIR",
+                                            "REMATAR"
+                                        ]
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "accion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "custodia": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "custodia"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/plantillas": {
             "get": {
                 "operationId": "tenant.admin.plantillas.index",
@@ -64035,7 +64703,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_325",
+                "operationId": "stageAdmin.almacen.guardarZona_331",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -64160,7 +64828,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_326",
+                "operationId": "stageAdmin.almacen.guardarZona_332",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

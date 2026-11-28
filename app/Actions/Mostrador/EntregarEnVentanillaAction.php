@@ -10,6 +10,7 @@ use App\Models\Guia;
 use App\Models\IntentoEntrega;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Log\DevolucionesCustodia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -125,6 +126,8 @@ class EntregarEnVentanillaAction
         });
 
         GuiaStatusChanged::dispatch($resultado['guia'], $resultado['estado_anterior']);
+        // LOG-14: si estaba en custodia, se cierra como retirada (con su cargo por almacenaje).
+        app(DevolucionesCustodia::class)->cerrarCustodia($resultado['guia'], 'RETIRADA', $cajero, "Retirada por {$d['receptor_nombre']}");
 
         $celular = $guia->destinatario['telefono'] ?? null;
         if (! empty($d['enviar_constancia']) && $celular) {

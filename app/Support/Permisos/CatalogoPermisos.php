@@ -42,6 +42,7 @@ class CatalogoPermisos
         'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida), consolidación en sacas y contenedores, e inventarios.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*', 'tenant.log.inventarios.*', 'tenant.log.actas.*']],
         'despacho.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Despachos y manifiestos (armar, emitir, salida, transbordo) y recepción de despachos (teórica y física).', 'rutas' => ['tenant.log.despachos.*', 'tenant.log.recepciones.*']],
         'ruta.planificar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.', 'rutas' => ['tenant.log.rutas.*']],
+        'devolucion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Devoluciones y custodia: iniciar devoluciones, pasar a custodia, extender plazos, registrar retiros y cerrar vencidas.', 'rutas' => ['tenant.log.devoluciones.*']],
         'chat.central' => ['modulo' => 'LOG', 'descripcion' => 'Chat con los mensajeros (lado central).', 'rutas' => ['tenant.log.chats.*']],
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
@@ -88,8 +89,8 @@ class CatalogoPermisos
 
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
-        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
-        'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
+        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
+        'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],

@@ -22,6 +22,8 @@ Schedule::command('tenants:run notificaciones:dia-entrega')->dailyAt('07:00');
 Schedule::command('tenants:run posiciones:depurar')->dailyAt('03:30');
 // StageLOG · LOG-03: los recojos fijos de los clientes del día (ventanas FIJO).
 Schedule::command('tenants:run recojos:generar-programados')->dailyAt('05:00');
+// StageLOG · LOG-14: custodias vencidas (las de acción DEVOLVER inician la devolución).
+Schedule::command('tenants:run custodia:vencer')->dailyAt('06:30');
 // ADM-16: motor de reglas de excepción (sin lectura, riesgo de SLA, faltantes...).
 Schedule::command('tenants:run excepciones:evaluar')->everyFifteenMinutes()->withoutOverlapping();
 // ADM-06 F2: resumen diario de alertas de la flota a quienes la gestionan.

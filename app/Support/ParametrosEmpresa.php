@@ -29,6 +29,9 @@ class ParametrosEmpresa
             'intentos_max_entrega' => ['default' => 3, 'reglas' => ['required', 'integer', 'min:1', 'max:10'], 'descripcion' => 'Intentos de entrega antes de devolver al remitente.'],
             'radio_pod_metros' => ['default' => 150, 'reglas' => ['required', 'integer', 'min:10', 'max:5000'], 'descripcion' => 'Distancia máxima entre el POD y la dirección de entrega.'],
             'dias_custodia' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:365'], 'descripcion' => 'Días que se guarda un envío no retirado.'],
+            // StageLOG · LOG-14: cargo por almacenaje de lo que está en custodia.
+            'custodia_dias_gratis' => ['default' => 3, 'reglas' => ['required', 'integer', 'min:0', 'max:365'], 'descripcion' => 'Días en custodia sin cargo por almacenaje.'],
+            'custodia_cargo_diario' => ['default' => 5, 'reglas' => ['required', 'numeric', 'min:0', 'max:10000'], 'descripcion' => 'Cargo por almacenaje por día en custodia (Bs), después de los días gratis.'],
             'limite_recojos_por_mensajero' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Recojos simultáneos que puede tomar un mensajero.'],
             'radio_bolsa_recojos_metros' => ['default' => 3000, 'reglas' => ['required', 'integer', 'min:100', 'max:50000'], 'descripcion' => 'Radio en que un mensajero ve recojos disponibles.'],
             // StageLOG · LOG-04: optimizador de rutas de entrega.
