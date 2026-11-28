@@ -13,7 +13,9 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * StageLOG · LOG-12 Búsqueda y detalle interno de guía, y LOG-13 Solicitudes de cambio del destinatario.
@@ -51,6 +53,19 @@ class GuiasController extends Controller
         $f = $request->validate(['pieza_id' => ['sometimes', 'uuid'], 'solo_publicos' => ['sometimes', 'boolean']]);
 
         return response()->json(['data' => $this->guias->detalle($g, $f['pieza_id'] ?? null, $request->boolean('solo_publicos'))]);
+    }
+
+    /** Un archivo de evidencia de la guía (foto de entrega, firma, documento, fachada, fotos del seguro). */
+    #[QueryParameter('path', type: 'string', required: true, description: 'El `path` de `tracking[].archivos`.')]
+    public function evidencia(Request $request, string $guia): StreamedResponse
+    {
+        $g = $this->buscarGuia($request, $guia, 'guia.ver');
+        $d = $request->validate(['path' => ['required', 'string', 'max:300']]);
+        if (! GuiaInterna::esEvidenciaDe($g, $d['path']) || ! Storage::disk('local')->exists($d['path'])) {
+            abort(response()->json(['message' => 'Ese archivo no es de esta guía.', 'codigo' => 'NO_EXISTE'], 404));
+        }
+
+        return Storage::disk('local')->response($d['path']);
     }
 
     /** Registrar un evento manual (con motivo) para la guía o una pieza. */

@@ -29,6 +29,7 @@ class EntregaTest extends StageAdminTestCase
         $this->travelTo(Carbon::parse('2026-12-01 15:00:00'));
         $this->empresa('test-msg-entrega');
         $moto = $this->usuario('moto@msg.test', 'mensajero');
+        $this->usuario('desp@msg.test', 'despachador');
         $f = $this->tenant->run(function () use ($moto) {
             $vvi = Ciudad::where('codigo', 'VVI')->first();
             $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
@@ -89,6 +90,14 @@ class EntregaTest extends StageAdminTestCase
             Storage::disk('local')->assertExists($ref['firma']);
         });
         tenancy()->end();
+
+        // StageLOG ve la evidencia (foto y firma) desde el detalle interno de la guía; solo archivos de esa guía.
+        $tDesp = $this->token('desp@msg.test');
+        $ent = collect($this->como($tDesp)->getJson("{$this->base}/log/guias/{$f['g1']}")->assertOk()->json('data.tracking'))->firstWhere('estado', 'ENT');
+        $this->assertSame(['FOTO', 'FIRMA'], array_column($ent['archivos'], 'tipo'));
+        $this->como($tDesp)->get("{$this->base}{$ent['archivos'][0]['url']}")->assertOk();
+        $this->como($tDesp)->getJson("{$this->base}/log/guias/{$f['g2']}/evidencia?path=".rawurlencode($ent['archivos'][0]['path']))->assertNotFound();
+        $this->como($tDesp)->getJson("{$this->base}/log/guias/{$f['g1']}/evidencia?path=".rawurlencode('pod/'.$f['g1'].'/../../.env'))->assertNotFound();
 
         // COLLECT por QR: el cliente paga y la app ve "Pago recibido"; otra persona recibe (con CI y relación), foto de puerta sin firma.
         $qr = $this->como($tok)->postJson("{$m}/{$t2}/cobros", ['concepto' => 'FLETE', 'medio' => 'QR'])->assertCreated()

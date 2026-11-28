@@ -28,7 +28,7 @@ class CatalogoPermisos
     /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
     public const PERMISOS = [
         // LOG
-        'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label', 'tenant.log.guias.buscar', 'tenant.log.guias.show']],
+        'guia.ver' => ['modulo' => 'LOG', 'descripcion' => 'Ver guías, su historial y reimprimir etiquetas.', 'rutas' => ['tenant.shipments.index', 'tenant.shipments.events', 'tenant.shipments.label', 'tenant.log.guias.buscar', 'tenant.log.guias.show', 'tenant.log.guias.evidencia']],
         'guia.crear' => ['modulo' => 'LOG', 'descripcion' => 'Registrar guías nuevas (ventanilla, API interna o el mensajero en el recojo, con la numeración de su celular).', 'rutas' => ['tenant.shipments.store']],
         'guia.evento' => ['modulo' => 'LOG', 'descripcion' => 'Registrar eventos de tracking (estado, POD, GPS).', 'rutas' => ['tenant.shipments.record-event', 'tenant.log.guias.eventos.*']],
         'guia.anular' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Anular una guía desde su detalle interno (con motivo).', 'rutas' => ['tenant.log.guias.anular']],

@@ -230,6 +230,28 @@ class GuiaInterna
         });
     }
 
+    /** Rutas de archivos de una evidencia (POD, recojo) con su tipo y URL. */
+    public static function archivos(Guia $g, ?array $ref): array
+    {
+        $tipos = ['fotos' => 'FOTO', 'firma' => 'FIRMA', 'foto_documento' => 'DOCUMENTO', 'foto_fachada' => 'FACHADA', 'fotos_seguro' => 'FOTO_SEGURO'];
+        $r = [];
+        foreach ($tipos as $clave => $tipo) {
+            foreach ((array) ($ref[$clave] ?? []) as $path) {
+                if (is_string($path) && self::esEvidenciaDe($g, $path)) {
+                    $r[] = ['tipo' => $tipo, 'path' => $path, 'url' => "/log/guias/{$g->id}/evidencia?path=".rawurlencode($path)];
+                }
+            }
+        }
+
+        return $r;
+    }
+
+    /** Solo archivos guardados para esta guía (POD y recojo). */
+    public static function esEvidenciaDe(Guia $g, string $path): bool
+    {
+        return ! str_contains($path, '..') && (str_starts_with($path, "pod/{$g->id}/") || str_starts_with($path, "recojos/{$g->id}/"));
+    }
+
     /** La guía toma el estado de sus piezas cuando todas coinciden. */
     private function sincronizarGuia(Guia $g): void
     {
@@ -281,6 +303,8 @@ class GuiaInterna
                 'descripcion' => $e->descripcion, 'nota_interna' => $e->nota_interna,
                 'coordenadas' => $e->lat !== null ? ['lat' => (float) $e->lat, 'lng' => (float) $e->lng] : null,
                 'evidencias' => json_decode($e->referencia ?? 'null', true),
+                /** Fotos, firma y documentos del evento, con la URL para verlos (`GET /log/guias/{guia}/evidencia?path=`). */
+                'archivos' => self::archivos($g, json_decode($e->referencia ?? 'null', true)),
                 /** Anulado (se ve en gris tachado) y quién lo anuló. */
                 'anulado' => isset($anuladoPor[$e->id]) ? ['por' => $anuladoPor[$e->id]->user?->name, 'motivo' => $anuladoPor[$e->id]->nota_interna] : null,
             ])->all();

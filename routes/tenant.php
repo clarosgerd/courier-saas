@@ -305,6 +305,7 @@ Route::middleware([
             // LOG-12 Búsqueda y detalle interno de guía, LOG-13 Cambios del destinatario
             Route::get('/guias/buscar', [LogGuias::class, 'buscar'])->name('guias.buscar');
             Route::get('/guias/{guia}', [LogGuias::class, 'show'])->name('guias.show');
+            Route::get('/guias/{guia}/evidencia', [LogGuias::class, 'evidencia'])->name('guias.evidencia');
             Route::post('/guias/{guia}/eventos', [LogGuias::class, 'evento'])->name('guias.eventos.store');
             Route::post('/guias/{guia}/eventos/{evento}/anular', [LogGuias::class, 'anularEvento'])->whereUuid('evento')->name('guias.eventos.anular');
             Route::post('/guias/{guia}/anular', [LogGuias::class, 'anular'])->name('guias.anular');

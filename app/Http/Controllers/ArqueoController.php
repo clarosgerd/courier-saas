@@ -6,6 +6,7 @@ use App\Actions\ConfirmarArqueoAction;
 use App\Actions\DeclararArqueoAction;
 use App\Models\Arqueo;
 use App\Models\Jornada;
+use App\Support\Jornadas\ResuelveJornadaDelDia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class ArqueoController extends Controller
     /** El mensajero declara el cierre de SU propia jornada de hoy -- nunca la de otro. */
     public function declarar(Request $request, DeclararArqueoAction $action): JsonResponse
     {
-        $jornada = Jornada::where('user_id', Auth::id())->where('fecha', now()->toDateString())->first();
+        $jornada = ResuelveJornadaDelDia::actual(Auth::id());
         if (! $jornada) {
             throw ValidationException::withMessages([
                 'jornada' => ['No tenés ninguna jornada abierta hoy.'],

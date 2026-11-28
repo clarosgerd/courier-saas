@@ -21,6 +21,23 @@ use Tests\Feature\StageAdmin\StageAdminTestCase;
 /** StageMESSENGER · MSG-16 Cierre de jornada y MSG-18 Sincronización. */
 class CierreTest extends StageAdminTestCase
 {
+    public function test_a_las_21_de_la_paz_la_jornada_sigue_siendo_la_de_hoy(): void
+    {
+        // Lunes 30/11/2026 21:00 en La Paz = martes 1/12 01:00 UTC.
+        $this->travelTo(Carbon::parse('2026-12-01 01:00:00'));
+        $this->empresa('test-msg-jornada-noche');
+        $moto = $this->usuario('moto@msg.test', 'mensajero');
+        $this->tenant->run(function () use ($moto) {
+            $vvi = Ciudad::where('codigo', 'VVI')->first();
+            $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            Jornada::create(['user_id' => $moto, 'sucursal_id' => $scz->id, 'fecha' => '2026-11-30', 'inicio' => now()->subHours(12), 'km_inicio' => 100, 'estado' => 'ABIERTA']);
+        });
+        tenancy()->end();
+        $t = $this->token('moto@msg.test');
+        $this->como($t)->postJson("{$this->base}/jornada/finalizar", ['km_fin' => 150])->assertOk()->assertJsonPath('data.jornada.km_fin', 150);
+        $this->como($t)->postJson("{$this->base}/jornada/arqueo", ['importe_entregado' => 0])->assertCreated();
+    }
+
     public function test_descarga_efectivo_kilometraje_y_resumen_del_dia(): void
     {
         // Martes 1/12/2026 18:00 en La Paz (22:00 UTC).

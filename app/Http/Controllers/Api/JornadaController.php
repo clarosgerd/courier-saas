@@ -98,7 +98,7 @@ class JornadaController extends Controller
             'km_fin' => ['required', 'integer', 'min:0', 'max:9999999'],
             'foto_tablero' => ['sometimes', 'image', 'max:8192'],
         ], [], ['km_fin' => 'kilometraje final']);
-        $jornada = Jornada::where('user_id', $request->user()->id)->where('fecha', now()->toDateString())->first();
+        $jornada = ResuelveJornadaDelDia::actual($request->user()->id);
         if (! $jornada || $jornada->km_inicio === null) {
             throw ValidationException::withMessages(['jornada' => 'No iniciaste la jornada de hoy.']);
         }
