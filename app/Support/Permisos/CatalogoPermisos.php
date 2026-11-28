@@ -39,7 +39,7 @@ class CatalogoPermisos
         'torre.ver' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Torre de control: operación del día, mapa de mensajeros y salidas troncales.', 'rutas' => ['tenant.log.torre']],
         'recojo.asignar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Recojos: bolsa, asignar a mensajeros (manual o automática), reprogramar, cancelar y aprobar horarios especiales.', 'rutas' => ['tenant.log.recojos.*', 'tenant.admin.clientes.horarios-especiales.*']],
         'red.configurar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.', 'rutas' => ['tenant.log.red.*']],
-        'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida), consolidación en sacas y contenedores, e inventarios.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*', 'tenant.log.inventarios.*', 'tenant.log.actas.*']],
+        'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida), consolidación en sacas y contenedores, e inventarios.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*', 'tenant.log.inventarios.*', 'tenant.log.actas.*', 'tenant.log.repeso.*']],
         'despacho.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Despachos y manifiestos (armar, emitir, salida, transbordo) y recepción de despachos (teórica y física).', 'rutas' => ['tenant.log.despachos.*', 'tenant.log.recepciones.*']],
         'ruta.planificar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.', 'rutas' => ['tenant.log.rutas.*']],
         'devolucion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Devoluciones y custodia: iniciar devoluciones, pasar a custodia, extender plazos, registrar retiros y cerrar vencidas.', 'rutas' => ['tenant.log.devoluciones.*']],
@@ -77,7 +77,7 @@ class CatalogoPermisos
         'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*']],
         'comunicado.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Publicar comunicados a los mensajeros (de toda la empresa o de una sucursal).', 'rutas' => ['tenant.admin.comunicados.*']],
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
-        'reclamo.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.', 'rutas' => ['tenant.admin.reclamos.*']],
+        'reclamo.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.', 'rutas' => ['tenant.admin.reclamos.*', 'tenant.log.reclamos.*']],
         'excepcion.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reglas de excepción y SLA.', 'rutas' => ['tenant.admin.reglas-excepcion.*', 'tenant.admin.sla']],
         // CLI
         'cli.portal' => ['modulo' => 'CLI', 'descripcion' => 'StageCLI: el portal del cliente (sus envíos, recojos, libreta, pagos y perfil).', 'rutas' => ['tenant.cli.*']],

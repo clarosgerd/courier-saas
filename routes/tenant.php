@@ -72,8 +72,10 @@ use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
+use App\Http\Controllers\StageLog\ReclamosController as LogReclamos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
+use App\Http\Controllers\StageLog\RePesoController as LogRePeso;
 use App\Http\Controllers\StageLog\RutasController as LogRutas;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
 use App\Http\Controllers\StageWebController;
@@ -320,6 +322,13 @@ Route::middleware([
             Route::post('/devoluciones/custodia/{custodia}/extender', [LogDevoluciones::class, 'extender'])->whereNumber('custodia')->name('devoluciones.custodia.extender');
             Route::post('/devoluciones/custodia/{custodia}/retiro', [LogDevoluciones::class, 'retiro'])->whereNumber('custodia')->name('devoluciones.custodia.retiro');
             Route::post('/devoluciones/custodia/{custodia}/cerrar', [LogDevoluciones::class, 'cerrar'])->whereNumber('custodia')->name('devoluciones.custodia.cerrar');
+            // LOG-15 Incidencias y reclamos (tablero kanban)
+            Route::get('/reclamos/tablero', [LogReclamos::class, 'tablero'])->name('reclamos.tablero');
+            Route::get('/reclamos/{reclamo}', [LogReclamos::class, 'show'])->whereNumber('reclamo')->name('reclamos.show');
+            // LOG-07 Re-peso y ajuste
+            Route::post('/repeso/lectura', [LogRePeso::class, 'leer'])->name('repeso.lectura');
+            Route::post('/repeso/calcular', [LogRePeso::class, 'calcular'])->name('repeso.calcular');
+            Route::post('/repeso/ajustes', [LogRePeso::class, 'ajustar'])->name('repeso.ajustes');
             // LOG-11 Red de hubs y tramos
             Route::get('/red', [LogRed::class, 'mapa'])->name('red.mapa');
             Route::get('/red/simular', [LogRed::class, 'simular'])->name('red.simular');
