@@ -45,10 +45,16 @@
             "name": "ADM-04 Usuarios y roles"
         },
         {
+            "name": "MSG-04 Bolsa de recojos"
+        },
+        {
             "name": "LOG-04 Rutas de entrega"
         },
         {
             "name": "CLI-04 Cotizador"
+        },
+        {
+            "name": "MSG-05 Carga del veh\u00edculo"
         },
         {
             "name": "CLI-05/09 Pre-gu\u00eda"
@@ -9381,6 +9387,8 @@
                                                                         "excepcion.gestionar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
+                                                                        "recojo.aceptar",
+                                                                        "carga.vehiculo",
                                                                         "chat.usar",
                                                                         "jornada.km",
                                                                         "jornada.cerrar",
@@ -9425,6 +9433,8 @@
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
+                                                                        "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
+                                                                        "Cargar el veh\u00edculo leyendo cada pieza de su ruta y salir a ruta (acta de carga).",
                                                                         "Chat con la central desde la app del mensajero.",
                                                                         "Iniciar y terminar la jornada: veh\u00edculo, kilometraje e inspecci\u00f3n del veh\u00edculo.",
                                                                         "Declarar el efectivo al cerrar la jornada.",
@@ -9567,6 +9577,8 @@
                                                                                     "excepcion.gestionar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
+                                                                                    "recojo.aceptar",
+                                                                                    "carga.vehiculo",
                                                                                     "chat.usar",
                                                                                     "jornada.km",
                                                                                     "jornada.cerrar",
@@ -9675,6 +9687,8 @@
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
+                                                "recojo.aceptar",
+                                                "carga.vehiculo",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -9803,6 +9817,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
+                                                                                "recojo.aceptar",
+                                                                                "carga.vehiculo",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -9976,6 +9992,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
+                                                                                "recojo.aceptar",
+                                                                                "carga.vehiculo",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -10125,6 +10143,8 @@
                                                 "excepcion.gestionar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
+                                                "recojo.aceptar",
+                                                "carga.vehiculo",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -10244,6 +10264,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
+                                                                                "recojo.aceptar",
+                                                                                "carga.vehiculo",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -12922,6 +12944,238 @@
                 }
             }
         },
+        "/mensajero/bolsa": {
+            "get": {
+                "operationId": "tenant.mensajero.bolsa.index",
+                "tags": [
+                    "MSG-04 Bolsa de recojos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "posicion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "lat": {
+                                                            "type": "number"
+                                                        },
+                                                        "lng": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "lat",
+                                                        "lng"
+                                                    ]
+                                                },
+                                                "radio_metros": {
+                                                    "type": "integer"
+                                                },
+                                                "recojos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "direccion": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "zona": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lat": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lng": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "distancia_m": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Metros desde su \u00faltima posici\u00f3n (\"1,2 km\")."
+                                                            },
+                                                            "franja": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "bultos": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "string"
+                                                                ]
+                                                            },
+                                                            "publicado_hace_min": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "description": "\"hace 3 min\""
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "cliente",
+                                                            "direccion",
+                                                            "zona",
+                                                            "lat",
+                                                            "lng",
+                                                            "distancia_m",
+                                                            "franja",
+                                                            "fecha",
+                                                            "bultos",
+                                                            "publicado_hace_min"
+                                                        ]
+                                                    }
+                                                },
+                                                "contador": {
+                                                    "type": "object",
+                                                    "description": "\"Tienes 3 de 5 recojos simult\u00e1neos\".",
+                                                    "properties": {
+                                                        "activos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "limite": {
+                                                            "type": "integer"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "activos",
+                                                        "limite",
+                                                        "texto"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "posicion",
+                                                "radio_metros",
+                                                "recojos",
+                                                "contador"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/bolsa/{recojo}/aceptar": {
+            "post": {
+                "operationId": "tenant.mensajero.bolsa.aceptar",
+                "tags": [
+                    "MSG-04 Bolsa de recojos"
+                ],
+                "parameters": [
+                    {
+                        "name": "recojo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "recojo_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "tarea_id": {},
+                                                "contador": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "activos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "limite": {
+                                                            "type": "integer"
+                                                        },
+                                                        "texto": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "activos",
+                                                        "limite",
+                                                        "texto"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "recojo_id",
+                                                "estado",
+                                                "tarea_id",
+                                                "contador"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/personal": {
             "get": {
                 "operationId": "tenant.admin.personal.index",
@@ -14834,6 +15088,255 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga": {
+            "get": {
+                "operationId": "tenant.mensajero.carga.show",
+                "tags": [
+                    "MSG-05 Carga del veh\u00edculo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "acta_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer"
+                                                },
+                                                "cargadas": {
+                                                    "type": "integer"
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "pendientes": {
+                                                    "type": "string",
+                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                },
+                                                "puede_salir": {
+                                                    "type": "boolean"
+                                                },
+                                                "confirmado_mensajero_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "confirmado_operador_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "acta_id",
+                                                "estado",
+                                                "esperadas",
+                                                "cargadas",
+                                                "texto",
+                                                "pendientes",
+                                                "puede_salir",
+                                                "confirmado_mensajero_en",
+                                                "confirmado_operador_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/lecturas": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.lecturas",
+                "tags": [
+                    "MSG-05 Carga del veh\u00edculo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/salir": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.salir",
+                "summary": "\"Salir a ruta\": `faltantes` = [{pieza_id, motivo}] por cada pieza no cargada",
+                "tags": [
+                    "MSG-05 Carga del veh\u00edculo"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "faltantes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pieza_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "motivo": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "NO_ENCONTRADA",
+                                                        "DANADA",
+                                                        "MANANA"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "pieza_id",
+                                                "motivo"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "acta_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer"
+                                                },
+                                                "cargadas": {
+                                                    "type": "integer"
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "pendientes": {
+                                                    "type": "string",
+                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                },
+                                                "puede_salir": {
+                                                    "type": "boolean"
+                                                },
+                                                "confirmado_mensajero_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "confirmado_operador_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "acta_id",
+                                                "estado",
+                                                "esperadas",
+                                                "cargadas",
+                                                "texto",
+                                                "pendientes",
+                                                "puede_salir",
+                                                "confirmado_mensajero_en",
+                                                "confirmado_operador_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -21082,6 +21585,229 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/actas": {
+            "get": {
+                "operationId": "tenant.log.actas.index",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "CARGA",
+                                "DESCARGA"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "Y-m-d (La Paz). Default hoy.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "mensajero": {
+                                                        "type": "string"
+                                                    },
+                                                    "ruta_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "esperadas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "leidas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "texto": {
+                                                        "type": "string"
+                                                    },
+                                                    "faltantes": {},
+                                                    "confirmado_mensajero_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "confirmado_operador_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "operador": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tipo",
+                                                    "estado",
+                                                    "mensajero",
+                                                    "ruta_id",
+                                                    "esperadas",
+                                                    "leidas",
+                                                    "texto",
+                                                    "faltantes",
+                                                    "confirmado_mensajero_en",
+                                                    "confirmado_operador_en",
+                                                    "operador"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/actas/{acta}/confirmar": {
+            "post": {
+                "operationId": "tenant.log.actas.confirmar",
+                "summary": "El operador confirma el acta (recibi\u00f3 o entreg\u00f3 las piezas que dice el mensajero)",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "acta",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string"
+                                                },
+                                                "ruta_id": {
+                                                    "type": "string"
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer"
+                                                },
+                                                "leidas": {
+                                                    "type": "integer"
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "faltantes": {},
+                                                "confirmado_mensajero_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "confirmado_operador_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "operador": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "esperadas",
+                                                "leidas",
+                                                "texto",
+                                                "faltantes",
+                                                "confirmado_mensajero_en",
+                                                "confirmado_operador_en",
+                                                "operador"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -60792,7 +61518,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_298",
+                "operationId": "stageAdmin.almacen.guardarZona_305",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -60917,7 +61643,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_299",
+                "operationId": "stageAdmin.almacen.guardarZona_306",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

@@ -5817,6 +5817,229 @@
                 }
             }
         },
+        "/log/actas": {
+            "get": {
+                "operationId": "tenant.log.actas.index",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "CARGA",
+                                "DESCARGA"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "Y-m-d (La Paz). Default hoy.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "mensajero": {
+                                                        "type": "string"
+                                                    },
+                                                    "ruta_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "esperadas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "leidas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "texto": {
+                                                        "type": "string"
+                                                    },
+                                                    "faltantes": {},
+                                                    "confirmado_mensajero_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "confirmado_operador_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "operador": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tipo",
+                                                    "estado",
+                                                    "mensajero",
+                                                    "ruta_id",
+                                                    "esperadas",
+                                                    "leidas",
+                                                    "texto",
+                                                    "faltantes",
+                                                    "confirmado_mensajero_en",
+                                                    "confirmado_operador_en",
+                                                    "operador"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/actas/{acta}/confirmar": {
+            "post": {
+                "operationId": "tenant.log.actas.confirmar",
+                "summary": "El operador confirma el acta (recibi\u00f3 o entreg\u00f3 las piezas que dice el mensajero)",
+                "tags": [
+                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "acta",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "mensajero": {
+                                                    "type": "string"
+                                                },
+                                                "ruta_id": {
+                                                    "type": "string"
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer"
+                                                },
+                                                "leidas": {
+                                                    "type": "integer"
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "faltantes": {},
+                                                "confirmado_mensajero_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "confirmado_operador_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "operador": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "esperadas",
+                                                "leidas",
+                                                "texto",
+                                                "faltantes",
+                                                "confirmado_mensajero_en",
+                                                "confirmado_operador_en",
+                                                "operador"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/despachos": {
             "get": {
                 "operationId": "tenant.log.despachos.index",
@@ -18726,7 +18949,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_86",
+                "operationId": "stageAdmin.almacen.guardarZona_88",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -18851,7 +19074,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_87",
+                "operationId": "stageAdmin.almacen.guardarZona_89",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

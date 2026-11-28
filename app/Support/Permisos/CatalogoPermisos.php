@@ -39,7 +39,7 @@ class CatalogoPermisos
         'torre.ver' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Torre de control: operación del día, mapa de mensajeros y salidas troncales.', 'rutas' => ['tenant.log.torre']],
         'recojo.asignar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Recojos: bolsa, asignar a mensajeros (manual o automática), reprogramar, cancelar y aprobar horarios especiales.', 'rutas' => ['tenant.log.recojos.*', 'tenant.admin.clientes.horarios-especiales.*']],
         'red.configurar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.', 'rutas' => ['tenant.log.red.*']],
-        'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida), consolidación en sacas y contenedores, e inventarios.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*', 'tenant.log.inventarios.*']],
+        'almacen.operar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Almacén: lecturas (llegada, ubicar, salida), consolidación en sacas y contenedores, e inventarios.', 'rutas' => ['tenant.log.lecturas.*', 'tenant.log.contenedores.*', 'tenant.log.inventarios.*', 'tenant.log.actas.*']],
         'despacho.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Despachos y manifiestos (armar, emitir, salida, transbordo) y recepción de despachos (teórica y física).', 'rutas' => ['tenant.log.despachos.*', 'tenant.log.recepciones.*']],
         'ruta.planificar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.', 'rutas' => ['tenant.log.rutas.*']],
         'chat.central' => ['modulo' => 'LOG', 'descripcion' => 'Chat con los mensajeros (lado central).', 'rutas' => ['tenant.log.chats.*']],
@@ -47,6 +47,8 @@ class CatalogoPermisos
         // MESSENGER
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*']],
+        'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
+        'carga.vehiculo' => ['modulo' => 'MESSENGER', 'descripcion' => 'Cargar el vehículo leyendo cada pieza de su ruta y salir a ruta (acta de carga).', 'rutas' => ['tenant.mensajero.carga.*']],
         'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
         'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
@@ -85,7 +87,7 @@ class CatalogoPermisos
         'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['tareas.ejecutar', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
     ];

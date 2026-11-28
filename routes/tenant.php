@@ -11,6 +11,8 @@ use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
+use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
+use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
@@ -58,6 +60,7 @@ use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
+use App\Http\Controllers\StageLog\ActasController as LogActas;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
@@ -197,6 +200,13 @@ Route::middleware([
             Route::post('/ruta/recalcular', [MsgTareas::class, 'recalcular'])->middleware('idempotent')->name('ruta.recalcular');
             Route::get('/tareas/{tarea}', [MsgTareas::class, 'show'])->whereNumber('tarea')->name('tareas.show');
             Route::post('/tareas/{tarea}/entendido', [MsgTareas::class, 'entendido'])->whereNumber('tarea')->middleware('idempotent')->name('tareas.entendido');
+            // MSG-04 Bolsa de recojos
+            Route::get('/bolsa', [MsgBolsa::class, 'index'])->name('bolsa.index');
+            Route::post('/bolsa/{recojo}/aceptar', [MsgBolsa::class, 'aceptar'])->whereNumber('recojo')->middleware('idempotent')->name('bolsa.aceptar');
+            // MSG-05 Carga del vehículo
+            Route::get('/carga', [MsgCarga::class, 'show'])->name('carga.show');
+            Route::post('/carga/lecturas', [MsgCarga::class, 'leer'])->middleware('idempotent')->name('carga.lecturas');
+            Route::post('/carga/salir', [MsgCarga::class, 'salir'])->middleware('idempotent')->name('carga.salir');
         });
 
         // StageLOG · operación logística (supervisor y almacén).
@@ -226,6 +236,9 @@ Route::middleware([
             Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
             Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
             Route::post('/contenedores/{contenedor}/desconsolidar', [LogAlmacen::class, 'desconsolidar'])->whereNumber('contenedor')->name('contenedores.desconsolidar');
+            // Actas de carga y descarga de los mensajeros (MSG-05, MSG-16)
+            Route::get('/actas', [LogActas::class, 'index'])->name('actas.index');
+            Route::post('/actas/{acta}/confirmar', [LogActas::class, 'confirmar'])->whereNumber('acta')->name('actas.confirmar');
             // LOG-09 Despachos y manifiestos, LOG-10 Recepción
             Route::get('/despachos', [LogDespachos::class, 'index'])->name('despachos.index');
             Route::post('/despachos', [LogDespachos::class, 'store'])->name('despachos.store');
