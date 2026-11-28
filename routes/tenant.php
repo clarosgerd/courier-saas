@@ -11,6 +11,7 @@ use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
+use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
@@ -189,6 +190,13 @@ Route::middleware([
             Route::get('/chat', [AppMensajeroController::class, 'chat'])->name('chat.show');
             Route::post('/chat/mensajes', [AppMensajeroController::class, 'enviar'])->name('chat.enviar');
             Route::get('/chat/mensajes/{mensaje}/adjunto', [AppMensajeroController::class, 'adjunto'])->whereNumber('mensaje')->name('chat.adjunto');
+            // MSG-03 Tablero, MSG-06 Rutero, MSG-07 Detalle de parada
+            Route::get('/hoy', [MsgTareas::class, 'hoy'])->name('hoy');
+            Route::get('/ruta', [MsgTareas::class, 'ruta'])->name('ruta.show');
+            Route::post('/ruta/orden', [MsgTareas::class, 'reordenar'])->middleware('idempotent')->name('ruta.orden');
+            Route::post('/ruta/recalcular', [MsgTareas::class, 'recalcular'])->middleware('idempotent')->name('ruta.recalcular');
+            Route::get('/tareas/{tarea}', [MsgTareas::class, 'show'])->whereNumber('tarea')->name('tareas.show');
+            Route::post('/tareas/{tarea}/entendido', [MsgTareas::class, 'entendido'])->whereNumber('tarea')->middleware('idempotent')->name('tareas.entendido');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

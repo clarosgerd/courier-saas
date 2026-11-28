@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Feature\OpenApi;
+
+use Dedoc\Scramble\Generator;
+use Dedoc\Scramble\Scramble;
+use Tests\TestCase;
+
+/** Contrato OpenAPI de StageMESSENGER (`storage/openapi/stagemessenger-api.json`): la app del mensajero. */
+class StageMessengerContractTest extends TestCase
+{
+    private static ?array $documento = null;
+
+    private function documento(): array
+    {
+        ini_set('memory_limit', '512M');
+
+        return self::$documento ??= app(Generator::class)(Scramble::getGeneratorConfig('stagemessenger'));
+    }
+
+    public function test_rutas_de_la_app_del_mensajero(): void
+    {
+        $paths = array_keys($this->documento()['paths']);
+
+        foreach ([
+            '/login', '/me', '/dispositivos', '/jornada/iniciar', '/jornada/arqueo', '/shipments',
+            '/mensajero/posiciones', '/mensajero/chat', '/mensajero/hoy', '/mensajero/ruta', '/mensajero/tareas/{tarea}',
+        ] as $esperado) {
+            $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageMESSENGER");
+        }
+        foreach ($paths as $path) {
+            $this->assertDoesNotMatchRegularExpression('#^/(cli|log/|admin|merchant|mostrador|caja|facturas)#', $path, "{$path} no es de StageMESSENGER");
+        }
+        $this->assertSame([['bearer' => []]], $this->documento()['security']);
+    }
+}

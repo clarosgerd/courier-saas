@@ -14,7 +14,7 @@ class Ruta extends Model
 
     protected $attributes = ['estado' => 'PLANIFICADA'];
 
-    protected $fillable = ['jornada_id', 'user_id', 'vehiculo_id', 'fecha', 'estado', 'distancia_km', 'duracion_min', 'optimizada_en', 'sucursal_id', 'publicada_en', 'bloqueada'];
+    protected $fillable = ['jornada_id', 'user_id', 'vehiculo_id', 'fecha', 'estado', 'distancia_km', 'duracion_min', 'optimizada_en', 'sucursal_id', 'publicada_en', 'bloqueada', 'reordenada_motivo', 'reordenada_en'];
 
     protected function casts(): array
     {

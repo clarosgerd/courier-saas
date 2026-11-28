@@ -46,6 +46,7 @@ class CatalogoPermisos
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
+        'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*']],
         'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
         'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
@@ -84,7 +85,7 @@ class CatalogoPermisos
         'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['tareas.ejecutar', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
     ];

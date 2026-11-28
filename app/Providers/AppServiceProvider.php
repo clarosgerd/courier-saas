@@ -166,6 +166,28 @@ class AppServiceProvider extends ServiceProvider
                 return $document;
             });
 
+        // StageMESSENGER: la app Android del mensajero -- sus rutas (`/mensajero/*`), jornada, arqueo,
+        // registro del celular, numeración sin conexión y alta de guías en el recojo.
+        Scramble::registerApi('stagemessenger')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.mensajero.', 'tenant.jornada.', 'tenant.dispositivos.'])
+                || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.shipments.store', 'tenant.shipments.label'], true))
+            ->expose('docs/stagemessenger', 'docs/stagemessenger.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageMESSENGER API';
+                $document->info->description = 'App Android del mensajero (MSG-01 a MSG-18): jornada, tablero y rutero, bolsa de recojos, carga del vehículo, entrega con prueba y cobro, recojos y cierre.
+
+'
+                    .'- Base URL: `https://{empresa}.courier-saas.test/api`. Login: `POST /login` con `dispositivo` → token Bearer; header `X-Dispositivo` en cada request (403 `DISPOSITIVO_*` si el celular no está aprobado).
+'
+                    .'- Sin conexión: cada acción acepta `Idempotency-Key` (la app reintenta su cola en orden; repetir con la misma clave devuelve la respuesta original con `Idempotency-Replayed: true`) y la hora real del celular en `ocurrido_en` (ISO 8601).
+'
+                    .'- Horas en hora de La Paz. Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
+
+                return $document;
+            });
+
         // StageLOG: la consola de operación (supervisor y almacén) -- sus rutas y las que reusa de StageADMIN
         // (excepciones, zonas de reparto, reclamos, horarios especiales).
         Scramble::registerApi('stagelog')

@@ -1,0 +1,730 @@
+{
+    "info": {
+        "name": "StageMESSENGER API",
+        "_postman_id": "79e9810d-914d-4a96-8ef8-e2efd6643b0a",
+        "description": "App Android del mensajero (MSG-01 a MSG-18): jornada, tablero y rutero, bolsa de recojos, carga del vehículo, entrega con prueba y cobro, recojos y cierre.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login: `POST /login` con `dispositivo` → token Bearer; header `X-Dispositivo` en cada request (403 `DISPOSITIVO_*` si el celular no está aprobado).\n- Sin conexión: cada acción acepta `Idempotency-Key` (la app reintenta su cola en orden; repetir con la misma clave devuelve la respuesta original con `Idempotency-Replayed: true`) y la hora real del celular en `ocurrido_en` (ISO 8601).\n- Horas en hora de La Paz. Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagemessenger` desde `storage/openapi/stagemessenger-api.json`. Primero ejecutá **Autenticación → Login** con un mensajero (con `dispositivo`): guarda el token. En cada request va el header `X-Dispositivo`.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://empresa-demo.courier-saas.test:8000/api"
+        }
+    ],
+    "item": [
+        {
+            "name": "Autenticación",
+            "item": [
+                {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/login",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "login"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "if (body.token) { pm.environment.set(\"token\", body.token); }",
+                                    "pm.test(\"OK\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "logout"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Me",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/me",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "me"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "MSG-03/06/07 Tablero, rutero y paradas",
+            "item": [
+                {
+                    "name": "Mensajero · Hoy",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/hoy",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "hoy"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajero · Ruta · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/ruta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "ruta"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajero · Ruta · Orden",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/ruta/orden",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "ruta",
+                                "orden"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tarea_ids\": [\n        1\n    ],\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Mensajero · Ruta · Recalcular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/ruta/recalcular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "ruta",
+                                "recalcular"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajero · Tareas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/tareas/:tarea",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "tareas",
+                                ":tarea"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tarea",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajero · Tareas · Entendido",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/tareas/:tarea/entendido",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "tareas",
+                                ":tarea",
+                                "entendido"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tarea",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-04 Usuarios y roles",
+            "item": [
+                {
+                    "name": "Dispositivos · Registrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/dispositivos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "dispositivos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"identificador\": \"android-7f3a9c21e0b4\",\n    \"modelo\": \"Samsung A14\",\n    \"plataforma\": \"android\",\n    \"version_app\": \"1.4.0\",\n    \"token_push\": \"fcm-token\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Dispositivos · Numeracion",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/dispositivos/numeracion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "dispositivos",
+                                "numeracion"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Jornada del mensajero",
+            "item": [
+                {
+                    "name": "Jornada · Iniciar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/jornada/iniciar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "jornada",
+                                "iniciar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"checklist\": {\n        \"luces\": true,\n        \"frenos\": true,\n        \"llantas\": true,\n        \"documentos\": true,\n        \"casco\": true,\n        \"caja_carga\": true\n    },\n    \"vehiculo_id\": 1,\n    \"km_inicio\": 1,\n    \"observaciones\": \"Observaciones\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Jornada · Finalizar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/jornada/finalizar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "jornada",
+                                "finalizar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"km_fin\": 1\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "MSG · App del mensajero",
+            "item": [
+                {
+                    "name": "Mensajero · Posiciones",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/posiciones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "posiciones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"posiciones\": [\n        {\n            \"lat\": 10.5,\n            \"lng\": 10.5,\n            \"registrado_en\": \"2026-11-28T00:43:17+00:00\",\n            \"precision_m\": 10.5,\n            \"velocidad_kmh\": 10.5,\n            \"bateria\": 1\n        }\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Mensajero · Chat · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "chat"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "desde_id",
+                                    "value": "1",
+                                    "description": "Solo los mensajes posteriores (para refrescar).",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajero · Chat · Enviar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/chat/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "chat",
+                                "mensajes"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"texto\": \"Texto\",\n    \"adjunto\": \"Adjunto\",\n    \"lat\": 10.5,\n    \"lng\": 10.5\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Mensajero · Chat · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mensajero/chat/mensajes/:mensaje/adjunto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mensajero",
+                                "chat",
+                                "mensajes",
+                                ":mensaje",
+                                "adjunto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Arqueo",
+            "item": [
+                {
+                    "name": "Jornada · Arqueo · Declarar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/jornada/arqueo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "jornada",
+                                "arqueo"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"importe_entregado\": 10.5,\n    \"observaciones\": \"Observaciones\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Guia",
+            "item": [
+                {
+                    "name": "Shipments · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/shipments",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "shipments"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sender_name\": \"Sender name\",\n    \"sender_phone\": \"Sender phone\",\n    \"sender_address\": \"Sender address\",\n    \"cliente_id\": 1,\n    \"merchant_user_id\": 1,\n    \"recipient_name\": \"Recipient name\",\n    \"recipient_phone\": \"Recipient phone\",\n    \"recipient_address\": \"Recipient address\",\n    \"origin_city\": \"Origin city\",\n    \"destination_city\": \"Destination city\",\n    \"weight_kg\": 10.5,\n    \"length_cm\": 10.5,\n    \"width_cm\": 10.5,\n    \"height_cm\": 10.5,\n    \"numero\": 1,\n    \"payment_type\": \"cod\",\n    \"cod_amount\": 10.5,\n    \"courier_id\": 1,\n    \"branch_id\": 1,\n    \"seguro\": {\n        \"categoria\": \"ELECTRONICO\",\n        \"valor_asegurado\": 10.5,\n        \"contenido\": \"Contenido\",\n        \"aseguradora\": \"Aseguradora\",\n        \"nro_certificado\": \"Nro certificado\",\n        \"items\": [\n            {\n                \"articulo\": \"Articulo\",\n                \"marca\": \"Marca\",\n                \"modelo\": \"Modelo\",\n                \"serie_imei\": \"Serie imei\",\n                \"estado\": \"NUEVO\",\n                \"cantidad\": 1,\n                \"valor_unitario\": 10.5\n            }\n        ]\n    }\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Shipments · Label",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/shipments/:guia/label",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "shipments",
+                                ":guia",
+                                "label"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "guia",
+                                    "value": "1",
+                                    "description": "The guia ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        }
+    ]
+}

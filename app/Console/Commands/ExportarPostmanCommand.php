@@ -33,6 +33,11 @@ class ExportarPostmanCommand extends Command
             'inicio' => 'Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.',
             'variables' => ['email' => 'admin@empresa-demo.test', 'password' => null],
         ],
+        'stagemessenger' => [
+            'nombre' => 'StageMESSENGER',
+            'inicio' => 'Primero ejecutá **Autenticación → Login** con un mensajero (con `dispositivo`): guarda el token. En cada request va el header `X-Dispositivo`.',
+            'variables' => ['email' => 'mensajero@empresa-demo.test', 'password' => null, 'dispositivo' => ''],
+        ],
         'stagelog' => [
             'nombre' => 'StageLOG',
             'inicio' => 'Primero ejecutá **Autenticación → Login** con un usuario de operación (supervisor, despachador o admin): guarda el token.',
