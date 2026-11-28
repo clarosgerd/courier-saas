@@ -74,11 +74,16 @@ class CobrosQr
                 return $cobro;
             }
             $guia = $cobro->guia;
+            // StageMESSENGER: el cobrado en la entrega (envío por cobrar o contra entrega) entra a la jornada del mensajero.
+            $jornada = $cobro->jornada_id ? DB::table('jornada')->where('id', $cobro->jornada_id)->first(['id', 'sucursal_id']) : null;
             $pago = Pago::create([
                 'cliente_id' => $cobro->cliente_id, 'guia_id' => $guia?->id,
-                'concepto' => $cobro->concepto === 'GUIA' ? 'FLETE' : 'ABONO_CC',
+                'concepto' => match ($cobro->concepto) {
+                    'GUIA' => 'FLETE', 'COD' => 'COD', default => 'ABONO_CC'
+                },
                 'medio' => 'QR', 'importe' => $cobro->monto, 'estado' => 'CONFIRMADO',
-                'referencia_externa' => $referencia, 'sucursal_id' => $guia?->sucursal_origen_id, 'pagado_en' => now(),
+                'referencia_externa' => $referencia, 'sucursal_id' => $jornada?->sucursal_id ?? $guia?->sucursal_origen_id, 'pagado_en' => now(),
+                'cobrado_por' => $cobro->cobrado_por, 'jornada_id' => $jornada?->id,
             ]);
             $cobro->update(['estado' => 'PAGADO', 'pagado_en' => now()->format('Y-m-d H:i:s'), 'pago_id' => $pago->id, 'referencia_proveedor' => $referencia]);
 
@@ -90,7 +95,8 @@ class CobrosQr
                 ]);
             }
 
-            if ($guia) {
+            // El contra entrega es valor de la mercadería (del remitente): no se factura.
+            if ($guia && $cobro->concepto !== 'COD') {
                 $cliente = $cobro->cliente;
                 $this->facturacion->facturar($guia, (float) $cobro->monto, $guia->factura_datos, [
                     'cliente_id' => $cliente->id,

@@ -13,6 +13,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
 use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
+use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
@@ -207,6 +208,12 @@ Route::middleware([
             Route::get('/carga', [MsgCarga::class, 'show'])->name('carga.show');
             Route::post('/carga/lecturas', [MsgCarga::class, 'leer'])->middleware('idempotent')->name('carga.lecturas');
             Route::post('/carga/salir', [MsgCarga::class, 'salir'])->middleware('idempotent')->name('carga.salir');
+            // MSG-08/09 Entrega y prueba, MSG-10 Cobro, MSG-11 Entrega fallida
+            Route::get('/motivos', [MsgEntrega::class, 'motivos'])->name('entrega.motivos');
+            Route::post('/tareas/{tarea}/entrega', [MsgEntrega::class, 'entregar'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.entregar');
+            Route::post('/tareas/{tarea}/cobros', [MsgEntrega::class, 'cobrar'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.cobrar');
+            Route::get('/tareas/{tarea}/cobros/{codigo}', [MsgEntrega::class, 'estadoQr'])->whereNumber('tarea')->whereUuid('codigo')->name('entrega.cobro');
+            Route::post('/tareas/{tarea}/fallida', [MsgEntrega::class, 'fallida'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.fallida');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

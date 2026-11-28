@@ -30,7 +30,7 @@ class CobroQr extends Model
 
     protected $fillable = [
         'codigo', 'cliente_id', 'guia_id', 'concepto', 'monto', 'estado', 'proveedor', 'referencia_proveedor',
-        'qr', 'vence_en', 'pagado_en', 'pago_id', 'cliente_usuario_id',
+        'qr', 'vence_en', 'pagado_en', 'pago_id', 'cliente_usuario_id', 'cobrado_por', 'jornada_id',
     ];
 
     protected function casts(): array

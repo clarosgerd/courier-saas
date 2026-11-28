@@ -72,6 +72,9 @@
             "name": "ADM-07 Servicios"
         },
         {
+            "name": "MSG-08/11 Entrega, cobro y entrega fallida"
+        },
+        {
             "name": "ADM-08 Tarifarios"
         },
         {
@@ -9389,6 +9392,7 @@
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
                                                                         "carga.vehiculo",
+                                                                        "entrega.registrar",
                                                                         "chat.usar",
                                                                         "jornada.km",
                                                                         "jornada.cerrar",
@@ -9435,6 +9439,7 @@
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
                                                                         "Cargar el veh\u00edculo leyendo cada pieza de su ruta y salir a ruta (acta de carga).",
+                                                                        "Entregar con prueba (receptor, fotos, firma, GPS), cobrar en efectivo o QR y registrar entregas fallidas.",
                                                                         "Chat con la central desde la app del mensajero.",
                                                                         "Iniciar y terminar la jornada: veh\u00edculo, kilometraje e inspecci\u00f3n del veh\u00edculo.",
                                                                         "Declarar el efectivo al cerrar la jornada.",
@@ -9579,6 +9584,7 @@
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
                                                                                     "carga.vehiculo",
+                                                                                    "entrega.registrar",
                                                                                     "chat.usar",
                                                                                     "jornada.km",
                                                                                     "jornada.cerrar",
@@ -9689,6 +9695,7 @@
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
                                                 "carga.vehiculo",
+                                                "entrega.registrar",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -9819,6 +9826,7 @@
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
+                                                                                "entrega.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -9994,6 +10002,7 @@
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
+                                                                                "entrega.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -10145,6 +10154,7 @@
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
                                                 "carga.vehiculo",
+                                                "entrega.registrar",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -10266,6 +10276,7 @@
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
+                                                                                "entrega.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -24443,6 +24454,496 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/motivos": {
+            "get": {
+                "operationId": "tenant.mensajero.entrega.motivos",
+                "summary": "Motivos de entrega fallida",
+                "tags": [
+                    "MSG-08/11 Entrega, cobro y entrega fallida"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/entrega": {
+            "post": {
+                "operationId": "tenant.mensajero.entrega.entregar",
+                "summary": "\"Entregar\" (multipart). `receptor`: DESTINATARIO, AUTORIZADO u OTRO (con `nombre`, `documento` y\n`relacion`); asegurado: solo DESTINATARIO con `documento` y `foto_documento`. `piezas`: los c\u00f3digos\nle\u00eddos (todas). `fotos[]` (m\u00edn. 1) con `foto_tipo` PERSONA o PUERTA; `firma` (salvo PUERTA).\nLejos del punto: 422 `LEJOS_DEL_PUNTO` \u2192 mandar `motivo_distancia`. Con cobro pendiente: 422\n`COBRO_PENDIENTE`",
+                "tags": [
+                    "MSG-08/11 Entrega, cobro y entrega fallida"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "receptor": {
+                                        "type": "string",
+                                        "enum": [
+                                            "DESTINATARIO",
+                                            "AUTORIZADO",
+                                            "OTRO"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    },
+                                    "documento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "relacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 40
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "fotos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 6144 kilobytes."
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 5
+                                    },
+                                    "foto_tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PERSONA",
+                                            "PUERTA"
+                                        ]
+                                    },
+                                    "firma": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    },
+                                    "foto_documento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    },
+                                    "lat": {
+                                        "type": "number",
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": "number",
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "motivo_distancia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "M\u00e1x. 300 (chips: \"Recibi\u00f3 el portero\", \"Paquete con golpe externo\", \"Cliente revis\u00f3 el contenido\").",
+                                        "maxLength": 300
+                                    },
+                                    "ocurrido_en": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "receptor",
+                                    "piezas",
+                                    "fotos",
+                                    "foto_tipo",
+                                    "lat",
+                                    "lng"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tarea_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": "string"
+                                                },
+                                                "guia_estado": {
+                                                    "type": "string"
+                                                },
+                                                "hora": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tarea_id",
+                                                "estado",
+                                                "guia",
+                                                "guia_estado",
+                                                "hora"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/cobros": {
+            "post": {
+                "operationId": "tenant.mensajero.entrega.cobrar",
+                "summary": "MSG-10: cobrar en efectivo (`recibido` \u2192 cambio) o por QR (muestra el QR; el estado se consulta)",
+                "tags": [
+                    "MSG-08/11 Entrega, cobro y entrega fallida"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "concepto": {
+                                        "type": "string",
+                                        "enum": [
+                                            "FLETE",
+                                            "COD"
+                                        ]
+                                    },
+                                    "medio": {
+                                        "type": "string",
+                                        "enum": [
+                                            "EFECTIVO",
+                                            "QR"
+                                        ]
+                                    },
+                                    "recibido": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "concepto",
+                                    "medio"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/cobros/{codigo}": {
+            "get": {
+                "operationId": "tenant.mensajero.entrega.cobro",
+                "summary": "Estado del QR del cobro: ESPERANDO, PAGADO (\"Pago recibido\"), VENCIDO o ANULADO",
+                "tags": [
+                    "MSG-08/11 Entrega, cobro y entrega fallida"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/fallida": {
+            "post": {
+                "operationId": "tenant.mensajero.entrega.fallida",
+                "summary": "MSG-11 (multipart): `motivo` (c\u00f3digo de `GET /mensajero/motivos`), `foto` de la fachada, `nota`, `llame`",
+                "tags": [
+                    "MSG-08/11 Entrega, cobro y entrega fallida"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string"
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    },
+                                    "nota": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    },
+                                    "llame": {
+                                        "type": "boolean"
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "ocurrido_en": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "motivo",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tarea_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": "string"
+                                                },
+                                                "guia_estado": {
+                                                    "type": "string"
+                                                },
+                                                "hora": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tarea_id",
+                                                "estado",
+                                                "guia",
+                                                "guia_estado",
+                                                "hora"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -61518,7 +62019,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_305",
+                "operationId": "stageAdmin.almacen.guardarZona_310",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -61643,7 +62144,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_306",
+                "operationId": "stageAdmin.almacen.guardarZona_311",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

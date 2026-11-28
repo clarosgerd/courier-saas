@@ -24,7 +24,7 @@ class StageMessengerContractTest extends TestCase
 
         foreach ([
             '/login', '/me', '/dispositivos', '/jornada/iniciar', '/jornada/arqueo', '/shipments',
-            '/mensajero/posiciones', '/mensajero/chat', '/mensajero/hoy', '/mensajero/ruta', '/mensajero/tareas/{tarea}', '/mensajero/bolsa', '/mensajero/carga', '/mensajero/carga/salir',
+            '/mensajero/posiciones', '/mensajero/chat', '/mensajero/hoy', '/mensajero/ruta', '/mensajero/tareas/{tarea}', '/mensajero/bolsa', '/mensajero/carga', '/mensajero/carga/salir', '/mensajero/tareas/{tarea}/entrega', '/mensajero/tareas/{tarea}/cobros', '/mensajero/tareas/{tarea}/fallida',
         ] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageMESSENGER");
         }
