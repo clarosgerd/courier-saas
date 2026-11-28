@@ -14,6 +14,7 @@ use App\Http\Controllers\Mensajero\AppMensajeroController;
 use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
+use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
@@ -214,6 +215,14 @@ Route::middleware([
             Route::post('/tareas/{tarea}/cobros', [MsgEntrega::class, 'cobrar'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.cobrar');
             Route::get('/tareas/{tarea}/cobros/{codigo}', [MsgEntrega::class, 'estadoQr'])->whereNumber('tarea')->whereUuid('codigo')->name('entrega.cobro');
             Route::post('/tareas/{tarea}/fallida', [MsgEntrega::class, 'fallida'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.fallida');
+            // MSG-12 Recojo con validación, MSG-13 sin pre-guía, MSG-14 Etiquetas
+            Route::post('/tareas/{tarea}/recojo/guias', [MsgRecojo::class, 'nuevaGuia'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.guias.store');
+            Route::post('/tareas/{tarea}/recojo/guias/{guia}/medidas', [MsgRecojo::class, 'medidas'])->whereNumber('tarea')->whereUuid('guia')->middleware('idempotent')->name('recojo.medidas');
+            Route::post('/tareas/{tarea}/recojo/guias/{guia}/cobros', [MsgRecojo::class, 'cobrar'])->whereNumber('tarea')->whereUuid('guia')->middleware('idempotent')->name('recojo.cobrar');
+            Route::get('/tareas/{tarea}/recojo/guias/{guia}/cobros/{codigo}', [MsgRecojo::class, 'estadoQr'])->whereNumber('tarea')->whereUuid(['guia', 'codigo'])->name('recojo.cobro');
+            Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
+            Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
+            Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

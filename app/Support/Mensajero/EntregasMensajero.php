@@ -106,10 +106,21 @@ class EntregasMensajero
     public function cobrar(Tarea $t, User $u, string $concepto, string $medio, ?float $recibido): array
     {
         $this->exigirEntregable($t);
-        $g = $t->guia;
-        $jornada = $this->jornada($u);
-        $item = collect($this->tareas->porCobrar($g))->firstWhere('concepto', $concepto)
+        $item = collect($this->tareas->porCobrar($t->guia))->firstWhere('concepto', $concepto)
             ?? throw ValidationException::withMessages(['concepto' => 'No hay nada pendiente de cobrar por ese concepto.']);
+
+        return $this->cobrarItem($t->guia, $u, $item, $medio, $recibido);
+    }
+
+    /**
+     * Cobra un ítem pendiente de una guía (en la entrega o en el recojo).
+     *
+     * @param  array{concepto: string, importe: float}  $item
+     */
+    public function cobrarItem(Guia $g, User $u, array $item, string $medio, ?float $recibido): array
+    {
+        $concepto = $item['concepto'];
+        $jornada = $this->jornada($u);
         if ($medio === 'EFECTIVO') {
             if ($recibido === null || $recibido + 0.001 < $item['importe']) {
                 throw ValidationException::withMessages(['recibido' => 'Lo recibido no alcanza: son Bs '.number_format($item['importe'], 2).'.']);
@@ -213,7 +224,7 @@ class EntregasMensajero
         return $p?->lat !== null ? PosicionesMensajero::metros((float) $p->lat, (float) $p->lng, $lat, $lng) : null;
     }
 
-    private function sincronizar(Guia $g): void
+    public function sincronizar(Guia $g): void
     {
         $estados = Pieza::where('guia_id', $g->id)->distinct()->pluck('estado');
         if ($estados->count() === 1 && $estados->first() !== $g->estado) {
@@ -223,7 +234,7 @@ class EntregasMensajero
         }
     }
 
-    private function jornada(User $u): object
+    public function jornada(User $u): object
     {
         return DB::table('jornada')->where('user_id', $u->id)->where('estado', 'ABIERTA')->latest('id')->first()
             ?? throw ValidationException::withMessages(['jornada' => 'Iniciá la jornada.']);
@@ -237,7 +248,7 @@ class EntregasMensajero
     }
 
     /** Hora real del celular (sin conexión) o ahora; en hora de pared UTC, como el resto de la app. */
-    private function cuando(?string $iso): string
+    public function cuando(?string $iso): string
     {
         return ($iso ? Carbon::parse($iso) : now())->utc()->format('Y-m-d H:i:s');
     }

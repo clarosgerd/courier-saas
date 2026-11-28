@@ -50,6 +50,7 @@ class CatalogoPermisos
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
         'carga.vehiculo' => ['modulo' => 'MESSENGER', 'descripcion' => 'Cargar el vehículo leyendo cada pieza de su ruta y salir a ruta (acta de carga).', 'rutas' => ['tenant.mensajero.carga.*']],
         'entrega.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Entregar con prueba (receptor, fotos, firma, GPS), cobrar en efectivo o QR y registrar entregas fallidas.', 'rutas' => ['tenant.mensajero.entrega.*']],
+        'recojo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Recojo con validación (peso y medidas reales, cobro al contado), recojo sin pre-guía y etiquetas ZPL.', 'rutas' => ['tenant.mensajero.recojo.*']],
         'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
         'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Declarar el efectivo al cerrar la jornada.', 'rutas' => ['tenant.jornada.arqueo.declarar']],
@@ -88,7 +89,7 @@ class CatalogoPermisos
         'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
         'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
+        'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
     ];

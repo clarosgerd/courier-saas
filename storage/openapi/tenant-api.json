@@ -99,6 +99,9 @@
             "name": "ADM-11 Caja y arqueos"
         },
         {
+            "name": "MSG-12/14 Recojos y etiquetas"
+        },
+        {
             "name": "LOG-12/13 Gu\u00edas y cambios del destinatario"
         },
         {
@@ -9393,6 +9396,7 @@
                                                                         "recojo.aceptar",
                                                                         "carga.vehiculo",
                                                                         "entrega.registrar",
+                                                                        "recojo.registrar",
                                                                         "chat.usar",
                                                                         "jornada.km",
                                                                         "jornada.cerrar",
@@ -9440,6 +9444,7 @@
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
                                                                         "Cargar el veh\u00edculo leyendo cada pieza de su ruta y salir a ruta (acta de carga).",
                                                                         "Entregar con prueba (receptor, fotos, firma, GPS), cobrar en efectivo o QR y registrar entregas fallidas.",
+                                                                        "Recojo con validaci\u00f3n (peso y medidas reales, cobro al contado), recojo sin pre-gu\u00eda y etiquetas ZPL.",
                                                                         "Chat con la central desde la app del mensajero.",
                                                                         "Iniciar y terminar la jornada: veh\u00edculo, kilometraje e inspecci\u00f3n del veh\u00edculo.",
                                                                         "Declarar el efectivo al cerrar la jornada.",
@@ -9585,6 +9590,7 @@
                                                                                     "recojo.aceptar",
                                                                                     "carga.vehiculo",
                                                                                     "entrega.registrar",
+                                                                                    "recojo.registrar",
                                                                                     "chat.usar",
                                                                                     "jornada.km",
                                                                                     "jornada.cerrar",
@@ -9696,6 +9702,7 @@
                                                 "recojo.aceptar",
                                                 "carga.vehiculo",
                                                 "entrega.registrar",
+                                                "recojo.registrar",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -9827,6 +9834,7 @@
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
                                                                                 "entrega.registrar",
+                                                                                "recojo.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -10003,6 +10011,7 @@
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
                                                                                 "entrega.registrar",
+                                                                                "recojo.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -10155,6 +10164,7 @@
                                                 "recojo.aceptar",
                                                 "carga.vehiculo",
                                                 "entrega.registrar",
+                                                "recojo.registrar",
                                                 "chat.usar",
                                                 "jornada.km",
                                                 "jornada.cerrar",
@@ -10277,6 +10287,7 @@
                                                                                 "recojo.aceptar",
                                                                                 "carga.vehiculo",
                                                                                 "entrega.registrar",
+                                                                                "recojo.registrar",
                                                                                 "chat.usar",
                                                                                 "jornada.km",
                                                                                 "jornada.cerrar",
@@ -45619,6 +45630,765 @@
                 }
             }
         },
+        "/mensajero/tareas/{tarea}/recojo/guias": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.guias.store",
+                "summary": "MSG-13 Recojo sin pre-gu\u00eda: destinatario, ciudad destino y direcci\u00f3n, servicio, piezas con peso y\nmedidas, modalidad de pago. `numero`: el que le dio el celular sin conexi\u00f3n (de su rango)",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destinatario_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "destinatario_celular": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "ciudad_destino": {
+                                        "type": "string"
+                                    },
+                                    "direccion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    },
+                                    "servicio_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_kg": {
+                                                    "type": "number",
+                                                    "minimum": 0.01
+                                                },
+                                                "largo_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "ancho_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "alto_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT",
+                                            "COD",
+                                            "CREDITO"
+                                        ]
+                                    },
+                                    "monto_cod": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0.01
+                                    },
+                                    "numero": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 999999999999
+                                    }
+                                },
+                                "required": [
+                                    "destinatario_nombre",
+                                    "destinatario_celular",
+                                    "ciudad_destino",
+                                    "piezas",
+                                    "modalidad_pago"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "importe_total": {
+                                                    "type": "number"
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "por_cobrar": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "concepto": {
+                                                                            "type": "string",
+                                                                            "const": "FLETE"
+                                                                        },
+                                                                        "nombre": {
+                                                                            "type": "string",
+                                                                            "const": "Env\u00edo al contado"
+                                                                        },
+                                                                        "importe": {
+                                                                            "type": "number"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "concepto",
+                                                                        "nombre",
+                                                                        "importe"
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "minItems": 1,
+                                                            "maxItems": 1
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "estado",
+                                                "importe_total",
+                                                "piezas",
+                                                "por_cobrar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/recojo/guias/{guia}/medidas": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.medidas",
+                "summary": "Peso y medidas reales de cada pieza de una pre-gu\u00eda (multipart si va la `firma`)",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string",
+                                                    "maxLength": 40
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number",
+                                                    "minimum": 0.01,
+                                                    "maximum": 5000
+                                                },
+                                                "largo_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "ancho_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "alto_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "peso_kg"
+                                            ]
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "cliente_acepta": {
+                                        "type": "boolean",
+                                        "description": "\"El cliente acepta\" el importe nuevo (o su `firma`)."
+                                    },
+                                    "firma": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "piezas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/recojo/guias/{guia}/cobros": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.cobrar",
+                "summary": "Cobrar al contado en el recojo: efectivo (`recibido` \u2192 cambio) o QR",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "medio": {
+                                        "type": "string",
+                                        "enum": [
+                                            "EFECTIVO",
+                                            "QR"
+                                        ]
+                                    },
+                                    "recibido": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "medio"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/recojo/guias/{guia}/cobros/{codigo}": {
+            "get": {
+                "operationId": "tenant.mensajero.recojo.cobro",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/recojo/completar": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.completar",
+                "summary": "\"Recojo completado\" (multipart si hay fotos): `guias` = las que el cliente entreg\u00f3; asegurado:\n`seguro[{guia_id}][fotos][]` (m\u00edn. 2) y `seguro[{guia_id}][precinto]`",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guias": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "seguro": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "precinto": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 30
+                                                },
+                                                "fotos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "binary",
+                                                        "contentMediaType": "application/octet-stream",
+                                                        "description": "Maximum file size: 6144 kilobytes."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "ocurrido_en": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "guias"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tarea_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "recojo_estado": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tarea_id",
+                                                "estado",
+                                                "recojo_estado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/tareas/{tarea}/recojo/fallido": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.fallido",
+                "summary": "Recojo fallido: motivo y foto (el cliente lo reprograma)",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    },
+                                    "ocurrido_en": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "motivo",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tarea_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "recojo_estado": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tarea_id",
+                                                "estado",
+                                                "recojo_estado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/guias/{guia}/etiqueta": {
+            "get": {
+                "operationId": "tenant.mensajero.recojo.etiqueta",
+                "summary": "MSG-14: ZPL de las etiquetas (todas las piezas o `pieza_id`) para la impresora Bluetooth",
+                "tags": [
+                    "MSG-12/14 Recojos y etiquetas"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "pieza_id",
+                        "in": "query",
+                        "description": "Solo la etiqueta de esa pieza.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/plain; charset=utf-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/facturas": {
             "get": {
                 "operationId": "tenant.facturas.index",
@@ -62019,7 +62789,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_310",
+                "operationId": "stageAdmin.almacen.guardarZona_317",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -62144,7 +62914,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_311",
+                "operationId": "stageAdmin.almacen.guardarZona_318",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
