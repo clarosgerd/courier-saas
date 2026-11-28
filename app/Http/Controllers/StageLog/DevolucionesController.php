@@ -79,7 +79,12 @@ class DevolucionesController extends Controller
         return response()->json(['data' => $this->custodiaJson($c->id)]);
     }
 
-    /** Registrar el retiro en sucursal: la entrega en ventanilla (lee las piezas, receptor y cobro si hay por cobrar). */
+    /**
+     * Registrar el retiro en sucursal: la entrega en ventanilla (lee todas las piezas, quién retira y el
+     * cobro). Se cobra el almacenaje acumulado (pago ALMACENAJE, facturado junto con el envío por cobrar)
+     * más lo que hubiera por cobrar o contra entrega: sin `cobro.medio`, 422 con el total. Ver
+     * `docs/stagelog-devoluciones-custodia.md`.
+     */
     public function retiro(Request $request, int $custodia, EntregarEnVentanillaAction $ventanilla): JsonResponse
     {
         $c = $this->buscar($request, $custodia);

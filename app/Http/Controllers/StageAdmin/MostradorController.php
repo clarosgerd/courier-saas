@@ -446,7 +446,7 @@ class MostradorController extends Controller
     {
         return Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->whereNull('arqueo_id')
             ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')
-            ->whereIn('concepto', ['FLETE', 'COD'])->whereIn('medio', ['EFECTIVO', 'QR']);
+            ->whereIn('concepto', ['FLETE', 'COD', 'ALMACENAJE'])->whereIn('medio', ['EFECTIVO', 'QR']);
     }
 
     private function totales($pagos): array

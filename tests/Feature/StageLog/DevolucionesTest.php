@@ -79,9 +79,19 @@ class DevolucionesTest extends StageAdminTestCase
         $t = $this->token('desp@log.test');
         $this->como($t)->getJson("{$d}?sucursal_id={$f['lpz']}")->assertJsonCount(3, 'data.en_custodia')
             ->assertJsonPath('data.en_custodia.0.dias_en_custodia', 10)->assertJsonPath('data.en_custodia.0.cargo_acumulado', 35);
-        $this->como($t)->postJson("{$d}/custodia/{$cus}/retiro", ['receptor_nombre' => 'Retira', 'receptor_doc' => '1234567', 'piezas' => [$f['retira']['codigo']]])
-            ->assertOk()->assertJsonPath('data.estado', 'ENT')->assertJsonPath('data.custodia.estado', 'RETIRADA')->assertJsonPath('data.custodia.cargo', 35);
-        $this->tenant->run(fn () => $this->assertEquals(35, DB::table('guia_cargo')->where('guia_id', $f['retira']['id'])->where('concepto', 'ALMACENAJE')->value('importe')));
+        // El almacenaje se cobra al retirar (efectivo con cambio) y se factura; entra a la caja del mostrador.
+        $retiro = ['receptor_nombre' => 'Retira', 'receptor_doc' => '1234567', 'piezas' => [$f['retira']['codigo']]];
+        $this->como($t)->postJson("{$d}/custodia/{$cus}/retiro", $retiro)->assertUnprocessable()->assertJsonValidationErrors('cobro.medio');
+        $this->como($t)->postJson("{$d}/custodia/{$cus}/retiro", $retiro + ['cobro' => ['medio' => 'EFECTIVO', 'recibido' => 50]])
+            ->assertOk()->assertJsonPath('data.estado', 'ENT')->assertJsonPath('data.cambio', 15)
+            ->assertJsonPath('data.custodia.estado', 'RETIRADA')->assertJsonPath('data.custodia.cargo', 35);
+        $this->tenant->run(function () use ($f) {
+            $this->assertEquals(35, DB::table('guia_cargo')->where('guia_id', $f['retira']['id'])->where('concepto', 'ALMACENAJE')->value('importe'));
+            $pago = DB::table('pago')->where('guia_id', $f['retira']['id'])->first();
+            $this->assertSame(['ALMACENAJE', 'EFECTIVO'], [$pago->concepto, $pago->medio]);
+            $this->assertEquals(35, $pago->importe);
+            $this->assertEquals(35, DB::table('factura_guia')->where('guia_id', $f['retira']['id'])->value('importe'));
+        });
         tenancy()->end();
 
         // Vencidas (día 31): DEVOLVER se devuelve solo; DESTRUIR queda por confirmar.

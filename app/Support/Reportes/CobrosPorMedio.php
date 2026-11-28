@@ -18,7 +18,7 @@ class CobrosPorMedio extends Reporte
 
     public function descripcion(): string
     {
-        return 'Pagos confirmados del período (fletes, contra entrega, abonos) con su medio de pago.';
+        return 'Pagos confirmados del período (fletes, contra entrega, abonos, almacenaje de custodia) con su medio de pago.';
     }
 
     public function reglas(): array
@@ -26,7 +26,7 @@ class CobrosPorMedio extends Reporte
         return [
             'sucursal_id' => ['sometimes', 'integer'],
             'medio' => ['sometimes', 'in:EFECTIVO,QR,TRANSFERENCIA,TARJETA'],
-            'concepto' => ['sometimes', 'in:FLETE,COD,ABONO_CC'],
+            'concepto' => ['sometimes', 'in:FLETE,COD,ABONO_CC,ALMACENAJE'],
         ];
     }
 

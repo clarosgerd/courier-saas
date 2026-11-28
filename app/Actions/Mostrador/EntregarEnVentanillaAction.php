@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  *   custodia").
  * - Asegurado con CI del destinatario registrado: retira el destinatario, nadie más.
  * - Hay que leer TODAS las piezas (sus códigos) antes de entregar.
+ * - Si estuvo en custodia (LOG-14), se cobra también el almacenaje acumulado (ALMACENAJE), que se
+ *   factura junto con el envío por cobrar a quien retira; la custodia se cierra como RETIRADA.
  * - Cobra lo pendiente: el total si era "por cobrar" (COLLECT) y el monto contra entrega (COD).
  *
  * No pasa por `RecordGuiaEventoAction`: ese registra el cobro COD contra la jornada de un
@@ -40,6 +42,11 @@ class EntregarEnVentanillaAction
         }
         if ($guia->modalidad_pago === 'COD' && (float) $guia->monto_cod > 0) {
             $pendiente['COD'] = (float) $guia->monto_cod;
+        }
+        // LOG-14: almacenaje acumulado de la custodia vigente (días en custodia después de los gratis × tarifa del día).
+        $custodia = DB::table('custodia')->where('guia_id', $guia->id)->where('estado', 'VIGENTE')->first();
+        if ($custodia && ($cargo = DevolucionesCustodia::calculo($custodia)['cargo_acumulado']) > 0) {
+            $pendiente['ALMACENAJE'] = $cargo;
         }
         $cobrados = Pago::where('guia_id', $guia->id)->where('estado', 'CONFIRMADO')->pluck('concepto')->all();
 
@@ -95,8 +102,10 @@ class EntregarEnVentanillaAction
             }
 
             // ADM-13: un "por cobrar" se factura a quien paga al retirar (el COD no se factura: es la mercadería).
-            if (isset($pendiente['FLETE'])) {
-                (new FacturarCobroAction)->facturar($guia, $pendiente['FLETE'], $d['factura'] ?? null, [
+            // El almacenaje es un servicio: va en la misma factura que el envío por cobrar.
+            $facturable = round(($pendiente['FLETE'] ?? 0) + ($pendiente['ALMACENAJE'] ?? 0), 2);
+            if ($facturable > 0) {
+                (new FacturarCobroAction)->facturar($guia, $facturable, $d['factura'] ?? null, [
                     'nit_ci' => $guia->destinatario['documento'] ?? null,
                     'razon_social' => $guia->destinatario['nombre'] ?? null,
                 ], $cajero, $sucursal->id);
