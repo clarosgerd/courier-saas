@@ -63,6 +63,25 @@ class CotizadorEnvio
             'peso_volumetrico_kg' => $calculo['peso_volumetrico_kg'],
             'peso_tarifable_kg' => $calculo['peso_tarifable_kg'],
             'monto_cod' => (float) ($e['monto_cod'] ?? 0),
+            /** null, o el aviso si una pieza pasa el tope del servicio ("Más de 70 kg: elige el servicio Carga"). */
+            'excede_peso' => self::excedePeso($e['servicio'], $guia->piezas->pluck('peso_kg')->all(), $e['cliente'] ?? null),
         ];
+    }
+
+    /** Si alguna pieza pasa el tope por pieza del servicio: el aviso, con un servicio que sí la lleva. */
+    public static function excedePeso(Servicio $s, array $pesos, ?Cliente $cliente): ?string
+    {
+        $max = $s->peso_max_pieza_kg !== null ? (float) $s->peso_max_pieza_kg : null;
+        $mayor = (float) (collect($pesos)->filter()->max() ?? 0);
+        if ($max === null || $mayor <= $max) {
+            return null;
+        }
+        $otro = Servicio::where('activo', true)->where('visible_cliente', true)->whereKeyNot($s->id)
+            ->when($cliente, fn ($q) => $q->whereIn('id', Servicio::paraCliente($cliente)->select('id')))
+            ->where(fn ($q) => $q->whereNull('peso_max_pieza_kg')->orWhere('peso_max_pieza_kg', '>=', $mayor))
+            ->orderByRaw('peso_max_pieza_kg is null')->orderBy('peso_max_pieza_kg')->value('nombre');
+        $kg = rtrim(rtrim(number_format($max, 2, '.', ''), '0'), '.');
+
+        return "Más de {$kg} kg".($otro ? ": elige el servicio {$otro}" : ': ninguno de tus servicios lleva piezas de ese peso').'.';
     }
 }

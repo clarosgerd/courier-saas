@@ -19,7 +19,7 @@ class ServicioReglas
             'factor_volumetrico' => 5000, 'admite_seguro' => true, 'exige_foto_recojo' => false,
             'exige_doc_entrega' => false, 'permite_ventana_entrega' => true, 'permite_cambio_fecha' => true,
             'permite_cambio_lugar' => true, 'cambio_lugar_requiere_aprobacion' => false, 'permite_autorizado' => true,
-            'max_dias_reprogramar' => 5, 'visible_cliente' => true, 'activo' => true,
+            'max_dias_reprogramar' => 5, 'visible_cliente' => true, 'activo' => true, 'peso_max_pieza_kg' => null,
         ];
     }
 
@@ -43,6 +43,8 @@ class ServicioReglas
             'permite_autorizado' => ['boolean'],
             'max_dias_reprogramar' => ['required', 'integer', 'min:0', 'max:60'],
             'visible_cliente' => ['boolean'],
+            // Tope por pieza ("Más de 70 kg: elige el servicio Carga"); vacío = sin tope.
+            'peso_max_pieza_kg' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
             // StageCLI "Alta de servicio": el cliente lo pide; AUTOMATICA se habilita sola, MANUAL la revisa la empresa.
             'requiere_habilitacion' => ['boolean'],
             'habilitacion' => [Rule::in(['AUTOMATICA', 'MANUAL'])],
@@ -55,7 +57,7 @@ class ServicioReglas
         return [
             'codigo' => 'código', 'nombre' => 'nombre', 'ambito' => 'ámbito', 'tipo_carga' => 'tipo de carga',
             'horas_compromiso' => 'horas comprometidas', 'factor_volumetrico' => 'factor volumétrico',
-            'max_dias_reprogramar' => 'máximo de días para reprogramar',
+            'max_dias_reprogramar' => 'máximo de días para reprogramar', 'peso_max_pieza_kg' => 'peso máximo por pieza',
         ];
     }
 

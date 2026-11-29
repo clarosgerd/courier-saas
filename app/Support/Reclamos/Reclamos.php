@@ -5,6 +5,7 @@ namespace App\Support\Reclamos;
 use App\Jobs\SendWhatsAppPlantilla;
 use App\Models\Cliente;
 use App\Models\ClienteUsuario;
+use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
 use App\Models\Reclamo;
 use App\Models\ReclamoDocumento;
@@ -102,7 +103,22 @@ class Reclamos
             }
         }
 
-        DB::transaction(function () use ($reclamo, $estado, $user, $d) {
+        // Pagado a la cuenta corriente (cliente con crédito): un abono en vez de una transferencia.
+        $aCuenta = $estado === 'PAGADO' && ! empty($d['a_cuenta_corriente']);
+        if ($aCuenta && $reclamo->cliente?->modalidad_pago !== 'CREDITO') {
+            throw ValidationException::withMessages(['a_cuenta_corriente' => 'El cliente no tiene cuenta corriente (no es de crédito).']);
+        }
+        if ($aCuenta) {
+            $d['referencia'] = 'CUENTA_CORRIENTE';
+        }
+
+        DB::transaction(function () use ($reclamo, $estado, $user, $d, $aCuenta) {
+            if ($aCuenta) {
+                CuentaCorrienteMov::create([
+                    'cliente_id' => $reclamo->cliente_id, 'tipo' => 'ABONO', 'guia_id' => $reclamo->guia_id, 'importe' => -abs((float) $reclamo->monto_aprobado),
+                    'descripcion' => "Reclamo Nº {$reclamo->numero} (guía ".($reclamo->guia?->numero ?? '').') abonado a la cuenta', 'fecha' => now(),
+                ]);
+            }
             $reclamo->update(array_filter([
                 'estado' => $estado,
                 'monto_aprobado' => $estado === 'APROBADO' ? $d['monto_aprobado'] : null,
@@ -114,7 +130,7 @@ class Reclamos
             ], fn ($v) => $v !== null));
             $texto = self::ESTADOS[$estado].match ($estado) {
                 'APROBADO' => ': Bs '.number_format((float) $d['monto_aprobado'], 2, ',', '.'),
-                'PAGADO' => ! empty($d['referencia']) ? " (ref. {$d['referencia']})" : '',
+                'PAGADO' => $aCuenta ? ': abonado a la cuenta corriente' : (! empty($d['referencia']) ? " (ref. {$d['referencia']})" : ''),
                 default => '',
             }.(! empty($d['resolucion']) ? " — {$d['resolucion']}" : '');
             $this->anotar($reclamo, 'ESTADO', 'EMPRESA', $user, $texto);

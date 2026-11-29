@@ -98,13 +98,15 @@ class CotizadorController extends CliController
                 'piezas' => $piezas, 'modalidad_pago' => $d['modalidad_pago'] ?? 'PREPAGO', 'monto_cod' => $d['monto_cod'] ?? 0,
                 'seguro' => $motivo === 'SIN_SEGURO' ? null : ($d['seguro'] ?? null),
             ]);
-            $motivo ??= $c['tiene_tarifa'] ? null : 'SIN_TARIFA';
+            $motivo ??= $c['excede_peso'] ? 'EXCEDE_PESO' : ($c['tiene_tarifa'] ? null : 'SIN_TARIFA');
 
             return [
                 'servicio' => ['id' => $s->id, 'codigo' => $s->codigo, 'nombre' => $s->nombre, 'ambito' => $s->ambito, 'horas_compromiso' => $s->horas_compromiso],
                 'disponible' => $motivo === null,
-                /** null; SIN_TARIFA (no hace esa ruta), SIN_SEGURO (no admite seguro) o SIN_COBERTURA ("No llegamos a esa zona todavía"). */
+                /** null; SIN_TARIFA (no hace esa ruta), SIN_SEGURO (no admite seguro), SIN_COBERTURA ("No llegamos a esa zona todavía") o EXCEDE_PESO. */
                 'motivo' => $motivo,
+                /** Con EXCEDE_PESO: "Más de 70 kg: elige el servicio Carga". */
+                'aviso' => $motivo === 'EXCEDE_PESO' ? $c['excede_peso'] : null,
                 'total' => $motivo === null ? $c['total'] : null,
                 'desglose' => $motivo === null ? [
                     'flete' => $c['flete'],

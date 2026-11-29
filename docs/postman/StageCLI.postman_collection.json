@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageCLI API",
-        "_postman_id": "50f8332a-f273-4a03-ad3b-df59e8dd4cbb",
+        "_postman_id": "65c7c9df-574d-4032-b527-920ca0c44ecf",
         "description": "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagecli` desde `storage/openapi/stagecli-api.json`. Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -1475,7 +1475,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"pago\": \"MENSAJERO\",\n    \"imprime_mensajero\": true\n}"
+                            "raw": "{\n    \"declaracion_seguro\": true,\n    \"pago\": \"MENSAJERO\",\n    \"imprime_mensajero\": true\n}"
                         }
                     }
                 },
@@ -1499,6 +1499,72 @@
                                 "cargas-masivas",
                                 ":carga",
                                 "etiquetas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Qr · Nuevo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/qr",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "qr"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "carga",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cargas masivas · Qr",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cargas-masivas/:carga/qr",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cargas-masivas",
+                                ":carga",
+                                "qr"
                             ],
                             "variable": [
                                 {

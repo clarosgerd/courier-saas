@@ -56,6 +56,9 @@ class AdmitirEnvioAction
     public function admitir(array $d, Branch $sucursal, User $cajero): array
     {
         $cotizacion = $this->cotizar($d, $sucursal);
+        if ($cotizacion['excede_peso']) {
+            throw ValidationException::withMessages(['piezas' => $cotizacion['excede_peso']]);
+        }
         if (! $cotizacion['tiene_tarifa']) {
             throw ValidationException::withMessages(['servicio_id' => 'No hay tarifa vigente para esa ruta y servicio: no se puede cobrar el envío.']);
         }

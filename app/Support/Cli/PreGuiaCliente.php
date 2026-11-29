@@ -186,6 +186,9 @@ class PreGuiaCliente
             'punto_entrega' => $punto ? sprintf('SRID=4326;POINT(%F %F)', $punto[0], $punto[1]) : null,
             'piezas' => $d['piezas'], 'modalidad_pago' => $modalidad, 'monto_cod' => $d['monto_cod'] ?? 0, 'seguro' => $d['seguro'] ?? null,
         ]);
+        if ($cotizacion['excede_peso']) {
+            throw ValidationException::withMessages(['piezas' => $cotizacion['excede_peso']]);
+        }
         if (! $cotizacion['tiene_tarifa']) {
             throw ValidationException::withMessages(['servicio_id' => "El servicio {$servicio->nombre} no hace esa ruta."]);
         }

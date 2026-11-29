@@ -414,6 +414,8 @@ Route::middleware([
             Route::delete('/cargas-masivas/{carga}/filas/{fila}', [CliCargaMasiva::class, 'quitarFila'])->whereNumber(['carga', 'fila'])->name('cargas-masivas.filas.destroy');
             Route::post('/cargas-masivas/{carga}/confirmar', [CliCargaMasiva::class, 'confirmar'])->whereNumber('carga')->name('cargas-masivas.confirmar');
             Route::get('/cargas-masivas/{carga}/etiquetas', [CliCargaMasiva::class, 'etiquetas'])->whereNumber('carga')->name('cargas-masivas.etiquetas');
+            Route::post('/cargas-masivas/{carga}/qr', [CliCargaMasiva::class, 'nuevoQr'])->whereNumber('carga')->name('cargas-masivas.qr.nuevo');
+            Route::get('/cargas-masivas/{carga}/qr', [CliCargaMasiva::class, 'qr'])->whereNumber('carga')->name('cargas-masivas.qr');
 
             // CLI-16 Reclamos
             Route::get('/reclamos', [CliReclamos::class, 'index'])->name('reclamos.index');

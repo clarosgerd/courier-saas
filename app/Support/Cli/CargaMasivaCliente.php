@@ -63,6 +63,9 @@ class CargaMasivaCliente
         'contenido' => ['Contenido', false],
         'monto_cod' => ['Contra entrega (Bs)', false],
         'pedido' => ['Nº de pedido', false],
+        // Seguro (opcional): valor a asegurar y categoría FRAGIL o GENERAL (electrónicos, desde la pre-guía: van con sus artículos).
+        'valor_asegurado' => ['Valor asegurado (Bs)', false],
+        'seguro_categoria' => ['Seguro: categoría', false],
     ];
 
     /** @var array<string, mixed>|null catálogos para validar (una vez por carga) */
@@ -85,7 +88,7 @@ class CargaMasivaCliente
         $w->addRow(Row::fromValuesWithStyle(array_map(fn ($c) => $c[0].($c[1] ? ' *' : ''), self::COLUMNAS), $negrita));
         $ciudad = Ciudad::where('activo', true)->orderBy('nombre')->value('nombre') ?? 'La Paz';
         $w->addRow(Row::fromValues(['Ana Flores', '76543298', '7845123', $ciudad, 'Av. Arce 2450', 'Sopocachi', 'Edificio Torre Sol, puerta de vidrio',
-            -16.51, -68.12, '', '', 'CAJA', 1, 2.5, 30, 20, 15, 'Ropa', '', 'PED-1001']));
+            -16.51, -68.12, '', '', 'CAJA', 1, 2.5, 30, 20, 15, 'Ropa', '', 'PED-1001', '', '']));
 
         $w->addNewSheetAndMakeItCurrent()->setName('Códigos');
         $w->addRow(Row::fromValuesWithStyle(['Qué', 'Código', 'Nombre', 'Nota'], $negrita));
@@ -205,7 +208,7 @@ class CargaMasivaCliente
         if ($piezas < 1 || $piezas > CreateGuiaAction::MAX_PIEZAS) {
             $error('piezas', 'Piezas: un número de 1 a '.CreateGuiaAction::MAX_PIEZAS.'.');
         }
-        foreach (['peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm', 'monto_cod', 'lat', 'lng'] as $k) {
+        foreach (['peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm', 'monto_cod', 'lat', 'lng', 'valor_asegurado'] as $k) {
             if ($num($k) === false) {
                 $error($k, 'Tiene que ser un número.');
             }
@@ -230,6 +233,27 @@ class CargaMasivaCliente
             $aviso('pedido', "El pedido {$v('pedido')} está repetido en la carga.");
         }
 
+        // Seguro: categoría FRAGIL o GENERAL, contenido y CI del destinatario (solo se le entrega a él).
+        $seguro = null;
+        if (is_float($num('valor_asegurado')) && $num('valor_asegurado') > 0) {
+            $categoria = mb_strtoupper($v('seguro_categoria') ?: 'GENERAL');
+            if ($categoria === 'ELECTRONICO') {
+                $error('seguro_categoria', 'Los electrónicos se aseguran desde la pre-guía (con cada artículo, serie o IMEI).');
+            } elseif (! in_array($categoria, ['FRAGIL', 'GENERAL'], true)) {
+                $error('seguro_categoria', 'Categoría de seguro: FRAGIL o GENERAL.');
+            }
+            if ($v('contenido') === '') {
+                $error('contenido', 'Para asegurar, describí el contenido.');
+            }
+            if ($v('ci') === '') {
+                $error('ci', 'Un envío asegurado se entrega solo al destinatario con su CI: falta el CI.');
+            }
+            if ($servicio && ! $servicio->admite_seguro) {
+                $error('valor_asegurado', "El servicio {$servicio->nombre} no admite seguro.");
+            }
+            $seguro = ['categoria' => $categoria, 'valor_asegurado' => $num('valor_asegurado'), 'contenido' => $v('contenido')];
+        }
+
         // Tarifa (y cobertura) solo si lo demás está bien.
         $total = null;
         $hayError = collect($m)->contains('tipo', 'ERROR');
@@ -243,8 +267,11 @@ class CargaMasivaCliente
                     'cliente' => $ctx['cliente'], 'servicio' => $servicio, 'ciudad_origen_id' => $ctx['ciudad_origen'], 'ciudad_destino_id' => $sucursal?->ciudad_id ?? $ciudad->id,
                     'sucursal_origen' => $ctx['sucursal_origen'], 'punto_entrega' => $sucursal ? null : $punto,
                     'piezas' => $this->piezas($d, $embalaje, $piezas), 'modalidad_pago' => ($num('monto_cod') ?: 0) > 0 ? 'COD' : 'PREPAGO', 'monto_cod' => $num('monto_cod') ?: 0,
+                    'seguro' => $seguro,
                 ]);
-                if ($c['tiene_tarifa']) {
+                if ($c['excede_peso']) {
+                    $error('peso_kg', $c['excede_peso']);
+                } elseif ($c['tiene_tarifa']) {
                     $total = $c['total'];
                 } else {
                     $error('servicio', "El servicio {$servicio->nombre} no hace esa ruta.");
@@ -296,6 +323,8 @@ class CargaMasivaCliente
                         'piezas' => $this->piezas($d, $embalaje, (int) ($v('piezas') ?: 1)),
                         'servicio_id' => $servicio?->id,
                         'monto_cod' => $n('monto_cod'),
+                        'seguro' => ($n('valor_asegurado') ?? 0) > 0 ? ['categoria' => mb_strtoupper($v('seguro_categoria') ?: 'GENERAL'),
+                            'valor_asegurado' => $n('valor_asegurado'), 'contenido' => $v('contenido'), 'declaracion' => true] : null,
                         'pago' => ['medio' => $conf['pago']],
                         'factura' => $conf['factura'] ?? null,
                         'imprime_mensajero' => (bool) ($conf['imprime_mensajero'] ?? false),
@@ -441,7 +470,24 @@ class CargaMasivaCliente
             /** Lo que se va a crear: válidas + con advertencia. */
             'a_crear' => $n('VALIDA') + $n('ADVERTENCIA'),
             'total' => round((float) ($porEstado['VALIDA']->total ?? 0) + (float) ($porEstado['ADVERTENCIA']->total ?? 0), 2),
+            /** Filas aseguradas: al confirmar hace falta `declaracion_seguro`. */
+            'aseguradas' => $carga->filas()->whereIn('estado', ['VALIDA', 'ADVERTENCIA'])->whereRaw("coalesce(nullif(datos->>'valor_asegurado', ''), '0') <> '0'")->count(),
+            /** Con pago QR: lo que falta pagar de las guías ya creadas (un solo QR para toda la carga). */
+            'qr_pendiente' => $this->qrPendiente($carga),
         ];
+    }
+
+    /** Guías de la carga creadas para pagar por QR y todavía sin pagar. */
+    public function guiasQrPendientes(CargaMasiva $carga): Collection
+    {
+        return Guia::whereIn('id', $carga->filas()->whereNotNull('guia_id')->select('guia_id'))->where('medio_pago_previsto', 'QR')
+            ->whereNotExists(fn ($q) => $q->from('pago')->whereColumn('pago.guia_id', 'guia.id')->where('pago.concepto', 'FLETE')->where('pago.estado', 'CONFIRMADO'))
+            ->get();
+    }
+
+    public function qrPendiente(CargaMasiva $carga): float
+    {
+        return ($carga->confirmacion['pago'] ?? null) === 'QR' ? round((float) $this->guiasQrPendientes($carga)->sum('importe_total'), 2) : 0.0;
     }
 
     /** @param  Collection<int, CargaMasivaFila>  $filas */

@@ -24,7 +24,7 @@ class Servicio extends Model
         'admite_seguro', 'exige_foto_recojo', 'exige_doc_entrega', 'permite_cambio_fecha',
         'permite_cambio_lugar', 'permite_autorizado', 'cambio_lugar_requiere_aprobacion',
         'max_dias_reprogramar', 'permite_ventana_entrega', 'visible_cliente', 'activo',
-        'requiere_habilitacion', 'habilitacion',
+        'requiere_habilitacion', 'habilitacion', 'peso_max_pieza_kg',
     ];
 
     protected function casts(): array

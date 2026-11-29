@@ -70,9 +70,10 @@ class ReclamoController extends Controller
     }
 
     #[BodyParameter('referencia', type: 'string|null', description: 'Comprobante de la transferencia.')]
+    #[BodyParameter('a_cuenta_corriente', type: 'bool', description: 'Cliente con crédito: abonar el monto aprobado a su cuenta corriente en vez de transferir.')]
     public function pagar(Request $request, Reclamo $reclamo): JsonResponse
     {
-        $d = $request->validate(['referencia' => ['nullable', 'string', 'max:100']]);
+        $d = $request->validate(['referencia' => ['nullable', 'string', 'max:100'], 'a_cuenta_corriente' => ['sometimes', 'boolean']]);
 
         return response()->json(['data' => $this->reclamos->json($this->reclamos->cambiarEstado($reclamo, 'PAGADO', $request->user(), $d), true)]);
     }

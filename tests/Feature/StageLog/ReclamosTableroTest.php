@@ -71,6 +71,16 @@ class ReclamosTableroTest extends StageAdminTestCase
         $this->como($t)->postJson("{$this->base}/admin/reclamos/{$f['recibido']}/revisar")->assertOk();
         $this->como($t)->getJson("{$u}/tablero?sucursal_id={$f['scz']}")->assertJsonCount(0, 'data.0.tarjetas')->assertJsonCount(2, 'data.1.tarjetas');
 
+        // Pagar a la cuenta corriente: solo si el cliente es de crédito; queda un abono por el monto aprobado.
+        $this->como($t)->postJson("{$this->base}/admin/reclamos/{$f['aprobado']}/pagar", ['a_cuenta_corriente' => true])->assertUnprocessable()
+            ->assertJsonValidationErrors('a_cuenta_corriente');
+        $this->tenant->run(fn () => Cliente::query()->update(['modalidad_pago' => 'CREDITO', 'limite_credito' => 1000, 'dias_credito' => 30]));
+        tenancy()->end();
+        $this->como($t)->postJson("{$this->base}/admin/reclamos/{$f['aprobado']}/pagar", ['a_cuenta_corriente' => true])->assertOk()
+            ->assertJsonPath('data.estado.codigo', 'PAGADO')->assertJsonPath('data.timeline', fn ($tl) => str_contains(collect($tl)->last()['texto'], 'cuenta corriente'));
+        $this->tenant->run(fn () => $this->assertEquals(-100, DB::table('cuenta_corriente_mov')->where('tipo', 'ABONO')->value('importe')));
+        tenancy()->end();
+
         $this->como($this->token('caja@log.test'))->getJson("{$u}/tablero")->assertForbidden()->assertJsonPath('permiso', 'reclamo.gestionar');
     }
 }

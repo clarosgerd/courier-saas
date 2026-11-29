@@ -11331,12 +11331,19 @@
                                                                     "string",
                                                                     "null"
                                                                 ],
-                                                                "description": "null; SIN_TARIFA (no hace esa ruta), SIN_SEGURO (no admite seguro) o SIN_COBERTURA (\"No llegamos a esa zona todav\u00eda\").",
+                                                                "description": "null; SIN_TARIFA (no hace esa ruta), SIN_SEGURO (no admite seguro), SIN_COBERTURA (\"No llegamos a esa zona todav\u00eda\") o EXCEDE_PESO.",
                                                                 "enum": [
                                                                     "SIN_COBERTURA",
                                                                     "SIN_SEGURO",
                                                                     null
                                                                 ]
+                                                            },
+                                                            "aviso": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Con EXCEDE_PESO: \"M\u00e1s de 70 kg: elige el servicio Carga\"."
                                                             },
                                                             "total": {
                                                                 "type": [
@@ -11412,6 +11419,7 @@
                                                             "servicio",
                                                             "disponible",
                                                             "motivo",
+                                                            "aviso",
                                                             "total",
                                                             "desglose",
                                                             "peso_real_kg",
@@ -22883,6 +22891,14 @@
                                     "visible_cliente": {
                                         "type": "boolean"
                                     },
+                                    "peso_max_pieza_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Tope por pieza (\"M\u00e1s de 70 kg: elige el servicio Carga\"); vac\u00edo = sin tope.",
+                                        "maximum": 100000
+                                    },
                                     "requiere_habilitacion": {
                                         "type": "boolean",
                                         "description": "StageCLI \"Alta de servicio\": el cliente lo pide; AUTOMATICA se habilita sola, MANUAL la revisa la empresa."
@@ -23158,6 +23174,13 @@
                                     },
                                     "visible_cliente": {
                                         "type": "boolean"
+                                    },
+                                    "peso_max_pieza_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "maximum": 100000
                                     },
                                     "requiere_habilitacion": {
                                         "type": "boolean"
@@ -31415,6 +31438,10 @@
                                             "null"
                                         ],
                                         "description": "Comprobante de la transferencia."
+                                    },
+                                    "a_cuenta_corriente": {
+                                        "type": "boolean",
+                                        "description": "Cliente con cr\u00e9dito: abonar el monto aprobado a su cuenta corriente en vez de transferir."
                                     }
                                 }
                             }
@@ -48449,6 +48476,15 @@
                                                             },
                                                             "total": {
                                                                 "type": "number"
+                                                            },
+                                                            "aseguradas": {
+                                                                "type": "integer",
+                                                                "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                                "minimum": 0
+                                                            },
+                                                            "qr_pendiente": {
+                                                                "type": "number",
+                                                                "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                             }
                                                         },
                                                         "required": [
@@ -48457,7 +48493,9 @@
                                                             "advertencias",
                                                             "errores",
                                                             "a_crear",
-                                                            "total"
+                                                            "total",
+                                                            "aseguradas",
+                                                            "qr_pendiente"
                                                         ]
                                                     },
                                                     "progreso": {
@@ -48629,6 +48667,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -48637,7 +48684,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 },
                                                 "progreso": {
@@ -48702,7 +48751,9 @@
                                                                     "alto_cm",
                                                                     "contenido",
                                                                     "monto_cod",
-                                                                    "pedido"
+                                                                    "pedido",
+                                                                    "valor_asegurado",
+                                                                    "seguro_categoria"
                                                                 ]
                                                             },
                                                             "titulo": {
@@ -48727,7 +48778,9 @@
                                                                     "Alto (cm)",
                                                                     "Contenido",
                                                                     "Contra entrega (Bs)",
-                                                                    "N\u00ba de pedido"
+                                                                    "N\u00ba de pedido",
+                                                                    "Valor asegurado (Bs)",
+                                                                    "Seguro: categor\u00eda"
                                                                 ]
                                                             },
                                                             "obligatoria": {
@@ -48957,6 +49010,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -48965,7 +49027,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 },
                                                 "progreso": {
@@ -49030,7 +49094,9 @@
                                                                     "alto_cm",
                                                                     "contenido",
                                                                     "monto_cod",
-                                                                    "pedido"
+                                                                    "pedido",
+                                                                    "valor_asegurado",
+                                                                    "seguro_categoria"
                                                                 ]
                                                             },
                                                             "titulo": {
@@ -49055,7 +49121,9 @@
                                                                     "Alto (cm)",
                                                                     "Contenido",
                                                                     "Contra entrega (Bs)",
-                                                                    "N\u00ba de pedido"
+                                                                    "N\u00ba de pedido",
+                                                                    "Valor asegurado (Bs)",
+                                                                    "Seguro: categor\u00eda"
                                                                 ]
                                                             },
                                                             "obligatoria": {
@@ -49286,6 +49354,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -49294,7 +49371,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 },
                                                 "progreso": {
@@ -49359,7 +49438,9 @@
                                                                     "alto_cm",
                                                                     "contenido",
                                                                     "monto_cod",
-                                                                    "pedido"
+                                                                    "pedido",
+                                                                    "valor_asegurado",
+                                                                    "seguro_categoria"
                                                                 ]
                                                             },
                                                             "titulo": {
@@ -49384,7 +49465,9 @@
                                                                     "Alto (cm)",
                                                                     "Contenido",
                                                                     "Contra entrega (Bs)",
-                                                                    "N\u00ba de pedido"
+                                                                    "N\u00ba de pedido",
+                                                                    "Valor asegurado (Bs)",
+                                                                    "Seguro: categor\u00eda"
                                                                 ]
                                                             },
                                                             "obligatoria": {
@@ -49512,7 +49595,6 @@
             },
             "delete": {
                 "operationId": "tenant.cli.cargas-masivas.destroy",
-                "summary": "Descartar una carga sin confirmar",
                 "tags": [
                     "CLI-13 Carga masiva"
                 ],
@@ -49711,6 +49793,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -49719,7 +49810,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 }
                                             },
@@ -49800,6 +49893,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -49808,7 +49910,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 }
                                             },
@@ -49892,6 +49996,10 @@
                                             }
                                         }
                                     },
+                                    "declaracion_seguro": {
+                                        "type": "boolean",
+                                        "description": "\"Declaro que el contenido es veraz\": obligatorio si hay filas aseguradas."
+                                    },
                                     "factura": {
                                         "type": [
                                             "object",
@@ -49916,6 +50024,7 @@
                                     },
                                     "pago": {
                                         "type": "string",
+                                        "description": "QR: un solo QR para pagar todas las gu\u00edas cuando terminen de crearse (`POST .../qr`).",
                                         "enum": [
                                             "MENSAJERO",
                                             "POR_COBRAR",
@@ -49994,6 +50103,15 @@
                                                         },
                                                         "total": {
                                                             "type": "number"
+                                                        },
+                                                        "aseguradas": {
+                                                            "type": "integer",
+                                                            "description": "Filas aseguradas: al confirmar hace falta `declaracion_seguro`.",
+                                                            "minimum": 0
+                                                        },
+                                                        "qr_pendiente": {
+                                                            "type": "number",
+                                                            "description": "Con pago QR: lo que falta pagar de las gu\u00edas ya creadas (un solo QR para toda la carga)."
                                                         }
                                                     },
                                                     "required": [
@@ -50002,7 +50120,9 @@
                                                         "advertencias",
                                                         "errores",
                                                         "a_crear",
-                                                        "total"
+                                                        "total",
+                                                        "aseguradas",
+                                                        "qr_pendiente"
                                                     ]
                                                 },
                                                 "progreso": {
@@ -50105,6 +50225,90 @@
                             "Content-Disposition": {
                                 "schema": {
                                     "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/cargas-masivas/{carga}/qr": {
+            "post": {
+                "operationId": "tenant.cli.cargas-masivas.qr.nuevo",
+                "summary": "Pago QR de toda la carga: un solo QR por lo que falta pagar de sus gu\u00edas (cuando ya se crearon).\nAl pagarse, cada gu\u00eda queda pagada y se emite una factura agrupada. Para el estado:\n`GET .../qr`; para probar con el proveedor simulado: `POST /cli/pagos-qr/{codigo}/simular-pago`",
+                "tags": [
+                    "CLI-13 Carga masiva"
+                ],
+                "parameters": [
+                    {
+                        "name": "carga",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "tenant.cli.cargas-masivas.qr",
+                "summary": "Estado del QR de la carga (\"Esperando pago\u2026\" \u2192 \"Pago recibido\")",
+                "tags": [
+                    "CLI-13 Carga masiva"
+                ],
+                "parameters": [
+                    {
+                        "name": "carga",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -65800,7 +66004,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_336",
+                "operationId": "stageAdmin.almacen.guardarZona_338",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -65925,7 +66129,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_337",
+                "operationId": "stageAdmin.almacen.guardarZona_339",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -67695,6 +67899,13 @@
                                                 },
                                                 "monto_cod": {
                                                     "type": "number"
+                                                },
+                                                "excede_peso": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null, o el aviso si una pieza pasa el tope del servicio (\"M\u00e1s de 70 kg: elige el servicio Carga\")."
                                                 }
                                             },
                                             "required": [
@@ -67708,7 +67919,8 @@
                                                 "peso_real_kg",
                                                 "peso_volumetrico_kg",
                                                 "peso_tarifable_kg",
-                                                "monto_cod"
+                                                "monto_cod",
+                                                "excede_peso"
                                             ]
                                         }
                                     },

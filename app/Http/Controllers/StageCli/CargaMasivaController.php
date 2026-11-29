@@ -6,12 +6,14 @@ use App\Jobs\ProcesarCargaMasiva;
 use App\Models\Branch;
 use App\Models\CargaMasiva;
 use App\Models\CargaMasivaFila;
+use App\Models\CobroQr;
 use App\Models\Direccion;
 use App\Models\Servicio;
 use App\Support\Cli\CargaMasivaCliente;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Pagos\CobrosQr;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -153,13 +155,19 @@ class CargaMasivaController extends CliController
             'recojo' => ['nullable', 'array'],
             'recojo.fecha' => ['nullable', 'date_format:Y-m-d'], 'recojo.desde' => ['nullable', 'date_format:H:i'], 'recojo.hasta' => ['nullable', 'date_format:H:i'],
             'recojo.programado' => ['nullable', 'boolean'], 'recojo.nota' => ['nullable', 'string', 'max:500'],
-            'pago' => ['required', Rule::in(['MENSAJERO', 'POR_COBRAR', 'CREDITO'])],
+            /** QR: un solo QR para pagar todas las guías cuando terminen de crearse (`POST .../qr`). */
+            'pago' => ['required', Rule::in(['QR', 'MENSAJERO', 'POR_COBRAR', 'CREDITO'])],
+            /** "Declaro que el contenido es veraz": obligatorio si hay filas aseguradas. */
+            'declaracion_seguro' => ['sometimes', 'boolean'],
             'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
             'imprime_mensajero' => ['nullable', 'boolean'],
         ]);
         $resumen = $this->cargas->resumen($c);
         if ($resumen['a_crear'] === 0) {
             throw ValidationException::withMessages(['carga' => 'No hay filas válidas para crear: corregí los errores.']);
+        }
+        if ($resumen['aseguradas'] > 0 && ! $request->boolean('declaracion_seguro')) {
+            throw ValidationException::withMessages(['declaracion_seguro' => 'Hay envíos asegurados: confirmá "Declaro que el contenido es veraz".']);
         }
         $cliente = $this->cliente($request);
         if ($d['pago'] === 'CREDITO') {
@@ -190,6 +198,38 @@ class CargaMasivaController extends CliController
     }
 
     /** Descartar una carga sin confirmar. */
+    /**
+     * Pago QR de toda la carga: un solo QR por lo que falta pagar de sus guías (cuando ya se crearon).
+     * Al pagarse, cada guía queda pagada y se emite una factura agrupada. Para el estado:
+     * `GET .../qr`; para probar con el proveedor simulado: `POST /cli/pagos-qr/{codigo}/simular-pago`.
+     */
+    public function nuevoQr(Request $request, CobrosQr $cobros, int $carga): JsonResponse
+    {
+        $c = $this->carga($request, $carga);
+        if (($c->confirmacion['pago'] ?? null) !== 'QR') {
+            throw ValidationException::withMessages(['carga' => 'Esta carga no se paga con QR.']);
+        }
+        if ($c->estado !== 'COMPLETADA') {
+            throw ValidationException::withMessages(['carga' => 'Las guías todavía se están creando: esperá a que termine.']);
+        }
+        $monto = $this->cargas->qrPendiente($c);
+        if ($monto <= 0) {
+            throw ValidationException::withMessages(['carga' => 'La carga ya está pagada.']);
+        }
+        $qr = $cobros->emitir($this->cliente($request), null, 'CARGA', $monto, $this->clienteUsuario($request), $c->id);
+
+        return response()->json(['data' => CobrosQr::json($qr) + ['guias' => $this->cargas->guiasQrPendientes($c)->count()]], 201);
+    }
+
+    /** Estado del QR de la carga ("Esperando pago…" → "Pago recibido"). */
+    public function qr(Request $request, CobrosQr $cobros, int $carga): JsonResponse
+    {
+        $c = $this->carga($request, $carga);
+        $qr = CobroQr::where('carga_masiva_id', $c->id)->latest('id')->firstOrFail();
+
+        return response()->json(['data' => CobrosQr::json($cobros->actualizar($qr)) + ['pendiente' => $this->cargas->qrPendiente($c->fresh())]]);
+    }
+
     public function destroy(Request $request, int $carga): JsonResponse
     {
         $this->editable($request, $carga)->update(['estado' => 'CANCELADA']);

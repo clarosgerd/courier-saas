@@ -3,12 +3,16 @@
 namespace App\Support\Pagos;
 
 use App\Actions\Facturacion\FacturarCobroAction;
+use App\Jobs\EnviarFacturaErp;
+use App\Models\CargaMasiva;
 use App\Models\Cliente;
 use App\Models\ClienteUsuario;
 use App\Models\CobroQr;
 use App\Models\CuentaCorrienteMov;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
+use App\Support\Cli\CargaMasivaCliente;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -29,16 +33,17 @@ class CobrosQr
     ) {}
 
     /** Un QR nuevo; anula el que estuviera esperando para lo mismo. */
-    public function emitir(Cliente $cliente, ?Guia $guia, string $concepto, float $monto, ?ClienteUsuario $autor = null): CobroQr
+    public function emitir(Cliente $cliente, ?Guia $guia, string $concepto, float $monto, ?ClienteUsuario $autor = null, ?int $cargaId = null): CobroQr
     {
-        return DB::transaction(function () use ($cliente, $guia, $concepto, $monto, $autor) {
+        return DB::transaction(function () use ($cliente, $guia, $concepto, $monto, $autor, $cargaId) {
             CobroQr::where('cliente_id', $cliente->id)->where('concepto', $concepto)->where('estado', 'ESPERANDO')
                 ->when($guia, fn ($q) => $q->where('guia_id', $guia->id), fn ($q) => $q->whereNull('guia_id'))
+                ->when($cargaId, fn ($q) => $q->where('carga_masiva_id', $cargaId))
                 ->update(['estado' => 'ANULADO']);
 
             $cobro = new CobroQr([
                 'codigo' => (string) Str::uuid(), 'cliente_id' => $cliente->id, 'guia_id' => $guia?->id, 'concepto' => $concepto,
-                'monto' => round($monto, 2), 'estado' => 'ESPERANDO', 'proveedor' => $this->pasarela->nombre(),
+                'monto' => round($monto, 2), 'estado' => 'ESPERANDO', 'proveedor' => $this->pasarela->nombre(), 'carga_masiva_id' => $cargaId,
                 'vence_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'), 'cliente_usuario_id' => $autor?->id,
                 'qr' => '',
             ]);
@@ -72,6 +77,10 @@ class CobrosQr
             $cobro = CobroQr::lockForUpdate()->findOrFail($cobro->id);
             if ($cobro->estado === 'PAGADO') {
                 return $cobro;
+            }
+            // StageCLI · carga masiva: un QR por todas sus guías → un pago por guía y una sola factura agrupada.
+            if ($cobro->concepto === 'CARGA') {
+                return $this->confirmarCarga($cobro, $referencia);
             }
             $guia = $cobro->guia;
             // StageMESSENGER: el cobrado en la entrega (envío por cobrar o contra entrega) entra a la jornada del mensajero.
@@ -107,6 +116,38 @@ class CobrosQr
 
             return $cobro->fresh();
         });
+    }
+
+    private function confirmarCarga(CobroQr $cobro, string $referencia): CobroQr
+    {
+        $carga = CargaMasiva::findOrFail($cobro->carga_masiva_id);
+        $guias = app(CargaMasivaCliente::class)->guiasQrPendientes($carga);
+        $primero = null;
+        foreach ($guias as $g) {
+            // `referencia_externa` es única por medio: la lleva solo el primer pago.
+            $pago = Pago::create([
+                'cliente_id' => $cobro->cliente_id, 'guia_id' => $g->id, 'concepto' => 'FLETE', 'medio' => 'QR', 'importe' => $g->importe_total,
+                'estado' => 'CONFIRMADO', 'referencia_externa' => $primero ? null : $referencia, 'sucursal_id' => $g->sucursal_origen_id, 'pagado_en' => now(),
+            ]);
+            $primero ??= $pago;
+        }
+        $cobro->update(['estado' => 'PAGADO', 'pagado_en' => now()->format('Y-m-d H:i:s'), 'pago_id' => $primero?->id, 'referencia_proveedor' => $referencia]);
+        if ($guias->isNotEmpty()) {
+            $cliente = $cobro->cliente;
+            $datos = $carga->confirmacion['factura'] ?? [];
+            $factura = Factura::create([
+                'cliente_id' => $cliente->id, 'sucursal_id' => $guias->first()->sucursal_origen_id, 'tipo' => 'AGRUPADA',
+                'importe_total' => round((float) $guias->sum('importe_total'), 2),
+                'nit_ci' => ($datos['nit_ci'] ?? null) ?: (($cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : ($cliente->nit ?: $cliente->nro_documento)) ?: '0'),
+                'razon_social' => ($datos['razon_social'] ?? null) ?: ($cliente->razon_social ?: $cliente->nombre), 'estado' => 'PENDIENTE',
+            ]);
+            foreach ($guias as $g) {
+                $factura->guias()->attach($g->id, ['importe' => $g->importe_total]);
+            }
+            EnviarFacturaErp::dispatch($factura->id)->afterCommit();
+        }
+
+        return $cobro->fresh();
     }
 
     /** @return array{codigo: string, estado: string, monto: float, qr: string|null, vence_en: string, segundos_restantes: int, pagado_en: string|null} */
