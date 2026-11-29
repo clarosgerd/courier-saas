@@ -68,13 +68,13 @@ class CatalogoPermisos
         'auditoria.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Historial de auditoría.', 'rutas' => ['tenant.audit-logs.index']],
         'empresa.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Empresa, sucursales, almacenes, zonas, numeración, plantillas y catálogos.', 'rutas' => [
             'tenant.admin.empresa.*', 'tenant.admin.sucursales.*', 'tenant.admin.almacenes.*', 'tenant.admin.ubicaciones.*',
-            'tenant.admin.zonas.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos',
+            'tenant.admin.zonas.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos', 'tenant.admin.puesta-en-marcha.*',
         ]],
         'usuario.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).', 'rutas' => [
             'tenant.admin.usuarios.*', 'tenant.admin.personal.*', 'tenant.admin.roles.*', 'tenant.admin.permisos', 'tenant.admin.dispositivos.*',
         ]],
         'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos, asignación, inspecciones, mantenimientos y documentos.', 'rutas' => ['tenant.admin.vehiculos.*']],
-        'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*']],
+        'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*', 'tenant.admin.tarifas-seguro.*']],
         'comunicado.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Publicar comunicados a los mensajeros (de toda la empresa o de una sucursal).', 'rutas' => ['tenant.admin.comunicados.*']],
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
         'reclamo.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.', 'rutas' => ['tenant.admin.reclamos.*', 'tenant.log.reclamos.*']],

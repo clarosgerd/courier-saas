@@ -41,7 +41,7 @@ class ReglaExcepcionController extends Controller
     ];
 
     /** Juego inicial de `POST /predeterminadas` (se crean las que falten, por código). */
-    private const PREDETERMINADAS = [
+    public const PREDETERMINADAS = [
         'SIN-LECT-24' => ['tipo' => 'SIN_LECTURA', 'descripcion' => 'Pieza en almacén o tránsito sin lectura en 24 h', 'severidad' => 'MEDIA', 'rol_notificar' => 'despachador', 'parametros' => ['horas' => 24, 'estados' => ['ALO', 'ALD', 'HUB', 'ARR']]],
         'SIN-LECT-48' => ['tipo' => 'SIN_LECTURA', 'descripcion' => 'Pieza sin lectura en 48 h (posible pérdida)', 'severidad' => 'ALTA', 'rol_notificar' => 'admin', 'parametros' => ['horas' => 48, 'estados' => ['ALO', 'ALD', 'HUB', 'ARR', 'CUS']]],
         'SECUENCIA' => ['tipo' => 'FUERA_SECUENCIA', 'descripcion' => 'Lectura después de entregada o retroceso a admisión', 'severidad' => 'MEDIA', 'parametros' => ['horas' => 24]],

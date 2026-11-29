@@ -38,6 +38,7 @@ use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
+use App\Http\Controllers\StageAdmin\PuestaEnMarchaController as StageAdminPuestaEnMarcha;
 use App\Http\Controllers\StageAdmin\RecargoController as StageAdminRecargo;
 use App\Http\Controllers\StageAdmin\ReclamoController as StageAdminReclamo;
 use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaExcepcion;
@@ -48,6 +49,7 @@ use App\Http\Controllers\StageAdmin\SolicitudServicioController as StageAdminSol
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
+use App\Http\Controllers\StageAdmin\TarifaSeguroController as StageAdminTarifaSeguro;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
 use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
@@ -599,6 +601,12 @@ Route::middleware([
             Route::patch('/reglas-excepcion/{regla}', [StageAdminReglaExcepcion::class, 'update'])->whereNumber('regla')->name('reglas-excepcion.update');
             Route::post('/reglas-excepcion/evaluar', [StageAdminReglaExcepcion::class, 'evaluar'])->name('reglas-excepcion.evaluar');
             Route::post('/reglas-excepcion/predeterminadas', [StageAdminReglaExcepcion::class, 'predeterminadas'])->name('reglas-excepcion.predeterminadas');
+            // Puesta en marcha de la empresa (solo admin): checklist y valores por defecto.
+            Route::get('/puesta-en-marcha', [StageAdminPuestaEnMarcha::class, 'show'])->name('puesta-en-marcha.show');
+            Route::post('/puesta-en-marcha/aplicar', [StageAdminPuestaEnMarcha::class, 'aplicar'])->name('puesta-en-marcha.aplicar');
+            // ADM-07 Tarifas de seguro por categoría.
+            Route::get('/tarifas-seguro', [StageAdminTarifaSeguro::class, 'index'])->name('tarifas-seguro.index');
+            Route::put('/tarifas-seguro/{categoria}', [StageAdminTarifaSeguro::class, 'update'])->name('tarifas-seguro.update');
             Route::get('/sla', [StageAdminReglaExcepcion::class, 'sla'])->name('sla');
 
             // ADM-18 Numeración: rangos que consume RangoNumeracion::reservarNumero().

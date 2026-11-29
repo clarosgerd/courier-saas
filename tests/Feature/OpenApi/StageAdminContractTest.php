@@ -31,7 +31,7 @@ class StageAdminContractTest extends TestCase
 
         foreach ([
             '/login', '/me', '/password',
-            '/admin/tablero', '/admin/comunicados', '/admin/zonas', '/admin/reportes', '/admin/empresa', '/admin/sucursales', '/admin/usuarios', '/admin/personal', '/admin/vehiculos',
+            '/admin/tablero', '/admin/comunicados', '/admin/puesta-en-marcha', '/admin/tarifas-seguro', '/admin/zonas', '/admin/reportes', '/admin/empresa', '/admin/sucursales', '/admin/usuarios', '/admin/personal', '/admin/vehiculos',
             '/admin/servicios', '/admin/tarifarios', '/admin/recargos', '/admin/clientes', '/admin/reglas-excepcion',
             '/admin/numeracion', '/admin/almacenes', '/admin/plantillas',
             '/mostrador/admisiones', '/mostrador/retiros', '/caja/dia', '/facturas', '/liquidaciones-cod', '/cuentas-corrientes',
