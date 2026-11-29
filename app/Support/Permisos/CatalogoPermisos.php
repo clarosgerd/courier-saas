@@ -23,6 +23,7 @@ class CatalogoPermisos
         'MESSENGER' => 'StageMESSENGER · mensajeros',
         'ADMIN' => 'StageADMIN · gestión de la empresa',
         'CLI' => 'StageCLI · portal del cliente y API de comercios',
+        'AIR' => 'StageAIR · carga aérea',
     ];
 
     /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
@@ -46,6 +47,8 @@ class CatalogoPermisos
         'chat.central' => ['modulo' => 'LOG', 'descripcion' => 'Chat con los mensajeros (lado central).', 'rutas' => ['tenant.log.chats.*']],
         'excepcion.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'Bandeja de excepciones: asignar, comentar y resolver.', 'rutas' => ['tenant.excepciones.*']],
         // MESSENGER
+        'aire.aceptar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Aceptación en mostrador: emitir AWB, cobrar y reservar vuelo.', 'rutas' => ['tenant.air.aceptaciones.*', 'tenant.air.awb.*', 'tenant.air.vuelos.sugeridos']],
+        'aire.inspeccionar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Inspección de seguridad de las AWB.', 'rutas' => ['tenant.air.inspecciones.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -95,6 +98,7 @@ class CatalogoPermisos
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
+        'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar'],
     ];
 
     /** Roles de usuarios externos (clientes): no son personal de la empresa ni se asignan desde StageADMIN. */
@@ -106,6 +110,7 @@ class CatalogoPermisos
         'despachador' => ['Despachador', 'Arma manifiestos, despacha y recibe carga.'],
         'cajero' => ['Cajero', 'Cobros, arqueos y liquidaciones.'],
         'mensajero' => ['Mensajero', 'Recojos y entregas desde la app.'],
+        'agente_aereo' => ['Agente de carga aérea', 'StageAIR: aceptación de AWB, inspección, vuelos y llegadas.'],
         'merchant' => ['Comercio', 'Cliente e-commerce: carga sus envíos por portal o API.'],
         'cliente' => ['Cliente', 'Usuario del portal StageCLI (persona o empleado de un cliente corporativo).'],
     ];

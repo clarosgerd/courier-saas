@@ -1,0 +1,1367 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "StageAIR API",
+        "version": "0.0.1",
+        "description": "Carga a\u00e9rea dom\u00e9stica (AIR-01 a AIR-07): aceptaci\u00f3n y AWB, inspecci\u00f3n de seguridad, vuelos y planificaci\u00f3n, ULD, manifiesto y cierre, llegada y entrega en aeropuerto.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` \u2192 token Bearer.\n- La AWB se muestra prefijo-n\u00famero (930-12345675); el prefijo es el par\u00e1metro `aereo.awb_prefijo` de la empresa.\n- Sin inspecci\u00f3n de seguridad aprobada (o expedidor conocido vigente), una AWB no se confirma en un vuelo.\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
+    },
+    "servers": [
+        {
+            "url": "http://courier-saas.test:8000/api"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Autenticaci\u00f3n",
+            "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
+        },
+        {
+            "name": "AIR-01 Aceptaci\u00f3n y AWB"
+        },
+        {
+            "name": "AIR-02 Inspecci\u00f3n de seguridad"
+        }
+    ],
+    "security": [
+        {
+            "bearer": []
+        }
+    ],
+    "paths": {
+        "/login": {
+            "post": {
+                "operationId": "tenant.login",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "dispositivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "App del mensajero: identificador del celular. La sesi\u00f3n queda atada a \u00e9l (revocarlo la cierra).",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "description": "ADM-04: principal + adicionales (los permisos son la uni\u00f3n de todos).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "debe_cambiar_password": {
+                                                    "type": "boolean"
+                                                },
+                                                "permisos": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "permisos_por_sucursal": {
+                                                    "type": "object",
+                                                    "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                },
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "email",
+                                                "role",
+                                                "roles",
+                                                "debe_cambiar_password",
+                                                "permisos",
+                                                "permisos_por_sucursal",
+                                                "sucursales"
+                                            ]
+                                        },
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/logout": {
+            "post": {
+                "operationId": "tenant.logout",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sesi\u00f3n cerrada."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "operationId": "tenant.me",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        },
+                                        "role": {
+                                            "type": "string"
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "description": "ADM-04: principal + adicionales (los permisos son la uni\u00f3n de todos).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "debe_cambiar_password": {
+                                            "type": "boolean"
+                                        },
+                                        "permisos": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "permisos_por_sucursal": {
+                                            "type": "object",
+                                            "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "sucursales": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "abreviatura": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "abreviatura",
+                                                    "nombre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "role",
+                                        "roles",
+                                        "debe_cambiar_password",
+                                        "permisos",
+                                        "permisos_por_sucursal",
+                                        "sucursales"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/aceptaciones/cotizar": {
+            "post": {
+                "operationId": "tenant.air.aceptaciones.cotizar",
+                "summary": "El resumen de la derecha: peso real, volum\u00e9trico, tarifable e importe",
+                "tags": [
+                    "AIR-01 Aceptaci\u00f3n y AWB"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_kg": {
+                                                    "type": "number",
+                                                    "minimum": 0.01
+                                                },
+                                                "largo_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "ancho_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "alto_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 100
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT",
+                                            "CREDITO"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "destino_id",
+                                    "servicio_id",
+                                    "piezas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/aceptaciones": {
+            "post": {
+                "operationId": "tenant.air.aceptaciones.store",
+                "summary": "\"Emitir AWB\"",
+                "tags": [
+                    "AIR-01 Aceptaci\u00f3n y AWB"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_kg": {
+                                                    "type": "number",
+                                                    "minimum": 0.01
+                                                },
+                                                "largo_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "ancho_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                },
+                                                "alto_cm": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 100
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT",
+                                            "CREDITO"
+                                        ]
+                                    },
+                                    "expedidor": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "Alta r\u00e1pida si no existe: nombre, documento (CI o NIT) y celular.",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "documento": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            },
+                                            "celular": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "tipo_persona": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "NATURAL",
+                                                    "CORPORATIVO",
+                                                    null
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "consignatario": {
+                                        "type": "object",
+                                        "description": "Consignatario: recibe el WhatsApp de llegada.",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "documento": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            },
+                                            "celular": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            }
+                                        },
+                                        "required": [
+                                            "nombre",
+                                            "documento",
+                                            "celular"
+                                        ]
+                                    },
+                                    "tipo_carga": {
+                                        "type": "string",
+                                        "description": "General (CARGA), PEREC, VALOR, AVI (animales vivos), HUM (restos humanos); PELIG no se acepta."
+                                    },
+                                    "naturaleza": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "instrucciones": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "FRAGIL",
+                                                "ESTE_LADO_ARRIBA",
+                                                "REFRIGERAR",
+                                                "NO_APILAR"
+                                            ]
+                                        }
+                                    },
+                                    "vuelo_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "cobro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "medio": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR",
+                                                    null
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            }
+                                        }
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "destino_id",
+                                    "servicio_id",
+                                    "piezas",
+                                    "modalidad_pago",
+                                    "consignatario",
+                                    "tipo_carga",
+                                    "naturaleza"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/sugeridos": {
+            "get": {
+                "operationId": "tenant.air.vuelos.sugeridos",
+                "tags": [
+                    "AIR-01 Aceptaci\u00f3n y AWB"
+                ],
+                "parameters": [
+                    {
+                        "name": "origen_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "destino_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "peso_kg",
+                        "in": "query",
+                        "description": "Lo que hay que embarcar (filtra los que no tienen lugar).",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero_vuelo": {
+                                                        "type": "string"
+                                                    },
+                                                    "fecha": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "destino_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "ruta": {
+                                                        "type": "string"
+                                                    },
+                                                    "salida_prog": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "llegada_prog": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "matricula": {
+                                                        "type": "string"
+                                                    },
+                                                    "capacidad_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "capacidad_m3": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "reservado_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "confirmado_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "ocupado_m3": {
+                                                        "type": "number"
+                                                    },
+                                                    "awb": {
+                                                        "type": "integer"
+                                                    },
+                                                    "disponible_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "ocupacion_pct": {
+                                                        "type": "integer"
+                                                    },
+                                                    "cierre_carga": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minutos_para_cierre": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero_vuelo",
+                                                    "fecha",
+                                                    "estado",
+                                                    "origen_id",
+                                                    "destino_id",
+                                                    "ruta",
+                                                    "salida_prog",
+                                                    "llegada_prog",
+                                                    "matricula",
+                                                    "capacidad_kg",
+                                                    "capacidad_m3",
+                                                    "reservado_kg",
+                                                    "confirmado_kg",
+                                                    "ocupado_m3",
+                                                    "awb",
+                                                    "disponible_kg",
+                                                    "ocupacion_pct",
+                                                    "cierre_carga",
+                                                    "minutos_para_cierre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/awb/{guia}": {
+            "get": {
+                "operationId": "tenant.air.awb.show",
+                "tags": [
+                    "AIR-01 Aceptaci\u00f3n y AWB"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "expedidor": {
+                                                    "type": "string"
+                                                },
+                                                "consignatario": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "destino": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_carga": {
+                                                    "type": "string"
+                                                },
+                                                "naturaleza": {
+                                                    "type": "string"
+                                                },
+                                                "instrucciones": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "peso_real_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_tarifable_kg": {
+                                                    "type": "number"
+                                                },
+                                                "importe_total": {
+                                                    "type": "number"
+                                                },
+                                                "modalidad_pago": {
+                                                    "type": "string"
+                                                },
+                                                "habilitada_para_vuelo": {
+                                                    "type": "boolean",
+                                                    "description": "Inspecci\u00f3n aprobada o expedidor conocido: puede confirmarse en un vuelo."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "awb",
+                                                "numero",
+                                                "estado",
+                                                "expedidor",
+                                                "consignatario",
+                                                "origen",
+                                                "destino",
+                                                "tipo_carga",
+                                                "naturaleza",
+                                                "instrucciones",
+                                                "piezas",
+                                                "peso_real_kg",
+                                                "peso_tarifable_kg",
+                                                "importe_total",
+                                                "modalidad_pago",
+                                                "habilitada_para_vuelo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/awb/{guia}/pdf": {
+            "get": {
+                "operationId": "tenant.air.awb.pdf",
+                "summary": "AWB imprimible (PDF A4). Las etiquetas de las piezas: `GET /shipments/{guia}/label` (PDF) o ZPL",
+                "tags": [
+                    "AIR-01 Aceptaci\u00f3n y AWB"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/inspecciones": {
+            "get": {
+                "operationId": "tenant.air.inspecciones.index",
+                "tags": [
+                    "AIR-02 Inspecci\u00f3n de seguridad"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Aeropuerto de origen.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "awb": {
+                                                        "type": "string"
+                                                    },
+                                                    "expedidor": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo_carga": {
+                                                        "type": "string"
+                                                    },
+                                                    "naturaleza": {
+                                                        "type": "string"
+                                                    },
+                                                    "piezas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "peso_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "restringida": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "ultima": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "awb",
+                                                    "expedidor",
+                                                    "tipo_carga",
+                                                    "naturaleza",
+                                                    "piezas",
+                                                    "peso_kg",
+                                                    "restringida",
+                                                    "ultima"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.air.inspecciones.store",
+                "summary": "Registrar la inspecci\u00f3n (multipart si van fotos)",
+                "tags": [
+                    "AIR-02 Inspecci\u00f3n de seguridad"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guia_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "metodo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "RAYOS_X",
+                                            "MANUAL",
+                                            "TRAZAS",
+                                            "CANINO"
+                                        ]
+                                    },
+                                    "resultado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "APROBADA",
+                                            "RECHAZADA",
+                                            "REQUIERE_APERTURA"
+                                        ]
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    },
+                                    "fotos": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 6144 kilobytes."
+                                        },
+                                        "maxItems": 6
+                                    }
+                                },
+                                "required": [
+                                    "guia_id",
+                                    "metodo",
+                                    "resultado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                },
+                                                "resultado": {
+                                                    "type": "string"
+                                                },
+                                                "fotos": {
+                                                    "type": "integer"
+                                                },
+                                                "habilitada_para_vuelo": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "awb",
+                                                "resultado",
+                                                "fotos",
+                                                "habilitada_para_vuelo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/label": {
+            "get": {
+                "operationId": "tenant.shipments.label",
+                "summary": "Etiqueta PDF (T21) -- generada en cola (GenerateGuiaLabel) al crear la\ngu\u00eda. 202 mientras todav\u00eda no est\u00e1 lista en vez de 404: la gu\u00eda existe,\nel PDF solo est\u00e1 en camino",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "La etiqueta todav\u00eda se est\u00e1 generando."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "description": "Token de POST /api/login (Sanctum).",
+                "scheme": "bearer"
+            }
+        },
+        "responses": {
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthenticationException": {
+                "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

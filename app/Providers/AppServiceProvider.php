@@ -166,6 +166,24 @@ class AppServiceProvider extends ServiceProvider
                 return $document;
             });
 
+        // StageAIR: carga aérea doméstica -- sus rutas (`/air/*`).
+        Scramble::registerApi('stageair')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.air.'])
+                || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.shipments.label'], true))
+            ->expose('docs/stageair', 'docs/stageair.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageAIR API';
+                $document->info->description = "Carga aérea doméstica (AIR-01 a AIR-07): aceptación y AWB, inspección de seguridad, vuelos y planificación, ULD, manifiesto y cierre, llegada y entrega en aeropuerto.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n"
+                    ."- La AWB se muestra prefijo-número (930-12345675); el prefijo es el parámetro `aereo.awb_prefijo` de la empresa.\n"
+                    ."- Sin inspección de seguridad aprobada (o expedidor conocido vigente), una AWB no se confirma en un vuelo.\n"
+                    .'- Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
+
+                return $document;
+            });
+
         // StageMESSENGER: la app Android del mensajero -- sus rutas (`/mensajero/*`), jornada, arqueo,
         // registro del celular, numeración sin conexión y alta de guías en el recojo.
         Scramble::registerApi('stagemessenger')

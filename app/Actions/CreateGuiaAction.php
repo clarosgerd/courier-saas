@@ -118,6 +118,8 @@ class CreateGuiaAction
             ...collect($data)->only([
                 'cliente_usuario_id', 'ventana_desde', 'ventana_hasta', 'permite_cambios_destinatario', 'fecha_estimada',
                 'descripcion', 'medio_pago_previsto', 'imprime_mensajero', 'nota_recojo', 'factura_datos', 'guia_original_id', 'es_retorno',
+                // StageAIR: AWB (numeración AWB con el prefijo de la empresa), tipo de carga e instrucciones de manejo.
+                'tipo', 'awb_prefijo', 'tipo_carga', 'instrucciones_manejo',
             ])->filter(fn ($v) => $v !== null)->all(),
         ]);
 

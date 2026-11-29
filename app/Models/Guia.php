@@ -55,7 +55,7 @@ class Guia extends Model
         'valor_declarado', 'monto_cod', 'tarifa_confirmada', 'codigo_ruteo',
         'ventana_solicitada_desde', 'ventana_solicitada_hasta', 'ventana_desde', 'ventana_hasta',
         'permite_cambios_destinatario', 'sucursal_retiro_id', 'guia_original_id', 'es_retorno',
-        'fecha_estimada', 'intentos_entrega', 'entregada_en', 'anulada_motivo', 'awb_prefijo', 'created_by',
+        'fecha_estimada', 'intentos_entrega', 'entregada_en', 'anulada_motivo', 'awb_prefijo', 'created_by', 'instrucciones_manejo',
         // Fase 2b -- no están en el .sql original (ver la migración que los agrega).
         'courier_id', 'manifest_id', 'settlement_id', 'external_platform', 'external_order_id',
         'label_path', 'label_generated_at',
@@ -67,6 +67,7 @@ class Guia extends Model
     {
         return [
             'remitente' => 'array',
+            'instrucciones_manejo' => 'array',
             'destinatario' => 'array',
             'distancia_km' => 'decimal:2',
             'peso_real_kg' => 'decimal:2',

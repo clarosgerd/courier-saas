@@ -98,6 +98,8 @@ class AdmitirEnvioAction
                 'modalidad_pago' => $modalidad,
                 'cod_amount' => $d['monto_cod'] ?? 0,
                 'seguro' => $d['seguro'] ?? null,
+                // StageAIR (AIR-01): tipo AWB, prefijo, tipo de carga, naturaleza e instrucciones de manejo.
+                ...($d['guia_extra'] ?? []),
             ]);
 
             $pago = null;

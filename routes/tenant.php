@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Air\AceptacionController as AirAceptacion;
+use App\Http\Controllers\Air\InspeccionController as AirInspeccion;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
@@ -240,6 +242,19 @@ Route::middleware([
             Route::get('/avisos', [MsgAvisos::class, 'avisos'])->name('avisos.index');
             Route::post('/avisos/{aviso}/leido', [MsgAvisos::class, 'leido'])->whereNumber('aviso')->middleware('idempotent')->name('avisos.leido');
             Route::get('/puntaje', [MsgAvisos::class, 'puntaje'])->name('puntaje');
+        });
+
+        // StageAIR · carga aérea doméstica.
+        Route::prefix('air')->name('air.')->group(function () {
+            // AIR-01 Aceptación y AWB
+            Route::post('/aceptaciones/cotizar', [AirAceptacion::class, 'cotizar'])->name('aceptaciones.cotizar');
+            Route::post('/aceptaciones', [AirAceptacion::class, 'store'])->name('aceptaciones.store');
+            Route::get('/vuelos/sugeridos', [AirAceptacion::class, 'sugeridos'])->name('vuelos.sugeridos');
+            Route::get('/awb/{guia}', [AirAceptacion::class, 'show'])->whereUuid('guia')->name('awb.show');
+            Route::get('/awb/{guia}/pdf', [AirAceptacion::class, 'pdf'])->whereUuid('guia')->name('awb.pdf');
+            // AIR-02 Inspección de seguridad
+            Route::get('/inspecciones', [AirInspeccion::class, 'cola'])->name('inspecciones.index');
+            Route::post('/inspecciones', [AirInspeccion::class, 'store'])->name('inspecciones.store');
         });
 
         // StageLOG · operación logística (supervisor y almacén).
