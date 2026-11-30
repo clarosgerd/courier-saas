@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageAIR API",
-        "_postman_id": "ef0083da-1adb-420e-bd5f-171e377e7785",
+        "_postman_id": "51f2c088-69a7-4412-98ba-446c1bcb9ddc",
         "description": "Carga aérea doméstica (AIR-01 a AIR-07): aceptación y AWB, inspección de seguridad, vuelos y planificación, ULD, manifiesto y cierre, llegada y entrega en aeropuerto.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- La AWB se muestra prefijo-número (930-12345675); el prefijo es el parámetro `aereo.awb_prefijo` de la empresa.\n- Sin inspección de seguridad aprobada (o expedidor conocido vigente), una AWB no se confirma en un vuelo.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageair` desde `storage/openapi/stageair-api.json`. Primero ejecutá **Autenticación → Login** con un agente de carga aérea (o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -408,13 +408,13 @@
                             "query": [
                                 {
                                     "key": "desde",
-                                    "value": "2026-11-29",
+                                    "value": "2026-11-30",
                                     "description": "Fecha del vuelo (por defecto hoy).",
                                     "disabled": true
                                 },
                                 {
                                     "key": "hasta",
-                                    "value": "2026-11-29",
+                                    "value": "2026-11-30",
                                     "description": "Por defecto, 7 días después de `desde`.",
                                     "disabled": true
                                 },
@@ -469,7 +469,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"numero_vuelo\": \"Numero vuelo\",\n    \"fecha\": \"2026-11-29\",\n    \"origen_id\": 1,\n    \"destino_id\": 1,\n    \"salida_prog\": \"2026-11-29T21:40:42+00:00\",\n    \"llegada_prog\": \"2026-11-29T21:40:42+00:00\",\n    \"cierre_carga\": \"2026-11-29T21:40:42+00:00\",\n    \"matricula\": \"Matricula\",\n    \"capacidad_kg\": 10.5,\n    \"capacidad_m3\": 10.5\n}"
+                            "raw": "{\n    \"numero_vuelo\": \"Numero vuelo\",\n    \"fecha\": \"2026-11-30\",\n    \"origen_id\": 1,\n    \"destino_id\": 1,\n    \"salida_prog\": \"2026-11-30T02:38:34+00:00\",\n    \"llegada_prog\": \"2026-11-30T02:38:34+00:00\",\n    \"cierre_carga\": \"2026-11-30T02:38:34+00:00\",\n    \"matricula\": \"Matricula\",\n    \"capacidad_kg\": 10.5,\n    \"capacidad_m3\": 10.5\n}"
                         }
                     }
                 },
@@ -572,7 +572,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"numero_vuelo\": \"Numero vuelo\",\n    \"fecha\": \"2026-11-29\",\n    \"origen_id\": 1,\n    \"destino_id\": 1,\n    \"salida_prog\": \"2026-11-29T21:40:42+00:00\",\n    \"llegada_prog\": \"2026-11-29T21:40:42+00:00\",\n    \"cierre_carga\": \"2026-11-29T21:40:42+00:00\",\n    \"matricula\": \"Matricula\",\n    \"capacidad_kg\": 10.5,\n    \"capacidad_m3\": 10.5\n}"
+                            "raw": "{\n    \"numero_vuelo\": \"Numero vuelo\",\n    \"fecha\": \"2026-11-30\",\n    \"origen_id\": 1,\n    \"destino_id\": 1,\n    \"salida_prog\": \"2026-11-30T02:38:34+00:00\",\n    \"llegada_prog\": \"2026-11-30T02:38:34+00:00\",\n    \"cierre_carga\": \"2026-11-30T02:38:34+00:00\",\n    \"matricula\": \"Matricula\",\n    \"capacidad_kg\": 10.5,\n    \"capacidad_m3\": 10.5\n}"
                         }
                     }
                 },
@@ -798,6 +798,437 @@
                                 }
                             },
                             "raw": "{\n    \"guia_id\": \"Guia id\",\n    \"motivo\": \"Motivo\",\n    \"vuelo_destino_id\": 1\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "AIR-05 Armado de ULD",
+            "item": [
+                {
+                    "name": "Air · Uld · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/uld",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "uld"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Uld · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/uld",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "uld"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"uld_tipo\": \"PALLET\",\n    \"tara_kg\": 10.5,\n    \"peso_max_kg\": 10.5\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Air · Uld · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/uld/:uld",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "uld",
+                                ":uld"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "uld",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Uld · Leer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/uld/:uld/lecturas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "uld",
+                                ":uld",
+                                "lecturas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "uld",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Air · Uld · Quitar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/uld/:uld/piezas/:pieza",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "uld",
+                                ":uld",
+                                "piezas",
+                                ":pieza"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "uld",
+                                    "value": "1",
+                                    "description": null
+                                },
+                                {
+                                    "key": "pieza",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Uld · Cerrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/uld/:uld/cerrar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "uld",
+                                ":uld",
+                                "cerrar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "uld",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"precinto\": \"Precinto\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "AIR-06 Manifiesto y cierre",
+            "item": [
+                {
+                    "name": "Air · Manifiesto · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/manifiesto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "manifiesto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Manifiesto · Pdf",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/manifiesto/pdf",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "manifiesto",
+                                "pdf"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Manifiesto · Cerrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/cerrar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "cerrar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Manifiesto · Reabrir",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/reabrir",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "reabrir"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Air · Manifiesto · Despegue",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/air/vuelos/:vuelo/despegue",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "air",
+                                "vuelos",
+                                ":vuelo",
+                                "despegue"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vuelo",
+                                    "value": "1",
+                                    "description": "The vuelo ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"salida_real\": \"2026-11-30T02:38:34+00:00\"\n}"
                         }
                     }
                 }

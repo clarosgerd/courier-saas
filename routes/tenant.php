@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Air\AceptacionController as AirAceptacion;
+use App\Http\Controllers\Air\CierreVueloController as AirCierre;
 use App\Http\Controllers\Air\InspeccionController as AirInspeccion;
 use App\Http\Controllers\Air\PlanificacionController as AirPlanificacion;
+use App\Http\Controllers\Air\UldController as AirUld;
 use App\Http\Controllers\Air\VueloController as AirVuelo;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JornadaController;
@@ -269,6 +271,19 @@ Route::middleware([
             Route::post('/vuelos/{vuelo}/planificacion/asignar', [AirPlanificacion::class, 'asignar'])->whereNumber('vuelo')->name('planificacion.asignar');
             Route::post('/vuelos/{vuelo}/planificacion/confirmar', [AirPlanificacion::class, 'confirmar'])->whereNumber('vuelo')->name('planificacion.confirmar');
             Route::post('/vuelos/{vuelo}/planificacion/desembarcar', [AirPlanificacion::class, 'desembarcar'])->whereNumber('vuelo')->name('planificacion.desembarcar');
+            // AIR-05 Armado de ULD
+            Route::get('/vuelos/{vuelo}/uld', [AirUld::class, 'index'])->whereNumber('vuelo')->name('uld.index');
+            Route::post('/vuelos/{vuelo}/uld', [AirUld::class, 'store'])->whereNumber('vuelo')->name('uld.store');
+            Route::get('/uld/{uld}', [AirUld::class, 'show'])->whereNumber('uld')->name('uld.show');
+            Route::post('/uld/{uld}/lecturas', [AirUld::class, 'leer'])->whereNumber('uld')->name('uld.leer');
+            Route::delete('/uld/{uld}/piezas/{pieza}', [AirUld::class, 'quitar'])->whereNumber('uld')->whereUuid('pieza')->name('uld.quitar');
+            Route::post('/uld/{uld}/cerrar', [AirUld::class, 'cerrar'])->whereNumber('uld')->name('uld.cerrar');
+            // AIR-06 Manifiesto de carga y cierre
+            Route::get('/vuelos/{vuelo}/manifiesto', [AirCierre::class, 'show'])->whereNumber('vuelo')->name('manifiesto.show');
+            Route::get('/vuelos/{vuelo}/manifiesto/pdf', [AirCierre::class, 'pdf'])->whereNumber('vuelo')->name('manifiesto.pdf');
+            Route::post('/vuelos/{vuelo}/cerrar', [AirCierre::class, 'cerrar'])->whereNumber('vuelo')->name('manifiesto.cerrar');
+            Route::post('/vuelos/{vuelo}/reabrir', [AirCierre::class, 'reabrir'])->whereNumber('vuelo')->name('manifiesto.reabrir');
+            Route::post('/vuelos/{vuelo}/despegue', [AirCierre::class, 'despegue'])->whereNumber('vuelo')->name('manifiesto.despegue');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

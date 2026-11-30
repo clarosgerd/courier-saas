@@ -2,7 +2,9 @@
 
 namespace App\Support\Air;
 
+use App\Models\Contenedor;
 use App\Models\Guia;
+use App\Models\Pieza;
 use App\Models\User;
 use App\Models\Vuelo;
 use App\Models\VueloReserva;
@@ -116,6 +118,9 @@ class PlanificacionVuelo
                 ?? throw ValidationException::withMessages(['guia_id' => 'La AWB no está en este vuelo.']);
             if ($x->estado === 'EMBARCADA') {
                 throw ValidationException::withMessages(['guia_id' => 'Ya está embarcada: el vuelo cerró.']);
+            }
+            if (Pieza::where('guia_id', $x->guia_id)->whereIn('contenedor_id', Contenedor::where('vuelo_id', $v->id)->select('id'))->exists()) {
+                throw ValidationException::withMessages(['guia_id' => 'Tiene piezas armadas en un ULD de este vuelo: quitalas primero.']);
             }
             $hacia = null;
             if ($destinoId) {

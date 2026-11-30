@@ -15,11 +15,11 @@ class Contenedor extends Model
 
     protected $attributes = ['estado' => 'ABIERTO'];
 
-    protected $fillable = ['codigo', 'tipo', 'sucursal_origen_id', 'sucursal_destino_id', 'estado', 'precinto', 'peso_kg', 'cerrado_en', 'created_by'];
+    protected $fillable = ['codigo', 'tipo', 'sucursal_origen_id', 'sucursal_destino_id', 'estado', 'precinto', 'peso_kg', 'cerrado_en', 'created_by', 'vuelo_id', 'uld_tipo', 'tara_kg', 'peso_max_kg'];
 
     protected function casts(): array
     {
-        return ['peso_kg' => 'decimal:2', 'cerrado_en' => 'datetime'];
+        return ['peso_kg' => 'decimal:2', 'cerrado_en' => 'datetime', 'tara_kg' => 'decimal:2', 'peso_max_kg' => 'decimal:2'];
     }
 
     public function sucursalOrigen(): BelongsTo

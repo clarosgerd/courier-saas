@@ -16,7 +16,7 @@ class Vuelo extends Model
 
     protected $fillable = [
         'numero_vuelo', 'fecha', 'origen_id', 'destino_id', 'salida_prog', 'llegada_prog',
-        'salida_real', 'llegada_real', 'matricula', 'capacidad_kg', 'capacidad_m3', 'cierre_carga', 'estado',
+        'salida_real', 'llegada_real', 'matricula', 'capacidad_kg', 'capacidad_m3', 'cierre_carga', 'estado', 'cerrado_en', 'cerrado_por', 'despegue_por',
     ];
 
     protected function casts(): array

@@ -72,6 +72,9 @@
             "name": "MSG-05 Carga del veh\u00edculo"
         },
         {
+            "name": "AIR-05 Armado de ULD"
+        },
+        {
             "name": "CLI-05/09 Pre-gu\u00eda"
         },
         {
@@ -79,6 +82,9 @@
         },
         {
             "name": "ADM-05 Personal y flota"
+        },
+        {
+            "name": "AIR-06 Manifiesto y cierre"
         },
         {
             "name": "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
@@ -12609,6 +12615,8 @@
                                                                         "aire.inspeccionar",
                                                                         "aire.vuelos",
                                                                         "aire.planificar",
+                                                                        "aire.uld",
+                                                                        "aire.cerrar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -12664,6 +12672,8 @@
                                                                         "StageAIR \u00b7 Inspecci\u00f3n de seguridad de las AWB.",
                                                                         "StageAIR \u00b7 Vuelos: crear, importar la programaci\u00f3n, cambiar y cancelar.",
                                                                         "StageAIR \u00b7 Planificaci\u00f3n de carga: asignar, confirmar y desembarcar AWB de un vuelo.",
+                                                                        "StageAIR \u00b7 Armado de ULD: crear, leer piezas y cerrar con precinto.",
+                                                                        "StageAIR \u00b7 Manifiesto de carga, cierre del vuelo y despegue.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -12818,6 +12828,8 @@
                                                                                     "aire.inspeccionar",
                                                                                     "aire.vuelos",
                                                                                     "aire.planificar",
+                                                                                    "aire.uld",
+                                                                                    "aire.cerrar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -12937,6 +12949,8 @@
                                                 "aire.inspeccionar",
                                                 "aire.vuelos",
                                                 "aire.planificar",
+                                                "aire.uld",
+                                                "aire.cerrar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13077,6 +13091,8 @@
                                                                                 "aire.inspeccionar",
                                                                                 "aire.vuelos",
                                                                                 "aire.planificar",
+                                                                                "aire.uld",
+                                                                                "aire.cerrar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13262,6 +13278,8 @@
                                                                                 "aire.inspeccionar",
                                                                                 "aire.vuelos",
                                                                                 "aire.planificar",
+                                                                                "aire.uld",
+                                                                                "aire.cerrar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13422,6 +13440,8 @@
                                                 "aire.inspeccionar",
                                                 "aire.vuelos",
                                                 "aire.planificar",
+                                                "aire.uld",
+                                                "aire.cerrar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13553,6 +13573,8 @@
                                                                                 "aire.inspeccionar",
                                                                                 "aire.vuelos",
                                                                                 "aire.planificar",
+                                                                                "aire.uld",
+                                                                                "aire.cerrar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -18460,6 +18482,833 @@
                                                 "vehiculo_actual",
                                                 "puntaje",
                                                 "calificaciones_count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/uld": {
+            "get": {
+                "operationId": "tenant.air.uld.index",
+                "summary": "Los ULD del vuelo",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "uld_tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "precinto": {
+                                                        "type": "string"
+                                                    },
+                                                    "vuelo_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tara_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "peso_max_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "peso_piezas_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "peso_bruto_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "disponible_kg": {
+                                                        "type": "number",
+                                                        "description": "Para la barra de peso acumulado."
+                                                    },
+                                                    "ocupacion_pct": {
+                                                        "type": "integer"
+                                                    },
+                                                    "piezas": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    },
+                                                    "awb": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "uld_tipo",
+                                                    "estado",
+                                                    "precinto",
+                                                    "vuelo_id",
+                                                    "tara_kg",
+                                                    "peso_max_kg",
+                                                    "peso_piezas_kg",
+                                                    "peso_bruto_kg",
+                                                    "disponible_kg",
+                                                    "ocupacion_pct",
+                                                    "piezas",
+                                                    "awb"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.air.uld.store",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Sin c\u00f3digo, se genera \"ULD-BX201-1201-1\".",
+                                        "maxLength": 30
+                                    },
+                                    "uld_tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PALLET",
+                                            "CONTENEDOR"
+                                        ]
+                                    },
+                                    "tara_kg": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "peso_max_kg": {
+                                        "type": "number"
+                                    }
+                                },
+                                "required": [
+                                    "uld_tipo",
+                                    "tara_kg",
+                                    "peso_max_kg"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "uld_tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "vuelo_id": {
+                                                    "type": "string"
+                                                },
+                                                "tara_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_max_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_piezas_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_bruto_kg": {
+                                                    "type": "number"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number",
+                                                    "description": "Para la barra de peso acumulado."
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "uld_tipo",
+                                                "estado",
+                                                "precinto",
+                                                "vuelo_id",
+                                                "tara_kg",
+                                                "peso_max_kg",
+                                                "peso_piezas_kg",
+                                                "peso_bruto_kg",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "piezas",
+                                                "awb"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/uld/{uld}": {
+            "get": {
+                "operationId": "tenant.air.uld.show",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "uld",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "uld_tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "vuelo_id": {
+                                                    "type": "string"
+                                                },
+                                                "tara_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_max_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_piezas_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_bruto_kg": {
+                                                    "type": "number"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number",
+                                                    "description": "Para la barra de peso acumulado."
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "uld_tipo",
+                                                "estado",
+                                                "precinto",
+                                                "vuelo_id",
+                                                "tara_kg",
+                                                "peso_max_kg",
+                                                "peso_piezas_kg",
+                                                "peso_bruto_kg",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "piezas",
+                                                "awb"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/uld/{uld}/lecturas": {
+            "post": {
+                "operationId": "tenant.air.uld.leer",
+                "summary": "Leer una pieza: `resultado` OK o DUPLICADA (422 si es de otra AWB, desconocida o no entra por peso)",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "uld",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "OK"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "uld": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "uld_tipo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "precinto": {
+                                                                    "type": "string"
+                                                                },
+                                                                "vuelo_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "tara_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_max_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_piezas_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_bruto_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "disponible_kg": {
+                                                                    "type": "number",
+                                                                    "description": "Para la barra de peso acumulado."
+                                                                },
+                                                                "ocupacion_pct": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "piezas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "awb": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "uld_tipo",
+                                                                "estado",
+                                                                "precinto",
+                                                                "vuelo_id",
+                                                                "tara_kg",
+                                                                "peso_max_kg",
+                                                                "peso_piezas_kg",
+                                                                "peso_bruto_kg",
+                                                                "disponible_kg",
+                                                                "ocupacion_pct",
+                                                                "piezas",
+                                                                "awb"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "uld"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "DUPLICADA"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "uld": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "uld_tipo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "precinto": {
+                                                                    "type": "string"
+                                                                },
+                                                                "vuelo_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "tara_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_max_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_piezas_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "peso_bruto_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "disponible_kg": {
+                                                                    "type": "number",
+                                                                    "description": "Para la barra de peso acumulado."
+                                                                },
+                                                                "ocupacion_pct": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "piezas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "awb": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "codigo",
+                                                                "uld_tipo",
+                                                                "estado",
+                                                                "precinto",
+                                                                "vuelo_id",
+                                                                "tara_kg",
+                                                                "peso_max_kg",
+                                                                "peso_piezas_kg",
+                                                                "peso_bruto_kg",
+                                                                "disponible_kg",
+                                                                "ocupacion_pct",
+                                                                "piezas",
+                                                                "awb"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "uld"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/uld/{uld}/piezas/{pieza}": {
+            "delete": {
+                "operationId": "tenant.air.uld.quitar",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "uld",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "pieza",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "uld_tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "vuelo_id": {
+                                                    "type": "string"
+                                                },
+                                                "tara_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_max_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_piezas_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_bruto_kg": {
+                                                    "type": "number"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number",
+                                                    "description": "Para la barra de peso acumulado."
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "uld_tipo",
+                                                "estado",
+                                                "precinto",
+                                                "vuelo_id",
+                                                "tara_kg",
+                                                "peso_max_kg",
+                                                "peso_piezas_kg",
+                                                "peso_bruto_kg",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "piezas",
+                                                "awb"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/uld/{uld}/cerrar": {
+            "post": {
+                "operationId": "tenant.air.uld.cerrar",
+                "summary": "\"Cerrar ULD\" con precinto: fija el peso bruto",
+                "tags": [
+                    "AIR-05 Armado de ULD"
+                ],
+                "parameters": [
+                    {
+                        "name": "uld",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "precinto": {
+                                        "type": "string",
+                                        "maxLength": 30
+                                    }
+                                },
+                                "required": [
+                                    "precinto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "uld_tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "precinto": {
+                                                    "type": "string"
+                                                },
+                                                "vuelo_id": {
+                                                    "type": "string"
+                                                },
+                                                "tara_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_max_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_piezas_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_bruto_kg": {
+                                                    "type": "number"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number",
+                                                    "description": "Para la barra de peso acumulado."
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "uld_tipo",
+                                                "estado",
+                                                "precinto",
+                                                "vuelo_id",
+                                                "tara_kg",
+                                                "peso_max_kg",
+                                                "peso_piezas_kg",
+                                                "peso_bruto_kg",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "piezas",
+                                                "awb"
                                             ]
                                         }
                                     },
@@ -24399,6 +25248,708 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/manifiesto": {
+            "get": {
+                "operationId": "tenant.air.manifiesto.show",
+                "tags": [
+                    "AIR-06 Manifiesto y cierre"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "awb": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "guia_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "awb": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "expedidor": {
+                                                                "type": "string"
+                                                            },
+                                                            "consignatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "naturaleza": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_carga": {
+                                                                "type": "string"
+                                                            },
+                                                            "origen": {
+                                                                "type": "string"
+                                                            },
+                                                            "destino": {
+                                                                "type": "string"
+                                                            },
+                                                            "uld": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "Granel"
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "guia_id",
+                                                            "awb",
+                                                            "estado",
+                                                            "expedidor",
+                                                            "consignatario",
+                                                            "piezas",
+                                                            "peso_kg",
+                                                            "naturaleza",
+                                                            "tipo_carga",
+                                                            "origen",
+                                                            "destino",
+                                                            "uld"
+                                                        ]
+                                                    }
+                                                },
+                                                "ulds": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "uld_tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "precinto": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_bruto_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "uld_tipo",
+                                                            "estado",
+                                                            "precinto",
+                                                            "peso_bruto_kg"
+                                                        ]
+                                                    }
+                                                },
+                                                "totales": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "awb": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "piezas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ulds": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "awb",
+                                                        "piezas",
+                                                        "peso_kg",
+                                                        "ulds"
+                                                    ]
+                                                },
+                                                "sin_confirmar": {
+                                                    "type": "integer",
+                                                    "description": "Reservas sin confirmar: al cerrar el vuelo se bajan.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "awb",
+                                                "ulds",
+                                                "totales",
+                                                "sin_confirmar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/manifiesto/pdf": {
+            "get": {
+                "operationId": "tenant.air.manifiesto.pdf",
+                "summary": "Manifiesto en PDF (A4 apaisado)",
+                "tags": [
+                    "AIR-06 Manifiesto y cierre"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/cerrar": {
+            "post": {
+                "operationId": "tenant.air.manifiesto.cerrar",
+                "summary": "\"Cerrar vuelo\"",
+                "tags": [
+                    "AIR-06 Manifiesto y cierre"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/reabrir": {
+            "post": {
+                "operationId": "tenant.air.manifiesto.reabrir",
+                "summary": "Reabrir un vuelo cerrado que no despeg\u00f3",
+                "tags": [
+                    "AIR-06 Manifiesto y cierre"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "awb": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "guia_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "awb": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "expedidor": {
+                                                                "type": "string"
+                                                            },
+                                                            "consignatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "piezas": {
+                                                                "type": "integer"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "naturaleza": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_carga": {
+                                                                "type": "string"
+                                                            },
+                                                            "origen": {
+                                                                "type": "string"
+                                                            },
+                                                            "destino": {
+                                                                "type": "string"
+                                                            },
+                                                            "uld": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "Granel"
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "guia_id",
+                                                            "awb",
+                                                            "estado",
+                                                            "expedidor",
+                                                            "consignatario",
+                                                            "piezas",
+                                                            "peso_kg",
+                                                            "naturaleza",
+                                                            "tipo_carga",
+                                                            "origen",
+                                                            "destino",
+                                                            "uld"
+                                                        ]
+                                                    }
+                                                },
+                                                "ulds": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "uld_tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "precinto": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_bruto_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "uld_tipo",
+                                                            "estado",
+                                                            "precinto",
+                                                            "peso_bruto_kg"
+                                                        ]
+                                                    }
+                                                },
+                                                "totales": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "awb": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "piezas": {
+                                                            "type": "integer"
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ulds": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "awb",
+                                                        "piezas",
+                                                        "peso_kg",
+                                                        "ulds"
+                                                    ]
+                                                },
+                                                "sin_confirmar": {
+                                                    "type": "integer",
+                                                    "description": "Reservas sin confirmar: al cerrar el vuelo se bajan.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "awb",
+                                                "ulds",
+                                                "totales",
+                                                "sin_confirmar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/despegue": {
+            "post": {
+                "operationId": "tenant.air.manifiesto.despegue",
+                "summary": "\"Marcar despegue\" (por defecto, ahora)",
+                "tags": [
+                    "AIR-06 Manifiesto y cierre"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "salida_real": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "awb": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "awb",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -70359,7 +71910,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_359",
+                "operationId": "stageAdmin.almacen.guardarZona_370",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -70484,7 +72035,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_360",
+                "operationId": "stageAdmin.almacen.guardarZona_371",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
