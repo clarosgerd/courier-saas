@@ -15,7 +15,7 @@ class BoxPaquete extends Model
     protected $fillable = [
         'numero', 'codigo', 'sucursal_id', 'casillero_id', 'prealerta_id', 'guia_id', 'tracking', 'etiqueta_nombre', 'tienda', 'contenido', 'valor_usd',
         'categoria', 'peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm', 'peso_volumetrico_kg', 'peso_cobrable_kg', 'tarifa_id', 'usd_kg', 'importe_usd',
-        'tipo_cambio', 'importe_bs', 'fotos', 'estado', 'observaciones', 'recibido_en', 'recibido_por', 'identificado_en',
+        'tipo_cambio', 'importe_bs', 'fotos', 'estado', 'observaciones', 'recibido_en', 'recibido_por', 'identificado_en', 'embarque_id',
     ];
 
     protected function casts(): array

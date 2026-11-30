@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Box\CasilleroController as BoxCasillero;
+use App\Http\Controllers\Box\EmbarqueController as BoxEmbarque;
 use App\Http\Controllers\Box\RecepcionController as BoxRecepcion;
 use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
@@ -332,6 +333,16 @@ Route::middleware([
             Route::get('/sin-identificar', [BoxSinIdentificar::class, 'index'])->name('sin-identificar.index');
             Route::post('/sin-identificar/{paquete}/asignar', [BoxSinIdentificar::class, 'asignar'])->whereNumber('paquete')->name('sin-identificar.asignar');
             Route::post('/sin-identificar/{paquete}/descartar', [BoxSinIdentificar::class, 'descartar'])->whereNumber('paquete')->name('sin-identificar.descartar');
+            // Embarques internacionales
+            Route::get('/embarques', [BoxEmbarque::class, 'index'])->name('embarques.index');
+            Route::post('/embarques', [BoxEmbarque::class, 'store'])->name('embarques.store');
+            Route::get('/embarques/{embarque}', [BoxEmbarque::class, 'show'])->whereNumber('embarque')->name('embarques.show');
+            Route::patch('/embarques/{embarque}', [BoxEmbarque::class, 'update'])->whereNumber('embarque')->name('embarques.update');
+            Route::post('/embarques/{embarque}/paquetes', [BoxEmbarque::class, 'agregar'])->whereNumber('embarque')->name('embarques.paquetes.store');
+            Route::delete('/embarques/{embarque}/paquetes/{paquete}', [BoxEmbarque::class, 'quitar'])->whereNumber('embarque')->whereNumber('paquete')->name('embarques.paquetes.destroy');
+            Route::post('/embarques/{embarque}/documentos', [BoxEmbarque::class, 'documento'])->whereNumber('embarque')->name('embarques.documentos.store');
+            Route::post('/embarques/{embarque}/avanzar', [BoxEmbarque::class, 'avanzar'])->whereNumber('embarque')->name('embarques.avanzar');
+            Route::get('/embarques/{embarque}/manifiesto', [BoxEmbarque::class, 'manifiesto'])->whereNumber('embarque')->name('embarques.manifiesto');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

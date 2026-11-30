@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageBOX API",
-        "_postman_id": "9a1bdd07-0c05-4b58-8317-0e82b2037a02",
+        "_postman_id": "1532ba62-7e71-4b45-9a56-92bef9a0c10f",
         "description": "Casillero internacional Miami → Bolivia: casilleros de los clientes (BOX1234), tarifas en USD y tipo de cambio, recepción en Miami, embarques, llegada, cobro y entrega, envíos al interior.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Tarifa en USD por kg cobrable (real o mayor entre real y volumétrico, con redondeo y mínimo); el cobro y la factura son en Bs con el tipo de cambio vigente.\n- El cliente abre su casillero y carga sus prealertas desde StageCLI (`/cli/casillero`).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagebox` desde `storage/openapi/stagebox-api.json`. Primero ejecutá **Autenticación → Login** con un operador de casillero (o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -381,6 +381,348 @@
                             },
                             "raw": "{\n    \"motivo\": \"Motivo\"\n}"
                         }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "BOX-03 Embarques",
+            "item": [
+                {
+                    "name": "Box · Embarques · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": "Warehouse de origen o sucursal de destino.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "ABIERTO, SALIO, EN_ADUANA, LIBERADO o RECIBIDO. Sin estado: los no recibidos.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"destino_id\": 1,\n    \"modalidad\": \"AEREO\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"guia_transporte\": \"Guia transporte\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"guia_transporte\": \"Guia transporte\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Paquetes · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/paquetes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "paquetes"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Paquetes · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/paquetes/:paquete",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "paquetes",
+                                ":paquete"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                },
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Documentos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/documentos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "documentos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Avanzar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/avanzar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "avanzar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Manifiesto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/manifiesto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "manifiesto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
                     }
                 }
             ]

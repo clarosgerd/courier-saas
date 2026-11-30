@@ -51,6 +51,9 @@
             "name": "AIR-03 Vuelos"
         },
         {
+            "name": "BOX-03 Embarques"
+        },
+        {
             "name": "LOG-03 Recojos y asignaci\u00f3n"
         },
         {
@@ -9640,6 +9643,2620 @@
                 }
             }
         },
+        "/box/embarques": {
+            "get": {
+                "operationId": "tenant.box.embarques.index",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Warehouse de origen o sucursal de destino.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "ABIERTO, SALIO, EN_ADUANA, LIBERADO o RECIBIDO. Sin estado: los no recibidos.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "modalidad": {
+                                                        "type": "string"
+                                                    },
+                                                    "agencia_despachante": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia_transporte": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado_nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen": {},
+                                                    "destino": {},
+                                                    "paquetes": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    },
+                                                    "peso_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "documentos_pendientes": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "modalidad",
+                                                    "agencia_despachante",
+                                                    "guia_transporte",
+                                                    "estado",
+                                                    "estado_nombre",
+                                                    "origen",
+                                                    "destino",
+                                                    "paquetes",
+                                                    "peso_kg",
+                                                    "documentos_pendientes"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.embarques.store",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "destino_id": {
+                                        "type": "integer",
+                                        "description": "Sucursal en Bolivia donde llega y pasa aduana."
+                                    },
+                                    "modalidad": {
+                                        "type": "string",
+                                        "enum": [
+                                            "AEREO",
+                                            "MARITIMO",
+                                            "EQUIPAJE"
+                                        ]
+                                    },
+                                    "agencia_despachante": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    },
+                                    "guia_transporte": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "destino_id",
+                                    "modalidad"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}": {
+            "get": {
+                "operationId": "tenant.box.embarques.show",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.box.embarques.update",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "agencia_despachante": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    },
+                                    "guia_transporte": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}/paquetes": {
+            "post": {
+                "operationId": "tenant.box.embarques.paquetes.store",
+                "summary": "Leer el sticker de un paquete (UBB-B\u2026)",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}/paquetes/{paquete}": {
+            "delete": {
+                "operationId": "tenant.box.embarques.paquetes.destroy",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}/documentos": {
+            "post": {
+                "operationId": "tenant.box.embarques.documentos.store",
+                "summary": "Subir un documento (multipart): gu\u00eda del transporte, DUI u otro",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "GUIA_TRANSPORTE",
+                                            "DUI",
+                                            "OTRO"
+                                        ]
+                                    },
+                                    "archivo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    },
+                                    "nombre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "archivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}/avanzar": {
+            "post": {
+                "operationId": "tenant.box.embarques.avanzar",
+                "summary": "\"Avanzar\" al siguiente estado",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "agencia_despachante": {
+                                                    "type": "string"
+                                                },
+                                                "guia_transporte": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "estado_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {},
+                                                "destino": {},
+                                                "paquetes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "documentos_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "recorrido": {
+                                                    "type": "array",
+                                                    "description": "El recorrido para la l\u00ednea de tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "ABIERTO",
+                                                                    "SALIO",
+                                                                    "EN_ADUANA",
+                                                                    "LIBERADO",
+                                                                    "RECIBIDO"
+                                                                ]
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Abierto",
+                                                                    "Sali\u00f3 de Miami",
+                                                                    "En aduana",
+                                                                    "Liberado",
+                                                                    "Recibido"
+                                                                ]
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "nombre",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                },
+                                                "siguiente": {
+                                                    "type": "string"
+                                                },
+                                                "documentos": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "GUIA_TRANSPORTE"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Gu\u00eda a\u00e9rea / documento"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "FACTURAS"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Facturas de compra"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "COMPLETO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "DUI"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "DUI de importaci\u00f3n"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "CARGADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "tipo": {
+                                                                    "type": "string",
+                                                                    "const": "MANIFIESTO"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string",
+                                                                    "const": "Manifiesto"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "GENERADO",
+                                                                        "PENDIENTE"
+                                                                    ]
+                                                                },
+                                                                "detalle": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "tipo",
+                                                                "nombre",
+                                                                "estado",
+                                                                "detalle"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                "archivos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "tipo",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                },
+                                                "detalle_paquetes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "casillero": {
+                                                                "type": "string"
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "valor_usd": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "casillero",
+                                                            "cliente",
+                                                            "contenido",
+                                                            "valor_usd",
+                                                            "peso_kg",
+                                                            "estado"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "modalidad",
+                                                "agencia_despachante",
+                                                "guia_transporte",
+                                                "estado",
+                                                "estado_nombre",
+                                                "origen",
+                                                "destino",
+                                                "paquetes",
+                                                "peso_kg",
+                                                "documentos_pendientes",
+                                                "recorrido",
+                                                "siguiente",
+                                                "documentos",
+                                                "archivos",
+                                                "detalle_paquetes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/embarques/{embarque}/manifiesto": {
+            "get": {
+                "operationId": "tenant.box.embarques.manifiesto",
+                "summary": "Manifiesto del embarque (PDF A4)",
+                "tags": [
+                    "BOX-03 Embarques"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/recojos": {
             "get": {
                 "operationId": "tenant.log.recojos.index",
@@ -14020,6 +16637,7 @@
                                                                         "box.tarifas",
                                                                         "box.recibir",
                                                                         "box.identificar",
+                                                                        "box.embarcar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -14084,6 +16702,7 @@
                                                                         "StageBOX \u00b7 Tarifas en USD, tipo de cambio diario y cotizador.",
                                                                         "StageBOX \u00b7 Recepci\u00f3n de paquetes en el warehouse de Miami.",
                                                                         "StageBOX \u00b7 Paquetes sin identificar: asignar a un casillero o descartar.",
+                                                                        "StageBOX \u00b7 Embarques internacionales, documentos y aduana.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -14248,6 +16867,7 @@
                                                                                     "box.tarifas",
                                                                                     "box.recibir",
                                                                                     "box.identificar",
+                                                                                    "box.embarcar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -14376,6 +16996,7 @@
                                                 "box.tarifas",
                                                 "box.recibir",
                                                 "box.identificar",
+                                                "box.embarcar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -14526,6 +17147,7 @@
                                                                                 "box.tarifas",
                                                                                 "box.recibir",
                                                                                 "box.identificar",
+                                                                                "box.embarcar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -14721,6 +17343,7 @@
                                                                                 "box.tarifas",
                                                                                 "box.recibir",
                                                                                 "box.identificar",
+                                                                                "box.embarcar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -14890,6 +17513,7 @@
                                                 "box.tarifas",
                                                 "box.recibir",
                                                 "box.identificar",
+                                                "box.embarcar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -15031,6 +17655,7 @@
                                                                                 "box.tarifas",
                                                                                 "box.recibir",
                                                                                 "box.identificar",
+                                                                                "box.embarcar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -65590,6 +68215,7 @@
                                                             "CAMBIO_CONFIRMADO",
                                                             "CAMBIO_PENDIENTE",
                                                             "BOX_RECIBIDO",
+                                                            "BOX_EMBARQUE",
                                                             "LLEGADA_AEROPUERTO"
                                                         ]
                                                     },
@@ -65605,6 +68231,7 @@
                                                             "Cambio confirmado",
                                                             "Cambio pendiente de aprobaci\u00f3n",
                                                             "Paquete en Miami",
+                                                            "Embarque del casillero",
                                                             "Llegada a aeropuerto"
                                                         ]
                                                     },
@@ -65620,6 +68247,7 @@
                                                             "El cambio que pidi\u00f3 el destinatario qued\u00f3 aplicado.",
                                                             "El cambio pedido requiere aprobaci\u00f3n de la empresa.",
                                                             "StageBOX: la compra del casillero lleg\u00f3 al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).",
+                                                            "StageBOX: novedad del embarque del paquete ({detalle}: sali\u00f3 de Miami, en aduana, liberado, recibido en Bolivia).",
                                                             "La carga a\u00e9rea qued\u00f3 recibida completa en el aeropuerto de destino (StageAIR)."
                                                         ]
                                                     },
@@ -76772,7 +79400,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_408",
+                "operationId": "stageAdmin.almacen.guardarZona_417",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -76897,7 +79525,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_409",
+                "operationId": "stageAdmin.almacen.guardarZona_418",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

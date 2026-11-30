@@ -44,7 +44,7 @@ class PlantillasApiTest extends StageAdminTestCase
         $p = "{$this->base}/admin/plantillas";
 
         $this->como($admin)->getJson($p)->assertOk()
-            ->assertJsonCount(10, 'data')
+            ->assertJsonCount(11, 'data')
             ->assertJsonPath('data.2.evento', 'EN_CAMINO')
             ->assertJsonPath('data.2.plantilla', null)
             ->assertJsonPath('data.2.se_dispara_automaticamente', true);
