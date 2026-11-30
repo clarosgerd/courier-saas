@@ -22,7 +22,7 @@ class EventosNotificacion
         'REGISTRADO' => ['nombre' => 'Registrado', 'descripcion' => 'Se creó la guía.', 'automatico' => true],
         'DIA_ENTREGA' => ['nombre' => 'Día de entrega con ventana', 'descripcion' => 'La mañana del día de entrega (07:00), con la ventana horaria.', 'automatico' => true],
         'EN_CAMINO' => ['nombre' => 'En camino', 'descripcion' => 'El envío salió a reparto (estado RUT).', 'automatico' => true],
-        'A_2_PARADAS' => ['nombre' => 'A 2 paradas', 'descripcion' => 'El mensajero está a 2 entregas de distancia.', 'automatico' => false],
+        'A_2_PARADAS' => ['nombre' => 'A 2 paradas', 'descripcion' => 'Al mensajero le quedan 2 entregas antes de la del destinatario (al salir a ruta y al cerrar cada parada).', 'automatico' => true],
         'ENTREGADO' => ['nombre' => 'Entregado', 'descripcion' => 'Se entregó el envío (estado ENT).', 'automatico' => true],
         'INTENTO_FALLIDO' => ['nombre' => 'Intento fallido', 'descripcion' => 'No se pudo entregar (estado NEN).', 'automatico' => true],
         'CAMBIO_CONFIRMADO' => ['nombre' => 'Cambio confirmado', 'descripcion' => 'El cambio que pidió el destinatario quedó aplicado.', 'automatico' => true],

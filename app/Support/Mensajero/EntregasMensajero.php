@@ -12,6 +12,7 @@ use App\Models\Tarea;
 use App\Models\User;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\PosicionesMensajero;
+use App\Support\Notificaciones\AvisoDosParadas;
 use App\Support\Pagos\CobrosQr;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Http\UploadedFile;
@@ -96,6 +97,7 @@ class EntregasMensajero
             $this->sincronizar($g);
             $t->update(['estado' => 'COMPLETADA', 'atendida_en' => $cuando, 'cerrada_en' => now()->format('Y-m-d H:i:s')]);
         });
+        app(AvisoDosParadas::class)->evaluar($t->ruta_id);
     }
 
     /**
@@ -178,6 +180,7 @@ class EntregasMensajero
             $this->sincronizar($g->fresh());
             $t->update(['estado' => 'FALLIDA', 'observaciones' => $motivo->codigo, 'atendida_en' => $cuando, 'cerrada_en' => now()->format('Y-m-d H:i:s')]);
         });
+        app(AvisoDosParadas::class)->evaluar($t->ruta_id);
     }
 
     /** Motivos de entrega fallida (con su ícono en la app). */

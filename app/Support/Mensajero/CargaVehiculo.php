@@ -9,6 +9,7 @@ use App\Models\Ruta;
 use App\Models\Tarea;
 use App\Models\User;
 use App\Support\Log\AlmacenLog;
+use App\Support\Notificaciones\AvisoDosParadas;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -153,5 +154,7 @@ class CargaVehiculo
                 'estado' => $detalle ? 'CON_DIFERENCIA' : 'CERRADA', 'confirmado_mensajero_en' => now()->format('Y-m-d H:i:s'),
             ]);
         });
+        // ADM-15: aviso "A 2 paradas" a quien queda tercero en la ruta.
+        app(AvisoDosParadas::class)->evaluar($ruta->id);
     }
 }
