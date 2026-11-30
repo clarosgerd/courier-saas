@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Air\AceptacionController as AirAceptacion;
 use App\Http\Controllers\Air\InspeccionController as AirInspeccion;
+use App\Http\Controllers\Air\PlanificacionController as AirPlanificacion;
+use App\Http\Controllers\Air\VueloController as AirVuelo;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
@@ -255,6 +257,18 @@ Route::middleware([
             // AIR-02 Inspección de seguridad
             Route::get('/inspecciones', [AirInspeccion::class, 'cola'])->name('inspecciones.index');
             Route::post('/inspecciones', [AirInspeccion::class, 'store'])->name('inspecciones.store');
+            // AIR-03 Vuelos
+            Route::get('/vuelos', [AirVuelo::class, 'index'])->name('vuelos.index');
+            Route::post('/vuelos', [AirVuelo::class, 'store'])->name('vuelos.store');
+            Route::post('/vuelos/importar', [AirVuelo::class, 'importar'])->name('vuelos.importar');
+            Route::get('/vuelos/{vuelo}', [AirVuelo::class, 'show'])->whereNumber('vuelo')->name('vuelos.show');
+            Route::patch('/vuelos/{vuelo}', [AirVuelo::class, 'update'])->whereNumber('vuelo')->name('vuelos.update');
+            Route::post('/vuelos/{vuelo}/estado', [AirVuelo::class, 'estado'])->whereNumber('vuelo')->name('vuelos.estado');
+            // AIR-04 Planificación de carga
+            Route::get('/vuelos/{vuelo}/planificacion', [AirPlanificacion::class, 'show'])->whereNumber('vuelo')->name('planificacion.show');
+            Route::post('/vuelos/{vuelo}/planificacion/asignar', [AirPlanificacion::class, 'asignar'])->whereNumber('vuelo')->name('planificacion.asignar');
+            Route::post('/vuelos/{vuelo}/planificacion/confirmar', [AirPlanificacion::class, 'confirmar'])->whereNumber('vuelo')->name('planificacion.confirmar');
+            Route::post('/vuelos/{vuelo}/planificacion/desembarcar', [AirPlanificacion::class, 'desembarcar'])->whereNumber('vuelo')->name('planificacion.desembarcar');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

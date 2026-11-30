@@ -49,6 +49,8 @@ class CatalogoPermisos
         // MESSENGER
         'aire.aceptar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Aceptación en mostrador: emitir AWB, cobrar y reservar vuelo.', 'rutas' => ['tenant.air.aceptaciones.*', 'tenant.air.awb.*', 'tenant.air.vuelos.sugeridos']],
         'aire.inspeccionar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Inspección de seguridad de las AWB.', 'rutas' => ['tenant.air.inspecciones.*']],
+        'aire.vuelos' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Vuelos: crear, importar la programación, cambiar y cancelar.', 'rutas' => ['tenant.air.vuelos.index', 'tenant.air.vuelos.show', 'tenant.air.vuelos.store', 'tenant.air.vuelos.update', 'tenant.air.vuelos.importar', 'tenant.air.vuelos.estado']],
+        'aire.planificar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Planificación de carga: asignar, confirmar y desembarcar AWB de un vuelo.', 'rutas' => ['tenant.air.planificacion.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -98,7 +100,7 @@ class CatalogoPermisos
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
-        'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar'],
+        'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar'],
     ];
 
     /** Roles de usuarios externos (clientes): no son personal de la empresa ni se asignan desde StageADMIN. */

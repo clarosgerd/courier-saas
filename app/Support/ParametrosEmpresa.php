@@ -59,6 +59,7 @@ class ParametrosEmpresa
             'awb_prefijo' => ['default' => '930', 'reglas' => ['required', 'regex:/^\d{3}$/'], 'descripcion' => 'Prefijo de 3 dígitos de las AWB (930-12345675).'],
             'almacenaje_dias_gratis' => ['default' => 2, 'reglas' => ['required', 'integer', 'min:0', 'max:60'], 'descripcion' => 'Días en el aeropuerto de destino sin cargo por almacenaje.'],
             'almacenaje_cargo_kg_dia' => ['default' => 0.5, 'reglas' => ['required', 'numeric', 'min:0', 'max:1000'], 'descripcion' => 'Almacenaje en el aeropuerto: Bs por kg tarifable por día, después de los días gratis.'],
+            'cierre_carga_minutos' => ['default' => 120, 'reglas' => ['required', 'integer', 'min:0', 'max:1440'], 'descripcion' => 'Cierre de carga por defecto de un vuelo: minutos antes de la salida.'],
         ],
         'clientes' => [
             'alta_persona' => ['default' => 'automatica', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes persona desde StageCLI: automática o requiere aprobación.'],

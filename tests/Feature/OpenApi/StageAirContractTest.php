@@ -22,7 +22,7 @@ class StageAirContractTest extends TestCase
     {
         $paths = array_keys($this->documento()['paths']);
 
-        foreach (['/login', '/me', '/air/aceptaciones', '/air/aceptaciones/cotizar', '/air/vuelos/sugeridos', '/air/awb/{guia}', '/air/inspecciones'] as $esperado) {
+        foreach (['/login', '/me', '/air/aceptaciones', '/air/aceptaciones/cotizar', '/air/vuelos/sugeridos', '/air/awb/{guia}', '/air/inspecciones', '/air/vuelos', '/air/vuelos/importar', '/air/vuelos/{vuelo}', '/air/vuelos/{vuelo}/estado', '/air/vuelos/{vuelo}/planificacion', '/air/vuelos/{vuelo}/planificacion/asignar', '/air/vuelos/{vuelo}/planificacion/desembarcar'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageAIR");
         }
         foreach ($paths as $path) {

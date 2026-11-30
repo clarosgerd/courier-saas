@@ -42,6 +42,9 @@
             "name": "MSG-03/06/07 Tablero, rutero y paradas"
         },
         {
+            "name": "AIR-03 Vuelos"
+        },
+        {
             "name": "LOG-03 Recojos y asignaci\u00f3n"
         },
         {
@@ -55,6 +58,9 @@
         },
         {
             "name": "MSG-04 Bolsa de recojos"
+        },
+        {
+            "name": "AIR-04 Planificaci\u00f3n de carga"
         },
         {
             "name": "LOG-04 Rutas de entrega"
@@ -3005,6 +3011,18 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "salida_real": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "llegada_real": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "matricula": {
                                                         "type": "string"
                                                     },
@@ -3035,6 +3053,16 @@
                                                     "ocupacion_pct": {
                                                         "type": "integer"
                                                     },
+                                                    "ocupacion_m3_pct": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "exceso_kg": {
+                                                        "type": "number",
+                                                        "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                    },
                                                     "cierre_carga": {
                                                         "type": [
                                                             "string",
@@ -3059,6 +3087,8 @@
                                                     "ruta",
                                                     "salida_prog",
                                                     "llegada_prog",
+                                                    "salida_real",
+                                                    "llegada_real",
                                                     "matricula",
                                                     "capacidad_kg",
                                                     "capacidad_m3",
@@ -3068,6 +3098,8 @@
                                                     "awb",
                                                     "disponible_kg",
                                                     "ocupacion_pct",
+                                                    "ocupacion_m3_pct",
+                                                    "exceso_kg",
                                                     "cierre_carga",
                                                     "minutos_para_cierre"
                                                 ]
@@ -5454,6 +5486,11 @@
                                                 "type": "number",
                                                 "minimum": 0,
                                                 "maximum": 1000
+                                            },
+                                            "cierre_carga_minutos": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 1440
                                             }
                                         }
                                     },
@@ -7185,6 +7222,1017 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos": {
+            "get": {
+                "operationId": "tenant.air.vuelos.index",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "parameters": [
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "description": "Fecha del vuelo (por defecto hoy).",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2026-12-01"
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "description": "Por defecto, 7 d\u00edas despu\u00e9s de `desde`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Aeropuerto: vuelos que salen o llegan ah\u00ed.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "PROGRAMADO, CERRADO, DESPEGADO, ARRIBADO o CANCELADO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero_vuelo": {
+                                                        "type": "string"
+                                                    },
+                                                    "fecha": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "destino_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "ruta": {
+                                                        "type": "string"
+                                                    },
+                                                    "salida_prog": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "llegada_prog": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "salida_real": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "llegada_real": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "matricula": {
+                                                        "type": "string"
+                                                    },
+                                                    "capacidad_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "capacidad_m3": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "reservado_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "confirmado_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "ocupado_m3": {
+                                                        "type": "number"
+                                                    },
+                                                    "awb": {
+                                                        "type": "integer"
+                                                    },
+                                                    "disponible_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "ocupacion_pct": {
+                                                        "type": "integer"
+                                                    },
+                                                    "ocupacion_m3_pct": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "exceso_kg": {
+                                                        "type": "number",
+                                                        "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                    },
+                                                    "cierre_carga": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "minutos_para_cierre": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero_vuelo",
+                                                    "fecha",
+                                                    "estado",
+                                                    "origen_id",
+                                                    "destino_id",
+                                                    "ruta",
+                                                    "salida_prog",
+                                                    "llegada_prog",
+                                                    "salida_real",
+                                                    "llegada_real",
+                                                    "matricula",
+                                                    "capacidad_kg",
+                                                    "capacidad_m3",
+                                                    "reservado_kg",
+                                                    "confirmado_kg",
+                                                    "ocupado_m3",
+                                                    "awb",
+                                                    "disponible_kg",
+                                                    "ocupacion_pct",
+                                                    "ocupacion_m3_pct",
+                                                    "exceso_kg",
+                                                    "cierre_carga",
+                                                    "minutos_para_cierre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Sin permiso en ese aeropuerto."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.air.vuelos.store",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "numero_vuelo": {
+                                        "type": "string",
+                                        "maxLength": 10
+                                    },
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "Por defecto, el d\u00eda local de la salida."
+                                    },
+                                    "origen_id": {
+                                        "type": "integer"
+                                    },
+                                    "destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "salida_prog": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "llegada_prog": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "cierre_carga": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "matricula": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "capacidad_kg": {
+                                        "type": "number",
+                                        "minimum": 1
+                                    },
+                                    "capacidad_m3": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "numero_vuelo",
+                                    "origen_id",
+                                    "destino_id",
+                                    "salida_prog",
+                                    "llegada_prog",
+                                    "capacidad_kg"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero_vuelo": {
+                                                    "type": "string"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "destino_id": {
+                                                    "type": "string"
+                                                },
+                                                "ruta": {
+                                                    "type": "string"
+                                                },
+                                                "salida_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "salida_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "matricula": {
+                                                    "type": "string"
+                                                },
+                                                "capacidad_kg": {
+                                                    "type": "number"
+                                                },
+                                                "capacidad_m3": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reservado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "confirmado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupado_m3": {
+                                                    "type": "number"
+                                                },
+                                                "awb": {
+                                                    "type": "integer"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "ocupacion_m3_pct": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "exceso_kg": {
+                                                    "type": "number",
+                                                    "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                },
+                                                "cierre_carga": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "minutos_para_cierre": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero_vuelo",
+                                                "fecha",
+                                                "estado",
+                                                "origen_id",
+                                                "destino_id",
+                                                "ruta",
+                                                "salida_prog",
+                                                "llegada_prog",
+                                                "salida_real",
+                                                "llegada_real",
+                                                "matricula",
+                                                "capacidad_kg",
+                                                "capacidad_m3",
+                                                "reservado_kg",
+                                                "confirmado_kg",
+                                                "ocupado_m3",
+                                                "awb",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "ocupacion_m3_pct",
+                                                "exceso_kg",
+                                                "cierre_carga",
+                                                "minutos_para_cierre"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/importar": {
+            "post": {
+                "operationId": "tenant.air.vuelos.importar",
+                "description": "Encabezado: `numero_vuelo,fecha,origen,destino,salida,llegada,matricula,capacidad_kg,capacidad_m3,cierre_carga`\n(separador \",\" o \";\"). Origen y destino por abreviatura del aeropuerto; salida, llegada y\ncierre en hora local (\"20:00\") del d\u00eda del vuelo. Si el vuelo ya existe y sigue programado, se\nactualiza. Las filas con error se informan y no frenan las dem\u00e1s.",
+                "summary": "Importar la programaci\u00f3n (CSV, multipart `archivo`)",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "archivo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "archivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "creados": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "actualizados": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "errores": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "linea": {
+                                                                "type": "number"
+                                                            },
+                                                            "error": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "linea",
+                                                            "error"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "creados",
+                                                "actualizados",
+                                                "errores"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}": {
+            "get": {
+                "operationId": "tenant.air.vuelos.show",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero_vuelo": {
+                                                    "type": "string"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "destino_id": {
+                                                    "type": "string"
+                                                },
+                                                "ruta": {
+                                                    "type": "string"
+                                                },
+                                                "salida_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "salida_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "matricula": {
+                                                    "type": "string"
+                                                },
+                                                "capacidad_kg": {
+                                                    "type": "number"
+                                                },
+                                                "capacidad_m3": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reservado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "confirmado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupado_m3": {
+                                                    "type": "number"
+                                                },
+                                                "awb": {
+                                                    "type": "integer"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "ocupacion_m3_pct": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "exceso_kg": {
+                                                    "type": "number",
+                                                    "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                },
+                                                "cierre_carga": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "minutos_para_cierre": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero_vuelo",
+                                                "fecha",
+                                                "estado",
+                                                "origen_id",
+                                                "destino_id",
+                                                "ruta",
+                                                "salida_prog",
+                                                "llegada_prog",
+                                                "salida_real",
+                                                "llegada_real",
+                                                "matricula",
+                                                "capacidad_kg",
+                                                "capacidad_m3",
+                                                "reservado_kg",
+                                                "confirmado_kg",
+                                                "ocupado_m3",
+                                                "awb",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "ocupacion_m3_pct",
+                                                "exceso_kg",
+                                                "cierre_carga",
+                                                "minutos_para_cierre"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.air.vuelos.update",
+                "summary": "Cambiar horarios, matr\u00edcula o capacidad (solo programado; la capacidad no baja de lo asignado)",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "numero_vuelo": {
+                                        "type": "string",
+                                        "maxLength": 10
+                                    },
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "description": "Por defecto, el d\u00eda local de la salida."
+                                    },
+                                    "origen_id": {
+                                        "type": "integer"
+                                    },
+                                    "destino_id": {
+                                        "type": "integer"
+                                    },
+                                    "salida_prog": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "llegada_prog": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "cierre_carga": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "matricula": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "capacidad_kg": {
+                                        "type": "number",
+                                        "minimum": 1
+                                    },
+                                    "capacidad_m3": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "numero_vuelo": {
+                                                    "type": "string"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "destino_id": {
+                                                    "type": "string"
+                                                },
+                                                "ruta": {
+                                                    "type": "string"
+                                                },
+                                                "salida_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_prog": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "salida_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "llegada_real": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "matricula": {
+                                                    "type": "string"
+                                                },
+                                                "capacidad_kg": {
+                                                    "type": "number"
+                                                },
+                                                "capacidad_m3": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reservado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "confirmado_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupado_m3": {
+                                                    "type": "number"
+                                                },
+                                                "awb": {
+                                                    "type": "integer"
+                                                },
+                                                "disponible_kg": {
+                                                    "type": "number"
+                                                },
+                                                "ocupacion_pct": {
+                                                    "type": "integer"
+                                                },
+                                                "ocupacion_m3_pct": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "exceso_kg": {
+                                                    "type": "number",
+                                                    "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                },
+                                                "cierre_carga": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "minutos_para_cierre": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero_vuelo",
+                                                "fecha",
+                                                "estado",
+                                                "origen_id",
+                                                "destino_id",
+                                                "ruta",
+                                                "salida_prog",
+                                                "llegada_prog",
+                                                "salida_real",
+                                                "llegada_real",
+                                                "matricula",
+                                                "capacidad_kg",
+                                                "capacidad_m3",
+                                                "reservado_kg",
+                                                "confirmado_kg",
+                                                "ocupado_m3",
+                                                "awb",
+                                                "disponible_kg",
+                                                "ocupacion_pct",
+                                                "ocupacion_m3_pct",
+                                                "exceso_kg",
+                                                "cierre_carga",
+                                                "minutos_para_cierre"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/estado": {
+            "post": {
+                "operationId": "tenant.air.vuelos.estado",
+                "summary": "Cancelar (libera las reservas: las AWB vuelven a \"sin vuelo\") o volver a programar",
+                "tags": [
+                    "AIR-03 Vuelos"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "CANCELADO",
+                                            "PROGRAMADO"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -11559,6 +12607,8 @@
                                                                         "excepcion.gestionar",
                                                                         "aire.aceptar",
                                                                         "aire.inspeccionar",
+                                                                        "aire.vuelos",
+                                                                        "aire.planificar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -11612,6 +12662,8 @@
                                                                         "Bandeja de excepciones: asignar, comentar y resolver.",
                                                                         "StageAIR \u00b7 Aceptaci\u00f3n en mostrador: emitir AWB, cobrar y reservar vuelo.",
                                                                         "StageAIR \u00b7 Inspecci\u00f3n de seguridad de las AWB.",
+                                                                        "StageAIR \u00b7 Vuelos: crear, importar la programaci\u00f3n, cambiar y cancelar.",
+                                                                        "StageAIR \u00b7 Planificaci\u00f3n de carga: asignar, confirmar y desembarcar AWB de un vuelo.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -11764,6 +12816,8 @@
                                                                                     "excepcion.gestionar",
                                                                                     "aire.aceptar",
                                                                                     "aire.inspeccionar",
+                                                                                    "aire.vuelos",
+                                                                                    "aire.planificar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -11881,6 +12935,8 @@
                                                 "excepcion.gestionar",
                                                 "aire.aceptar",
                                                 "aire.inspeccionar",
+                                                "aire.vuelos",
+                                                "aire.planificar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -12019,6 +13075,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "aire.aceptar",
                                                                                 "aire.inspeccionar",
+                                                                                "aire.vuelos",
+                                                                                "aire.planificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -12202,6 +13260,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "aire.aceptar",
                                                                                 "aire.inspeccionar",
+                                                                                "aire.vuelos",
+                                                                                "aire.planificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -12360,6 +13420,8 @@
                                                 "excepcion.gestionar",
                                                 "aire.aceptar",
                                                 "aire.inspeccionar",
+                                                "aire.vuelos",
+                                                "aire.planificar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -12489,6 +13551,8 @@
                                                                                 "excepcion.gestionar",
                                                                                 "aire.aceptar",
                                                                                 "aire.inspeccionar",
+                                                                                "aire.vuelos",
+                                                                                "aire.planificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13141,6 +14205,1015 @@
                                                 "ultima_sincronizacion_en",
                                                 "horas_sin_sincronizar",
                                                 "sesiones_cerradas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/planificacion": {
+            "get": {
+                "operationId": "tenant.air.planificacion.show",
+                "tags": [
+                    "AIR-04 Planificaci\u00f3n de carga"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "alertas": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "pendientes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "asignadas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "alertas",
+                                                "pendientes",
+                                                "asignadas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/planificacion/asignar": {
+            "post": {
+                "operationId": "tenant.air.planificacion.asignar",
+                "summary": "Asignar (arrastrar) AWB al vuelo; con `confirmar`, quedan confirmadas (exige inspecci\u00f3n)",
+                "tags": [
+                    "AIR-04 Planificaci\u00f3n de carga"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guia_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 100
+                                    },
+                                    "confirmar": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "guia_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "alertas": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "pendientes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "asignadas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "alertas",
+                                                "pendientes",
+                                                "asignadas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/planificacion/confirmar": {
+            "post": {
+                "operationId": "tenant.air.planificacion.confirmar",
+                "summary": "Confirmar reservas del vuelo (candado: inspecci\u00f3n aprobada o expedidor conocido)",
+                "tags": [
+                    "AIR-04 Planificaci\u00f3n de carga"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guia_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 100
+                                    }
+                                },
+                                "required": [
+                                    "guia_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "alertas": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "pendientes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "asignadas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "alertas",
+                                                "pendientes",
+                                                "asignadas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/planificacion/desembarcar": {
+            "post": {
+                "operationId": "tenant.air.planificacion.desembarcar",
+                "summary": "\"Desembarcar\": sacar la AWB con motivo; con `vuelo_destino_id`, pasarla a otro vuelo de la ruta",
+                "tags": [
+                    "AIR-04 Planificaci\u00f3n de carga"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guia_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    },
+                                    "vuelo_destino_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "guia_id",
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "awb": {
+                                                    "type": "string"
+                                                },
+                                                "desde": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "hacia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "awb",
+                                                "desde",
+                                                "hacia"
                                             ]
                                         }
                                     },
@@ -68286,7 +70359,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_349",
+                "operationId": "stageAdmin.almacen.guardarZona_359",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -68411,7 +70484,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_350",
+                "operationId": "stageAdmin.almacen.guardarZona_360",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

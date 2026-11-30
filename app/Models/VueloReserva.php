@@ -13,7 +13,7 @@ class VueloReserva extends Model
 
     protected $attributes = ['estado' => 'RESERVADA'];
 
-    protected $fillable = ['vuelo_id', 'guia_id', 'piezas', 'peso_kg', 'volumen_m3', 'estado'];
+    protected $fillable = ['vuelo_id', 'guia_id', 'piezas', 'peso_kg', 'volumen_m3', 'estado', 'asignada_por', 'confirmada_en', 'motivo_descarga', 'descargada_en', 'descargada_por', 'movida_a_vuelo_id'];
 
     protected function casts(): array
     {
