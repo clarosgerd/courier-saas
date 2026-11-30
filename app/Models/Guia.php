@@ -108,7 +108,9 @@ class Guia extends Model
                 // que guia.tipo (COURRIER/AWB) -- numeran cosas distintas, solo
                 // coinciden en el valor 'AWB'. Bug real encontrado con el smoke test
                 // de esta misma fase (CHECK de rango_numeracion rechazaba 'COURRIER').
-                $tipoRango = $guia->tipo === 'AWB' ? 'AWB' : 'GUIA';
+                $tipoRango = match ($guia->tipo) {
+                    'AWB' => 'AWB', 'BOX' => 'BOX', default => 'GUIA'
+                };
                 $guia->numero = RangoNumeracion::reservarNumero($tipoRango, $guia->sucursal_origen_id);
             }
             $guia->digito_verif ??= $guia->numero % 7;

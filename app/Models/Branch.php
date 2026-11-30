@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Branch extends Model
 {
-    public const TIPOS = ['OFICINA', 'HUB', 'ALMACEN', 'AEROPUERTO', 'AGENCIA'];
+    public const TIPOS = ['OFICINA', 'HUB', 'ALMACEN', 'AEROPUERTO', 'AGENCIA', 'WAREHOUSE'];
 
     protected $fillable = [
         'abreviatura', 'name', 'tipo', 'city', 'ciudad_id', 'address', 'location', 'telefono', 'email', 'activa', 'es_hub_transito',

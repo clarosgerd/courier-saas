@@ -35,8 +35,10 @@ class ClienteDomainTest extends TestCase
         $tenant = $this->createTenant('test-cliente-catalogos');
         tenancy()->initialize($tenant);
 
-        $this->assertSame(1, DB::table('pais')->count());
-        $this->assertSame(9, DB::table('ciudad')->count());
+        // Bolivia y sus 9 ciudades; StageBOX suma Estados Unidos y Miami (inactiva: no aparece en las listas).
+        $this->assertSame(2, DB::table('pais')->count());
+        $this->assertSame(9, DB::table('ciudad')->where('activo', true)->count());
+        $this->assertDatabaseHas('ciudad', ['codigo' => 'MIA', 'activo' => false]);
         $this->assertSame(4, DB::table('tipo_documento')->count());
         $this->assertDatabaseHas('ciudad', ['codigo' => 'VVI', 'nombre' => 'Santa Cruz']);
     }

@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
 #[Group('ADM-18 Numeración', weight: 18)]
 class NumeracionController extends Controller
 {
-    public const TIPOS = ['GUIA', 'AWB', 'CONTENEDOR', 'MANIFIESTO', 'DESPACHO'];
+    public const TIPOS = ['GUIA', 'AWB', 'CONTENEDOR', 'MANIFIESTO', 'DESPACHO', 'BOX'];
 
     public const UMBRAL_ALERTA_PCT = 80;
 

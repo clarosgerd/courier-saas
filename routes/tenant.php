@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Box\CasilleroController as BoxCasillero;
+use App\Http\Controllers\Box\RecepcionController as BoxRecepcion;
+use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\Empresa\PanelController;
@@ -321,6 +323,15 @@ Route::middleware([
             Route::get('/tipo-cambio', [BoxTarifa::class, 'tiposCambio'])->name('tipo-cambio.index');
             Route::post('/tipo-cambio', [BoxTarifa::class, 'guardarTipoCambio'])->name('tipo-cambio.store');
             Route::post('/cotizar', [BoxTarifa::class, 'cotizar'])->name('cotizar');
+            // Recepción en Miami
+            Route::get('/recepcion/buscar', [BoxRecepcion::class, 'buscar'])->name('recepcion.buscar');
+            Route::post('/recepcion', [BoxRecepcion::class, 'store'])->name('recepcion.store');
+            Route::get('/recepcion/{paquete}', [BoxRecepcion::class, 'show'])->whereNumber('paquete')->name('recepcion.show');
+            Route::get('/recepcion/{paquete}/sticker', [BoxRecepcion::class, 'sticker'])->whereNumber('paquete')->name('recepcion.sticker');
+            // Sin identificar
+            Route::get('/sin-identificar', [BoxSinIdentificar::class, 'index'])->name('sin-identificar.index');
+            Route::post('/sin-identificar/{paquete}/asignar', [BoxSinIdentificar::class, 'asignar'])->whereNumber('paquete')->name('sin-identificar.asignar');
+            Route::post('/sin-identificar/{paquete}/descartar', [BoxSinIdentificar::class, 'descartar'])->whereNumber('paquete')->name('sin-identificar.descartar');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

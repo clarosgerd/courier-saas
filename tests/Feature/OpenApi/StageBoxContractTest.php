@@ -22,7 +22,7 @@ class StageBoxContractTest extends TestCase
     {
         $paths = array_keys($this->documento()['paths']);
 
-        foreach (['/login', '/me', '/box/casilleros', '/box/casilleros/{casillero}', '/box/tarifas', '/box/tarifas/{tarifa}', '/box/tipo-cambio', '/box/cotizar'] as $esperado) {
+        foreach (['/login', '/me', '/box/casilleros', '/box/casilleros/{casillero}', '/box/tarifas', '/box/tarifas/{tarifa}', '/box/tipo-cambio', '/box/cotizar', '/box/recepcion', '/box/recepcion/buscar', '/box/recepcion/{paquete}/sticker', '/box/sin-identificar', '/box/sin-identificar/{paquete}/asignar'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageBOX");
         }
         foreach ($paths as $path) {

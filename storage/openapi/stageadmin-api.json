@@ -2478,6 +2478,11 @@
                                                 "minimum": 1000,
                                                 "maximum": 10000
                                             },
+                                            "dias_urgente_sin_identificar": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 90
+                                            },
                                             "prefijo_casillero": {
                                                 "type": "string",
                                                 "pattern": "^[A-Z]{2,5}$"
@@ -3261,7 +3266,8 @@
                                 "HUB",
                                 "ALMACEN",
                                 "AEROPUERTO",
-                                "AGENCIA"
+                                "AGENCIA",
+                                "WAREHOUSE"
                             ]
                         }
                     },
@@ -6199,6 +6205,8 @@
                                                                         "aire.interlinea",
                                                                         "box.casilleros",
                                                                         "box.tarifas",
+                                                                        "box.recibir",
+                                                                        "box.identificar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -6261,6 +6269,8 @@
                                                                         "StageAIR \u00b7 Interl\u00ednea: aprobar convenios con couriers y entregar sus sacas en destino.",
                                                                         "StageBOX \u00b7 Casilleros de los clientes (c\u00f3digo BOX, ciudad de entrega, tarifa, estado).",
                                                                         "StageBOX \u00b7 Tarifas en USD, tipo de cambio diario y cotizador.",
+                                                                        "StageBOX \u00b7 Recepci\u00f3n de paquetes en el warehouse de Miami.",
+                                                                        "StageBOX \u00b7 Paquetes sin identificar: asignar a un casillero o descartar.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -6423,6 +6433,8 @@
                                                                                     "aire.interlinea",
                                                                                     "box.casilleros",
                                                                                     "box.tarifas",
+                                                                                    "box.recibir",
+                                                                                    "box.identificar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -6549,6 +6561,8 @@
                                                 "aire.interlinea",
                                                 "box.casilleros",
                                                 "box.tarifas",
+                                                "box.recibir",
+                                                "box.identificar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -6697,6 +6711,8 @@
                                                                                 "aire.interlinea",
                                                                                 "box.casilleros",
                                                                                 "box.tarifas",
+                                                                                "box.recibir",
+                                                                                "box.identificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -6890,6 +6906,8 @@
                                                                                 "aire.interlinea",
                                                                                 "box.casilleros",
                                                                                 "box.tarifas",
+                                                                                "box.recibir",
+                                                                                "box.identificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -7057,6 +7075,8 @@
                                                 "aire.interlinea",
                                                 "box.casilleros",
                                                 "box.tarifas",
+                                                "box.recibir",
+                                                "box.identificar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -7196,6 +7216,8 @@
                                                                                 "aire.interlinea",
                                                                                 "box.casilleros",
                                                                                 "box.tarifas",
+                                                                                "box.recibir",
+                                                                                "box.identificar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -28632,6 +28654,7 @@
                                                             "INTENTO_FALLIDO",
                                                             "CAMBIO_CONFIRMADO",
                                                             "CAMBIO_PENDIENTE",
+                                                            "BOX_RECIBIDO",
                                                             "LLEGADA_AEROPUERTO"
                                                         ]
                                                     },
@@ -28646,6 +28669,7 @@
                                                             "Intento fallido",
                                                             "Cambio confirmado",
                                                             "Cambio pendiente de aprobaci\u00f3n",
+                                                            "Paquete en Miami",
                                                             "Llegada a aeropuerto"
                                                         ]
                                                     },
@@ -28660,6 +28684,7 @@
                                                             "No se pudo entregar (estado NEN).",
                                                             "El cambio que pidi\u00f3 el destinatario qued\u00f3 aplicado.",
                                                             "El cambio pedido requiere aprobaci\u00f3n de la empresa.",
+                                                            "StageBOX: la compra del casillero lleg\u00f3 al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).",
                                                             "La carga a\u00e9rea qued\u00f3 recibida completa en el aeropuerto de destino (StageAIR)."
                                                         ]
                                                     },
@@ -28807,7 +28832,8 @@
                                                                     "Nombre del destinatario",
                                                                     "N\u00famero de gu\u00eda",
                                                                     "Ventana horaria de entrega (ej. 09:00\u201312:00)",
-                                                                    "Enlace de seguimiento en el sitio de la empresa"
+                                                                    "Enlace de seguimiento en el sitio de la empresa",
+                                                                    "Detalle del aviso (StageBOX: \"Amazon \u00b7 1,5 kg \u00b7 USD 45,00\")"
                                                                 ]
                                                             }
                                                         },
@@ -32711,7 +32737,8 @@
                                 "AWB",
                                 "CONTENEDOR",
                                 "MANIFIESTO",
-                                "DESPACHO"
+                                "DESPACHO",
+                                "BOX"
                             ]
                         }
                     },
@@ -32877,10 +32904,14 @@
                                                         {
                                                             "type": "string",
                                                             "const": "DESPACHO"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "const": "BOX"
                                                         }
                                                     ],
-                                                    "minItems": 5,
-                                                    "maxItems": 5
+                                                    "minItems": 6,
+                                                    "maxItems": 6
                                                 },
                                                 "umbral_alerta_pct": {
                                                     "type": "integer",
@@ -32934,7 +32965,8 @@
                                             "AWB",
                                             "CONTENEDOR",
                                             "MANIFIESTO",
-                                            "DESPACHO"
+                                            "DESPACHO",
+                                            "BOX"
                                         ]
                                     },
                                     "sucursal_id": {

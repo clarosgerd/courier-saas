@@ -27,6 +27,7 @@ class EventosNotificacion
         'INTENTO_FALLIDO' => ['nombre' => 'Intento fallido', 'descripcion' => 'No se pudo entregar (estado NEN).', 'automatico' => true],
         'CAMBIO_CONFIRMADO' => ['nombre' => 'Cambio confirmado', 'descripcion' => 'El cambio que pidió el destinatario quedó aplicado.', 'automatico' => true],
         'CAMBIO_PENDIENTE' => ['nombre' => 'Cambio pendiente de aprobación', 'descripcion' => 'El cambio pedido requiere aprobación de la empresa.', 'automatico' => true],
+        'BOX_RECIBIDO' => ['nombre' => 'Paquete en Miami', 'descripcion' => 'StageBOX: la compra del casillero llegó al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).', 'automatico' => true],
         'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea quedó recibida completa en el aeropuerto de destino (StageAIR).', 'automatico' => true],
     ];
 
@@ -38,6 +39,7 @@ class EventosNotificacion
         'guia' => 'Número de guía',
         'ventana' => 'Ventana horaria de entrega (ej. 09:00–12:00)',
         'enlace' => 'Enlace de seguimiento en el sitio de la empresa',
+        'detalle' => 'Detalle del aviso (StageBOX: "Amazon · 1,5 kg · USD 45,00")',
     ];
 
     /** @return array<string, string> valores de las variables para una guía */
@@ -53,6 +55,7 @@ class EventosNotificacion
                 ? Carbon::parse($desde)->format('H:i').'–'.Carbon::parse($hasta)->format('H:i') // hora "de reloj", tal como se escribió
                 : '',
             'enlace' => UrlEmpresa::para(tenant()->dominioPrincipal(), '/?guia='.$guia->numero.'#tracking'),
+            'detalle' => '',
         ];
     }
 
@@ -91,6 +94,7 @@ class EventosNotificacion
             'guia' => '100245',
             'ventana' => '09:00–12:00',
             'enlace' => UrlEmpresa::para(tenant()->dominioPrincipal(), '/?guia=100245#tracking'),
+            'detalle' => 'Amazon · 1,5 kg · USD 45,00',
         ];
     }
 }
