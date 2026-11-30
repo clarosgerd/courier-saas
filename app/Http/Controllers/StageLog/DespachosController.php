@@ -233,6 +233,8 @@ class DespachosController extends Controller
             'salida_en' => substr((string) $d->getRawOriginal('salida_en'), 0, 16),
             'contenedores' => $this->despachos->items($d)->whereNotNull('contenedor_id')->where('estado', '<>', 'SOBRANTE')->count(),
             'piezas' => $piezas->count(), 'peso_kg' => round((float) $piezas->sum('peso_kg'), 2),
+            /** Interlínea: la AWB que emitió la aerolínea al dar salida (null si el transportista no es interlínea). */
+            'interlinea_awb' => $d->interlinea_awb,
         ];
     }
 

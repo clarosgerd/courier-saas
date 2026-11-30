@@ -153,6 +153,8 @@ class PlanificacionVuelo
             'horas_en_espera' => (int) floor((strtotime(now()->format('Y-m-d H:i:s')) - strtotime(substr((string) $g->getRawOriginal('created_at'), 0, 19))) / 3600),
             /** Sin inspección aprobada ni expedidor conocido: candado, no se confirma. */
             'candado' => ! AceptacionAerea::habilitada($g),
+            /** Sacas de un courier de la plataforma (interlínea): courier, despacho y cantidad de sacas. */
+            'interlinea' => Interlinea::deGuia($g->id),
         ];
     }
 

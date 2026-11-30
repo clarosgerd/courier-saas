@@ -10,6 +10,7 @@ use App\Models\Manifiesto;
 use App\Models\ManifiestoItem;
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Air\Interlinea;
 use App\Support\Excepciones\MotorExcepciones;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -171,7 +172,13 @@ class Despachos
         if ($this->manifiestosPropios($d)->contains(fn ($m) => $m->estado === 'ABIERTO')) {
             $this->emitir($d, $user, null, null);
         }
-        DB::transaction(function () use ($d, $user) {
+        // Interlínea: si el transportista es una aerolínea de la plataforma, emite la AWB del otro lado
+        // (o rechaza la salida si no hay convenio aprobado). Fuera de la transacción: es otra base.
+        $interlinea = app(Interlinea::class)->despachar($d);
+        DB::transaction(function () use ($d, $user, $interlinea) {
+            if ($interlinea) {
+                $d->update(['interlinea_awb' => $interlinea['awb'], 'interlinea_guia_id' => $interlinea['guia_id']]);
+            }
             $piezas = $this->piezas($d);
             foreach ($piezas as $p) {
                 $this->almacen->evento($p, 'DES', $d->sucursal_origen_id, $user, "Despacho {$d->numero} a ".$this->almacen->abreviatura($d->sucursal_destino_id));

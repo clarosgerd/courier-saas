@@ -12,7 +12,9 @@ use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * StageAIR · AIR-07 Entrega en aeropuerto (pestaña Entregas).
@@ -37,6 +39,7 @@ class EntregaController extends Controller
         $q = trim((string) ($f['q'] ?? ''));
         $numero = preg_match('/^(\d{3})-?(\d{7})\d$/', $q, $m) ? (int) $m[2] : (ctype_digit($q) && strlen($q) <= 9 ? (int) $q : null);
         $guias = Guia::with('cliente:id,nombre')->where('tipo', 'AWB')->where('sucursal_destino_id', $f['sucursal_id'])
+            ->whereNotExists(fn ($x) => $x->from('interlinea_envio')->whereColumn('interlinea_envio.guia_id', 'guia.id'))
             ->when($q === '', fn ($w) => $w->whereIn('estado', EntregarEnVentanillaAction::ESTADOS_DISPONIBLE))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->whereRaw("destinatario->>'documento' = ?", [$q])->when($numero, fn ($y) => $y->orWhere('numero', $numero))))
             ->orderBy('created_at')->limit(100)->get();
@@ -86,6 +89,9 @@ class EntregaController extends Controller
     {
         $g = Guia::where('tipo', 'AWB')->findOrFail($id);
         $this->exigirPermisoEnSucursal($request, 'aire.entregar', $g->sucursal_destino_id);
+        if (DB::table('interlinea_envio')->where('guia_id', $g->id)->exists()) {
+            throw ValidationException::withMessages(['guia' => 'Es una AWB de interlínea: se entrega al courier en la pestaña Interlínea.']);
+        }
 
         return $g;
     }

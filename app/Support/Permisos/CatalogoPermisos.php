@@ -55,6 +55,7 @@ class CatalogoPermisos
         'aire.cerrar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Manifiesto de carga, cierre del vuelo y despegue.', 'rutas' => ['tenant.air.manifiesto.*']],
         'aire.llegadas' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Llegadas: arribo del vuelo y recepción por lectura con faltantes.', 'rutas' => ['tenant.air.llegadas.*']],
         'aire.entregar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Entrega en aeropuerto: almacenaje, cobro y CI, foto y firma de quien retira.', 'rutas' => ['tenant.air.entregas.*']],
+        'aire.interlinea' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Interlínea: aprobar convenios con couriers y entregar sus sacas en destino.', 'rutas' => ['tenant.air.interlinea.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -104,7 +105,7 @@ class CatalogoPermisos
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
-        'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar', 'aire.uld', 'aire.cerrar', 'aire.llegadas', 'aire.entregar'],
+        'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar', 'aire.uld', 'aire.cerrar', 'aire.llegadas', 'aire.entregar', 'aire.interlinea'],
     ];
 
     /** Roles de usuarios externos (clientes): no son personal de la empresa ni se asignan desde StageADMIN. */

@@ -6,6 +6,7 @@ use App\Http\Controllers\Air\AceptacionController as AirAceptacion;
 use App\Http\Controllers\Air\CierreVueloController as AirCierre;
 use App\Http\Controllers\Air\EntregaController as AirEntrega;
 use App\Http\Controllers\Air\InspeccionController as AirInspeccion;
+use App\Http\Controllers\Air\InterlineaController as AirInterlinea;
 use App\Http\Controllers\Air\LlegadaController as AirLlegada;
 use App\Http\Controllers\Air\PlanificacionController as AirPlanificacion;
 use App\Http\Controllers\Air\UldController as AirUld;
@@ -81,6 +82,7 @@ use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
+use App\Http\Controllers\StageLog\InterlineaController as LogInterlinea;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
 use App\Http\Controllers\StageLog\ReclamosController as LogReclamos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
@@ -295,6 +297,12 @@ Route::middleware([
             Route::get('/entregas', [AirEntrega::class, 'index'])->name('entregas.index');
             Route::get('/entregas/{guia}', [AirEntrega::class, 'show'])->whereUuid('guia')->name('entregas.show');
             Route::post('/entregas/{guia}', [AirEntrega::class, 'store'])->whereUuid('guia')->name('entregas.store');
+            // Interlínea con couriers de la plataforma
+            Route::get('/interlinea/convenios', [AirInterlinea::class, 'convenios'])->name('interlinea.convenios.index');
+            Route::post('/interlinea/convenios/{convenio}/aprobar', [AirInterlinea::class, 'aprobar'])->whereNumber('convenio')->name('interlinea.convenios.aprobar');
+            Route::post('/interlinea/convenios/{convenio}/estado', [AirInterlinea::class, 'estado'])->whereNumber('convenio')->name('interlinea.convenios.estado');
+            Route::get('/interlinea/entregas', [AirInterlinea::class, 'entregas'])->name('interlinea.entregas.index');
+            Route::post('/interlinea/entregas/{guia}', [AirInterlinea::class, 'entregar'])->whereUuid('guia')->name('interlinea.entregas.store');
         });
 
         // StageLOG · operación logística (supervisor y almacén).
@@ -396,6 +404,8 @@ Route::middleware([
             Route::get('/red/transportistas', [LogRed::class, 'transportistas'])->name('red.transportistas.index');
             Route::post('/red/transportistas', [LogRed::class, 'crearTransportista'])->name('red.transportistas.store');
             Route::patch('/red/transportistas/{transportista}', [LogRed::class, 'editarTransportista'])->whereNumber('transportista')->name('red.transportistas.update');
+            Route::get('/red/transportistas/{transportista}/interlinea', [LogInterlinea::class, 'show'])->whereNumber('transportista')->name('red.transportistas.interlinea');
+            Route::post('/red/transportistas/{transportista}/interlinea', [LogInterlinea::class, 'solicitar'])->whereNumber('transportista')->name('red.transportistas.interlinea.solicitar');
         });
 
         // StageCLI · portal del cliente (rol `cliente`, permiso cli.portal): el cliente sale del usuario

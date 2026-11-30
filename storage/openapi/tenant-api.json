@@ -105,6 +105,9 @@
             "name": "MSG-08/11 Entrega, cobro y entrega fallida"
         },
         {
+            "name": "AIR-08 Interl\u00ednea con couriers"
+        },
+        {
             "name": "ADM-08 Tarifarios"
         },
         {
@@ -12622,6 +12625,7 @@
                                                                         "aire.cerrar",
                                                                         "aire.llegadas",
                                                                         "aire.entregar",
+                                                                        "aire.interlinea",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -12681,6 +12685,7 @@
                                                                         "StageAIR \u00b7 Manifiesto de carga, cierre del vuelo y despegue.",
                                                                         "StageAIR \u00b7 Llegadas: arribo del vuelo y recepci\u00f3n por lectura con faltantes.",
                                                                         "StageAIR \u00b7 Entrega en aeropuerto: almacenaje, cobro y CI, foto y firma de quien retira.",
+                                                                        "StageAIR \u00b7 Interl\u00ednea: aprobar convenios con couriers y entregar sus sacas en destino.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -12839,6 +12844,7 @@
                                                                                     "aire.cerrar",
                                                                                     "aire.llegadas",
                                                                                     "aire.entregar",
+                                                                                    "aire.interlinea",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -12962,6 +12968,7 @@
                                                 "aire.cerrar",
                                                 "aire.llegadas",
                                                 "aire.entregar",
+                                                "aire.interlinea",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13106,6 +13113,7 @@
                                                                                 "aire.cerrar",
                                                                                 "aire.llegadas",
                                                                                 "aire.entregar",
+                                                                                "aire.interlinea",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13295,6 +13303,7 @@
                                                                                 "aire.cerrar",
                                                                                 "aire.llegadas",
                                                                                 "aire.entregar",
+                                                                                "aire.interlinea",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13459,6 +13468,7 @@
                                                 "aire.cerrar",
                                                 "aire.llegadas",
                                                 "aire.entregar",
+                                                "aire.interlinea",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13594,6 +13604,7 @@
                                                                                 "aire.cerrar",
                                                                                 "aire.llegadas",
                                                                                 "aire.entregar",
+                                                                                "aire.interlinea",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -25951,12 +25962,17 @@
                                                 "piezas": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                },
+                                                "piezas_courier": {
+                                                    "type": "integer",
+                                                    "const": 0
                                                 }
                                             },
                                             "required": [
                                                 "vuelo",
                                                 "awb",
-                                                "piezas"
+                                                "piezas",
+                                                "piezas_courier"
                                             ]
                                         }
                                     },
@@ -32499,6 +32515,646 @@
                 }
             }
         },
+        "/air/interlinea/convenios": {
+            "get": {
+                "operationId": "tenant.air.interlinea.convenios.index",
+                "tags": [
+                    "AIR-08 Interl\u00ednea con couriers"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "SOLICITADO, APROBADO, RECHAZADO o SUSPENDIDO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "courier_tenant_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "courier": {
+                                                        "type": "string"
+                                                    },
+                                                    "nit": {
+                                                        "type": "string"
+                                                    },
+                                                    "telefono": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "servicio_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "observaciones": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "courier_tenant_id",
+                                                    "courier",
+                                                    "nit",
+                                                    "telefono",
+                                                    "estado",
+                                                    "cliente_id",
+                                                    "servicio_id",
+                                                    "observaciones",
+                                                    "solicitado_en",
+                                                    "resuelto_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/interlinea/convenios/{convenio}/aprobar": {
+            "post": {
+                "operationId": "tenant.air.interlinea.convenios.aprobar",
+                "summary": "Aprobar: con un cliente corporativo a cr\u00e9dito existente o cre\u00e1ndolo (NIT del courier y `limite_credito`)",
+                "tags": [
+                    "AIR-08 Interl\u00ednea con couriers"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "limite_credito": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "servicio_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "courier_tenant_id": {
+                                                    "type": "string"
+                                                },
+                                                "courier": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente_id": {
+                                                    "type": "string"
+                                                },
+                                                "servicio_id": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "courier_tenant_id",
+                                                "courier",
+                                                "nit",
+                                                "telefono",
+                                                "estado",
+                                                "cliente_id",
+                                                "servicio_id",
+                                                "observaciones",
+                                                "solicitado_en",
+                                                "resuelto_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/interlinea/convenios/{convenio}/estado": {
+            "post": {
+                "operationId": "tenant.air.interlinea.convenios.estado",
+                "summary": "RECHAZADO (si estaba solicitado), SUSPENDIDO (si estaba aprobado) o APROBADO (reactivar uno suspendido)",
+                "tags": [
+                    "AIR-08 Interl\u00ednea con couriers"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "RECHAZADO",
+                                            "SUSPENDIDO",
+                                            "APROBADO"
+                                        ]
+                                    },
+                                    "motivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "courier_tenant_id": {
+                                                    "type": "string"
+                                                },
+                                                "courier": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente_id": {
+                                                    "type": "string"
+                                                },
+                                                "servicio_id": {
+                                                    "type": "string"
+                                                },
+                                                "observaciones": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "courier_tenant_id",
+                                                "courier",
+                                                "nit",
+                                                "telefono",
+                                                "estado",
+                                                "cliente_id",
+                                                "servicio_id",
+                                                "observaciones",
+                                                "solicitado_en",
+                                                "resuelto_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/interlinea/entregas": {
+            "get": {
+                "operationId": "tenant.air.interlinea.entregas.index",
+                "summary": "Pesta\u00f1a Interl\u00ednea: sacas para entregar al courier en este aeropuerto",
+                "tags": [
+                    "AIR-08 Interl\u00ednea con couriers"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Aeropuerto de destino.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "guia_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "awb": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "estado_awb": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "courier": {
+                                                        "type": "string"
+                                                    },
+                                                    "despacho": {
+                                                        "type": "integer"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "sacas": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "recibida": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "codigo",
+                                                                "recibida"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "lista_para_entregar": {
+                                                        "type": "boolean",
+                                                        "description": "Recibidas completas en el aeropuerto: se pueden entregar al mensajero del courier."
+                                                    },
+                                                    "entregado_a": {
+                                                        "type": "string"
+                                                    },
+                                                    "entregado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "guia_id",
+                                                    "awb",
+                                                    "estado_awb",
+                                                    "courier",
+                                                    "despacho",
+                                                    "estado",
+                                                    "sacas",
+                                                    "lista_para_entregar",
+                                                    "entregado_a",
+                                                    "entregado_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/interlinea/entregas/{guia}": {
+            "post": {
+                "operationId": "tenant.air.interlinea.entregas.store",
+                "summary": "Entregar al mensajero del courier (multipart): todas las sacas le\u00eddas y su firma",
+                "tags": [
+                    "AIR-08 Interl\u00ednea con couriers"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "receptor_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "receptor_doc": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "sacas": {
+                                        "type": "array",
+                                        "description": "C\u00f3digos le\u00eddos de las sacas: tienen que ser todas.",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "firma": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "receptor_nombre",
+                                    "receptor_doc",
+                                    "sacas",
+                                    "firma"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guia_id": {
+                                                    "type": "string"
+                                                },
+                                                "awb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado_awb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "courier": {
+                                                    "type": "string"
+                                                },
+                                                "despacho": {
+                                                    "type": "integer"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "sacas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "recibida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "recibida"
+                                                        ]
+                                                    }
+                                                },
+                                                "lista_para_entregar": {
+                                                    "type": "boolean",
+                                                    "description": "Recibidas completas en el aeropuerto: se pueden entregar al mensajero del courier."
+                                                },
+                                                "entregado_a": {
+                                                    "type": "string"
+                                                },
+                                                "entregado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "guia_id",
+                                                "awb",
+                                                "estado_awb",
+                                                "courier",
+                                                "despacho",
+                                                "estado",
+                                                "sacas",
+                                                "lista_para_entregar",
+                                                "entregado_a",
+                                                "entregado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/mensajero/motivos": {
             "get": {
                 "operationId": "tenant.mensajero.entrega.motivos",
@@ -34057,6 +34713,10 @@
                                                     },
                                                     "peso_kg": {
                                                         "type": "number"
+                                                    },
+                                                    "interlinea_awb": {
+                                                        "type": "string",
+                                                        "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
                                                     }
                                                 },
                                                 "required": [
@@ -34069,7 +34729,8 @@
                                                     "salida_en",
                                                     "contenedores",
                                                     "piezas",
-                                                    "peso_kg"
+                                                    "peso_kg",
+                                                    "interlinea_awb"
                                                 ]
                                             }
                                         }
@@ -34205,6 +34866,10 @@
                                                 },
                                                 "peso_kg": {
                                                     "type": "number"
+                                                },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
                                                 },
                                                 "itinerario_id": {
                                                     "type": "string"
@@ -34407,6 +35072,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -34623,6 +35289,10 @@
                                                 "peso_kg": {
                                                     "type": "number"
                                                 },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
+                                                },
                                                 "itinerario_id": {
                                                     "type": "string"
                                                 },
@@ -34824,6 +35494,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -34976,6 +35647,10 @@
                                                         },
                                                         "peso_kg": {
                                                             "type": "number"
+                                                        },
+                                                        "interlinea_awb": {
+                                                            "type": "string",
+                                                            "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
                                                         },
                                                         "itinerario_id": {
                                                             "type": "string"
@@ -35178,6 +35853,7 @@
                                                         "contenedores",
                                                         "piezas",
                                                         "peso_kg",
+                                                        "interlinea_awb",
                                                         "itinerario_id",
                                                         "vehiculo",
                                                         "guia_transportista",
@@ -35277,6 +35953,10 @@
                                                 },
                                                 "peso_kg": {
                                                     "type": "number"
+                                                },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
                                                 },
                                                 "itinerario_id": {
                                                     "type": "string"
@@ -35479,6 +36159,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -35584,6 +36265,10 @@
                                                 "peso_kg": {
                                                     "type": "number"
                                                 },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
+                                                },
                                                 "itinerario_id": {
                                                     "type": "string"
                                                 },
@@ -35785,6 +36470,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -35899,6 +36585,10 @@
                                                 "peso_kg": {
                                                     "type": "number"
                                                 },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
+                                                },
                                                 "itinerario_id": {
                                                     "type": "string"
                                                 },
@@ -36100,6 +36790,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -36228,6 +36919,10 @@
                                                 "peso_kg": {
                                                     "type": "number"
                                                 },
+                                                "interlinea_awb": {
+                                                    "type": "string",
+                                                    "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
+                                                },
                                                 "itinerario_id": {
                                                     "type": "string"
                                                 },
@@ -36429,6 +37124,7 @@
                                                 "contenedores",
                                                 "piezas",
                                                 "peso_kg",
+                                                "interlinea_awb",
                                                 "itinerario_id",
                                                 "vehiculo",
                                                 "guia_transportista",
@@ -49303,6 +49999,180 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/red/transportistas/{transportista}/interlinea": {
+            "get": {
+                "operationId": "tenant.log.red.transportistas.interlinea",
+                "summary": "Estado del convenio con la aerol\u00ednea vinculada (`data` null si el transportista no es interl\u00ednea)",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "transportista",
+                        "in": "path",
+                        "required": true,
+                        "description": "The transportista ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "aerolinea_id": {
+                                                    "type": "string"
+                                                },
+                                                "aerolinea": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "observaciones": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "aerolinea_id",
+                                                "aerolinea",
+                                                "estado",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.red.transportistas.interlinea.solicitar",
+                "summary": "Vincular el transportista con la aerol\u00ednea y pedirle el convenio",
+                "tags": [
+                    "LOG-11 Red de hubs y tramos"
+                ],
+                "parameters": [
+                    {
+                        "name": "transportista",
+                        "in": "path",
+                        "required": true,
+                        "description": "The transportista ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "aerolinea": {
+                                        "type": "string",
+                                        "description": "Identificador de la aerol\u00ednea en la plataforma (su subdominio).",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "aerolinea"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "aerolinea_id": {
+                                                    "type": "string"
+                                                },
+                                                "aerolinea": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "observaciones": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "aerolinea_id",
+                                                "aerolinea",
+                                                "estado",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -73214,7 +74084,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_378",
+                "operationId": "stageAdmin.almacen.guardarZona_385",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -73339,7 +74209,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_379",
+                "operationId": "stageAdmin.almacen.guardarZona_386",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

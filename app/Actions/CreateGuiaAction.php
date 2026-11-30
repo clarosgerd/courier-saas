@@ -276,6 +276,8 @@ class CreateGuiaAction
             'peso_kg' => $p['peso_kg'] ?? null, 'largo_cm' => $p['largo_cm'] ?? null,
             'ancho_cm' => $p['ancho_cm'] ?? null, 'alto_cm' => $p['alto_cm'] ?? null,
             'descripcion' => $p['descripcion'] ?? null, 'tipo_embalaje' => $p['tipo_embalaje'] ?? null,
+            // Interlínea (StageAIR): la saca del courier conserva el código de su etiqueta.
+            'codigo' => $p['codigo_interlinea'] ?? null,
         ], fn ($v, $k) => $v !== null || in_array($k, ['peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm'], true), ARRAY_FILTER_USE_BOTH), $piezas);
     }
 

@@ -24,7 +24,7 @@ class CierreVuelo
 {
     public const SIN_CONFIRMAR = 'Sin confirmar al cierre del vuelo.';
 
-    public function __construct(private AlmacenLog $almacen) {}
+    public function __construct(private AlmacenLog $almacen, private Interlinea $interlinea) {}
 
     public function manifiesto(Vuelo $v): array
     {
@@ -94,7 +94,7 @@ class CierreVuelo
     /** "Marcar despegue": VUE para cada pieza embarcada y los ULD despachados. */
     public function despegue(Vuelo $v, ?string $salidaReal, User $user): array
     {
-        return DB::transaction(function () use ($v, $salidaReal, $user) {
+        $r = DB::transaction(function () use ($v, $salidaReal, $user) {
             $v = Vuelo::lockForUpdate()->findOrFail($v->id);
             if ($v->estado !== 'CERRADO') {
                 throw ValidationException::withMessages(['vuelo' => $v->estado === 'PROGRAMADO' ? 'Primero cerrá el vuelo.' : "El vuelo {$v->numero_vuelo} está {$v->estado}."]);
@@ -108,7 +108,12 @@ class CierreVuelo
             Contenedor::where('vuelo_id', $v->id)->where('estado', 'CERRADO')->update(['estado' => 'DESPACHADO']);
             $v->update(['estado' => 'DESPEGADO', 'salida_real' => VuelosAereos::aUtc($salidaReal) ?? now()->format('Y-m-d H:i:s'), 'despegue_por' => $user->id]);
 
-            return ['vuelo' => VuelosAereos::resumen($v->refresh()), 'awb' => $guias->count(), 'piezas' => $piezas->count()];
+            return ['vuelo' => VuelosAereos::resumen($v->refresh()), 'awb' => $guias->count(), 'piezas' => $piezas->count(), 'guias' => $guias->all()];
         });
+        // Interlínea: VUE también en la base de cada courier, para las piezas de sus sacas.
+        $r['piezas_courier'] = $this->interlinea->propagarDespegue(Vuelo::findOrFail($v->id), $r['guias']);
+        unset($r['guias']);
+
+        return $r;
     }
 }
