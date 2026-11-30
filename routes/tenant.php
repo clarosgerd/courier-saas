@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Air\AceptacionController as AirAceptacion;
 use App\Http\Controllers\Air\CierreVueloController as AirCierre;
+use App\Http\Controllers\Air\EntregaController as AirEntrega;
 use App\Http\Controllers\Air\InspeccionController as AirInspeccion;
+use App\Http\Controllers\Air\LlegadaController as AirLlegada;
 use App\Http\Controllers\Air\PlanificacionController as AirPlanificacion;
 use App\Http\Controllers\Air\UldController as AirUld;
 use App\Http\Controllers\Air\VueloController as AirVuelo;
@@ -284,6 +286,15 @@ Route::middleware([
             Route::post('/vuelos/{vuelo}/cerrar', [AirCierre::class, 'cerrar'])->whereNumber('vuelo')->name('manifiesto.cerrar');
             Route::post('/vuelos/{vuelo}/reabrir', [AirCierre::class, 'reabrir'])->whereNumber('vuelo')->name('manifiesto.reabrir');
             Route::post('/vuelos/{vuelo}/despegue', [AirCierre::class, 'despegue'])->whereNumber('vuelo')->name('manifiesto.despegue');
+            // AIR-07 Llegada y entrega en aeropuerto
+            Route::get('/llegadas', [AirLlegada::class, 'index'])->name('llegadas.index');
+            Route::post('/vuelos/{vuelo}/arribo', [AirLlegada::class, 'arribo'])->whereNumber('vuelo')->name('llegadas.arribo');
+            Route::get('/vuelos/{vuelo}/recepcion', [AirLlegada::class, 'recepcion'])->whereNumber('vuelo')->name('llegadas.recepcion');
+            Route::post('/vuelos/{vuelo}/recepcion/lecturas', [AirLlegada::class, 'leer'])->whereNumber('vuelo')->name('llegadas.leer');
+            Route::post('/vuelos/{vuelo}/recepcion/cerrar', [AirLlegada::class, 'cerrar'])->whereNumber('vuelo')->name('llegadas.cerrar');
+            Route::get('/entregas', [AirEntrega::class, 'index'])->name('entregas.index');
+            Route::get('/entregas/{guia}', [AirEntrega::class, 'show'])->whereUuid('guia')->name('entregas.show');
+            Route::post('/entregas/{guia}', [AirEntrega::class, 'store'])->whereUuid('guia')->name('entregas.store');
         });
 
         // StageLOG · operación logística (supervisor y almacén).

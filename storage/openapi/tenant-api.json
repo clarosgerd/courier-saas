@@ -93,6 +93,9 @@
             "name": "ADM-06 Flota, capacidad y asignaci\u00f3n"
         },
         {
+            "name": "AIR-07 Llegada y entrega en aeropuerto"
+        },
+        {
             "name": "ADM-07 Servicios"
         },
         {
@@ -12617,6 +12620,8 @@
                                                                         "aire.planificar",
                                                                         "aire.uld",
                                                                         "aire.cerrar",
+                                                                        "aire.llegadas",
+                                                                        "aire.entregar",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -12674,6 +12679,8 @@
                                                                         "StageAIR \u00b7 Planificaci\u00f3n de carga: asignar, confirmar y desembarcar AWB de un vuelo.",
                                                                         "StageAIR \u00b7 Armado de ULD: crear, leer piezas y cerrar con precinto.",
                                                                         "StageAIR \u00b7 Manifiesto de carga, cierre del vuelo y despegue.",
+                                                                        "StageAIR \u00b7 Llegadas: arribo del vuelo y recepci\u00f3n por lectura con faltantes.",
+                                                                        "StageAIR \u00b7 Entrega en aeropuerto: almacenaje, cobro y CI, foto y firma de quien retira.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -12830,6 +12837,8 @@
                                                                                     "aire.planificar",
                                                                                     "aire.uld",
                                                                                     "aire.cerrar",
+                                                                                    "aire.llegadas",
+                                                                                    "aire.entregar",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -12951,6 +12960,8 @@
                                                 "aire.planificar",
                                                 "aire.uld",
                                                 "aire.cerrar",
+                                                "aire.llegadas",
+                                                "aire.entregar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13093,6 +13104,8 @@
                                                                                 "aire.planificar",
                                                                                 "aire.uld",
                                                                                 "aire.cerrar",
+                                                                                "aire.llegadas",
+                                                                                "aire.entregar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13280,6 +13293,8 @@
                                                                                 "aire.planificar",
                                                                                 "aire.uld",
                                                                                 "aire.cerrar",
+                                                                                "aire.llegadas",
+                                                                                "aire.entregar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -13442,6 +13457,8 @@
                                                 "aire.planificar",
                                                 "aire.uld",
                                                 "aire.cerrar",
+                                                "aire.llegadas",
+                                                "aire.entregar",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -13575,6 +13592,8 @@
                                                                                 "aire.planificar",
                                                                                 "aire.uld",
                                                                                 "aire.cerrar",
+                                                                                "aire.llegadas",
+                                                                                "aire.entregar",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -29171,6 +29190,1291 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/llegadas": {
+            "get": {
+                "operationId": "tenant.air.llegadas.index",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Aeropuerto de destino.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/arribo": {
+            "post": {
+                "operationId": "tenant.air.llegadas.arribo",
+                "summary": "\"Arrib\u00f3\" (por defecto, ahora): las piezas embarcadas pasan a ARR",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "llegada_real": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "totales": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "esperadas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "recibidas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "faltan": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperadas",
+                                                        "recibidas",
+                                                        "faltan"
+                                                    ]
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "cerrada_en",
+                                                "totales",
+                                                "awb"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/recepcion": {
+            "get": {
+                "operationId": "tenant.air.llegadas.recepcion",
+                "summary": "Esperado, le\u00eddo y faltante por AWB",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vuelo": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero_vuelo": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "ruta": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_prog": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "salida_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "llegada_real": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "matricula": {
+                                                            "type": "string"
+                                                        },
+                                                        "capacidad_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "capacidad_m3": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "reservado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "confirmado_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupado_m3": {
+                                                            "type": "number"
+                                                        },
+                                                        "awb": {
+                                                            "type": "integer"
+                                                        },
+                                                        "disponible_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "ocupacion_pct": {
+                                                            "type": "integer"
+                                                        },
+                                                        "ocupacion_m3_pct": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "exceso_kg": {
+                                                            "type": "number",
+                                                            "description": "Kilos por encima de la capacidad (0 si entra todo): alerta roja."
+                                                        },
+                                                        "cierre_carga": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "minutos_para_cierre": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Para la cuenta regresiva (negativo = ya cerr\u00f3)."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero_vuelo",
+                                                        "fecha",
+                                                        "estado",
+                                                        "origen_id",
+                                                        "destino_id",
+                                                        "ruta",
+                                                        "salida_prog",
+                                                        "llegada_prog",
+                                                        "salida_real",
+                                                        "llegada_real",
+                                                        "matricula",
+                                                        "capacidad_kg",
+                                                        "capacidad_m3",
+                                                        "reservado_kg",
+                                                        "confirmado_kg",
+                                                        "ocupado_m3",
+                                                        "awb",
+                                                        "disponible_kg",
+                                                        "ocupacion_pct",
+                                                        "ocupacion_m3_pct",
+                                                        "exceso_kg",
+                                                        "cierre_carga",
+                                                        "minutos_para_cierre"
+                                                    ]
+                                                },
+                                                "cerrada_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "totales": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "esperadas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "recibidas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "faltan": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperadas",
+                                                        "recibidas",
+                                                        "faltan"
+                                                    ]
+                                                },
+                                                "awb": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "vuelo",
+                                                "cerrada_en",
+                                                "totales",
+                                                "awb"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/recepcion/lecturas": {
+            "post": {
+                "operationId": "tenant.air.llegadas.leer",
+                "summary": "Leer el c\u00f3digo de una pieza o de un ULD del vuelo: `resultado` OK o DUPLICADA",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "OK"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "awb_completas": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "prefixItems": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        }
+                                                                    ],
+                                                                    "minItems": 1,
+                                                                    "maxItems": 1
+                                                                },
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "minItems": 0,
+                                                                    "maxItems": 0
+                                                                }
+                                                            ]
+                                                        },
+                                                        "totales": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "esperadas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "recibidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltan": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperadas",
+                                                                "recibidas",
+                                                                "faltan"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "awb_completas",
+                                                        "totales"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "DUPLICADA"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "awb_completas": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        },
+                                                        "totales": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "esperadas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "recibidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltan": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperadas",
+                                                                "recibidas",
+                                                                "faltan"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "awb_completas",
+                                                        "totales"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "OK"
+                                                        },
+                                                        "mensaje": {
+                                                            "type": "string"
+                                                        },
+                                                        "awb_completas": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "totales": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "esperadas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "recibidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltan": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperadas",
+                                                                "recibidas",
+                                                                "faltan"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "mensaje",
+                                                        "awb_completas",
+                                                        "totales"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/vuelos/{vuelo}/recepcion/cerrar": {
+            "post": {
+                "operationId": "tenant.air.llegadas.cerrar",
+                "summary": "Cerrar la recepci\u00f3n: lo no le\u00eddo queda faltante",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "vuelo",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vuelo ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/entregas": {
+            "get": {
+                "operationId": "tenant.air.entregas.index",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Aeropuerto de destino.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "AWB (930-12345675 o el n\u00famero) o CI del consignatario. Sin `q`: las listas para entregar.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "awb": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "disponible": {
+                                                        "type": "boolean",
+                                                        "description": "ALD (recibida completa en el aeropuerto) o CUS: se puede entregar."
+                                                    },
+                                                    "expedidor": {
+                                                        "type": "string"
+                                                    },
+                                                    "consignatario": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "consignatario_documento": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "piezas_total": {
+                                                        "type": "integer"
+                                                    },
+                                                    "peso_tarifable_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "modalidad_pago": {
+                                                        "type": "string"
+                                                    },
+                                                    "almacenaje": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "llegada": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "dias_en_almacen": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "dias_gratis": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "dias_cobrables": {},
+                                                                    "peso_tarifable_kg": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "cargo_kg_dia": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "cargo": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "llegada",
+                                                                    "dias_en_almacen",
+                                                                    "dias_gratis",
+                                                                    "dias_cobrables",
+                                                                    "peso_tarifable_kg",
+                                                                    "cargo_kg_dia",
+                                                                    "cargo"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "llegada": {
+                                                                        "type": "null"
+                                                                    },
+                                                                    "dias_en_almacen": {
+                                                                        "type": "integer",
+                                                                        "const": 0
+                                                                    },
+                                                                    "dias_gratis": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "dias_cobrables": {
+                                                                        "type": "integer",
+                                                                        "const": 0
+                                                                    },
+                                                                    "peso_tarifable_kg": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "cargo_kg_dia": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "cargo": {
+                                                                        "type": "number",
+                                                                        "const": 0
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "llegada",
+                                                                    "dias_en_almacen",
+                                                                    "dias_gratis",
+                                                                    "dias_cobrables",
+                                                                    "peso_tarifable_kg",
+                                                                    "cargo_kg_dia",
+                                                                    "cargo"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    "por_cobrar": {
+                                                        "type": "array",
+                                                        "description": "Lo que se cobra al entregar: FLETE (por cobrar) y ALMACENAJE.",
+                                                        "items": {}
+                                                    },
+                                                    "total_por_cobrar": {
+                                                        "type": "number"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "awb",
+                                                    "estado",
+                                                    "disponible",
+                                                    "expedidor",
+                                                    "consignatario",
+                                                    "consignatario_documento",
+                                                    "piezas_total",
+                                                    "peso_tarifable_kg",
+                                                    "modalidad_pago",
+                                                    "almacenaje",
+                                                    "por_cobrar",
+                                                    "total_por_cobrar"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/air/entregas/{guia}": {
+            "get": {
+                "operationId": "tenant.air.entregas.show",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.air.entregas.store",
+                "summary": "Entregar (multipart): piezas le\u00eddas, cobro, CI, foto y firma de quien retira",
+                "tags": [
+                    "AIR-07 Llegada y entrega en aeropuerto"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "receptor_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "receptor_doc": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "receptor_parentesco": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 50
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "description": "C\u00f3digos le\u00eddos: tienen que ser todas las piezas de la AWB.",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "documento_foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Foto del CI de quien retira."
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    },
+                                    "firma": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    },
+                                    "cobro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "medio": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR",
+                                                    null
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            }
+                                        }
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "receptor_nombre",
+                                    "receptor_doc",
+                                    "piezas",
+                                    "documento_foto",
+                                    "foto",
+                                    "firma"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "awb": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "almacenaje": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "llegada": {
+                                                                    "type": "string"
+                                                                },
+                                                                "dias_en_almacen": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "dias_gratis": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "dias_cobrables": {},
+                                                                "peso_tarifable_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "cargo_kg_dia": {
+                                                                    "type": "number"
+                                                                },
+                                                                "cargo": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "llegada",
+                                                                "dias_en_almacen",
+                                                                "dias_gratis",
+                                                                "dias_cobrables",
+                                                                "peso_tarifable_kg",
+                                                                "cargo_kg_dia",
+                                                                "cargo"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "llegada": {
+                                                                    "type": "null"
+                                                                },
+                                                                "dias_en_almacen": {
+                                                                    "type": "integer",
+                                                                    "const": 0
+                                                                },
+                                                                "dias_gratis": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "dias_cobrables": {
+                                                                    "type": "integer",
+                                                                    "const": 0
+                                                                },
+                                                                "peso_tarifable_kg": {
+                                                                    "type": "number"
+                                                                },
+                                                                "cargo_kg_dia": {
+                                                                    "type": "number"
+                                                                },
+                                                                "cargo": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "llegada",
+                                                                "dias_en_almacen",
+                                                                "dias_gratis",
+                                                                "dias_cobrables",
+                                                                "peso_tarifable_kg",
+                                                                "cargo_kg_dia",
+                                                                "cargo"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "pagos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "concepto": {
+                                                                "type": "string"
+                                                            },
+                                                            "medio": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "concepto",
+                                                            "medio",
+                                                            "importe"
+                                                        ]
+                                                    }
+                                                },
+                                                "cambio": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "awb",
+                                                "estado",
+                                                "almacenaje",
+                                                "pagos",
+                                                "cambio"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -60765,7 +62069,7 @@
                                                             "No se pudo entregar (estado NEN).",
                                                             "El cambio que pidi\u00f3 el destinatario qued\u00f3 aplicado.",
                                                             "El cambio pedido requiere aprobaci\u00f3n de la empresa.",
-                                                            "La carga a\u00e9rea lleg\u00f3 al aeropuerto de destino."
+                                                            "La carga a\u00e9rea qued\u00f3 recibida completa en el aeropuerto de destino (StageAIR)."
                                                         ]
                                                     },
                                                     "se_dispara_automaticamente": {
@@ -71910,7 +73214,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_370",
+                "operationId": "stageAdmin.almacen.guardarZona_378",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -72035,7 +73339,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_371",
+                "operationId": "stageAdmin.almacen.guardarZona_379",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

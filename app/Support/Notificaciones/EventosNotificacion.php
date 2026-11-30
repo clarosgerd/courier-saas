@@ -27,7 +27,7 @@ class EventosNotificacion
         'INTENTO_FALLIDO' => ['nombre' => 'Intento fallido', 'descripcion' => 'No se pudo entregar (estado NEN).', 'automatico' => true],
         'CAMBIO_CONFIRMADO' => ['nombre' => 'Cambio confirmado', 'descripcion' => 'El cambio que pidió el destinatario quedó aplicado.', 'automatico' => true],
         'CAMBIO_PENDIENTE' => ['nombre' => 'Cambio pendiente de aprobación', 'descripcion' => 'El cambio pedido requiere aprobación de la empresa.', 'automatico' => true],
-        'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea llegó al aeropuerto de destino.', 'automatico' => false],
+        'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea quedó recibida completa en el aeropuerto de destino (StageAIR).', 'automatico' => true],
     ];
 
     /** Estado de tracking → evento que dispara. */

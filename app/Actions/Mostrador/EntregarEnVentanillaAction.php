@@ -10,6 +10,7 @@ use App\Models\Guia;
 use App\Models\IntentoEntrega;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Air\AlmacenajeAereo;
 use App\Support\Log\DevolucionesCustodia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -46,6 +47,9 @@ class EntregarEnVentanillaAction
         // LOG-14: almacenaje acumulado de la custodia vigente (días en custodia después de los gratis × tarifa del día).
         $custodia = DB::table('custodia')->where('guia_id', $guia->id)->where('estado', 'VIGENTE')->first();
         if ($custodia && ($cargo = DevolucionesCustodia::calculo($custodia)['cargo_acumulado']) > 0) {
+            $pendiente['ALMACENAJE'] = $cargo;
+        } elseif ($guia->tipo === 'AWB' && ($cargo = AlmacenajeAereo::calculo($guia)['cargo']) > 0) {
+            // AIR-07: almacenaje en el aeropuerto de destino (por kg tarifable y por día, después de los gratis).
             $pendiente['ALMACENAJE'] = $cargo;
         }
         $cobrados = Pago::where('guia_id', $guia->id)->where('estado', 'CONFIRMADO')->pluck('concepto')->all();
@@ -123,7 +127,8 @@ class EntregarEnVentanillaAction
                 $guia->eventos()->create([
                     'pieza_id' => $pieza->id, 'estado' => 'ENT', 'ocurrido_en' => now(), 'user_id' => $cajero->id,
                     'descripcion' => "Entregado en ventanilla a {$d['receptor_nombre']}",
-                    'referencia' => array_filter(['pod_photo_url' => $d['foto_url'] ?? null, 'signature_url' => $d['firma_url'] ?? null]) ?: null,
+                    'referencia' => array_filter(['pod_photo_url' => $d['foto_url'] ?? null, 'signature_url' => $d['firma_url'] ?? null,
+                        'documento_url' => $d['documento_url'] ?? null]) ?: null,
                 ]);
             }
             $guia->update(['estado' => 'ENT']); // entregada_en lo pone Guia::booted()
