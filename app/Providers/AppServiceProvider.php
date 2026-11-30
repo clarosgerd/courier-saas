@@ -184,6 +184,24 @@ class AppServiceProvider extends ServiceProvider
                 return $document;
             });
 
+        // StageBOX: casillero internacional (Miami → Bolivia) -- el operador del casillero.
+        Scramble::registerApi('stagebox')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.box.'])
+                || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.shipments.label'], true))
+            ->expose('docs/stagebox', 'docs/stagebox.json')
+            ->withOperationTransformers($sinLogin)
+            ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
+                $document->info->title = 'StageBOX API';
+                $document->info->description = "Casillero internacional Miami → Bolivia: casilleros de los clientes (BOX1234), tarifas en USD y tipo de cambio, recepción en Miami, embarques, llegada, cobro y entrega, envíos al interior.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n"
+                    ."- Tarifa en USD por kg cobrable (real o mayor entre real y volumétrico, con redondeo y mínimo); el cobro y la factura son en Bs con el tipo de cambio vigente.\n"
+                    ."- El cliente abre su casillero y carga sus prealertas desde StageCLI (`/cli/casillero`).\n"
+                    .'- Errores de validación: 422 con `errors` por campo, en español.';
+                $bearer($document);
+
+                return $document;
+            });
+
         // StageMESSENGER: la app Android del mensajero -- sus rutas (`/mensajero/*`), jornada, arqueo,
         // registro del celular, numeración sin conexión y alta de guías en el recojo.
         Scramble::registerApi('stagemessenger')

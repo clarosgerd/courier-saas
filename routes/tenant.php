@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JornadaController;
 use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Box\CasilleroController as BoxCasillero;
+use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\GuiaController;
@@ -64,6 +66,7 @@ use App\Http\Controllers\StageAdmin\VehiculoController as StageAdminVehiculo;
 use App\Http\Controllers\StageAdmin\ZonaRepartoController as StageAdminZonaReparto;
 use App\Http\Controllers\StageCli\AccesoController as CliAcceso;
 use App\Http\Controllers\StageCli\CargaMasivaController as CliCargaMasiva;
+use App\Http\Controllers\StageCli\CasilleroController as CliCasillero;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
 use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
 use App\Http\Controllers\StageCli\CuentaController as CliCuenta;
@@ -304,6 +307,22 @@ Route::middleware([
             Route::post('/interlinea/entregas/{guia}', [AirInterlinea::class, 'entregar'])->whereUuid('guia')->name('interlinea.entregas.store');
         });
 
+        // StageBOX · casillero internacional (Miami → Bolivia).
+        Route::prefix('box')->name('box.')->group(function () {
+            // Casilleros
+            Route::get('/casilleros', [BoxCasillero::class, 'index'])->name('casilleros.index');
+            Route::post('/casilleros', [BoxCasillero::class, 'store'])->name('casilleros.store');
+            Route::get('/casilleros/{casillero}', [BoxCasillero::class, 'show'])->whereNumber('casillero')->name('casilleros.show');
+            Route::patch('/casilleros/{casillero}', [BoxCasillero::class, 'update'])->whereNumber('casillero')->name('casilleros.update');
+            // Tarifas y cambio
+            Route::get('/tarifas', [BoxTarifa::class, 'index'])->name('tarifas.index');
+            Route::post('/tarifas', [BoxTarifa::class, 'store'])->name('tarifas.store');
+            Route::patch('/tarifas/{tarifa}', [BoxTarifa::class, 'update'])->whereNumber('tarifa')->name('tarifas.update');
+            Route::get('/tipo-cambio', [BoxTarifa::class, 'tiposCambio'])->name('tipo-cambio.index');
+            Route::post('/tipo-cambio', [BoxTarifa::class, 'guardarTipoCambio'])->name('tipo-cambio.store');
+            Route::post('/cotizar', [BoxTarifa::class, 'cotizar'])->name('cotizar');
+        });
+
         // StageLOG · operación logística (supervisor y almacén).
         Route::prefix('log')->name('log.')->group(function () {
             Route::get('/torre', LogTorre::class)->name('torre');
@@ -501,6 +520,13 @@ Route::middleware([
             Route::post('/servicios/solicitudes', [CliServicios::class, 'solicitar'])->name('servicios.solicitudes.store');
 
             // CLI-14 Libreta
+            // Mi casillero (StageBOX)
+            Route::get('/casillero', [CliCasillero::class, 'show'])->name('casillero.show');
+            Route::post('/casillero', [CliCasillero::class, 'abrir'])->name('casillero.abrir');
+            Route::get('/casillero/prealertas', [CliCasillero::class, 'prealertas'])->name('casillero.prealertas.index');
+            Route::post('/casillero/prealertas', [CliCasillero::class, 'prealertar'])->name('casillero.prealertas.store');
+            Route::post('/casillero/prealertas/{prealerta}', [CliCasillero::class, 'editar'])->whereNumber('prealerta')->name('casillero.prealertas.update');
+            Route::delete('/casillero/prealertas/{prealerta}', [CliCasillero::class, 'anular'])->whereNumber('prealerta')->name('casillero.prealertas.destroy');
             Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');
             Route::post('/direcciones', [CliLibreta::class, 'crearDireccion'])->name('direcciones.store');
             Route::patch('/direcciones/{direccion}', [CliLibreta::class, 'editarDireccion'])->whereNumber('direccion')->name('direcciones.update');

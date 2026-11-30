@@ -1,0 +1,1707 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "StageBOX API",
+        "version": "0.0.1",
+        "description": "Casillero internacional Miami \u2192 Bolivia: casilleros de los clientes (BOX1234), tarifas en USD y tipo de cambio, recepci\u00f3n en Miami, embarques, llegada, cobro y entrega, env\u00edos al interior.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` \u2192 token Bearer.\n- Tarifa en USD por kg cobrable (real o mayor entre real y volum\u00e9trico, con redondeo y m\u00ednimo); el cobro y la factura son en Bs con el tipo de cambio vigente.\n- El cliente abre su casillero y carga sus prealertas desde StageCLI (`/cli/casillero`).\n- Errores de validaci\u00f3n: 422 con `errors` por campo, en espa\u00f1ol."
+    },
+    "servers": [
+        {
+            "url": "http://courier-saas.test:8000/api"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Autenticaci\u00f3n",
+            "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
+        },
+        {
+            "name": "BOX-06 Casilleros"
+        },
+        {
+            "name": "BOX-07 Tarifas y cambio"
+        }
+    ],
+    "security": [
+        {
+            "bearer": []
+        }
+    ],
+    "paths": {
+        "/login": {
+            "post": {
+                "operationId": "tenant.login",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "dispositivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "App del mensajero: identificador del celular. La sesi\u00f3n queda atada a \u00e9l (revocarlo la cierra).",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "description": "ADM-04: principal + adicionales (los permisos son la uni\u00f3n de todos).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "debe_cambiar_password": {
+                                                    "type": "boolean"
+                                                },
+                                                "permisos": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "permisos_por_sucursal": {
+                                                    "type": "object",
+                                                    "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                },
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "email",
+                                                "role",
+                                                "roles",
+                                                "debe_cambiar_password",
+                                                "permisos",
+                                                "permisos_por_sucursal",
+                                                "sucursales"
+                                            ]
+                                        },
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/logout": {
+            "post": {
+                "operationId": "tenant.logout",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Sesi\u00f3n cerrada."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "operationId": "tenant.me",
+                "tags": [
+                    "Autenticaci\u00f3n"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        },
+                                        "role": {
+                                            "type": "string"
+                                        },
+                                        "roles": {
+                                            "type": "array",
+                                            "description": "ADM-04: principal + adicionales (los permisos son la uni\u00f3n de todos).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "debe_cambiar_password": {
+                                            "type": "boolean"
+                                        },
+                                        "permisos": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "description": "ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan men\u00fas con esto).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "permisos_por_sucursal": {
+                                            "type": "object",
+                                            "description": "Roles por sucursal: los permisos que valen solo en algunas sucursales \u2192 ids de esas sucursales\n(ej. `{\"caja.gestionar\": [2]}`; `{}` si no tiene). Para esas pantallas la app pide (o fija) la\nsucursal y manda `sucursal_id`.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "sucursales": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "abreviatura": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "abreviatura",
+                                                    "nombre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "email",
+                                        "role",
+                                        "roles",
+                                        "debe_cambiar_password",
+                                        "permisos",
+                                        "permisos_por_sucursal",
+                                        "sucursales"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/casilleros": {
+            "get": {
+                "operationId": "tenant.box.casilleros.index",
+                "tags": [
+                    "BOX-06 Casilleros"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "C\u00f3digo BOX, nombre, CI/NIT o celular.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "ACTIVO o SUSPENDIDO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ciudad_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "celular": {
+                                                                "type": "string"
+                                                            },
+                                                            "documento": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "celular",
+                                                            "documento"
+                                                        ]
+                                                    },
+                                                    "ciudad": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre"
+                                                        ]
+                                                    },
+                                                    "tarifa": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "modalidad": {
+                                                                "type": "string"
+                                                            },
+                                                            "usd_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "cobrable": {
+                                                                "type": "string"
+                                                            },
+                                                            "redondeo_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "minimo_usd": {
+                                                                "type": "number"
+                                                            },
+                                                            "activa": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "modalidad",
+                                                            "usd_kg",
+                                                            "cobrable",
+                                                            "redondeo_kg",
+                                                            "minimo_usd",
+                                                            "activa"
+                                                        ]
+                                                    },
+                                                    "paquetes_mes": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    },
+                                                    "prealertas_pendientes": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "estado",
+                                                    "cliente",
+                                                    "ciudad",
+                                                    "tarifa",
+                                                    "paquetes_mes",
+                                                    "prealertas_pendientes"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.casilleros.store",
+                "summary": "Abrir un casillero: a un cliente existente o creando el cliente (persona)",
+                "tags": [
+                    "BOX-06 Casilleros"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "cliente": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string",
+                                                "maxLength": 150
+                                            },
+                                            "documento": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            },
+                                            "celular": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            },
+                                            "email": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "email",
+                                                "maxLength": 150
+                                            }
+                                        }
+                                    },
+                                    "ciudad_id": {
+                                        "type": "integer",
+                                        "description": "Ciudad de entrega en Bolivia."
+                                    },
+                                    "tarifa_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Sin tarifa: la a\u00e9rea activa m\u00e1s barata."
+                                    }
+                                },
+                                "required": [
+                                    "ciudad_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "celular",
+                                                        "documento"
+                                                    ]
+                                                },
+                                                "ciudad": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "tarifa": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "modalidad": {
+                                                            "type": "string"
+                                                        },
+                                                        "usd_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "cobrable": {
+                                                            "type": "string"
+                                                        },
+                                                        "redondeo_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "minimo_usd": {
+                                                            "type": "number"
+                                                        },
+                                                        "activa": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "modalidad",
+                                                        "usd_kg",
+                                                        "cobrable",
+                                                        "redondeo_kg",
+                                                        "minimo_usd",
+                                                        "activa"
+                                                    ]
+                                                },
+                                                "paquetes_mes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "prealertas_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "direccion_de_compra": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "direccion": {
+                                                            "type": "string"
+                                                        },
+                                                        "telefono": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "indicacion": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nombre",
+                                                        "direccion",
+                                                        "telefono",
+                                                        "indicacion"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "cliente",
+                                                "ciudad",
+                                                "tarifa",
+                                                "paquetes_mes",
+                                                "prealertas_pendientes",
+                                                "direccion_de_compra"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/casilleros/{casillero}": {
+            "get": {
+                "operationId": "tenant.box.casilleros.show",
+                "summary": "Con la direcci\u00f3n de compra y sus prealertas",
+                "tags": [
+                    "BOX-06 Casilleros"
+                ],
+                "parameters": [
+                    {
+                        "name": "casillero",
+                        "in": "path",
+                        "required": true,
+                        "description": "The casillero ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tenant.box.casilleros.update",
+                "summary": "Cambiar ciudad de entrega, tarifa o estado (suspender / reactivar)",
+                "tags": [
+                    "BOX-06 Casilleros"
+                ],
+                "parameters": [
+                    {
+                        "name": "casillero",
+                        "in": "path",
+                        "required": true,
+                        "description": "The casillero ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ciudad_id": {
+                                        "type": "integer"
+                                    },
+                                    "tarifa_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ACTIVO",
+                                            "SUSPENDIDO"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "celular",
+                                                        "documento"
+                                                    ]
+                                                },
+                                                "ciudad": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "tarifa": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "modalidad": {
+                                                            "type": "string"
+                                                        },
+                                                        "usd_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "cobrable": {
+                                                            "type": "string"
+                                                        },
+                                                        "redondeo_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "minimo_usd": {
+                                                            "type": "number"
+                                                        },
+                                                        "activa": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "modalidad",
+                                                        "usd_kg",
+                                                        "cobrable",
+                                                        "redondeo_kg",
+                                                        "minimo_usd",
+                                                        "activa"
+                                                    ]
+                                                },
+                                                "paquetes_mes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "prealertas_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "direccion_de_compra": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "direccion": {
+                                                            "type": "string"
+                                                        },
+                                                        "telefono": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "indicacion": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nombre",
+                                                        "direccion",
+                                                        "telefono",
+                                                        "indicacion"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "cliente",
+                                                "ciudad",
+                                                "tarifa",
+                                                "paquetes_mes",
+                                                "prealertas_pendientes",
+                                                "direccion_de_compra"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/tarifas": {
+            "get": {
+                "operationId": "tenant.box.tarifas.index",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tarifas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "modalidad": {
+                                                                "type": "string"
+                                                            },
+                                                            "usd_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "cobrable": {
+                                                                "type": "string"
+                                                            },
+                                                            "redondeo_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "minimo_usd": {
+                                                                "type": "number"
+                                                            },
+                                                            "activa": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "modalidad",
+                                                            "usd_kg",
+                                                            "cobrable",
+                                                            "redondeo_kg",
+                                                            "minimo_usd",
+                                                            "activa"
+                                                        ]
+                                                    }
+                                                },
+                                                "tipo_cambio": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "tarifas",
+                                                "tipo_cambio"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.tarifas.store",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                    },
+                                    "modalidad": {
+                                        "type": "string",
+                                        "enum": [
+                                            "AEREO",
+                                            "MARITIMO",
+                                            "EQUIPAJE"
+                                        ]
+                                    },
+                                    "usd_kg": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 10000
+                                    },
+                                    "cobrable": {
+                                        "type": "string",
+                                        "enum": [
+                                            "REAL",
+                                            "MAYOR_REAL_VOL"
+                                        ]
+                                    },
+                                    "redondeo_kg": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 10
+                                    },
+                                    "minimo_usd": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    },
+                                    "activa": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "modalidad",
+                                    "usd_kg"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "usd_kg": {
+                                                    "type": "number"
+                                                },
+                                                "cobrable": {
+                                                    "type": "string"
+                                                },
+                                                "redondeo_kg": {
+                                                    "type": "number"
+                                                },
+                                                "minimo_usd": {
+                                                    "type": "number"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "modalidad",
+                                                "usd_kg",
+                                                "cobrable",
+                                                "redondeo_kg",
+                                                "minimo_usd",
+                                                "activa"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/tarifas/{tarifa}": {
+            "patch": {
+                "operationId": "tenant.box.tarifas.update",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "parameters": [
+                    {
+                        "name": "tarifa",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tarifa ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                    },
+                                    "modalidad": {
+                                        "type": "string",
+                                        "enum": [
+                                            "AEREO",
+                                            "MARITIMO",
+                                            "EQUIPAJE"
+                                        ]
+                                    },
+                                    "usd_kg": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 10000
+                                    },
+                                    "cobrable": {
+                                        "type": "string",
+                                        "enum": [
+                                            "REAL",
+                                            "MAYOR_REAL_VOL"
+                                        ]
+                                    },
+                                    "redondeo_kg": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 10
+                                    },
+                                    "minimo_usd": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    },
+                                    "activa": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "modalidad": {
+                                                    "type": "string"
+                                                },
+                                                "usd_kg": {
+                                                    "type": "number"
+                                                },
+                                                "cobrable": {
+                                                    "type": "string"
+                                                },
+                                                "redondeo_kg": {
+                                                    "type": "number"
+                                                },
+                                                "minimo_usd": {
+                                                    "type": "number"
+                                                },
+                                                "activa": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "nombre",
+                                                "modalidad",
+                                                "usd_kg",
+                                                "cobrable",
+                                                "redondeo_kg",
+                                                "minimo_usd",
+                                                "activa"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/tipo-cambio": {
+            "get": {
+                "operationId": "tenant.box.tipo-cambio.index",
+                "summary": "Historial de los \u00faltimos 30 tipos de cambio y el vigente",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "vigente": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "historial": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "usd_bs": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "usd_bs"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "vigente",
+                                                "historial"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.tipo-cambio.store",
+                "summary": "Cargar (o corregir) el tipo de cambio de un d\u00eda (por defecto, hoy)",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "usd_bs": {
+                                        "type": "number",
+                                        "minimum": 0.1,
+                                        "maximum": 1000
+                                    }
+                                },
+                                "required": [
+                                    "usd_bs"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "usd_bs": {
+                                                    "type": "number"
+                                                },
+                                                "vigente": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "fecha",
+                                                "usd_bs",
+                                                "vigente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/cotizar": {
+            "post": {
+                "operationId": "tenant.box.cotizar",
+                "summary": "Peso cobrable e importe en USD y Bs de un paquete",
+                "tags": [
+                    "BOX-07 Tarifas y cambio"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "peso_kg": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 1000
+                                    },
+                                    "largo_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "ancho_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "alto_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "tarifa_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "peso_kg",
+                                    "tarifa_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_real_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_volumetrico_kg": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "peso_cobrable_kg": {
+                                                    "type": "number"
+                                                },
+                                                "usd_kg": {
+                                                    "type": "number"
+                                                },
+                                                "importe_usd": {
+                                                    "type": "number"
+                                                },
+                                                "tipo_cambio": {
+                                                    "type": "null"
+                                                },
+                                                "importe_bs": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_real_kg",
+                                                "peso_volumetrico_kg",
+                                                "peso_cobrable_kg",
+                                                "usd_kg",
+                                                "importe_usd",
+                                                "tipo_cambio",
+                                                "importe_bs"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/shipments/{guia}/label": {
+            "get": {
+                "operationId": "tenant.shipments.label",
+                "summary": "Etiqueta PDF (T21) -- generada en cola (GenerateGuiaLabel) al crear la\ngu\u00eda. 202 mientras todav\u00eda no est\u00e1 lista en vez de 404: la gu\u00eda existe,\nel PDF solo est\u00e1 en camino",
+                "tags": [
+                    "Guia"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "description": "The guia ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "La etiqueta todav\u00eda se est\u00e1 generando."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearer": {
+                "type": "http",
+                "description": "Token de POST /api/login (Sanctum).",
+                "scheme": "bearer"
+            }
+        },
+        "responses": {
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthenticationException": {
+                "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -54,6 +54,13 @@ class ParametrosEmpresa
             'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],
             'comision_minima' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:99999'], 'descripcion' => 'Comisión mínima por guía (Bs).'],
         ],
+        // StageBOX: dirección del warehouse de Miami, peso volumétrico y prefijo del casillero.
+        'box' => [
+            'direccion_warehouse' => ['default' => '8400 NW 25th St, Doral, FL 33122, USA', 'reglas' => ['required', 'string', 'max:255'], 'descripcion' => 'Dirección del warehouse de Miami que el cliente usa al comprar (va con su nombre y su código BOX).'],
+            'telefono_warehouse' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:30'], 'descripcion' => 'Teléfono del warehouse para la dirección de compra.'],
+            'factor_volumetrico' => ['default' => 5000, 'reglas' => ['required', 'integer', 'min:1000', 'max:10000'], 'descripcion' => 'Divisor del peso volumétrico (largo × ancho × alto en cm / factor = kg).'],
+            'prefijo_casillero' => ['default' => 'BOX', 'reglas' => ['required', 'regex:/^[A-Z]{2,5}$/'], 'descripcion' => 'Prefijo del código de casillero (BOX1234).'],
+        ],
         // StageAIR: prefijo de las AWB de la empresa y almacenaje en el aeropuerto de destino.
         'aereo' => [
             'awb_prefijo' => ['default' => '930', 'reglas' => ['required', 'regex:/^\d{3}$/'], 'descripcion' => 'Prefijo de 3 dígitos de las AWB (930-12345675).'],

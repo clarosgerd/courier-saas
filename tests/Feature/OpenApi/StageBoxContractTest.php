@@ -1,0 +1,33 @@
+<?php
+
+namespace Tests\Feature\OpenApi;
+
+use Dedoc\Scramble\Generator;
+use Dedoc\Scramble\Scramble;
+use Tests\TestCase;
+
+/** Contrato OpenAPI de StageBOX (`storage/openapi/stagebox-api.json`): el casillero internacional. */
+class StageBoxContractTest extends TestCase
+{
+    private static ?array $documento = null;
+
+    private function documento(): array
+    {
+        ini_set('memory_limit', '512M');
+
+        return self::$documento ??= app(Generator::class)(Scramble::getGeneratorConfig('stagebox'));
+    }
+
+    public function test_rutas_de_stagebox(): void
+    {
+        $paths = array_keys($this->documento()['paths']);
+
+        foreach (['/login', '/me', '/box/casilleros', '/box/casilleros/{casillero}', '/box/tarifas', '/box/tarifas/{tarifa}', '/box/tipo-cambio', '/box/cotizar'] as $esperado) {
+            $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageBOX");
+        }
+        foreach ($paths as $path) {
+            $this->assertDoesNotMatchRegularExpression('#^/(cli|log/|admin|mensajero|merchant|mostrador|air)#', $path, "{$path} no es de StageBOX");
+        }
+        $this->assertSame([['bearer' => []]], $this->documento()['security']);
+    }
+}

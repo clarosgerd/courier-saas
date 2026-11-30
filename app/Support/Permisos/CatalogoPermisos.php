@@ -24,6 +24,7 @@ class CatalogoPermisos
         'ADMIN' => 'StageADMIN · gestión de la empresa',
         'CLI' => 'StageCLI · portal del cliente y API de comercios',
         'AIR' => 'StageAIR · carga aérea',
+        'BOX' => 'StageBOX · casillero internacional',
     ];
 
     /** @var array<string, array{modulo: string, descripcion: string, rutas: list<string>}> */
@@ -56,6 +57,8 @@ class CatalogoPermisos
         'aire.llegadas' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Llegadas: arribo del vuelo y recepción por lectura con faltantes.', 'rutas' => ['tenant.air.llegadas.*']],
         'aire.entregar' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Entrega en aeropuerto: almacenaje, cobro y CI, foto y firma de quien retira.', 'rutas' => ['tenant.air.entregas.*']],
         'aire.interlinea' => ['modulo' => 'AIR', 'descripcion' => 'StageAIR · Interlínea: aprobar convenios con couriers y entregar sus sacas en destino.', 'rutas' => ['tenant.air.interlinea.*']],
+        'box.casilleros' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Casilleros de los clientes (código BOX, ciudad de entrega, tarifa, estado).', 'rutas' => ['tenant.box.casilleros.*']],
+        'box.tarifas' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Tarifas en USD, tipo de cambio diario y cotizador.', 'rutas' => ['tenant.box.tarifas.*', 'tenant.box.tipo-cambio.*', 'tenant.box.cotizar']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -105,6 +108,7 @@ class CatalogoPermisos
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
+        'operador_box' => ['box.casilleros', 'box.tarifas'],
         'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar', 'aire.uld', 'aire.cerrar', 'aire.llegadas', 'aire.entregar', 'aire.interlinea'],
     ];
 
@@ -118,6 +122,7 @@ class CatalogoPermisos
         'cajero' => ['Cajero', 'Cobros, arqueos y liquidaciones.'],
         'mensajero' => ['Mensajero', 'Recojos y entregas desde la app.'],
         'agente_aereo' => ['Agente de carga aérea', 'StageAIR: aceptación de AWB, inspección, vuelos y llegadas.'],
+        'operador_box' => ['Operador de casillero', 'StageBOX: casilleros, recepción en Miami, embarques, llegada y entrega.'],
         'merchant' => ['Comercio', 'Cliente e-commerce: carga sus envíos por portal o API.'],
         'cliente' => ['Cliente', 'Usuario del portal StageCLI (persona o empleado de un cliente corporativo).'],
     ];

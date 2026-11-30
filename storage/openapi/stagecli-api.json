@@ -49,6 +49,9 @@
         },
         {
             "name": "CLI-19 Alta de servicio"
+        },
+        {
+            "name": "CLI-19 Mi casillero"
         }
     ],
     "security": [
@@ -14636,6 +14639,633 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero": {
+            "get": {
+                "operationId": "tenant.cli.casillero.show",
+                "summary": "Mi casillero (`data` null si todav\u00eda no abr\u00ed uno), con la direcci\u00f3n de compra, la tarifa y el tipo de cambio",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.cli.casillero.abrir",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ciudad_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "ciudad_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "celular",
+                                                        "documento"
+                                                    ]
+                                                },
+                                                "ciudad": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre"
+                                                    ]
+                                                },
+                                                "tarifa": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "modalidad": {
+                                                            "type": "string"
+                                                        },
+                                                        "usd_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "cobrable": {
+                                                            "type": "string"
+                                                        },
+                                                        "redondeo_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "minimo_usd": {
+                                                            "type": "number"
+                                                        },
+                                                        "activa": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "modalidad",
+                                                        "usd_kg",
+                                                        "cobrable",
+                                                        "redondeo_kg",
+                                                        "minimo_usd",
+                                                        "activa"
+                                                    ]
+                                                },
+                                                "paquetes_mes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "prealertas_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "direccion_de_compra": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "direccion": {
+                                                            "type": "string"
+                                                        },
+                                                        "telefono": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "indicacion": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "nombre",
+                                                        "direccion",
+                                                        "telefono",
+                                                        "indicacion"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "cliente",
+                                                "ciudad",
+                                                "tarifa",
+                                                "paquetes_mes",
+                                                "prealertas_pendientes",
+                                                "direccion_de_compra"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/prealertas": {
+            "get": {
+                "operationId": "tenant.cli.casillero.prealertas.index",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tienda": {
+                                                        "type": "string"
+                                                    },
+                                                    "tracking": {
+                                                        "type": "string"
+                                                    },
+                                                    "contenido": {
+                                                        "type": "string"
+                                                    },
+                                                    "valor_usd": {
+                                                        "type": "number"
+                                                    },
+                                                    "categoria": {
+                                                        "type": "string"
+                                                    },
+                                                    "tiene_factura": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "creada_en": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tienda",
+                                                    "tracking",
+                                                    "contenido",
+                                                    "valor_usd",
+                                                    "categoria",
+                                                    "tiene_factura",
+                                                    "estado",
+                                                    "guia_id",
+                                                    "creada_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.cli.casillero.prealertas.store",
+                "summary": "Cargar una prealerta (multipart si va la factura)",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tienda": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                    },
+                                    "tracking": {
+                                        "type": "string",
+                                        "description": "Tracking de la tienda o del transportista en EE. UU.",
+                                        "minLength": 6,
+                                        "maxLength": 60
+                                    },
+                                    "contenido": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "valor_usd": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    },
+                                    "categoria": {
+                                        "type": "string",
+                                        "enum": [
+                                            "GENERAL",
+                                            "ELECTRONICOS",
+                                            "ROPA",
+                                            "COSMETICOS",
+                                            "LIBROS",
+                                            "REPUESTOS",
+                                            "SUPLEMENTOS"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "tienda",
+                                    "tracking",
+                                    "contenido",
+                                    "valor_usd"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tienda": {
+                                                    "type": "string"
+                                                },
+                                                "tracking": {
+                                                    "type": "string"
+                                                },
+                                                "contenido": {
+                                                    "type": "string"
+                                                },
+                                                "valor_usd": {
+                                                    "type": "number"
+                                                },
+                                                "categoria": {
+                                                    "type": "string"
+                                                },
+                                                "tiene_factura": {
+                                                    "type": "boolean"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "guia_id": {
+                                                    "type": "string"
+                                                },
+                                                "creada_en": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tienda",
+                                                "tracking",
+                                                "contenido",
+                                                "valor_usd",
+                                                "categoria",
+                                                "tiene_factura",
+                                                "estado",
+                                                "guia_id",
+                                                "creada_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/prealertas/{prealerta}": {
+            "post": {
+                "operationId": "tenant.cli.casillero.prealertas.update",
+                "summary": "Corregir una prealerta mientras el paquete no lleg\u00f3",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "prealerta",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tienda": {
+                                        "type": "string",
+                                        "maxLength": 80
+                                    },
+                                    "tracking": {
+                                        "type": "string",
+                                        "description": "Tracking de la tienda o del transportista en EE. UU.",
+                                        "minLength": 6,
+                                        "maxLength": 60
+                                    },
+                                    "contenido": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "valor_usd": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    },
+                                    "categoria": {
+                                        "type": "string",
+                                        "enum": [
+                                            "GENERAL",
+                                            "ELECTRONICOS",
+                                            "ROPA",
+                                            "COSMETICOS",
+                                            "LIBROS",
+                                            "REPUESTOS",
+                                            "SUPLEMENTOS"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tienda": {
+                                                    "type": "string"
+                                                },
+                                                "tracking": {
+                                                    "type": "string"
+                                                },
+                                                "contenido": {
+                                                    "type": "string"
+                                                },
+                                                "valor_usd": {
+                                                    "type": "number"
+                                                },
+                                                "categoria": {
+                                                    "type": "string"
+                                                },
+                                                "tiene_factura": {
+                                                    "type": "boolean"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "guia_id": {
+                                                    "type": "string"
+                                                },
+                                                "creada_en": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tienda",
+                                                "tracking",
+                                                "contenido",
+                                                "valor_usd",
+                                                "categoria",
+                                                "tiene_factura",
+                                                "estado",
+                                                "guia_id",
+                                                "creada_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.cli.casillero.prealertas.destroy",
+                "tags": [
+                    "CLI-19 Mi casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "prealerta",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "const": "ANULADA"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "estado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

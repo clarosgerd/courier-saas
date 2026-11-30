@@ -19,7 +19,7 @@ class UsuariosApiTest extends StageAdminTestCase
         $admin = $this->token('admin@sa-usu.test');
 
         $this->como($admin)->getJson("{$this->base}/admin/roles")->assertOk()
-            ->assertJsonCount(6, 'data')->assertJsonPath('data.4.codigo', 'mensajero')->assertJsonPath('data.5.codigo', 'agente_aereo');
+            ->assertJsonCount(7, 'data')->assertJsonPath('data.4.codigo', 'mensajero')->assertJsonPath('data.5.codigo', 'agente_aereo')->assertJsonPath('data.6.codigo', 'operador_box');
 
         $invitado = $this->como($admin)->postJson("{$this->base}/admin/usuarios", [
             'name' => 'Rosa Cajera', 'email' => 'Rosa@SA-usu.test', 'role' => 'cajero', 'sucursal_ids' => [$sucursal],
