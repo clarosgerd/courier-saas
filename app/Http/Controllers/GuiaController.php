@@ -17,18 +17,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 /** Fase 2b del plan de migración a STAGE-CARGO -- reemplaza ShipmentController. */
 class GuiaController extends Controller
 {
-    public function index(): View
-    {
-        $guias = Guia::with('courier', 'ciudadOrigen', 'ciudadDestino')->latest()->get();
-
-        return view('shipments.index', ['guias' => $guias]);
-    }
-
     public function apiIndex(): JsonResponse
     {
         $guias = Guia::with('courier:id,name', 'ciudadOrigen:id,nombre', 'ciudadDestino:id,nombre')->latest()->get();

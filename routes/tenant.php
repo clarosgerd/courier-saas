@@ -144,7 +144,6 @@ Route::middleware([
         });
     });
 
-    Route::get('/shipments', [GuiaController::class, 'index'])->name('shipments.index');
 });
 
 // API de la empresa courier (login + endpoints protegidos) -- stateless, por eso 'api'

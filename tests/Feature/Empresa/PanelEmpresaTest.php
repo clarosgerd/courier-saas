@@ -50,6 +50,12 @@ class PanelEmpresaTest extends TestCase
         return User::where('email', 'ana@panel.test')->firstOrFail();
     }
 
+    public function test_no_hay_listado_web_publico_de_guias(): void
+    {
+        // La vieja página /shipments listaba todas las guías sin pedir login: ya no existe (se ven por la API).
+        $this->get(self::HOST.'/shipments')->assertNotFound();
+    }
+
     public function test_sin_sesion_el_panel_manda_al_login_de_la_empresa_no_al_de_stageback(): void
     {
         $this->get(self::HOST.'/panel')->assertRedirect(self::HOST.'/login');
