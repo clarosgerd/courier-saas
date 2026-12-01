@@ -273,6 +273,10 @@ class ExportarPostmanCommand extends Command
         // Subida de archivo: multipart, no JSON.
         $archivos = [
             '/admin/empresa/logo' => [['key' => 'logo', 'type' => 'file', 'src' => '', 'description' => 'PNG, JPG o WEBP, hasta 1 MB.']],
+            '/admin/marca/archivos/{tipo}' => [['key' => 'archivo', 'type' => 'file', 'src' => '', 'description' => 'PNG o WEBP (fondo del ingreso también JPG); isotipo cuadrado de 512 px o más.']],
+            '/admin/sitio/banners' => [['key' => 'titulo', 'type' => 'text', 'value' => 'Envíos navideños'], ['key' => 'imagen', 'type' => 'file', 'src' => '', 'description' => 'PNG, JPG o WEBP, hasta 4 MB.'],
+                ['key' => 'boton_texto', 'type' => 'text', 'value' => 'Cotizar'], ['key' => 'boton_enlace', 'type' => 'text', 'value' => '/cotizar']],
+            '/admin/sitio/portada' => [['key' => 'imagen', 'type' => 'file', 'src' => '', 'description' => 'Imagen de fondo de la portada (PNG, JPG o WEBP, hasta 4 MB).']],
             '/cli/cargas-masivas' => [['key' => 'archivo', 'type' => 'file', 'src' => '', 'description' => 'La plantilla completa (XLSX o CSV).'],
                 ['key' => 'servicio_id', 'type' => 'text', 'value' => '1', 'description' => 'Servicio para las filas que no lo indican.']],
             '/cli/reclamos' => [['key' => 'guia_id', 'type' => 'text', 'value' => '', 'description' => 'La guía (de GET /cli/envios).'],

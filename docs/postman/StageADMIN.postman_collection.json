@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "3c46f071-bad1-4c08-8c51-47d20979de3c",
+        "_postman_id": "24402ca1-dc59-43b8-bae2-3a47e83182de",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -6920,7 +6920,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_130",
+                    "name": "StageAdmin · Almacen · GuardarZona_153",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6966,7 +6966,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_131",
+                    "name": "StageAdmin · Almacen · GuardarZona_154",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -7577,6 +7577,839 @@
                                 }
                             },
                             "raw": "{\n    \"receptor_nombre\": \"Pedro Mamani\",\n    \"receptor_doc\": \"998877\",\n    \"piezas\": [\n        \"EMP-00000001-1/1\"\n    ],\n    \"cobro\": {\n        \"medio\": \"EFECTIVO\",\n        \"recibido\": 50\n    },\n    \"enviar_constancia\": true\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-22 Sitio web",
+            "item": [
+                {
+                    "name": "Sitio · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"titulo\": \"Titulo\",\n    \"eslogan\": \"Eslogan\",\n    \"telefono\": \"70000000\",\n    \"whatsapp\": \"Whatsapp\",\n    \"email_contacto\": \"usuario@empresa.test\",\n    \"direccion\": \"Direccion\",\n    \"dominio_propio\": \"Dominio propio\",\n    \"publicado\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Portada",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/portada",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "portada"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "imagen",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Imagen de fondo de la portada (PNG, JPG o WEBP, hasta 4 MB)."
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Dominio · Verificar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/dominio/verificar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "dominio",
+                                "verificar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Banners · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/banners",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "banners"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Banners · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/banners",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "banners"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "titulo",
+                                    "type": "text",
+                                    "value": "Envíos navideños"
+                                },
+                                {
+                                    "key": "imagen",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "PNG, JPG o WEBP, hasta 4 MB."
+                                },
+                                {
+                                    "key": "boton_texto",
+                                    "type": "text",
+                                    "value": "Cotizar"
+                                },
+                                {
+                                    "key": "boton_enlace",
+                                    "type": "text",
+                                    "value": "/cotizar"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Banners · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/banners/:banner",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "banners",
+                                ":banner"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "banner",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"titulo\": \"Titulo\",\n    \"texto\": \"Texto\",\n    \"boton_texto\": \"Boton texto\",\n    \"boton_enlace\": \"Boton enlace\",\n    \"vigente_desde\": \"2026-12-01\",\n    \"vigente_hasta\": \"2026-12-01\",\n    \"activo\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Banners · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/banners/:banner",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "banners",
+                                ":banner"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "banner",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Paginas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/paginas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "paginas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Paginas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/paginas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "paginas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"slug\": \"Slug\",\n    \"tipo\": \"NOSOTROS\",\n    \"titulo\": \"Titulo\",\n    \"contenido\": \"Contenido\",\n    \"en_menu\": true,\n    \"en_pie\": true,\n    \"publicada\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Paginas · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/paginas/:pagina",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "paginas",
+                                ":pagina"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "pagina",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"slug\": \"Slug\",\n    \"tipo\": \"NOSOTROS\",\n    \"titulo\": \"Titulo\",\n    \"contenido\": \"Contenido\",\n    \"en_menu\": true,\n    \"en_pie\": true,\n    \"publicada\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Paginas · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/paginas/:pagina",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "paginas",
+                                ":pagina"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "pagina",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Preguntas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/preguntas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "preguntas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Preguntas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/preguntas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "preguntas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"categoria\": \"Categoria\",\n    \"pregunta\": \"Pregunta\",\n    \"respuesta\": \"Respuesta\",\n    \"activa\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Preguntas · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/preguntas/:pregunta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "preguntas",
+                                ":pregunta"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "pregunta",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"categoria\": \"Categoria\",\n    \"pregunta\": \"Pregunta\",\n    \"respuesta\": \"Respuesta\",\n    \"activa\": true\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Sitio · Preguntas · Eliminar",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/preguntas/:pregunta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                "preguntas",
+                                ":pregunta"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "pregunta",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Sitio · Orden",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/sitio/:tipo/orden",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "sitio",
+                                ":tipo",
+                                "orden"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tipo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"ids\": [\n        1\n    ]\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-25 Identidad de marca",
+            "item": [
+                {
+                    "name": "Marca · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Marca · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nombre_comercial\": \"Nombre comercial\",\n    \"eslogan\": \"Eslogan\",\n    \"anio_fundacion\": 1,\n    \"historia\": \"Historia\",\n    \"color_primario\": \"Color primario\",\n    \"color_secundario\": \"Color secundario\",\n    \"color_acento\": \"Color acento\",\n    \"tipografia\": \"INTER\",\n    \"estilo_bordes\": \"RECTO\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Marca · Contraste",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca/contraste?color=Color",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca",
+                                "contraste"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "color",
+                                    "value": "Color",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Marca · Archivos",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca/archivos/:tipo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca",
+                                "archivos",
+                                ":tipo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "tipo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "archivo",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "PNG o WEBP (fondo del ingreso también JPG); isotipo cuadrado de 512 px o más."
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Marca · Publicar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca/publicar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca",
+                                "publicar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Marca · Restaurar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/marca/restaurar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "marca",
+                                "restaurar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"version_id\": 1\n}"
                         }
                     }
                 }

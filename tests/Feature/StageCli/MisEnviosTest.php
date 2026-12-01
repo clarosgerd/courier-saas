@@ -70,7 +70,9 @@ class MisEnviosTest extends StageCliTestCase
             ->assertJsonPath('data.acciones.anular', false)->assertJsonPath('data.acciones.constancia', true)
             ->assertJsonPath('data.importes.total', 40)->json('data.timeline');
         $titulos = array_column($d, 'titulo');
-        $this->assertSame('Por recoger', $titulos[0]);
+        // "Por recoger" lo graba la base con su hora real (`fn_confirmar_preguia`) y el test fija la hora de la app:
+        // según a qué hora corra, puede quedar antes o después de los demás. Se verifica que esté, no su lugar.
+        $this->assertContains('Por recoger', $titulos);
         $this->assertContains('Entregado', $titulos);
         $this->assertNotContains('Registrado', $titulos); // PRE no es público
         $this->como($this->token)->get("{$l}/{$entregada}/constancia")->assertOk()->assertHeader('Content-Type', 'application/pdf');

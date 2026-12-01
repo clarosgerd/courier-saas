@@ -52,6 +52,7 @@ use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
 use App\Http\Controllers\StageAdmin\HorarioEspecialController as StageAdminHorarioEspecial;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
+use App\Http\Controllers\StageAdmin\MarcaController as StageAdminMarca;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
@@ -63,6 +64,7 @@ use App\Http\Controllers\StageAdmin\ReglaExcepcionController as StageAdminReglaE
 use App\Http\Controllers\StageAdmin\ReporteController as StageAdminReporte;
 use App\Http\Controllers\StageAdmin\RolController as StageAdminRol;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
+use App\Http\Controllers\StageAdmin\SitioWebController as StageAdminSitio;
 use App\Http\Controllers\StageAdmin\SolicitudServicioController as StageAdminSolicitudServicio;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
@@ -676,6 +678,31 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::prefix('admin')->name('admin.')->group(function () {
+            // ADM-25 Identidad de marca
+            Route::get('/marca', [StageAdminMarca::class, 'show'])->name('marca.show');
+            Route::patch('/marca', [StageAdminMarca::class, 'update'])->name('marca.update');
+            Route::get('/marca/contraste', [StageAdminMarca::class, 'contraste'])->name('marca.contraste');
+            Route::post('/marca/archivos/{tipo}', [StageAdminMarca::class, 'subir'])->name('marca.archivos');
+            Route::post('/marca/publicar', [StageAdminMarca::class, 'publicar'])->name('marca.publicar');
+            Route::post('/marca/restaurar', [StageAdminMarca::class, 'restaurar'])->name('marca.restaurar');
+            // ADM-22 Sitio web
+            Route::get('/sitio', [StageAdminSitio::class, 'show'])->name('sitio.show');
+            Route::patch('/sitio', [StageAdminSitio::class, 'update'])->name('sitio.update');
+            Route::post('/sitio/portada', [StageAdminSitio::class, 'portada'])->name('sitio.portada');
+            Route::post('/sitio/dominio/verificar', [StageAdminSitio::class, 'verificarDominio'])->name('sitio.dominio.verificar');
+            Route::get('/sitio/banners', [StageAdminSitio::class, 'banners'])->name('sitio.banners.index');
+            Route::post('/sitio/banners', [StageAdminSitio::class, 'crearBanner'])->name('sitio.banners.store');
+            Route::patch('/sitio/banners/{banner}', [StageAdminSitio::class, 'editarBanner'])->whereNumber('banner')->name('sitio.banners.update');
+            Route::delete('/sitio/banners/{banner}', [StageAdminSitio::class, 'borrarBanner'])->whereNumber('banner')->name('sitio.banners.destroy');
+            Route::get('/sitio/paginas', [StageAdminSitio::class, 'paginas'])->name('sitio.paginas.index');
+            Route::post('/sitio/paginas', [StageAdminSitio::class, 'crearPagina'])->name('sitio.paginas.store');
+            Route::patch('/sitio/paginas/{pagina}', [StageAdminSitio::class, 'editarPagina'])->whereNumber('pagina')->name('sitio.paginas.update');
+            Route::delete('/sitio/paginas/{pagina}', [StageAdminSitio::class, 'borrarPagina'])->whereNumber('pagina')->name('sitio.paginas.destroy');
+            Route::get('/sitio/preguntas', [StageAdminSitio::class, 'preguntas'])->name('sitio.preguntas.index');
+            Route::post('/sitio/preguntas', [StageAdminSitio::class, 'crearPregunta'])->name('sitio.preguntas.store');
+            Route::patch('/sitio/preguntas/{pregunta}', [StageAdminSitio::class, 'editarPregunta'])->whereNumber('pregunta')->name('sitio.preguntas.update');
+            Route::delete('/sitio/preguntas/{pregunta}', [StageAdminSitio::class, 'borrarPregunta'])->whereNumber('pregunta')->name('sitio.preguntas.destroy');
+            Route::post('/sitio/{tipo}/orden', [StageAdminSitio::class, 'ordenar'])->whereIn('tipo', ['banners', 'paginas', 'preguntas'])->name('sitio.orden');
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
 
             // Zonas de reparto (polígonos GeoJSON; direcciones y guías toman su zona por trigger).

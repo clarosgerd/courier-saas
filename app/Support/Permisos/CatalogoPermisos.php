@@ -86,6 +86,8 @@ class CatalogoPermisos
         'liquidacion.aprobar' => ['modulo' => 'ADMIN', 'descripcion' => 'Aprobar liquidaciones del sistema anterior.', 'rutas' => ['tenant.settlements.approve']],
         'tablero.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Tablero gerencial y reportes (con envío programado).', 'rutas' => ['tenant.admin.tablero', 'tenant.admin.reportes.*']],
         'auditoria.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Historial de auditoría.', 'rutas' => ['tenant.audit-logs.index']],
+        'marca.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Identidad de marca: logos, colores, tipografía e historia; publicar y restaurar.', 'rutas' => ['tenant.admin.marca.*']],
+        'sitio.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Sitio web (StageWEB): dominio, portada, banners, páginas, preguntas, contacto y redes.', 'rutas' => ['tenant.admin.sitio.*']],
         'empresa.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Empresa, sucursales, almacenes, zonas, numeración, plantillas y catálogos.', 'rutas' => [
             'tenant.admin.empresa.*', 'tenant.admin.sucursales.*', 'tenant.admin.almacenes.*', 'tenant.admin.ubicaciones.*',
             'tenant.admin.zonas.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos', 'tenant.admin.puesta-en-marcha.*',

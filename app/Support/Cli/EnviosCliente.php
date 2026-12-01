@@ -161,8 +161,11 @@ class EnviosCliente
     public function timeline(Guia $g): array
     {
         $visibles = EstadoTracking::where('visible_publico', true)->pluck('codigo')->all();
-        $eventos = DB::table('evento_tracking')->where('guia_id', $g->id)->whereIn('estado', $visibles)
-            ->orderBy('ocurrido_en')->get(['estado', 'ocurrido_en', 'descripcion'])
+        // Con la misma hora, en el orden lógico de los estados (si no, dos eventos del mismo segundo salen al azar).
+        $eventos = DB::table('evento_tracking')->join('estado_tracking', 'estado_tracking.codigo', '=', 'evento_tracking.estado')
+            ->where('evento_tracking.guia_id', $g->id)->whereIn('evento_tracking.estado', $visibles)
+            ->orderBy('evento_tracking.ocurrido_en')->orderBy('estado_tracking.orden')
+            ->get(['evento_tracking.estado', 'evento_tracking.ocurrido_en', 'evento_tracking.descripcion'])
             ->unique(fn ($e) => $e->estado.substr((string) $e->ocurrido_en, 0, 16))
             ->map(fn ($e) => [
                 'fecha' => substr((string) $e->ocurrido_en, 0, 16), 'estado' => $e->estado,
