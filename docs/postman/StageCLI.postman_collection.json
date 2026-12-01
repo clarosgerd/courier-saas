@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageCLI API",
-        "_postman_id": "a1a1bdc8-cd54-475a-9b13-330159439b84",
+        "_postman_id": "c9525265-fe6e-4bb6-9484-a25c10ee906b",
         "description": "Portal del cliente del courier (CLI-01 a CLI-18): persona natural o empresa (NIT) que cotiza, registra sus envíos, sigue su recorrido y paga.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada courier en su subdominio).\n- Ingreso sin contraseña, con código por WhatsApp: `POST /cli/acceso/codigo` (persona: carnet + celular; corporativo: NIT + usuario o correo + celular) → `solicitud`; `POST /cli/acceso` con la `solicitud` y el código → token. Mandarlo como `Authorization: Bearer {token}`.\n- Registro: `POST /cli/registro` → código al celular → `POST /cli/registro/verificar` crea la cuenta y devuelve el token.\n- Códigos: valen 5 minutos, se reenvían a los 45 s (429 `REENVIO_PRONTO`), 3 intentos fallidos bloquean el celular 15 minutos (429 `OTP_BLOQUEADO`).\n- Cuenta no activa (`cliente.estado` PENDIENTE, RECHAZADO o BLOQUEADO; `acceso: LIMITADO`): solo `/cli/me`, cotizar y salir; el resto responde 403 `CLIENTE_NO_ACTIVO`.\n- Todo es del cliente de la sesión: nunca se manda un `cliente_id`.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagecli` desde `storage/openapi/stagecli-api.json`. Primero ejecutá **Ingreso y registro → Acceso · Codigo** (guarda la `solicitud`), poné en `codigo` el que llegó por WhatsApp (con el driver `log`, está en el log de Laravel) y ejecutá **Acceso**: guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -509,7 +509,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"entrega_courier\": \"RECOJO\",\n    \"sucursal_origen_id\": 1,\n    \"destinatario\": {\n        \"contacto_id\": 1,\n        \"nombre\": \"Nombre\",\n        \"celular\": \"70000000\",\n        \"documento\": \"Documento\",\n        \"empresa\": \"Empresa\",\n        \"email\": \"usuario@empresa.test\",\n        \"guardar\": true\n    },\n    \"entrega\": {\n        \"direccion_id\": 1,\n        \"direccion\": {},\n        \"guardar_direccion\": true,\n        \"sucursal_id\": 1,\n        \"ventana\": {\n            \"fecha\": \"2026-12-01\",\n            \"desde\": \"2026-12-01\",\n            \"hasta\": \"2026-12-01\"\n        }\n    },\n    \"piezas\": [\n        {\n            \"tipo_embalaje\": \"Tipo embalaje\",\n            \"peso_kg\": 10.5,\n            \"largo_cm\": 10.5,\n            \"ancho_cm\": 10.5,\n            \"alto_cm\": 10.5,\n            \"descripcion\": \"Descripcion\"\n        }\n    ],\n    \"servicio_id\": 1,\n    \"monto_cod\": 10.5,\n    \"permite_cambios\": true,\n    \"pago\": {\n        \"medio\": \"QR\"\n    },\n    \"imprime_mensajero\": true\n}"
+                            "raw": "{\n    \"entrega_courier\": \"RECOJO\",\n    \"sucursal_origen_id\": 1,\n    \"destinatario\": {\n        \"contacto_id\": 1,\n        \"nombre\": \"Nombre\",\n        \"celular\": \"70000000\",\n        \"documento\": \"Documento\",\n        \"empresa\": \"Empresa\",\n        \"email\": \"usuario@empresa.test\",\n        \"guardar\": true\n    },\n    \"entrega\": {\n        \"direccion_id\": 1,\n        \"direccion\": {},\n        \"guardar_direccion\": true,\n        \"sucursal_id\": 1,\n        \"ventana\": {\n            \"fecha\": \"2026-12-01\",\n            \"desde\": \"2026-12-01\",\n            \"hasta\": \"2026-12-01\"\n        }\n    },\n    \"piezas\": [\n        {\n            \"tipo_embalaje\": \"Tipo embalaje\",\n            \"peso_kg\": 10.5,\n            \"largo_cm\": 10.5,\n            \"ancho_cm\": 10.5,\n            \"alto_cm\": 10.5,\n            \"descripcion\": \"Descripcion\"\n        }\n    ],\n    \"servicio_id\": 1,\n    \"monto_cod\": 10.5,\n    \"permite_cambios\": true,\n    \"pago\": {\n        \"medio\": \"QR\",\n        \"cupon\": \"Cupon\"\n    },\n    \"imprime_mensajero\": true\n}"
                         }
                     }
                 },
@@ -2233,6 +2233,75 @@
                             "query": []
                         },
                         "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "CLI-15 Pagos, facturas y estado de cuenta",
+            "item": [
+                {
+                    "name": "Cupones · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cupones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cupones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cupones · Validar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/cli/cupones/validar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "cli",
+                                "cupones",
+                                "validar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\",\n    \"importe\": 10.5,\n    \"servicio_id\": 1,\n    \"peso_kg\": 10.5\n}"
+                        }
                     }
                 }
             ]

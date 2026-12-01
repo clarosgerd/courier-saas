@@ -45,6 +45,7 @@ use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\ComunicadoController as StageAdminComunicado;
 use App\Http\Controllers\StageAdmin\CuentaCorrienteController as StageAdminCuentaCorriente;
+use App\Http\Controllers\StageAdmin\CuponController as StageAdminCupon;
 use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositivo;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
@@ -80,6 +81,7 @@ use App\Http\Controllers\StageCli\CasilleroController as CliCasillero;
 use App\Http\Controllers\StageCli\CatalogoController as CliCatalogo;
 use App\Http\Controllers\StageCli\CotizadorController as CliCotizador;
 use App\Http\Controllers\StageCli\CuentaController as CliCuenta;
+use App\Http\Controllers\StageCli\CuponController as CliCupon;
 use App\Http\Controllers\StageCli\DevolucionController as CliDevolucion;
 use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
 use App\Http\Controllers\StageCli\IntegracionesController as CliIntegraciones;
@@ -552,6 +554,8 @@ Route::middleware([
             Route::get('/estado-cuenta', [CliCuenta::class, 'estado'])->name('estado-cuenta');
             Route::post('/estado-cuenta/qr', [CliCuenta::class, 'pagarSaldo'])->name('estado-cuenta.qr.nuevo');
             Route::get('/estado-cuenta/qr', [CliCuenta::class, 'qrSaldo'])->name('estado-cuenta.qr');
+            Route::get('/cupones', [CliCupon::class, 'index'])->name('cupones.index');
+            Route::post('/cupones/validar', [CliCupon::class, 'validar'])->name('cupones.validar');
 
             // CLI-18 Perfil, usuarios, notificaciones y sesiones
             Route::get('/perfil', [CliPerfil::class, 'show'])->name('perfil.show');
@@ -701,6 +705,16 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::prefix('admin')->name('admin.')->group(function () {
+            // ADM-24 Cupones
+            Route::get('/cupones', [StageAdminCupon::class, 'index'])->name('cupones.index');
+            Route::post('/cupones', [StageAdminCupon::class, 'store'])->name('cupones.store');
+            Route::post('/cupones/lotes', [StageAdminCupon::class, 'lote'])->name('cupones.lotes.store');
+            Route::get('/cupones/lotes/{lote}/excel', [StageAdminCupon::class, 'loteExcel'])->where('lote', '[A-Za-z0-9-]+')->name('cupones.lotes.excel');
+            Route::get('/cupones/lotes/{lote}/vales', [StageAdminCupon::class, 'loteVales'])->where('lote', '[A-Za-z0-9-]+')->name('cupones.lotes.vales');
+            Route::get('/cupones/{cupon}', [StageAdminCupon::class, 'show'])->whereNumber('cupon')->name('cupones.show');
+            Route::post('/cupones/{cupon}/anular', [StageAdminCupon::class, 'anular'])->whereNumber('cupon')->name('cupones.anular');
+            Route::post('/cupones/{cupon}/factura-venta', [StageAdminCupon::class, 'facturarVenta'])->whereNumber('cupon')->name('cupones.factura-venta');
+            Route::post('/cupones/usos/{uso}/anular', [StageAdminCupon::class, 'anularUso'])->whereNumber('uso')->name('cupones.usos.anular');
             // ADM-23 Mensajes de contacto
             Route::get('/mensajes', [StageAdminMensaje::class, 'index'])->name('mensajes.index');
             Route::get('/mensajes/{mensaje}', [StageAdminMensaje::class, 'show'])->whereNumber('mensaje')->name('mensajes.show');

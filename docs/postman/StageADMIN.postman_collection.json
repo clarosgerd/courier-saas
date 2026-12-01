@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "e2cbd4bf-d154-494a-aeba-282d9437d119",
+        "_postman_id": "d5ebbdc1-d930-4b2d-bdb0-a38c22996bd0",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -6920,7 +6920,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_159",
+                    "name": "StageAdmin · Almacen · GuardarZona_168",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6966,7 +6966,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_160",
+                    "name": "StageAdmin · Almacen · GuardarZona_169",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -8464,6 +8464,383 @@
                                 }
                             },
                             "raw": "{\n    \"estado\": \"EN_ATENCION\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-24 Cupones",
+            "item": [
+                {
+                    "name": "Cupones · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "tipo",
+                                    "value": "Tipo",
+                                    "description": "SALDO, ENVIO o DESCUENTO.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "ACTIVO, AGOTADO, VENCIDO o ANULADO.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "lote",
+                                    "value": "Lote",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "cliente_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Código.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cupones · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tipo\": \"SALDO\",\n    \"valor\": 10.5,\n    \"porcentaje\": 10.5,\n    \"envios_incluidos\": 1,\n    \"servicio_id\": 1,\n    \"peso_max_kg\": 10.5,\n    \"monto_minimo\": 10.5,\n    \"cliente_id\": 1,\n    \"nit\": \"Nit\",\n    \"usos_max_por_cliente\": 1,\n    \"vigente_desde\": \"2026-12-01\",\n    \"vigente_hasta\": \"2026-12-01\",\n    \"modo_facturacion\": \"VENTA\",\n    \"precio_venta\": 10.5,\n    \"descripcion\": \"Descripcion\",\n    \"codigo\": \"Codigo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cupones · Lotes · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/lotes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                "lotes"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tipo\": \"SALDO\",\n    \"valor\": 10.5,\n    \"porcentaje\": 10.5,\n    \"envios_incluidos\": 1,\n    \"servicio_id\": 1,\n    \"peso_max_kg\": 10.5,\n    \"monto_minimo\": 10.5,\n    \"cliente_id\": 1,\n    \"nit\": \"Nit\",\n    \"usos_max_por_cliente\": 1,\n    \"vigente_desde\": \"2026-12-01\",\n    \"vigente_hasta\": \"2026-12-01\",\n    \"modo_facturacion\": \"VENTA\",\n    \"precio_venta\": 10.5,\n    \"descripcion\": \"Descripcion\",\n    \"cantidad\": 1,\n    \"prefijo\": \"Prefijo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cupones · Lotes · Excel",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/lotes/:lote/excel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                "lotes",
+                                ":lote",
+                                "excel"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cupones · Lotes · Vales",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/lotes/:lote/vales",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                "lotes",
+                                ":lote",
+                                "vales"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cupones · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/:cupon",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                ":cupon"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cupon",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Cupones · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/:cupon/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                ":cupon",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cupon",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cupones · Factura venta",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/:cupon/factura-venta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                ":cupon",
+                                "factura-venta"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cupon",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"nit_ci\": \"Nit ci\",\n    \"razon_social\": \"Razon social\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Cupones · Usos · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/cupones/usos/:uso/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "cupones",
+                                "usos",
+                                ":uso",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "uso",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
                         }
                     }
                 }

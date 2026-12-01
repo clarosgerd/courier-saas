@@ -39,6 +39,9 @@
             "name": "CLI-15 Pagos y facturas"
         },
         {
+            "name": "CLI-15 Pagos, facturas y estado de cuenta"
+        },
+        {
             "name": "CLI-16 Reclamos"
         },
         {
@@ -2093,12 +2096,20 @@
                                             "properties": {
                                                 "cotizacion": {},
                                                 "modalidad_pago": {},
-                                                "recojo": {}
+                                                "recojo": {},
+                                                "cupon": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Con `pago.cupon`: lo que cubre, lo que queda por pagar con el otro medio y el saldo que le queda al cup\u00f3n."
+                                                }
                                             },
                                             "required": [
                                                 "cotizacion",
                                                 "modalidad_pago",
-                                                "recojo"
+                                                "recojo",
+                                                "cupon"
                                             ]
                                         }
                                     },
@@ -2352,6 +2363,7 @@
                                     },
                                     "pago": {
                                         "type": "object",
+                                        "description": "`cupon` (con QR o MENSAJERO): paga con un cup\u00f3n; lo que no cubre, con el medio elegido.",
                                         "properties": {
                                             "medio": {
                                                 "type": "string",
@@ -2360,6 +2372,12 @@
                                                     "MENSAJERO",
                                                     "POR_COBRAR",
                                                     "CREDITO"
+                                                ]
+                                            },
+                                            "cupon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
                                                 ]
                                             }
                                         },
@@ -2433,6 +2451,13 @@
                                                         "total_piezas": {
                                                             "type": "integer"
                                                         },
+                                                        "pagado_cupon": {
+                                                            "type": "number",
+                                                            "description": "Lo pagado con cup\u00f3n y lo que queda por pagar con el medio elegido."
+                                                        },
+                                                        "por_pagar": {
+                                                            "type": "number"
+                                                        },
                                                         "imprime_mensajero": {
                                                             "type": "boolean"
                                                         }
@@ -2445,6 +2470,8 @@
                                                         "modalidad_pago",
                                                         "medio_pago",
                                                         "total_piezas",
+                                                        "pagado_cupon",
+                                                        "por_pagar",
                                                         "imprime_mensajero"
                                                     ]
                                                 },
@@ -11107,6 +11134,299 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/cupones": {
+            "get": {
+                "operationId": "tenant.cli.cupones.index",
+                "summary": "Mis cupones: los asignados a m\u00ed (o a mi NIT) y los que ya us\u00e9",
+                "tags": [
+                    "CLI-15 Pagos, facturas y estado de cuenta"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        },
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "object"
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "servicio": {},
+                                                                "peso_max_kg": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "monto_minimo": {
+                                                                    "type": "number"
+                                                                },
+                                                                "usos_max_por_cliente": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "servicio",
+                                                                "peso_max_kg",
+                                                                "monto_minimo",
+                                                                "usos_max_por_cliente"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "monto": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "usos": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "fecha",
+                                                                            "monto",
+                                                                            "usos"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "fecha": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "guia": {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "id": {
+                                                                                        "type": "string"
+                                                                                    },
+                                                                                    "numero": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "id",
+                                                                                    "numero"
+                                                                                ]
+                                                                            },
+                                                                            "cliente": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "monto": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "usuario": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "anulado": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "motivo_anulacion": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "id",
+                                                                            "fecha",
+                                                                            "guia",
+                                                                            "cliente",
+                                                                            "monto",
+                                                                            "usuario",
+                                                                            "anulado",
+                                                                            "motivo_anulacion"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "anyOf": [
+                                                                                {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "id": {
+                                                                                            "type": "string"
+                                                                                        },
+                                                                                        "numero": {
+                                                                                            "type": "string"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "id",
+                                                                                        "numero"
+                                                                                    ]
+                                                                                },
+                                                                                {
+                                                                                    "type": "number"
+                                                                                },
+                                                                                {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/cupones/validar": {
+            "post": {
+                "operationId": "tenant.cli.cupones.validar",
+                "summary": "Lo que cubre un cup\u00f3n sobre el importe del env\u00edo (sin usarlo)",
+                "tags": [
+                    "CLI-15 Pagos, facturas y estado de cuenta"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "importe": {
+                                        "type": "number"
+                                    },
+                                    "servicio_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "peso_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "codigo",
+                                    "importe"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "cubre": {
+                                                    "type": "number"
+                                                },
+                                                "resto": {
+                                                    "type": "number"
+                                                },
+                                                "saldo_despues": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes_despues": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "tipo",
+                                                "cubre",
+                                                "resto",
+                                                "saldo_despues",
+                                                "envios_restantes_despues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

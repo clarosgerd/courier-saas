@@ -13,6 +13,7 @@ use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\User;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Pagos\Cupones;
 use App\Support\Tarifas\CotizadorEnvio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,9 @@ use Illuminate\Validation\ValidationException;
  * - COD: el flete se cobra ahora y el monto contra entrega se cobra al destinatario.
  * - COLLECT (por cobrar): no se cobra nada ahora; el total se cobra al entregar.
  * - CREDITO: va a la cuenta corriente del cliente (si su crédito lo permite).
+ *
+ * ADM-24: al contado se puede pagar con un cupón (`cobro.cupon`); lo que no cubre se cobra en efectivo
+ * o QR. Solo se factura lo cobrado con otro medio (y la parte del cupón si es de USO, que factura él).
  *
  * Todo en una transacción: si el cobro no cierra, la guía no queda creada a medias.
  */
@@ -67,8 +71,13 @@ class AdmitirEnvioAction
         $modalidad = $d['modalidad_pago'];
         $cobraAhora = in_array($modalidad, ['PREPAGO', 'COD'], true) ? $cotizacion['total'] : 0.0;
 
-        if ($cobraAhora > 0) {
-            $this->exigirCobro($d['cobro'] ?? null, $cobraAhora);
+        $codigoCupon = $d['cobro']['cupon'] ?? null;
+        if ($codigoCupon && $cobraAhora <= 0) {
+            throw ValidationException::withMessages(['cobro.cupon' => 'El cupón paga envíos al contado (prepago o el flete de un contra entrega).']);
+        }
+        $cubre = $codigoCupon ? app(Cupones::class)->previsualizar($codigoCupon, $cobraAhora, $cliente->id, (int) $d['servicio_id'], $cotizacion['peso_tarifable_kg'] ?? null)['cubre'] : 0.0;
+        if ($cobraAhora - $cubre > 0) {
+            $this->exigirCobro($d['cobro'] ?? null, round($cobraAhora - $cubre, 2));
         }
         if ($modalidad === 'CREDITO') {
             $this->exigirCredito($cliente, $cotizacion['total']);
@@ -105,8 +114,13 @@ class AdmitirEnvioAction
             $pago = null;
             $factura = null;
             $cambio = null;
-            if ($cobraAhora > 0) {
-                $total = (float) $guia->importe_total; // lo que quedó en la guía (mismo cálculo que la cotización)
+            $pagoCupon = null;
+            if ($cobraAhora > 0 && ! empty($d['cobro']['cupon'])) {
+                $pagoCupon = app(Cupones::class)->aplicar($d['cobro']['cupon'], $guia, $cajero, $sucursal->id, $d['factura'] ?? null);
+            }
+            // Lo que quedó en la guía (mismo cálculo que la cotización), menos lo que pagó el cupón.
+            $total = round((float) $guia->importe_total - (float) ($pagoCupon?->importe ?? 0), 2);
+            if ($cobraAhora > 0 && $total > 0) {
                 $pago = Pago::create([
                     'cliente_id' => $cliente->id, 'guia_id' => $guia->id, 'concepto' => 'FLETE',
                     'medio' => $d['cobro']['medio'], 'importe' => $total, 'estado' => 'CONFIRMADO',
@@ -134,14 +148,14 @@ class AdmitirEnvioAction
                 ]);
             }
 
-            return ['guia' => $guia->fresh(['piezas', 'cargos']), 'pago' => $pago, 'cambio' => $cambio, 'cotizacion' => $cotizacion, 'factura' => $factura];
+            return ['guia' => $guia->fresh(['piezas', 'cargos']), 'pago' => $pago, 'cambio' => $cambio, 'cotizacion' => $cotizacion, 'factura' => $factura, 'pago_cupon' => $pagoCupon];
         });
     }
 
     private function exigirCobro(?array $cobro, float $importe): void
     {
         if (! $cobro || empty($cobro['medio'])) {
-            throw ValidationException::withMessages(['cobro.medio' => 'Indicá cómo paga: efectivo o QR.']);
+            throw ValidationException::withMessages(['cobro.medio' => 'Indicá cómo paga los Bs '.number_format($importe, 2, ',', '.').': efectivo o QR.']);
         }
         if ($cobro['medio'] === 'EFECTIVO' && (float) ($cobro['recibido'] ?? 0) < $importe) {
             throw ValidationException::withMessages(['cobro.recibido' => 'Lo recibido (Bs '.number_format((float) ($cobro['recibido'] ?? 0), 2, ',', '.').') no alcanza para el total de Bs '.number_format($importe, 2, ',', '.').'.']);

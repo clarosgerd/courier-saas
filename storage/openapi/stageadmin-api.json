@@ -98,6 +98,9 @@
             "name": "ADM-23 Mensajes de contacto"
         },
         {
+            "name": "ADM-24 Cupones"
+        },
+        {
             "name": "ADM-25 Identidad de marca"
         }
     ],
@@ -6344,6 +6347,7 @@
                                                                         "liquidacion.aprobar",
                                                                         "tablero.ver",
                                                                         "auditoria.ver",
+                                                                        "cupones.gestionar",
                                                                         "mensajes.gestionar",
                                                                         "marca.gestionar",
                                                                         "sitio.gestionar",
@@ -6416,6 +6420,7 @@
                                                                         "Aprobar liquidaciones del sistema anterior.",
                                                                         "Tablero gerencial y reportes (con env\u00edo programado).",
                                                                         "Historial de auditor\u00eda.",
+                                                                        "Cupones: emitir (uno o en lote), anular, anular un uso, facturar la venta y ver su uso.",
                                                                         "Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.",
                                                                         "Identidad de marca: logos, colores, tipograf\u00eda e historia; publicar y restaurar.",
                                                                         "Sitio web (StageWEB): dominio, portada, banners, p\u00e1ginas, preguntas, contacto y redes.",
@@ -6588,6 +6593,7 @@
                                                                                     "liquidacion.aprobar",
                                                                                     "tablero.ver",
                                                                                     "auditoria.ver",
+                                                                                    "cupones.gestionar",
                                                                                     "mensajes.gestionar",
                                                                                     "marca.gestionar",
                                                                                     "sitio.gestionar",
@@ -6724,6 +6730,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "cupones.gestionar",
                                                 "mensajes.gestionar",
                                                 "marca.gestionar",
                                                 "sitio.gestionar",
@@ -6882,6 +6889,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "cupones.gestionar",
                                                                                 "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
@@ -7085,6 +7093,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "cupones.gestionar",
                                                                                 "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
@@ -7262,6 +7271,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "cupones.gestionar",
                                                 "mensajes.gestionar",
                                                 "marca.gestionar",
                                                 "sitio.gestionar",
@@ -7411,6 +7421,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "cupones.gestionar",
                                                                                 "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
@@ -34132,7 +34143,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_159",
+                "operationId": "stageAdmin.almacen.guardarZona_168",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -34257,7 +34268,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_160",
+                "operationId": "stageAdmin.almacen.guardarZona_169",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -35979,7 +35990,7 @@
                                             "object",
                                             "null"
                                         ],
-                                        "description": "medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD.",
+                                        "description": "medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cup\u00f3n; lo que no cubre, con el medio.",
                                         "properties": {
                                             "medio": {
                                                 "type": "string"
@@ -35995,11 +36006,14 @@
                                                     "string",
                                                     "null"
                                                 ]
+                                            },
+                                            "cupon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
                                             }
-                                        },
-                                        "required": [
-                                            "medio"
-                                        ]
+                                        }
                                     },
                                     "factura": {
                                         "type": [
@@ -36152,6 +36166,21 @@
                                                         "cambio"
                                                     ]
                                                 },
+                                                "cupon": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo que pag\u00f3 el cup\u00f3n (ADM-24).",
+                                                    "properties": {
+                                                        "importe": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "importe"
+                                                    ]
+                                                },
                                                 "etiqueta_url": {
                                                     "type": "string"
                                                 },
@@ -36198,6 +36227,7 @@
                                             "required": [
                                                 "guia",
                                                 "cobro",
+                                                "cupon",
                                                 "etiqueta_url",
                                                 "factura"
                                             ]
@@ -36637,6 +36667,13 @@
                                                     "null"
                                                 ],
                                                 "maxLength": 80
+                                            },
+                                            "cupon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
                                             }
                                         }
                                     },
@@ -39624,6 +39661,2114 @@
                                                 "datos",
                                                 "alta_cliente",
                                                 "respuestas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones": {
+            "get": {
+                "operationId": "tenant.admin.cupones.index",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "description": "SALDO, ENVIO o DESCUENTO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "ACTIVO, AGOTADO, VENCIDO o ANULADO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "lote",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "C\u00f3digo.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "lote": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "valor": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "porcentaje": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "envios_incluidos": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "valor_texto": {
+                                                        "type": "string",
+                                                        "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                    },
+                                                    "cliente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "null = \"Cualquiera\"."
+                                                    },
+                                                    "nit": {
+                                                        "type": "string"
+                                                    },
+                                                    "vigente_desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "vigente_hasta": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "usos": {
+                                                        "type": "integer"
+                                                    },
+                                                    "monto_usado": {
+                                                        "type": "number"
+                                                    },
+                                                    "saldo": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "envios_restantes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "avance": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "description": "Lo consumido (0 a 1), para la barra."
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "modo_facturacion": {
+                                                        "type": "string"
+                                                    },
+                                                    "restricciones": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "servicio": {},
+                                                            "peso_max_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "monto_minimo": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos_max_por_cliente": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "servicio",
+                                                            "peso_max_kg",
+                                                            "monto_minimo",
+                                                            "usos_max_por_cliente"
+                                                        ]
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "lote",
+                                                    "tipo",
+                                                    "valor",
+                                                    "porcentaje",
+                                                    "envios_incluidos",
+                                                    "valor_texto",
+                                                    "cliente",
+                                                    "nit",
+                                                    "vigente_desde",
+                                                    "vigente_hasta",
+                                                    "usos",
+                                                    "monto_usado",
+                                                    "saldo",
+                                                    "envios_restantes",
+                                                    "avance",
+                                                    "estado",
+                                                    "modo_facturacion",
+                                                    "restricciones",
+                                                    "descripcion"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "activos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "monto_emitido": {
+                                                    "type": "number"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "monto_usado_saldo": {
+                                                    "type": "number"
+                                                },
+                                                "saldo_pendiente": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "activos",
+                                                "monto_emitido",
+                                                "monto_usado",
+                                                "monto_usado_saldo",
+                                                "saldo_pendiente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.cupones.store",
+                "summary": "\"Nuevo cup\u00f3n\": c\u00f3digo autom\u00e1tico o escrito (may\u00fasculas, n\u00fameros y guion)",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "SALDO",
+                                            "ENVIO",
+                                            "DESCUENTO"
+                                        ]
+                                    },
+                                    "valor": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "SALDO: monto en Bs. DESCUENTO: monto fijo (o `porcentaje`).",
+                                        "minimum": 0.01,
+                                        "maximum": 999999
+                                    },
+                                    "porcentaje": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "maximum": 100
+                                    },
+                                    "envios_incluidos": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000
+                                    },
+                                    "servicio_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "peso_max_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "monto_minimo": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Cliente o NIT (opcional): sin ninguno, lo usa cualquiera."
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "usos_max_por_cliente": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 1000
+                                    },
+                                    "vigente_desde": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "vigente_hasta": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "modo_facturacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "VENTA (se factura al venderlo), USO (se factura cada env\u00edo) o DESCUENTO (rebaja la factura). Default: VENTA para SALDO y ENVIO, DESCUENTO para DESCUENTO.",
+                                        "enum": [
+                                            "VENTA",
+                                            "USO",
+                                            "DESCUENTO",
+                                            null
+                                        ]
+                                    },
+                                    "precio_venta": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "descripcion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-Za-z0-9-]{4,20}$"
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "vigente_desde"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "valor": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_incluidos": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "valor_texto": {
+                                                    "type": "string",
+                                                    "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = \"Cualquiera\"."
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usos": {
+                                                    "type": "integer"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "saldo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo consumido (0 a 1), para la barra."
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo_facturacion": {
+                                                    "type": "string"
+                                                },
+                                                "restricciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "servicio": {},
+                                                        "peso_max_kg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "monto_minimo": {
+                                                            "type": "number"
+                                                        },
+                                                        "usos_max_por_cliente": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servicio",
+                                                        "peso_max_kg",
+                                                        "monto_minimo",
+                                                        "usos_max_por_cliente"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "precio_venta": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "factura_id": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                },
+                                                "uso_por_dia": {
+                                                    "type": "array",
+                                                    "description": "Para el gr\u00e1fico de uso en el tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "monto",
+                                                            "usos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usos_detalle": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero"
+                                                                ]
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "anulado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo_anulacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "fecha",
+                                                            "guia",
+                                                            "cliente",
+                                                            "monto",
+                                                            "usuario",
+                                                            "anulado",
+                                                            "motivo_anulacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "lote",
+                                                "tipo",
+                                                "valor",
+                                                "porcentaje",
+                                                "envios_incluidos",
+                                                "valor_texto",
+                                                "cliente",
+                                                "nit",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "usos",
+                                                "monto_usado",
+                                                "saldo",
+                                                "envios_restantes",
+                                                "avance",
+                                                "estado",
+                                                "modo_facturacion",
+                                                "restricciones",
+                                                "descripcion",
+                                                "precio_venta",
+                                                "factura_id",
+                                                "motivo_anulacion",
+                                                "uso_por_dia",
+                                                "usos_detalle"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/lotes": {
+            "post": {
+                "operationId": "tenant.admin.cupones.lotes.store",
+                "summary": "\"Emitir lote\": cantidad y prefijo (NAV26- \u2192 NAV26-0001 \u2026 NAV26-0050), mismos par\u00e1metros",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "SALDO",
+                                            "ENVIO",
+                                            "DESCUENTO"
+                                        ]
+                                    },
+                                    "valor": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "SALDO: monto en Bs. DESCUENTO: monto fijo (o `porcentaje`).",
+                                        "minimum": 0.01,
+                                        "maximum": 999999
+                                    },
+                                    "porcentaje": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "maximum": 100
+                                    },
+                                    "envios_incluidos": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000
+                                    },
+                                    "servicio_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "peso_max_kg": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "monto_minimo": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Cliente o NIT (opcional): sin ninguno, lo usa cualquiera."
+                                    },
+                                    "nit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "usos_max_por_cliente": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 1000
+                                    },
+                                    "vigente_desde": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "vigente_hasta": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "modo_facturacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "VENTA (se factura al venderlo), USO (se factura cada env\u00edo) o DESCUENTO (rebaja la factura). Default: VENTA para SALDO y ENVIO, DESCUENTO para DESCUENTO.",
+                                        "enum": [
+                                            "VENTA",
+                                            "USO",
+                                            "DESCUENTO",
+                                            null
+                                        ]
+                                    },
+                                    "precio_venta": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "descripcion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "cantidad": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5000
+                                    },
+                                    "prefijo": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9-]{2,14}$"
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "vigente_desde",
+                                    "cantidad",
+                                    "prefijo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "cantidad": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "codigos": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "enlaces": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "excel": {
+                                                            "type": "string"
+                                                        },
+                                                        "vales": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "excel",
+                                                        "vales"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "lote",
+                                                "cantidad",
+                                                "codigos",
+                                                "enlaces"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/lotes/{lote}/excel": {
+            "get": {
+                "operationId": "tenant.admin.cupones.lotes.excel",
+                "summary": "Los c\u00f3digos de un lote en Excel",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "lote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.xlsx"
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/lotes/{lote}/vales": {
+            "get": {
+                "operationId": "tenant.admin.cupones.lotes.vales",
+                "summary": "Vales imprimibles del lote (PDF carta, tarjeta con c\u00f3digo y QR)",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "lote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/{cupon}": {
+            "get": {
+                "operationId": "tenant.admin.cupones.show",
+                "summary": "Detalle: saldo, uso por d\u00eda (gr\u00e1fico) y tabla de usos",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "cupon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "valor": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_incluidos": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "valor_texto": {
+                                                    "type": "string",
+                                                    "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = \"Cualquiera\"."
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usos": {
+                                                    "type": "integer"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "saldo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo consumido (0 a 1), para la barra."
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo_facturacion": {
+                                                    "type": "string"
+                                                },
+                                                "restricciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "servicio": {},
+                                                        "peso_max_kg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "monto_minimo": {
+                                                            "type": "number"
+                                                        },
+                                                        "usos_max_por_cliente": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servicio",
+                                                        "peso_max_kg",
+                                                        "monto_minimo",
+                                                        "usos_max_por_cliente"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "precio_venta": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "factura_id": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                },
+                                                "uso_por_dia": {
+                                                    "type": "array",
+                                                    "description": "Para el gr\u00e1fico de uso en el tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "monto",
+                                                            "usos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usos_detalle": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero"
+                                                                ]
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "anulado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo_anulacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "fecha",
+                                                            "guia",
+                                                            "cliente",
+                                                            "monto",
+                                                            "usuario",
+                                                            "anulado",
+                                                            "motivo_anulacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "lote",
+                                                "tipo",
+                                                "valor",
+                                                "porcentaje",
+                                                "envios_incluidos",
+                                                "valor_texto",
+                                                "cliente",
+                                                "nit",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "usos",
+                                                "monto_usado",
+                                                "saldo",
+                                                "envios_restantes",
+                                                "avance",
+                                                "estado",
+                                                "modo_facturacion",
+                                                "restricciones",
+                                                "descripcion",
+                                                "precio_venta",
+                                                "factura_id",
+                                                "motivo_anulacion",
+                                                "uso_por_dia",
+                                                "usos_detalle"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/{cupon}/anular": {
+            "post": {
+                "operationId": "tenant.admin.cupones.anular",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "cupon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "valor": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_incluidos": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "valor_texto": {
+                                                    "type": "string",
+                                                    "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = \"Cualquiera\"."
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usos": {
+                                                    "type": "integer"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "saldo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo consumido (0 a 1), para la barra."
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo_facturacion": {
+                                                    "type": "string"
+                                                },
+                                                "restricciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "servicio": {},
+                                                        "peso_max_kg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "monto_minimo": {
+                                                            "type": "number"
+                                                        },
+                                                        "usos_max_por_cliente": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servicio",
+                                                        "peso_max_kg",
+                                                        "monto_minimo",
+                                                        "usos_max_por_cliente"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "precio_venta": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "factura_id": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                },
+                                                "uso_por_dia": {
+                                                    "type": "array",
+                                                    "description": "Para el gr\u00e1fico de uso en el tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "monto",
+                                                            "usos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usos_detalle": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero"
+                                                                ]
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "anulado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo_anulacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "fecha",
+                                                            "guia",
+                                                            "cliente",
+                                                            "monto",
+                                                            "usuario",
+                                                            "anulado",
+                                                            "motivo_anulacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "lote",
+                                                "tipo",
+                                                "valor",
+                                                "porcentaje",
+                                                "envios_incluidos",
+                                                "valor_texto",
+                                                "cliente",
+                                                "nit",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "usos",
+                                                "monto_usado",
+                                                "saldo",
+                                                "envios_restantes",
+                                                "avance",
+                                                "estado",
+                                                "modo_facturacion",
+                                                "restricciones",
+                                                "descripcion",
+                                                "precio_venta",
+                                                "factura_id",
+                                                "motivo_anulacion",
+                                                "uso_por_dia",
+                                                "usos_detalle"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/{cupon}/factura-venta": {
+            "post": {
+                "operationId": "tenant.admin.cupones.factura-venta",
+                "summary": "Factura de la venta de un cup\u00f3n prepagado (modo VENTA con precio de venta)",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "cupon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nit_ci": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "razon_social": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "valor": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_incluidos": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "valor_texto": {
+                                                    "type": "string",
+                                                    "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = \"Cualquiera\"."
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usos": {
+                                                    "type": "integer"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "saldo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo consumido (0 a 1), para la barra."
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo_facturacion": {
+                                                    "type": "string"
+                                                },
+                                                "restricciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "servicio": {},
+                                                        "peso_max_kg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "monto_minimo": {
+                                                            "type": "number"
+                                                        },
+                                                        "usos_max_por_cliente": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servicio",
+                                                        "peso_max_kg",
+                                                        "monto_minimo",
+                                                        "usos_max_por_cliente"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "precio_venta": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "factura_id": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                },
+                                                "uso_por_dia": {
+                                                    "type": "array",
+                                                    "description": "Para el gr\u00e1fico de uso en el tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "monto",
+                                                            "usos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usos_detalle": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero"
+                                                                ]
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "anulado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo_anulacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "fecha",
+                                                            "guia",
+                                                            "cliente",
+                                                            "monto",
+                                                            "usuario",
+                                                            "anulado",
+                                                            "motivo_anulacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "lote",
+                                                "tipo",
+                                                "valor",
+                                                "porcentaje",
+                                                "envios_incluidos",
+                                                "valor_texto",
+                                                "cliente",
+                                                "nit",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "usos",
+                                                "monto_usado",
+                                                "saldo",
+                                                "envios_restantes",
+                                                "avance",
+                                                "estado",
+                                                "modo_facturacion",
+                                                "restricciones",
+                                                "descripcion",
+                                                "precio_venta",
+                                                "factura_id",
+                                                "motivo_anulacion",
+                                                "uso_por_dia",
+                                                "usos_detalle"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/cupones/usos/{uso}/anular": {
+            "post": {
+                "operationId": "tenant.admin.cupones.usos.anular",
+                "summary": "\"Anular un uso\": el pago con cup\u00f3n queda anulado y el saldo vuelve al cup\u00f3n",
+                "tags": [
+                    "ADM-24 Cupones"
+                ],
+                "parameters": [
+                    {
+                        "name": "uso",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "lote": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "valor": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "porcentaje": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_incluidos": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "valor_texto": {
+                                                    "type": "string",
+                                                    "description": "\"Bs 100,00\", \"10 env\u00edos\" o \"10 %\"."
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = \"Cualquiera\"."
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_desde": {
+                                                    "type": "string"
+                                                },
+                                                "vigente_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usos": {
+                                                    "type": "integer"
+                                                },
+                                                "monto_usado": {
+                                                    "type": "number"
+                                                },
+                                                "saldo": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "envios_restantes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "avance": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo consumido (0 a 1), para la barra."
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo_facturacion": {
+                                                    "type": "string"
+                                                },
+                                                "restricciones": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "servicio": {},
+                                                        "peso_max_kg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "monto_minimo": {
+                                                            "type": "number"
+                                                        },
+                                                        "usos_max_por_cliente": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "servicio",
+                                                        "peso_max_kg",
+                                                        "monto_minimo",
+                                                        "usos_max_por_cliente"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "precio_venta": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "factura_id": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                },
+                                                "uso_por_dia": {
+                                                    "type": "array",
+                                                    "description": "Para el gr\u00e1fico de uso en el tiempo.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usos": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "monto",
+                                                            "usos"
+                                                        ]
+                                                    }
+                                                },
+                                                "usos_detalle": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero"
+                                                                ]
+                                                            },
+                                                            "cliente": {
+                                                                "type": "string"
+                                                            },
+                                                            "monto": {
+                                                                "type": "number"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "anulado": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo_anulacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "fecha",
+                                                            "guia",
+                                                            "cliente",
+                                                            "monto",
+                                                            "usuario",
+                                                            "anulado",
+                                                            "motivo_anulacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "lote",
+                                                "tipo",
+                                                "valor",
+                                                "porcentaje",
+                                                "envios_incluidos",
+                                                "valor_texto",
+                                                "cliente",
+                                                "nit",
+                                                "vigente_desde",
+                                                "vigente_hasta",
+                                                "usos",
+                                                "monto_usado",
+                                                "saldo",
+                                                "envios_restantes",
+                                                "avance",
+                                                "estado",
+                                                "modo_facturacion",
+                                                "restricciones",
+                                                "descripcion",
+                                                "precio_venta",
+                                                "factura_id",
+                                                "motivo_anulacion",
+                                                "uso_por_dia",
+                                                "usos_detalle"
                                             ]
                                         }
                                     },

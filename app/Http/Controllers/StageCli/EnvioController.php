@@ -11,6 +11,7 @@ use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Pagos\CobrosQr;
+use App\Support\Pagos\Cupones;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -19,6 +20,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -63,12 +65,16 @@ class EnvioController extends CliController
     public function validar(Request $request): JsonResponse
     {
         $d = $this->validarEnvio($request);
-        $p = $this->preguias->preparar($this->cliente($request), $this->clienteUsuario($request), $d);
+        $cliente = $this->cliente($request);
+        $p = $this->preguias->preparar($cliente, $this->clienteUsuario($request), $d);
 
         return response()->json(['data' => [
             'cotizacion' => $p['cotizacion'],
             'modalidad_pago' => $p['modalidad'],
             'recojo' => $p['recojo'],
+            /** Con `pago.cupon`: lo que cubre, lo que queda por pagar con el otro medio y el saldo que le queda al cupón. */
+            'cupon' => ! empty($d['pago']['cupon']) ? app(Cupones::class)->previsualizar($d['pago']['cupon'], (float) $p['cotizacion']['total'], $cliente->id,
+                (int) $d['servicio_id'], $p['cotizacion']['peso_tarifable_kg'] ?? null) : null,
         ]]);
     }
 
@@ -83,7 +89,7 @@ class EnvioController extends CliController
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, declaracion: bool, items?: list<array{articulo: string, marca?: string, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'ELECTRONICO (con artículos), FRAGIL o GENERAL; `declaracion`: "Declaro que el contenido es veraz".')]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Contra entrega: lo que se cobra al destinatario por la mercadería.')]
     #[BodyParameter('permite_cambios', type: 'bool', description: '"Permitir que el destinatario cambie fecha o lugar" (default sí; no aplica si va asegurado).')]
-    #[BodyParameter('pago', type: "array{medio: 'QR'|'MENSAJERO'|'POR_COBRAR'|'CREDITO'}", required: true)]
+    #[BodyParameter('pago', type: "array{medio: 'QR'|'MENSAJERO'|'POR_COBRAR'|'CREDITO', cupon?: string|null}", description: '`cupon` (con QR o MENSAJERO): paga con un cupón; lo que no cubre, con el medio elegido.', required: true)]
     #[BodyParameter('factura', type: 'array{nit_ci?: string, razon_social?: string}|null')]
     #[BodyParameter('imprime_mensajero', type: 'bool', description: '"No tengo impresora: el mensajero las imprime".')]
     public function crear(Request $request): JsonResponse
@@ -92,7 +98,15 @@ class EnvioController extends CliController
         $cliente = $this->cliente($request);
         $usuario = $this->clienteUsuario($request);
         try {
-            $guia = $this->preguias->confirmar($cliente, $usuario, $d);
+            // Con cupón, la guía y su uso van juntos: si el cupón no sirve, no queda la guía.
+            $guia = DB::transaction(function () use ($cliente, $usuario, $d) {
+                $guia = $this->preguias->confirmar($cliente, $usuario, $d);
+                if (! empty($d['pago']['cupon'])) {
+                    app(Cupones::class)->aplicar($d['pago']['cupon'], $guia, null, $guia->sucursal_origen_id, $d['factura'] ?? null);
+                }
+
+                return $guia;
+            });
         } catch (QueryException $e) {
             // Reglas que vive la base (ventanas de recojo, dirección habilitada): 422 con su mensaje.
             if (preg_match('/ERROR:\s+(.+?)(\n|CONTEXT|\(SQL)/s', $e->getMessage(), $m) && str_contains($e->getMessage(), 'P0001')) {
@@ -101,7 +115,8 @@ class EnvioController extends CliController
             throw $e;
         }
 
-        $qr = $guia->medio_pago_previsto === 'QR' ? $this->cobros->emitir($cliente, $guia, 'GUIA', (float) $guia->importe_total, $usuario) : null;
+        $resto = $this->porPagar($guia);
+        $qr = $guia->medio_pago_previsto === 'QR' && $resto > 0 ? $this->cobros->emitir($cliente, $guia, 'GUIA', $resto, $usuario) : null;
 
         return response()->json(['data' => $this->confirmacion($guia->fresh(), $qr)], 201);
     }
@@ -120,13 +135,13 @@ class EnvioController extends CliController
     public function nuevoQr(Request $request, string $guia): JsonResponse
     {
         $g = $this->guiaDelCliente($request, $guia);
-        if (CobroQr::where('guia_id', $g->id)->where('estado', 'PAGADO')->exists()) {
+        if (CobroQr::where('guia_id', $g->id)->where('estado', 'PAGADO')->exists() || $this->porPagar($g) <= 0) {
             throw ValidationException::withMessages(['guia' => 'Esta guía ya está pagada.']);
         }
         if ($g->modalidad_pago === 'COLLECT' || $g->modalidad_pago === 'CREDITO' || in_array($g->estado, ['ANU', 'ENT'], true)) {
             throw ValidationException::withMessages(['guia' => 'Esta guía no se paga con QR.']);
         }
-        $cobro = $this->cobros->emitir($this->cliente($request), $g, 'GUIA', (float) $g->importe_total, $this->clienteUsuario($request));
+        $cobro = $this->cobros->emitir($this->cliente($request), $g, 'GUIA', $this->porPagar($g), $this->clienteUsuario($request));
         $g->update(['medio_pago_previsto' => 'QR']);
 
         return response()->json(['data' => CobrosQr::json($cobro)], 201);
@@ -240,6 +255,7 @@ class EnvioController extends CliController
             'permite_cambios' => ['nullable', 'boolean'],
             'pago' => ['required', 'array'],
             'pago.medio' => ['required', Rule::in(['QR', 'MENSAJERO', 'POR_COBRAR', 'CREDITO'])],
+            'pago.cupon' => ['nullable', 'string', 'max:20'],
             'factura' => ['nullable', 'array'],
             'factura.nit_ci' => ['nullable', 'string', 'max:20'],
             'factura.razon_social' => ['nullable', 'string', 'max:200'],
@@ -267,9 +283,18 @@ class EnvioController extends CliController
                 }
             }
             LibretaCliente::validarHorario($v, 'entrega.direccion.');
+            if ($request->filled('pago.cupon') && ! in_array($request->input('pago.medio'), ['QR', 'MENSAJERO'], true)) {
+                $v->errors()->add('pago.cupon', 'El cupón se usa al pagar el envío (con QR o al mensajero), no por cobrar ni a crédito.');
+            }
         });
 
         return $v->validate();
+    }
+
+    /** Lo que falta pagar del flete (el total menos lo pagado, p. ej. con un cupón). */
+    private function porPagar(Guia $g): float
+    {
+        return round((float) $g->importe_total - (float) DB::table('pago')->where('guia_id', $g->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->sum('importe'), 2);
     }
 
     private function confirmacion(Guia $g, ?CobroQr $qr): array
@@ -282,6 +307,9 @@ class EnvioController extends CliController
             'guia' => [
                 'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado, 'total' => (float) $g->importe_total,
                 'modalidad_pago' => $g->modalidad_pago, 'medio_pago' => $g->medio_pago_previsto, 'total_piezas' => (int) $g->total_piezas,
+                /** Lo pagado con cupón y lo que queda por pagar con el medio elegido. */
+                'pagado_cupon' => (float) DB::table('pago')->where('guia_id', $g->id)->where('medio', 'CUPON')->where('estado', 'CONFIRMADO')->sum('importe'),
+                'por_pagar' => $this->porPagar($g),
                 'imprime_mensajero' => (bool) $g->imprime_mensajero,
             ],
             /** El recojo donde quedó (nuevo o el que ya existía para ese lugar y horario); null si lo deja en sucursal. */

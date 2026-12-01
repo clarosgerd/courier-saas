@@ -137,7 +137,7 @@ class MostradorController extends Controller
     #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
-    #[BodyParameter('cobro', type: 'array{medio: string, recibido?: float|null, referencia?: string|null}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD.')]
+    #[BodyParameter('cobro', type: 'array{medio?: string, recibido?: float|null, referencia?: string|null, cupon?: string|null}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cupón; lo que no cubre, con el medio.')]
     #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
     public function admitir(Request $request): JsonResponse
     {
@@ -160,6 +160,8 @@ class MostradorController extends Controller
             'cobro' => $resultado['pago'] ? [
                 'medio' => $resultado['pago']->medio, 'importe' => (float) $resultado['pago']->importe, 'cambio' => $resultado['cambio'],
             ] : null,
+            /** Lo que pagó el cupón (ADM-24). */
+            'cupon' => $resultado['pago_cupon'] ? ['importe' => (float) $resultado['pago_cupon']->importe] : null,
             'etiqueta_url' => route('tenant.shipments.label', $guia),
             // ADM-13: estado al momento de responder (con el driver simulado y cola sync ya viene EMITIDA).
             'factura' => $resultado['factura'] ? $this->facturaResumen($resultado['factura']->fresh()) : null,
@@ -282,6 +284,7 @@ class MostradorController extends Controller
             'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
             'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
             'cobro.referencia' => ['nullable', 'string', 'max:80'],
+            'cobro.cupon' => ['nullable', 'string', 'max:20'],
             'factura' => ['nullable', 'array'],
             'factura.nit_ci' => ['nullable', 'string', 'max:20'],
             'factura.razon_social' => ['nullable', 'string', 'max:200'],
@@ -360,6 +363,7 @@ class MostradorController extends Controller
                 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
                 'cobro.referencia' => ['nullable', 'string', 'max:80'],
+                'cobro.cupon' => ['nullable', 'string', 'max:20'],
             ] : []),
         ], ['destinatario.direccion.required_without' => 'Indicá la dirección de entrega o la sucursal donde retira.'],
             ['servicio_id' => 'servicio', 'ciudad_destino_id' => 'ciudad de destino']);

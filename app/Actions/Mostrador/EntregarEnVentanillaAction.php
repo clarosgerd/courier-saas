@@ -12,6 +12,7 @@ use App\Models\Pago;
 use App\Models\User;
 use App\Support\Air\AlmacenajeAereo;
 use App\Support\Log\DevolucionesCustodia;
+use App\Support\Pagos\Cupones;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,7 @@ use Illuminate\Validation\ValidationException;
  * - Si estuvo en custodia (LOG-14), se cobra también el almacenaje acumulado (ALMACENAJE), que se
  *   factura junto con el envío por cobrar a quien retira; la custodia se cierra como RETIRADA.
  * - Cobra lo pendiente: el total si era "por cobrar" (COLLECT) y el monto contra entrega (COD).
+ * - ADM-24: el flete se puede pagar con un cupón (`cobro.cupon`); lo que no cubre, con el medio.
  *
  * No pasa por `RecordGuiaEventoAction`: ese registra el cobro COD contra la jornada de un
  * MENSAJERO (y la abriría para quien atiende la ventanilla). Acá el cobro es de caja de mostrador.
@@ -39,7 +41,11 @@ class EntregarEnVentanillaAction
     {
         $pendiente = [];
         if ($guia->modalidad_pago === 'COLLECT' && (float) $guia->importe_total > 0) {
-            $pendiente['FLETE'] = (float) $guia->importe_total;
+            // Menos lo ya pagado del flete (p. ej. con un cupón).
+            $pagado = (float) Pago::where('guia_id', $guia->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->sum('importe');
+            if (($resto = round((float) $guia->importe_total - $pagado, 2)) > 0) {
+                $pendiente['FLETE'] = $resto;
+            }
         }
         if ($guia->modalidad_pago === 'COD' && (float) $guia->monto_cod > 0) {
             $pendiente['COD'] = (float) $guia->monto_cod;
@@ -52,7 +58,7 @@ class EntregarEnVentanillaAction
             // AIR-07: almacenaje en el aeropuerto de destino (por kg tarifable y por día, después de los gratis).
             $pendiente['ALMACENAJE'] = $cargo;
         }
-        $cobrados = Pago::where('guia_id', $guia->id)->where('estado', 'CONFIRMADO')->pluck('concepto')->all();
+        $cobrados = Pago::where('guia_id', $guia->id)->where('estado', 'CONFIRMADO')->where('concepto', '<>', 'FLETE')->pluck('concepto')->all();
 
         return array_diff_key($pendiente, array_flip($cobrados));
     }
@@ -83,7 +89,13 @@ class EntregarEnVentanillaAction
         }
 
         $pendiente = $this->pendienteDeCobro($guia);
-        $totalACobrar = round(array_sum($pendiente), 2);
+        $codigoCupon = $d['cobro']['cupon'] ?? null;
+        if ($codigoCupon && empty($pendiente['FLETE'])) {
+            throw ValidationException::withMessages(['cobro.cupon' => 'No hay flete por cobrar: el cupón no se puede usar.']);
+        }
+        $cubre = $codigoCupon ? app(Cupones::class)->previsualizar($codigoCupon, $pendiente['FLETE'], $guia->cliente_id, $guia->servicio_id,
+            $guia->peso_tarifable_kg !== null ? (float) $guia->peso_tarifable_kg : null)['cubre'] : 0.0;
+        $totalACobrar = round(array_sum($pendiente) - $cubre, 2);
         if ($totalACobrar > 0) {
             if (empty($d['cobro']['medio'])) {
                 throw ValidationException::withMessages(['cobro.medio' => 'Hay Bs '.number_format($totalACobrar, 2, ',', '.').' por cobrar: indicá efectivo o QR.']);
@@ -93,14 +105,19 @@ class EntregarEnVentanillaAction
             }
         }
 
-        $resultado = DB::transaction(function () use ($guia, $d, $sucursal, $cajero, $pendiente, $totalACobrar) {
+        $resultado = DB::transaction(function () use ($guia, $d, $sucursal, $cajero, $pendiente, $totalACobrar, $codigoCupon) {
             $pagos = [];
+            if ($codigoCupon) {
+                $pagos[] = $cupon = app(Cupones::class)->aplicar($codigoCupon, $guia, $cajero, $sucursal->id, $d['factura'] ?? null);
+                $pendiente['FLETE'] = round($pendiente['FLETE'] - (float) $cupon->importe, 2);
+                $pendiente = array_filter($pendiente, fn ($v) => $v > 0);
+            }
             foreach ($pendiente as $concepto => $importe) {
                 $pagos[] = Pago::create([
                     'cliente_id' => $guia->cliente_id, 'guia_id' => $guia->id, 'concepto' => $concepto,
                     'medio' => $d['cobro']['medio'], 'importe' => $importe, 'estado' => 'CONFIRMADO',
                     // `referencia_externa` es única por medio: solo el primer pago lleva la del QR.
-                    'referencia_externa' => $pagos === [] ? ($d['cobro']['referencia'] ?? null) : null,
+                    'referencia_externa' => collect($pagos)->where('medio', '<>', 'CUPON')->isEmpty() ? ($d['cobro']['referencia'] ?? null) : null,
                     'cobrado_por' => $cajero->id, 'sucursal_id' => $sucursal->id, 'pagado_en' => now(),
                 ]);
             }

@@ -86,6 +86,7 @@ class CatalogoPermisos
         'liquidacion.aprobar' => ['modulo' => 'ADMIN', 'descripcion' => 'Aprobar liquidaciones del sistema anterior.', 'rutas' => ['tenant.settlements.approve']],
         'tablero.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Tablero gerencial y reportes (con envío programado).', 'rutas' => ['tenant.admin.tablero', 'tenant.admin.reportes.*']],
         'auditoria.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Historial de auditoría.', 'rutas' => ['tenant.audit-logs.index']],
+        'cupones.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Cupones: emitir (uno o en lote), anular, anular un uso, facturar la venta y ver su uso.', 'rutas' => ['tenant.admin.cupones.*']],
         'mensajes.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.', 'rutas' => ['tenant.admin.mensajes.*']],
         'marca.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Identidad de marca: logos, colores, tipografía e historia; publicar y restaurar.', 'rutas' => ['tenant.admin.marca.*']],
         'sitio.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Sitio web (StageWEB): dominio, portada, banners, páginas, preguntas, contacto y redes.', 'rutas' => ['tenant.admin.sitio.*']],

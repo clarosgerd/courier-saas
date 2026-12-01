@@ -27,7 +27,7 @@ class StageCliContractTest extends TestCase
             '/cli/catalogos', '/cli/zonas/ubicar', '/cli/cotizar', '/cli/recojo/opciones', '/cli/envios', '/cli/envios/validar',
             '/cli/envios/{guia}/qr', '/cli/envios/{guia}/etiquetas', '/cli/envios/{guia}/guia-electronica',
             '/cli/inicio', '/cli/envios/exportar', '/cli/envios/{guia}', '/cli/envios/{guia}/anular', '/cli/recojos', '/cli/recojos/{recojo}/horario-especial',
-            '/cli/pagos', '/cli/facturas', '/cli/estado-cuenta', '/cli/estado-cuenta/qr', '/cli/perfil', '/cli/perfil/celular', '/cli/usuarios',
+            '/cli/pagos', '/cli/facturas', '/cli/estado-cuenta', '/cli/estado-cuenta/qr', '/cli/cupones', '/cli/cupones/validar', '/cli/perfil', '/cli/perfil/celular', '/cli/usuarios',
             '/cli/notificaciones', '/cli/sesiones', '/cli/sesiones/cerrar-otras', '/cli/servicios', '/cli/servicios/solicitudes',
             '/cli/cargas-masivas', '/cli/cargas-masivas/plantilla', '/cli/cargas-masivas/{carga}/filas/{fila}', '/cli/cargas-masivas/{carga}/confirmar', '/cli/cargas-masivas/{carga}/etiquetas', '/cli/cargas-masivas/{carga}/qr',
             '/cli/reclamos', '/cli/reclamos/{reclamo}', '/cli/reclamos/{reclamo}/mensajes', '/cli/envios/{guia}/devolucion', '/cli/envios/{guia}/enviar-enlace',
