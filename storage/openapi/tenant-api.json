@@ -15,6 +15,9 @@
             "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
         },
         {
+            "name": "BOX-00 Tablero"
+        },
+        {
             "name": "CLI-00 Cat\u00e1logos"
         },
         {
@@ -655,6 +658,153 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/tablero": {
+            "get": {
+                "operationId": "tenant.box.tablero",
+                "tags": [
+                    "BOX-00 Tablero"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Un warehouse o sucursal (sin esto, toda la empresa).",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "en_miami": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "hoy": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "hoy",
+                                                        "peso_kg"
+                                                    ]
+                                                },
+                                                "en_transito": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "embarques": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "embarques",
+                                                        "paquetes"
+                                                    ]
+                                                },
+                                                "por_cobrar": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "usd": {
+                                                            "type": "number"
+                                                        },
+                                                        "tipo_cambio": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bs": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "usd",
+                                                        "tipo_cambio",
+                                                        "bs"
+                                                    ]
+                                                },
+                                                "sin_identificar": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "urgentes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "urgentes"
+                                                    ]
+                                                },
+                                                "prealertas_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "tipo_cambio_hoy": {
+                                                    "type": "boolean",
+                                                    "description": "Falso: mostrar el aviso \"Hoy no se carg\u00f3 el tipo de cambio\"."
+                                                }
+                                            },
+                                            "required": [
+                                                "en_miami",
+                                                "en_transito",
+                                                "por_cobrar",
+                                                "sin_identificar",
+                                                "prealertas_pendientes",
+                                                "tipo_cambio_hoy"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -18014,6 +18164,7 @@
                                                                         "box.entregar",
                                                                         "box.interior",
                                                                         "convenio.gestionar",
+                                                                        "box.tablero",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
                                                                         "recojo.aceptar",
@@ -18082,6 +18233,7 @@
                                                                         "StageBOX \u00b7 Llegada a Bolivia, cobro y entrega de paquetes.",
                                                                         "StageBOX \u00b7 Env\u00edos al interior con couriers de la red (convenio).",
                                                                         "StageLOG \u00b7 Env\u00edos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).",
+                                                                        "StageBOX \u00b7 Tablero: en Miami, en tr\u00e1nsito, por cobrar y sin identificar.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
                                                                         "Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simult\u00e1neos).",
@@ -18250,6 +18402,7 @@
                                                                                     "box.entregar",
                                                                                     "box.interior",
                                                                                     "convenio.gestionar",
+                                                                                    "box.tablero",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
                                                                                     "recojo.aceptar",
@@ -18382,6 +18535,7 @@
                                                 "box.entregar",
                                                 "box.interior",
                                                 "convenio.gestionar",
+                                                "box.tablero",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -18536,6 +18690,7 @@
                                                                                 "box.entregar",
                                                                                 "box.interior",
                                                                                 "convenio.gestionar",
+                                                                                "box.tablero",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -18735,6 +18890,7 @@
                                                                                 "box.entregar",
                                                                                 "box.interior",
                                                                                 "convenio.gestionar",
+                                                                                "box.tablero",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -18908,6 +19064,7 @@
                                                 "box.entregar",
                                                 "box.interior",
                                                 "convenio.gestionar",
+                                                "box.tablero",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
                                                 "recojo.aceptar",
@@ -19053,6 +19210,7 @@
                                                                                 "box.entregar",
                                                                                 "box.interior",
                                                                                 "convenio.gestionar",
+                                                                                "box.tablero",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
                                                                                 "recojo.aceptar",
@@ -82380,7 +82538,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_442",
+                "operationId": "stageAdmin.almacen.guardarZona_443",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -82505,7 +82663,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_443",
+                "operationId": "stageAdmin.almacen.guardarZona_444",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

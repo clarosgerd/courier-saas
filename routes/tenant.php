@@ -21,6 +21,7 @@ use App\Http\Controllers\Box\InteriorController as BoxInterior;
 use App\Http\Controllers\Box\LlegadaController as BoxLlegada;
 use App\Http\Controllers\Box\RecepcionController as BoxRecepcion;
 use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
+use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\Empresa\PanelController;
@@ -315,6 +316,7 @@ Route::middleware([
 
         // StageBOX · casillero internacional (Miami → Bolivia).
         Route::prefix('box')->name('box.')->group(function () {
+            Route::get('/tablero', BoxTablero::class)->name('tablero');
             // Casilleros
             Route::get('/casilleros', [BoxCasillero::class, 'index'])->name('casilleros.index');
             Route::post('/casilleros', [BoxCasillero::class, 'store'])->name('casilleros.store');

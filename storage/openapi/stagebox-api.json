@@ -16,6 +16,9 @@
             "description": "Login con email y contrase\u00f1a \u2192 token Bearer (Sanctum). Usuarios invitados entran con contrase\u00f1a temporal y debe_cambiar_password = true."
         },
         {
+            "name": "BOX-00 Tablero"
+        },
+        {
             "name": "BOX-01 Recepci\u00f3n en Miami"
         },
         {
@@ -312,6 +315,153 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/tablero": {
+            "get": {
+                "operationId": "tenant.box.tablero",
+                "tags": [
+                    "BOX-00 Tablero"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Un warehouse o sucursal (sin esto, toda la empresa).",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "en_miami": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "hoy": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "hoy",
+                                                        "peso_kg"
+                                                    ]
+                                                },
+                                                "en_transito": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "embarques": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "embarques",
+                                                        "paquetes"
+                                                    ]
+                                                },
+                                                "por_cobrar": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "usd": {
+                                                            "type": "number"
+                                                        },
+                                                        "tipo_cambio": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bs": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "usd",
+                                                        "tipo_cambio",
+                                                        "bs"
+                                                    ]
+                                                },
+                                                "sin_identificar": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paquetes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "urgentes": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paquetes",
+                                                        "urgentes"
+                                                    ]
+                                                },
+                                                "prealertas_pendientes": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "tipo_cambio_hoy": {
+                                                    "type": "boolean",
+                                                    "description": "Falso: mostrar el aviso \"Hoy no se carg\u00f3 el tipo de cambio\"."
+                                                }
+                                            },
+                                            "required": [
+                                                "en_miami",
+                                                "en_transito",
+                                                "por_cobrar",
+                                                "sin_identificar",
+                                                "prealertas_pendientes",
+                                                "tipo_cambio_hoy"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

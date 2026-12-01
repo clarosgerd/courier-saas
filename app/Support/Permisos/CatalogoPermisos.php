@@ -65,6 +65,7 @@ class CatalogoPermisos
         'box.entregar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Llegada a Bolivia, cobro y entrega de paquetes.', 'rutas' => ['tenant.box.llegadas.*', 'tenant.box.entregas.*']],
         'box.interior' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Envíos al interior con couriers de la red (convenio).', 'rutas' => ['tenant.box.interior.*']],
         'convenio.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).', 'rutas' => ['tenant.log.convenios.*']],
+        'box.tablero' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Tablero: en Miami, en tránsito, por cobrar y sin identificar.', 'rutas' => ['tenant.box.tablero']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -114,7 +115,7 @@ class CatalogoPermisos
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
-        'operador_box' => ['box.casilleros', 'box.tarifas', 'box.recibir', 'box.identificar', 'box.embarcar', 'box.entregar', 'box.interior'],
+        'operador_box' => ['box.casilleros', 'box.tarifas', 'box.recibir', 'box.identificar', 'box.embarcar', 'box.entregar', 'box.interior', 'box.tablero'],
         'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar', 'aire.uld', 'aire.cerrar', 'aire.llegadas', 'aire.entregar', 'aire.interlinea'],
     ];
 
