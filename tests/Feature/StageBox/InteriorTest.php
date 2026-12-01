@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Guia;
+use App\Models\Pago;
 use App\Models\Pieza;
 use App\Models\Servicio;
 use App\Models\TarifaRango;
@@ -90,6 +91,16 @@ class InteriorTest extends StageAdminTestCase
         $tb = $this->token('box@ubb.test');
         $this->como($tb)->getJson("{$b}/interior/convenios")->assertOk()->assertJsonPath('data.0.estado', 'APROBADO')->assertJsonPath('data.0.servicio', 'Estándar');
         $this->como($tb)->postJson("{$b}/interior", ['ciudad_destino' => 'SRE'] + $solicitud)->assertUnprocessable()->assertJsonValidationErrors('ciudad_destino');
+        // Sin pagar (QR) no se manda al interior: la courier no cobra lo del casillero.
+        $this->como($tb)->postJson("{$b}/interior", $solicitud)->assertUnprocessable()
+            ->assertJsonPath('errors.paquete_ids.0', "{$p1['codigo']} tiene Bs 417,60 por pagar: pagalo con QR antes de mandarlo al interior.");
+        $this->tenant->run(function () use ($p1, $p2) {
+            foreach ([$p1, $p2] as $p) {
+                $g = Guia::find($p['guia_id']);
+                Pago::create(['cliente_id' => $g->cliente_id, 'guia_id' => $g->id, 'concepto' => 'FLETE', 'medio' => 'QR', 'importe' => 417.6, 'estado' => 'CONFIRMADO', 'pagado_en' => now()]);
+            }
+        });
+        tenancy()->end();
         $envio = $this->como($tb)->postJson("{$b}/interior", $solicitud)->assertCreated()->assertJsonPath('data.estado', 'SOLICITADO')
             ->assertJsonPath('data.destinatario.nombre', 'Ximena Paz')->assertJsonPath('data.paquetes', [$p1['codigo']])->json('data.id');
         $this->como($tb)->postJson("{$b}/interior", $solicitud)->assertUnprocessable()->assertJsonPath('errors.paquete_ids.0', "{$p1['codigo']} ya está en un envío al interior.");

@@ -81,6 +81,7 @@ use App\Http\Controllers\StageCli\EnvioController as CliEnvio;
 use App\Http\Controllers\StageCli\IntegracionesController as CliIntegraciones;
 use App\Http\Controllers\StageCli\LibretaController as CliLibreta;
 use App\Http\Controllers\StageCli\MisEnviosController as CliMisEnvios;
+use App\Http\Controllers\StageCli\PaqueteBoxController as CliPaqueteBox;
 use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
@@ -361,6 +362,8 @@ Route::middleware([
             Route::get('/entregas/{paquete}/fotos/{tipo}', [BoxLlegada::class, 'foto'])->whereNumber('paquete')->whereIn('tipo', ['paquete', 'etiqueta'])->name('entregas.foto');
             Route::post('/entregas/{paquete}', [BoxLlegada::class, 'entregar'])->whereNumber('paquete')->name('entregas.store');
             Route::post('/entregas/{paquete}/domicilio', [BoxLlegada::class, 'domicilio'])->whereNumber('paquete')->name('entregas.domicilio');
+            Route::post('/entregas/{paquete}/qr', [BoxLlegada::class, 'qr'])->whereNumber('paquete')->name('entregas.qr');
+            Route::get('/entregas/{paquete}/qr', [BoxLlegada::class, 'qrEstado'])->whereNumber('paquete')->name('entregas.qr.estado');
             // Envíos al interior (convenios con couriers de la plataforma)
             Route::get('/interior/convenios', [BoxInterior::class, 'convenios'])->name('interior.convenios.index');
             Route::post('/interior/convenios', [BoxInterior::class, 'solicitarConvenio'])->name('interior.convenios.store');
@@ -582,6 +585,14 @@ Route::middleware([
             Route::post('/casillero/prealertas', [CliCasillero::class, 'prealertar'])->name('casillero.prealertas.store');
             Route::post('/casillero/prealertas/{prealerta}', [CliCasillero::class, 'editar'])->whereNumber('prealerta')->name('casillero.prealertas.update');
             Route::delete('/casillero/prealertas/{prealerta}', [CliCasillero::class, 'anular'])->whereNumber('prealerta')->name('casillero.prealertas.destroy');
+            Route::get('/casillero/paquetes', [CliPaqueteBox::class, 'index'])->name('casillero.paquetes.index');
+            Route::get('/casillero/paquetes/{paquete}', [CliPaqueteBox::class, 'show'])->whereNumber('paquete')->name('casillero.paquetes.show');
+            Route::get('/casillero/paquetes/{paquete}/foto', [CliPaqueteBox::class, 'foto'])->whereNumber('paquete')->name('casillero.paquetes.foto');
+            Route::post('/casillero/paquetes/{paquete}/pagar', [CliPaqueteBox::class, 'pagar'])->whereNumber('paquete')->name('casillero.paquetes.pagar');
+            Route::get('/casillero/paquetes/{paquete}/qr', [CliPaqueteBox::class, 'qr'])->whereNumber('paquete')->name('casillero.paquetes.qr');
+            Route::post('/casillero/paquetes/{paquete}/interior', [CliPaqueteBox::class, 'enviarInterior'])->whereNumber('paquete')->name('casillero.paquetes.interior');
+            Route::get('/casillero/interior', [CliPaqueteBox::class, 'opcionesInterior'])->name('casillero.interior');
+            Route::post('/casillero/cotizar', [CliPaqueteBox::class, 'cotizar'])->name('casillero.cotizar');
             Route::get('/direcciones', [CliLibreta::class, 'direcciones'])->name('direcciones.index');
             Route::post('/direcciones', [CliLibreta::class, 'crearDireccion'])->name('direcciones.store');
             Route::patch('/direcciones/{direccion}', [CliLibreta::class, 'editarDireccion'])->whereNumber('direccion')->name('direcciones.update');

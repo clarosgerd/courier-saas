@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\BoxEmbarque;
 use App\Models\BoxPaquete;
 use App\Support\Box\LlegadaBox;
+use App\Support\Box\PagoBox;
+use App\Support\Pagos\CobrosQr;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -125,6 +127,22 @@ class LlegadaController extends Controller
             'lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180'], 'celular' => ['nullable', 'string', 'max:20']]);
 
         return response()->json(['data' => $this->llegada->aDomicilio($paquete, $d)]);
+    }
+
+    /** Un QR para que el cliente pague el paquete (en Bs con la venta de hoy); obligatorio antes de mandarlo al interior. */
+    public function qr(Request $request, BoxPaquete $paquete, PagoBox $pagos): JsonResponse
+    {
+        $this->exigirSucursalDelPaquete($request, $paquete);
+
+        return response()->json(['data' => CobrosQr::json($pagos->emitirQr($paquete))], 201);
+    }
+
+    /** Estado del QR del paquete. */
+    public function qrEstado(Request $request, BoxPaquete $paquete, PagoBox $pagos): JsonResponse
+    {
+        $this->exigirSucursalDelPaquete($request, $paquete);
+
+        return response()->json(['data' => CobrosQr::json($pagos->qr($paquete) ?? abort(404))]);
     }
 
     private function exigirSucursalDelPaquete(Request $request, BoxPaquete $p): void

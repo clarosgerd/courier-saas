@@ -121,7 +121,7 @@ class LlegadaBox
             'sucursal_retiro' => $p->guia ? Branch::whereKey($p->guia->sucursal_destino_id)->value('name') : null,
             /** Importe a cobrar hoy: USD × tipo de cambio de venta del día. */
             'tipo_cambio_hoy' => $tc, 'importe_bs_hoy' => $tc ? round((float) $p->importe_usd * $tc, 2) : null,
-            'pagado' => $p->guia_id && DB::table('pago')->where('guia_id', $p->guia_id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->exists(),
+            'pagado' => PagoBox::pagado($p),
             'fotos' => array_keys($p->fotos ?? []),
         ];
     }
@@ -203,12 +203,7 @@ class LlegadaBox
     /** El importe en Bs de la guía con el tipo de cambio de venta de hoy (lo cobran la ventanilla o el mensajero). */
     private function actualizarImporte(BoxPaquete $p): Guia
     {
-        $g = Guia::findOrFail($p->guia_id);
-        $tc = CotizadorBox::exigirTipoCambio();
-        $bs = round((float) $p->importe_usd * $tc, 2);
-        $g->update(['importe_flete' => $bs, 'importe_total' => $bs]);
-
-        return $g->refresh();
+        return PagoBox::actualizarImporte($p);
     }
 
     private function totales(BoxEmbarque $e): array

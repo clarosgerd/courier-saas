@@ -232,6 +232,9 @@
             "description": "Admin, operador y cajero."
         },
         {
+            "name": "CLI-21 Paquetes del casillero"
+        },
+        {
             "name": "LOG-23 Env\u00edos de otras empresas"
         },
         {
@@ -21691,6 +21694,174 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/entregas/{paquete}/qr": {
+            "post": {
+                "operationId": "tenant.box.entregas.qr",
+                "summary": "Un QR para que el cliente pague el paquete (en Bs con la venta de hoy); obligatorio antes de mandarlo al interior",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "tenant.box.entregas.qr.estado",
+                "summary": "Estado del QR del paquete",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -82538,7 +82709,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_443",
+                "operationId": "stageAdmin.almacen.guardarZona_453",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -82663,7 +82834,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_444",
+                "operationId": "stageAdmin.almacen.guardarZona_454",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -86188,6 +86359,692 @@
                                                 "cobros",
                                                 "cambio",
                                                 "estado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes": {
+            "get": {
+                "operationId": "tenant.cli.casillero.paquetes.index",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "Pesta\u00f1a: EN_MIAMI, EN_CAMINO, LISTO o ENTREGADO (sin esto, todos).",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado_publico": {},
+                                                    "tienda": {
+                                                        "type": "string"
+                                                    },
+                                                    "contenido": {
+                                                        "type": "string"
+                                                    },
+                                                    "categoria": {
+                                                        "type": "string"
+                                                    },
+                                                    "tiene_foto": {
+                                                        "type": "string"
+                                                    },
+                                                    "peso_cobrable_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "importe_usd": {
+                                                        "type": "number"
+                                                    },
+                                                    "importe_bs_hoy": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "pagado": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "recibido_en": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "estado",
+                                                    "estado_publico",
+                                                    "tienda",
+                                                    "contenido",
+                                                    "categoria",
+                                                    "tiene_foto",
+                                                    "peso_cobrable_kg",
+                                                    "importe_usd",
+                                                    "importe_bs_hoy",
+                                                    "pagado",
+                                                    "recibido_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes/{paquete}": {
+            "get": {
+                "operationId": "tenant.cli.casillero.paquetes.show",
+                "summary": "CLI-21: el detalle con el rastreo unificado",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes/{paquete}/foto": {
+            "get": {
+                "operationId": "tenant.cli.casillero.paquetes.foto",
+                "summary": "Foto de recepci\u00f3n en Miami",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes/{paquete}/pagar": {
+            "post": {
+                "operationId": "tenant.cli.casillero.paquetes.pagar",
+                "summary": "\"Pagar\": un QR en Bs con la venta de hoy (vence a los 10 minutos)",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes/{paquete}/qr": {
+            "get": {
+                "operationId": "tenant.cli.casillero.paquetes.qr",
+                "summary": "Estado del QR (\"Esperando pago\u2026\" \u2192 \"Pago recibido\")",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                },
+                                                "monto": {
+                                                    "type": "number"
+                                                },
+                                                "qr": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vence_en": {
+                                                    "type": "string"
+                                                },
+                                                "segundos_restantes": {
+                                                    "description": "Para la cuenta regresiva."
+                                                },
+                                                "pagado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "codigo",
+                                                "estado",
+                                                "monto",
+                                                "qr",
+                                                "vence_en",
+                                                "segundos_restantes",
+                                                "pagado_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/paquetes/{paquete}/interior": {
+            "post": {
+                "operationId": "tenant.cli.casillero.paquetes.interior",
+                "summary": "\"Enviar a otra ciudad\": el paquete tiene que estar pagado; el tramo lo cobra la courier al entregar",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "empresa_id": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "ciudad_destino": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 3
+                                    },
+                                    "direccion": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "referencia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    }
+                                },
+                                "required": [
+                                    "empresa_id",
+                                    "ciudad_destino",
+                                    "direccion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "rol": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": "string"
+                                                },
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad_destino": {
+                                                    "type": "string"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "quien_paga": {
+                                                    "type": "string"
+                                                },
+                                                "destinatario": {},
+                                                "paquetes": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "guia_courier": {
+                                                    "description": "ORIGEN: la gu\u00eda de la courier; DESTINO: la propia."
+                                                },
+                                                "ultimo_estado_courier": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "rol",
+                                                "empresa",
+                                                "empresa_id",
+                                                "estado",
+                                                "motivo_rechazo",
+                                                "ciudad_destino",
+                                                "piezas",
+                                                "peso_kg",
+                                                "quien_paga",
+                                                "destinatario",
+                                                "paquetes",
+                                                "guia_courier",
+                                                "ultimo_estado_courier",
+                                                "solicitado_en",
+                                                "resuelto_en",
+                                                "hace_horas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/interior": {
+            "get": {
+                "operationId": "tenant.cli.casillero.interior",
+                "summary": "Las courriers con convenio a las que se puede mandar al interior, con sus ciudades",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/cli/casillero/cotizar": {
+            "post": {
+                "operationId": "tenant.cli.casillero.cotizar",
+                "summary": "Calculadora: peso y medidas \u2192 importe estimado en USD y Bs con mi tarifa",
+                "tags": [
+                    "CLI-21 Paquetes del casillero"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "peso_kg": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 1000
+                                    },
+                                    "largo_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "ancho_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "alto_cm": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "peso_kg"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_real_kg": {
+                                                    "type": "number"
+                                                },
+                                                "peso_volumetrico_kg": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "peso_cobrable_kg": {
+                                                    "type": "number"
+                                                },
+                                                "usd_kg": {
+                                                    "type": "number"
+                                                },
+                                                "importe_usd": {
+                                                    "type": "number"
+                                                },
+                                                "tipo_cambio": {
+                                                    "type": "null"
+                                                },
+                                                "importe_bs": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_real_kg",
+                                                "peso_volumetrico_kg",
+                                                "peso_cobrable_kg",
+                                                "usd_kg",
+                                                "importe_usd",
+                                                "tipo_cambio",
+                                                "importe_bs"
                                             ]
                                         }
                                     },

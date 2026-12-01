@@ -94,6 +94,14 @@ class InteriorBox
         if (! in_array($ciudad, $conv['ciudades'], true)) {
             throw ValidationException::withMessages(['ciudad_destino' => "{$conv['empresa']} no atiende esa ciudad por el convenio."]);
         }
+        foreach ($paquetes as $p) {
+            // La courier del interior no cobra lo del casillero: tiene que estar pagado (QR) antes.
+            if (! PagoBox::pagado($p)) {
+                $bs = PagoBox::importeBsHoy($p);
+                throw ValidationException::withMessages(['paquete_ids' => "{$p->codigo} tiene ".($bs !== null ? 'Bs '.number_format($bs, 2, ',', '.') : 'USD '.number_format((float) $p->importe_usd, 2, ',', '.'))
+                    .' por pagar: pagalo con QR antes de mandarlo al interior.']);
+            }
+        }
         $cliente = $paquetes->first()->casillero?->cliente;
         $destinatario = array_filter(['nombre' => $d['destinatario']['nombre'] ?? $cliente?->nombre, 'celular' => $d['destinatario']['celular'] ?? $cliente?->celular,
             'documento' => $d['destinatario']['documento'] ?? $cliente?->nro_documento, 'direccion' => $d['direccion'], 'referencia' => $d['referencia'] ?? null,
@@ -119,6 +127,25 @@ class InteriorBox
     }
 
     /** Detalle con el rastreo unificado: los eventos públicos de las dos empresas. */
+    /**
+     * Rastreo unificado de un paquete (CLI-21): el tramo del casillero y, si fue al interior, el de la
+     * courier, cada uno con su empresa y sus eventos públicos en orden.
+     */
+    public function rastreoPaquete(BoxPaquete $p): array
+    {
+        $tramos = [['empresa' => (string) (tenant('name') ?? tenant('id')),
+            'eventos' => collect($p->guia_id ? $this->eventosPublicos([$p->guia_id], '') : [])->sortBy('ocurrido_en')->map(fn ($x) => collect($x)->except('empresa')->all())->values()->all()]];
+        $e = DB::table('envio_encadenado')->where('rol', 'ORIGEN')->where('estado', 'ACEPTADO')
+            ->whereRaw('paquetes @> ?::jsonb', [json_encode([['paquete_id' => $p->id]])])->latest('id')->first();
+        if ($e && $e->guia_contraparte_id && ($t = Tenant::find($e->tenant_contraparte_id))) {
+            $eventos = CruceEmpresas::en($t, fn () => $this->eventosPublicos([$e->guia_contraparte_id], ''));
+            $tramos[] = ['empresa' => $e->contraparte_nombre, 'guia' => $e->guia_contraparte_numero,
+                'eventos' => collect($eventos)->sortBy('ocurrido_en')->map(fn ($x) => collect($x)->except('empresa')->all())->values()->all()];
+        }
+
+        return $tramos;
+    }
+
     public function detalle(int $id): array
     {
         $e = DB::table('envio_encadenado')->where('rol', 'ORIGEN')->find($id) ?? abort(404);
