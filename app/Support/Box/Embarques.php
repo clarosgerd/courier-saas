@@ -25,16 +25,16 @@ use Illuminate\Validation\ValidationException;
  * facturas de compra de cada paquete (se completan solas desde las prealertas). Avanza Abierto →
  * Cerrado (no entran más paquetes) → En tránsito (exige el documento de transporte) → En aduana →
  * Liberado (exige el DUI) → Recibido; cada paso registra el evento de tracking en todos los
- * paquetes (DES, HUB, HUB, ARR) y avisa al cliente (BOX_EMBARQUE). Se anula mientras no salió.
+ * paquetes (EMB, ADU, LIB, ARR) y avisa al cliente (BOX_EMBARQUE). Se anula mientras no salió.
  */
 class Embarques
 {
     public const PASOS = [
         'ABIERTO' => ['siguiente' => 'CERRADO', 'nombre' => 'Abierto'],
         'CERRADO' => ['siguiente' => 'EN_TRANSITO', 'nombre' => 'Cerrado', 'columna' => 'cerrado_en'],
-        'EN_TRANSITO' => ['siguiente' => 'EN_ADUANA', 'nombre' => 'Salió de Miami', 'columna' => 'salida_en', 'evento' => 'DES', 'paquete' => 'EMBARCADO'],
-        'EN_ADUANA' => ['siguiente' => 'LIBERADO', 'nombre' => 'Llegó a aduana', 'columna' => 'aduana_en', 'evento' => 'HUB', 'paquete' => 'EN_ADUANA'],
-        'LIBERADO' => ['siguiente' => 'RECIBIDO', 'nombre' => 'Liberado', 'columna' => 'liberado_en', 'evento' => 'HUB', 'paquete' => 'LIBERADO'],
+        'EN_TRANSITO' => ['siguiente' => 'EN_ADUANA', 'nombre' => 'Salió de Miami', 'columna' => 'salida_en', 'evento' => 'EMB', 'paquete' => 'EMBARCADO'],
+        'EN_ADUANA' => ['siguiente' => 'LIBERADO', 'nombre' => 'Llegó a aduana', 'columna' => 'aduana_en', 'evento' => 'ADU', 'paquete' => 'EN_ADUANA'],
+        'LIBERADO' => ['siguiente' => 'RECIBIDO', 'nombre' => 'Liberado', 'columna' => 'liberado_en', 'evento' => 'LIB', 'paquete' => 'LIBERADO'],
         'RECIBIDO' => ['siguiente' => null, 'nombre' => 'Recibido', 'columna' => 'recibido_en', 'evento' => 'ARR', 'paquete' => 'EN_BOLIVIA'],
     ];
 

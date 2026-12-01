@@ -29,6 +29,7 @@ class EventosNotificacion
         'CAMBIO_PENDIENTE' => ['nombre' => 'Cambio pendiente de aprobación', 'descripcion' => 'El cambio pedido requiere aprobación de la empresa.', 'automatico' => true],
         'BOX_RECIBIDO' => ['nombre' => 'Paquete en Miami', 'descripcion' => 'StageBOX: la compra del casillero llegó al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).', 'automatico' => true],
         'BOX_EMBARQUE' => ['nombre' => 'Embarque del casillero', 'descripcion' => 'StageBOX: novedad del embarque del paquete ({detalle}: salió de Miami, en aduana, liberado, recibido en Bolivia).', 'automatico' => true],
+        'BOX_LISTO' => ['nombre' => 'Paquete listo para retirar', 'descripcion' => 'StageBOX: el paquete del casillero está listo en la sucursal ({detalle}: monto en USD y Bs y dónde retirarlo).', 'automatico' => true],
         'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea quedó recibida completa en el aeropuerto de destino (StageAIR).', 'automatico' => true],
     ];
 

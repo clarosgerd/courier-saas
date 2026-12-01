@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  * puede indicar el código BOX que trae la etiqueta. Se pesa, se mide, se fotografía (paquete y
  * etiqueta, obligatorias) y se calcula el cobrable y el importe (USD y Bs) con la tarifa del
  * casillero. Cada paquete toma su número (UBB-B00000001-1/1: sigla de la empresa, B, 8 dígitos y la
- * pieza) para el sticker. Con el casillero suspendido o cerrado no se asigna: va a sin identificar. Con cliente, nace su guía BOX (en el warehouse, estado ALO, por cobrar al retirar) y sale
+ * pieza) para el sticker. Con el casillero suspendido o cerrado no se asigna: va a sin identificar. Con cliente, nace su guía BOX (en el warehouse, estado MIA, por cobrar al retirar) y sale
  * el WhatsApp BOX_RECIBIDO; sin cliente queda SIN_IDENTIFICAR hasta que se asigna a un casillero
  * (o se devuelve a la tienda).
  */
@@ -224,7 +224,7 @@ class RecepcionBox
             ?? throw ValidationException::withMessages(['casillero' => "El casillero {$c->codigo} no tiene sucursal de destino."]);
         $warehouse = Branch::findOrFail($p->sucursal_id);
         $g = Guia::create([
-            'numero' => $p->numero, 'tipo' => 'BOX', 'canal' => 'MOSTRADOR', 'estado' => 'ALO', 'cliente_id' => $c->cliente_id,
+            'numero' => $p->numero, 'tipo' => 'BOX', 'canal' => 'MOSTRADOR', 'estado' => 'MIA', 'cliente_id' => $c->cliente_id,
             'remitente' => ['nombre' => $p->tienda ?? 'Tienda en EE. UU.', 'telefono' => '', 'direccion' => $warehouse->address],
             'destinatario' => array_filter(['nombre' => $c->cliente?->nombre, 'telefono' => $c->cliente?->celular, 'documento' => $c->cliente?->nro_documento ?? $c->cliente?->nit,
                 'direccion' => "Retira en {$destino->name}"], fn ($v) => $v !== null),
@@ -234,9 +234,9 @@ class RecepcionBox
             'peso_real_kg' => $p->peso_kg, 'peso_volumetrico_kg' => $p->peso_volumetrico_kg, 'peso_tarifable_kg' => $p->peso_cobrable_kg,
             'modalidad_pago' => 'COLLECT', 'importe_flete' => $p->importe_bs ?? 0, 'importe_total' => $p->importe_bs ?? 0, 'tarifa_confirmada' => true,
         ]);
-        $pieza = Pieza::create(['guia_id' => $g->id, 'nro_pieza' => 1, 'codigo' => $p->codigo, 'estado' => 'ALO', 'peso_kg' => $p->peso_kg,
+        $pieza = Pieza::create(['guia_id' => $g->id, 'nro_pieza' => 1, 'codigo' => $p->codigo, 'estado' => 'MIA', 'peso_kg' => $p->peso_kg,
             'largo_cm' => $p->largo_cm, 'ancho_cm' => $p->ancho_cm, 'alto_cm' => $p->alto_cm, 'descripcion' => $p->contenido ? mb_substr($p->contenido, 0, 200) : null]);
-        $g->eventos()->create(['pieza_id' => $pieza->id, 'estado' => 'ALO', 'ocurrido_en' => now(), 'user_id' => $u->id, 'sucursal_id' => $warehouse->id,
+        $g->eventos()->create(['pieza_id' => $pieza->id, 'estado' => 'MIA', 'ocurrido_en' => now(), 'user_id' => $u->id, 'sucursal_id' => $warehouse->id,
             'descripcion' => "Recibido en el warehouse de Miami ({$c->codigo})"]);
         $pre?->update(['estado' => 'RECIBIDA', 'guia_id' => $g->id]);
         $p->update(['casillero_id' => $c->id, 'prealerta_id' => $pre?->id, 'guia_id' => $g->id, 'estado' => 'EN_MIAMI', 'identificado_en' => now()->format('Y-m-d H:i:s')]);

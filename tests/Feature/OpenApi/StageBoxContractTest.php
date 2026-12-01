@@ -22,7 +22,7 @@ class StageBoxContractTest extends TestCase
     {
         $paths = array_keys($this->documento()['paths']);
 
-        foreach (['/login', '/me', '/box/casilleros', '/box/casilleros/{casillero}', '/box/tarifas', '/box/tarifas/{tarifa}', '/box/tipo-cambio', '/box/cotizar', '/box/recepcion', '/box/recepcion/buscar', '/box/recepcion/{paquete}/sticker', '/box/sin-identificar', '/box/sin-identificar/{paquete}/asignar', '/box/embarques', '/box/embarques/{embarque}', '/box/embarques/{embarque}/paquetes', '/box/embarques/{embarque}/avanzar', '/box/embarques/{embarque}/manifiesto', '/box/embarques/{embarque}/anular', '/box/sin-identificar/{paquete}/posibles', '/box/sin-identificar/{paquete}/devolver'] as $esperado) {
+        foreach (['/login', '/me', '/box/casilleros', '/box/casilleros/{casillero}', '/box/tarifas', '/box/tarifas/{tarifa}', '/box/tipo-cambio', '/box/cotizar', '/box/recepcion', '/box/recepcion/buscar', '/box/recepcion/{paquete}/sticker', '/box/sin-identificar', '/box/sin-identificar/{paquete}/asignar', '/box/embarques', '/box/embarques/{embarque}', '/box/embarques/{embarque}/paquetes', '/box/embarques/{embarque}/avanzar', '/box/embarques/{embarque}/manifiesto', '/box/embarques/{embarque}/anular', '/box/sin-identificar/{paquete}/posibles', '/box/sin-identificar/{paquete}/devolver', '/box/llegadas', '/box/llegadas/{embarque}/recibir-todo', '/box/llegadas/{embarque}/lecturas', '/box/entregas', '/box/entregas/{paquete}', '/box/entregas/{paquete}/domicilio', '/box/interior', '/box/interior/{envio}', '/box/interior/convenios'] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageBOX");
         }
         foreach ($paths as $path) {

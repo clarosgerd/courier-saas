@@ -104,7 +104,7 @@ class InterlineaTest extends StageAdminTestCase
         $ta = $this->token('agente@aero.test');
         $air = "{$this->base}/air";
         $conv = $this->como($ta)->getJson("{$air}/interlinea/convenios?estado=SOLICITADO")->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.courier', 'Courier Rápido')->json('data.0.id');
+            ->assertJsonPath('data.0.empresa', 'Courier Rápido')->assertJsonPath('data.0.tipo', 'AEREO')->json('data.0.id');
         $this->como($ta)->postJson("{$air}/interlinea/convenios/{$conv}/aprobar", ['limite_credito' => 5000])->assertUnprocessable()->assertJsonValidationErrors('servicio_id');
         $this->como($ta)->postJson("{$air}/interlinea/convenios/{$conv}/aprobar", ['limite_credito' => 5000, 'servicio_id' => $fa['servicio']])->assertOk()
             ->assertJsonPath('data.estado', 'APROBADO');

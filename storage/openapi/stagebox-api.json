@@ -25,6 +25,12 @@
             "name": "BOX-03 Embarques"
         },
         {
+            "name": "BOX-04 Llegada, cobro y entrega"
+        },
+        {
+            "name": "BOX-05 Env\u00edos al interior"
+        },
+        {
             "name": "BOX-06 Casilleros"
         },
         {
@@ -5626,6 +5632,1375 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/llegadas": {
+            "get": {
+                "operationId": "tenant.box.llegadas.index",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "description": "Sucursal de destino del embarque.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/llegadas/{embarque}": {
+            "get": {
+                "operationId": "tenant.box.llegadas.show",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/llegadas/{embarque}/recibir-todo": {
+            "post": {
+                "operationId": "tenant.box.llegadas.recibir-todo",
+                "summary": "\"Recibir todo\" (recepci\u00f3n te\u00f3rica)",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/llegadas/{embarque}/lecturas": {
+            "post": {
+                "operationId": "tenant.box.llegadas.leer",
+                "summary": "Recepci\u00f3n f\u00edsica: el sticker de un paquete. `resultado` OK o DUPLICADA",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "OK"
+                                                        },
+                                                        "paquete": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "totales": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "esperados": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "recibidos": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltan": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperados",
+                                                                "recibidos",
+                                                                "faltan"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "paquete",
+                                                        "estado",
+                                                        "totales"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "resultado": {
+                                                            "type": "string",
+                                                            "const": "DUPLICADA"
+                                                        },
+                                                        "paquete": {
+                                                            "type": "string"
+                                                        },
+                                                        "totales": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "esperados": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "recibidos": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltan": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperados",
+                                                                "recibidos",
+                                                                "faltan"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resultado",
+                                                        "paquete",
+                                                        "totales"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/llegadas/{embarque}/cerrar": {
+            "post": {
+                "operationId": "tenant.box.llegadas.cerrar",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "embarque",
+                        "in": "path",
+                        "required": true,
+                        "description": "The embarque ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/entregas": {
+            "get": {
+                "operationId": "tenant.box.entregas.index",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Casillero (BOX1234), carnet, tracking de la tienda o c\u00f3digo del paquete. Sin `q`: los listos para retirar.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/entregas/{paquete}": {
+            "get": {
+                "operationId": "tenant.box.entregas.show",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.entregas.store",
+                "summary": "Entregar en la oficina (multipart): cobro, CI, foto y firma de quien retira",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "receptor_nombre": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "receptor_doc": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "receptor_parentesco": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 50
+                                    },
+                                    "firma": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    },
+                                    "documento_foto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 6144 kilobytes."
+                                    },
+                                    "cobro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "medio": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR",
+                                                    null
+                                                ]
+                                            },
+                                            "moneda": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Efectivo en Bs (BOB, por defecto) o en d\u00f3lares (USD, se convierte con la venta del d\u00eda).",
+                                                "enum": [
+                                                    "BOB",
+                                                    "USD",
+                                                    null
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            }
+                                        }
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "receptor_nombre",
+                                    "receptor_doc",
+                                    "firma"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "paquete": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "const": "ENTREGADO"
+                                                },
+                                                "tipo_cambio": {
+                                                    "type": "number"
+                                                },
+                                                "pagos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "concepto": {
+                                                                "type": "string"
+                                                            },
+                                                            "medio": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "concepto",
+                                                            "medio",
+                                                            "importe"
+                                                        ]
+                                                    }
+                                                },
+                                                "cambio": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "paquete",
+                                                "estado",
+                                                "tipo_cambio",
+                                                "pagos",
+                                                "cambio"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/entregas/{paquete}/fotos/{tipo}": {
+            "get": {
+                "operationId": "tenant.box.entregas.foto",
+                "summary": "Foto de recepci\u00f3n (`paquete` o `etiqueta`)",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/entregas/{paquete}/domicilio": {
+            "post": {
+                "operationId": "tenant.box.entregas.domicilio",
+                "summary": "Entrega a domicilio en la misma ciudad: pasa a reparto (LOG-04); el mensajero cobra al entregar",
+                "tags": [
+                    "BOX-04 Llegada, cobro y entrega"
+                ],
+                "parameters": [
+                    {
+                        "name": "paquete",
+                        "in": "path",
+                        "required": true,
+                        "description": "The paquete ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "direccion": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "referencia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "lat": {
+                                        "type": "number",
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": "number",
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "celular": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    }
+                                },
+                                "required": [
+                                    "direccion",
+                                    "lat",
+                                    "lng"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/interior/convenios": {
+            "get": {
+                "operationId": "tenant.box.interior.convenios.index",
+                "tags": [
+                    "BOX-05 Env\u00edos al interior"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "properties": {
+                                                    "empresa_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ciudades": {},
+                                                    "servicio": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "limite_credito": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "observaciones": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "empresa_id",
+                                                    "empresa",
+                                                    "estado",
+                                                    "ciudades",
+                                                    "servicio",
+                                                    "limite_credito",
+                                                    "observaciones"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.interior.convenios.store",
+                "summary": "\"Nuevo convenio\": ped\u00edrselo a una courier de la plataforma (por su identificador)",
+                "tags": [
+                    "BOX-05 Env\u00edos al interior"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "empresa": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "empresa"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ciudades": {},
+                                                "servicio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limite_credito": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "observaciones": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "empresa_id",
+                                                "empresa",
+                                                "estado",
+                                                "ciudades",
+                                                "servicio",
+                                                "limite_credito",
+                                                "observaciones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/interior": {
+            "get": {
+                "operationId": "tenant.box.interior.index",
+                "tags": [
+                    "BOX-05 Env\u00edos al interior"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "SOLICITADO, ACEPTADO o RECHAZADO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "rol": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "motivo_rechazo": {
+                                                        "type": "string"
+                                                    },
+                                                    "ciudad_destino": {
+                                                        "type": "string"
+                                                    },
+                                                    "piezas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "peso_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "quien_paga": {
+                                                        "type": "string"
+                                                    },
+                                                    "destinatario": {},
+                                                    "paquetes": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    },
+                                                    "guia_courier": {
+                                                        "description": "ORIGEN: la gu\u00eda de la courier; DESTINO: la propia."
+                                                    },
+                                                    "ultimo_estado_courier": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "hace_horas": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "rol",
+                                                    "empresa",
+                                                    "empresa_id",
+                                                    "estado",
+                                                    "motivo_rechazo",
+                                                    "ciudad_destino",
+                                                    "piezas",
+                                                    "peso_kg",
+                                                    "quien_paga",
+                                                    "destinatario",
+                                                    "paquetes",
+                                                    "guia_courier",
+                                                    "ultimo_estado_courier",
+                                                    "solicitado_en",
+                                                    "resuelto_en",
+                                                    "hace_horas"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.box.interior.store",
+                "summary": "Nueva solicitud de env\u00edo al interior",
+                "tags": [
+                    "BOX-05 Env\u00edos al interior"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "paquete_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    },
+                                    "empresa_id": {
+                                        "type": "string",
+                                        "description": "La courier con convenio (su id en la plataforma).",
+                                        "maxLength": 100
+                                    },
+                                    "ciudad_destino": {
+                                        "type": "string",
+                                        "description": "C\u00f3digo de la ciudad de destino (LPB, CBB\u2026).",
+                                        "minLength": 3,
+                                        "maxLength": 3
+                                    },
+                                    "destinatario": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "Sin destinatario: el cliente del casillero.",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 150
+                                            },
+                                            "celular": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "documento": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            }
+                                        }
+                                    },
+                                    "direccion": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "referencia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "quien_paga": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "INCLUIDO: lo paga la empresa (a cr\u00e9dito con la courier); CLIENTE: la courier lo cobra al entregar.",
+                                        "enum": [
+                                            "INCLUIDO",
+                                            "CLIENTE",
+                                            null
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "paquete_ids",
+                                    "empresa_id",
+                                    "ciudad_destino",
+                                    "direccion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "rol": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": "string"
+                                                },
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad_destino": {
+                                                    "type": "string"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "quien_paga": {
+                                                    "type": "string"
+                                                },
+                                                "destinatario": {},
+                                                "paquetes": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "guia_courier": {
+                                                    "description": "ORIGEN: la gu\u00eda de la courier; DESTINO: la propia."
+                                                },
+                                                "ultimo_estado_courier": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "rol",
+                                                "empresa",
+                                                "empresa_id",
+                                                "estado",
+                                                "motivo_rechazo",
+                                                "ciudad_destino",
+                                                "piezas",
+                                                "peso_kg",
+                                                "quien_paga",
+                                                "destinatario",
+                                                "paquetes",
+                                                "guia_courier",
+                                                "ultimo_estado_courier",
+                                                "solicitado_en",
+                                                "resuelto_en",
+                                                "hace_horas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/box/interior/{envio}": {
+            "get": {
+                "operationId": "tenant.box.interior.show",
+                "summary": "Con el rastreo unificado (eventos p\u00fablicos del casillero y de la courier)",
+                "tags": [
+                    "BOX-05 Env\u00edos al interior"
+                ],
+                "parameters": [
+                    {
+                        "name": "envio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

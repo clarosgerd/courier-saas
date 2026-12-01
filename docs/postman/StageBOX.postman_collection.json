@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageBOX API",
-        "_postman_id": "b00a4ede-f622-40ce-9977-dcf24cc3469f",
+        "_postman_id": "2b2ca755-ce63-4970-ab1d-a6d36a3a6c6c",
         "description": "Casillero internacional Miami → Bolivia: casilleros de los clientes (BOX1234), tarifas en USD y tipo de cambio, recepción en Miami, embarques, llegada, cobro y entrega, envíos al interior.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Tarifa en USD por kg cobrable (real o mayor entre real y volumétrico, con redondeo y mínimo); el cobro y la factura son en Bs con el tipo de cambio vigente.\n- El cliente abre su casillero y carga sus prealertas desde StageCLI (`/cli/casillero`).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagebox` desde `storage/openapi/stagebox-api.json`. Primero ejecutá **Autenticación → Login** con un operador de casillero (o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -539,7 +539,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"sucursal_id\": 1,\n    \"destino_id\": 1,\n    \"modalidad\": \"AEREO_CARGA\",\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T00:28:29+00:00\"\n}"
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"destino_id\": 1,\n    \"modalidad\": \"AEREO_CARGA\",\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T01:54:53+00:00\"\n}"
                         }
                     }
                 },
@@ -616,7 +616,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T00:28:29+00:00\",\n    \"dui_numero\": \"Dui numero\"\n}"
+                            "raw": "{\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T01:54:53+00:00\",\n    \"dui_numero\": \"Dui numero\"\n}"
                         }
                     }
                 },
@@ -864,6 +864,546 @@
                                     "key": "embarque",
                                     "value": "1",
                                     "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "BOX-04 Llegada, cobro y entrega",
+            "item": [
+                {
+                    "name": "Box · Llegadas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/llegadas?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "llegadas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": "Sucursal de destino del embarque.",
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Llegadas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/llegadas/:embarque",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "llegadas",
+                                ":embarque"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Llegadas · Recibir todo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/llegadas/:embarque/recibir-todo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "llegadas",
+                                ":embarque",
+                                "recibir-todo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Llegadas · Leer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/llegadas/:embarque/lecturas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "llegadas",
+                                ":embarque",
+                                "lecturas"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"codigo\": \"Codigo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Llegadas · Cerrar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/llegadas/:embarque/cerrar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "llegadas",
+                                ":embarque",
+                                "cerrar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Entregas · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/entregas?sucursal_id=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "entregas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Casillero (BOX1234), carnet, tracking de la tienda o código del paquete. Sin `q`: los listos para retirar.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Entregas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/entregas/:paquete",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "entregas",
+                                ":paquete"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Entregas · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/entregas/:paquete",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "entregas",
+                                ":paquete"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Entregas · Foto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/entregas/:paquete/fotos/:tipo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "entregas",
+                                ":paquete",
+                                "fotos",
+                                ":tipo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                },
+                                {
+                                    "key": "tipo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Entregas · Domicilio",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/entregas/:paquete/domicilio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "entregas",
+                                ":paquete",
+                                "domicilio"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"direccion\": \"Direccion\",\n    \"referencia\": \"Referencia\",\n    \"lat\": 10.5,\n    \"lng\": 10.5,\n    \"celular\": \"70000000\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "BOX-05 Envíos al interior",
+            "item": [
+                {
+                    "name": "Box · Interior · Convenios · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/interior/convenios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "interior",
+                                "convenios"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Interior · Convenios · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/interior/convenios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "interior",
+                                "convenios"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"empresa\": \"Empresa\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Interior · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/interior",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "interior"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "SOLICITADO, ACEPTADO o RECHAZADO.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Interior · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/interior",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "interior"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"paquete_ids\": [\n        1\n    ],\n    \"empresa_id\": \"Empresa id\",\n    \"ciudad_destino\": \"Ciudad destino\",\n    \"direccion\": \"Direccion\",\n    \"referencia\": \"Referencia\",\n    \"lat\": 10.5,\n    \"lng\": 10.5,\n    \"quien_paga\": \"INCLUIDO\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Interior · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/interior/:envio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "interior",
+                                ":envio"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "envio",
+                                    "value": "1",
+                                    "description": null
                                 }
                             ],
                             "query": []

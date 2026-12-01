@@ -62,6 +62,9 @@ class CatalogoPermisos
         'box.recibir' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Recepción de paquetes en el warehouse de Miami.', 'rutas' => ['tenant.box.recepcion.*']],
         'box.identificar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Paquetes sin identificar: asignar a un casillero o descartar.', 'rutas' => ['tenant.box.sin-identificar.*']],
         'box.embarcar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Embarques internacionales, documentos y aduana.', 'rutas' => ['tenant.box.embarques.*']],
+        'box.entregar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Llegada a Bolivia, cobro y entrega de paquetes.', 'rutas' => ['tenant.box.llegadas.*', 'tenant.box.entregas.*']],
+        'box.interior' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Envíos al interior con couriers de la red (convenio).', 'rutas' => ['tenant.box.interior.*']],
+        'convenio.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).', 'rutas' => ['tenant.log.convenios.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
         'recojo.aceptar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Bolsa de recojos: ver los cercanos y aceptarlos (hasta el tope de recojos simultáneos).', 'rutas' => ['tenant.mensajero.bolsa.*']],
@@ -106,12 +109,12 @@ class CatalogoPermisos
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
         'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
-        'despachador' => ['torre.ver', 'red.configurar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
+        'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
-        'operador_box' => ['box.casilleros', 'box.tarifas', 'box.recibir', 'box.identificar', 'box.embarcar'],
+        'operador_box' => ['box.casilleros', 'box.tarifas', 'box.recibir', 'box.identificar', 'box.embarcar', 'box.entregar', 'box.interior'],
         'agente_aereo' => ['aire.aceptar', 'aire.inspeccionar', 'aire.vuelos', 'aire.planificar', 'aire.uld', 'aire.cerrar', 'aire.llegadas', 'aire.entregar', 'aire.interlinea'],
     ];
 

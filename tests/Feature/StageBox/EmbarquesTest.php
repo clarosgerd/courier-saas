@@ -78,7 +78,7 @@ class EmbarquesTest extends StageAdminTestCase
         $this->como($t)->postJson("{$u}/avanzar")->assertOk()->assertJsonPath('data.estado', 'EN_TRANSITO')->assertJsonPath('data.recorrido.2.en', '2026-12-01T14:00:00Z');
         $this->como($t)->postJson("{$u}/paquetes", ['codigo' => $sin['codigo']])->assertUnprocessable()->assertJsonValidationErrors('embarque');
         $this->tenant->run(function () use ($p1) {
-            $this->assertSame('DES', Guia::find($p1['guia_id'])->estado);
+            $this->assertSame('EMB', Guia::find($p1['guia_id'])->estado);
             $this->assertSame('EMBARCADO', BoxPaquete::find($p1['id'])->estado);
             $this->assertSame(['Hola Ximena Paz, tu paquete: Salió de Miami hacia Bolivia.', 'Hola Mario Pérez, tu paquete: Salió de Miami hacia Bolivia.'],
                 DB::table('notificacion')->where('evento', 'BOX_EMBARQUE')->orderBy('id')->pluck('contenido')->all());

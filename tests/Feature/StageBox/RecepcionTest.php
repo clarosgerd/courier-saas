@@ -66,7 +66,7 @@ class RecepcionTest extends StageAdminTestCase
         $this->assertMatchesRegularExpression('#^TES-B\d{8}-1/1$#', $p1['codigo']);
         $this->tenant->run(function () use ($p1, $f) {
             $g = Guia::find($p1['guia_id']);
-            $this->assertSame(['BOX', 'ALO', 'COLLECT', $f['ofi'], 313.2], [$g->tipo, $g->estado, $g->modalidad_pago, $g->sucursal_destino_id, (float) $g->importe_total]);
+            $this->assertSame(['BOX', 'MIA', 'COLLECT', $f['ofi'], 313.2], [$g->tipo, $g->estado, $g->modalidad_pago, $g->sucursal_destino_id, (float) $g->importe_total]);
             $this->assertSame($p1['codigo'], Pieza::where('guia_id', $g->id)->value('codigo'));
             $this->assertSame('RECIBIDA', Prealerta::find($f['prealerta'])->estado);
             $this->assertSame('Hola Ximena Paz, tu paquete llegó a Miami: Amazon · 1,5 kg · USD 45,00.', DB::table('notificacion')->where('evento', 'BOX_RECIBIDO')->value('contenido'));

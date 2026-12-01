@@ -17,6 +17,8 @@ use App\Http\Controllers\ArqueoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Box\CasilleroController as BoxCasillero;
 use App\Http\Controllers\Box\EmbarqueController as BoxEmbarque;
+use App\Http\Controllers\Box\InteriorController as BoxInterior;
+use App\Http\Controllers\Box\LlegadaController as BoxLlegada;
 use App\Http\Controllers\Box\RecepcionController as BoxRecepcion;
 use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
@@ -85,6 +87,7 @@ use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\ActasController as LogActas;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
+use App\Http\Controllers\StageLog\ConvenioController as LogConvenio;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
@@ -345,6 +348,23 @@ Route::middleware([
             Route::post('/embarques/{embarque}/documentos', [BoxEmbarque::class, 'documento'])->whereNumber('embarque')->name('embarques.documentos.store');
             Route::post('/embarques/{embarque}/avanzar', [BoxEmbarque::class, 'avanzar'])->whereNumber('embarque')->name('embarques.avanzar');
             Route::post('/embarques/{embarque}/anular', [BoxEmbarque::class, 'anular'])->whereNumber('embarque')->name('embarques.anular');
+            // Llegada, cobro y entrega
+            Route::get('/llegadas', [BoxLlegada::class, 'index'])->name('llegadas.index');
+            Route::get('/llegadas/{embarque}', [BoxLlegada::class, 'show'])->whereNumber('embarque')->name('llegadas.show');
+            Route::post('/llegadas/{embarque}/recibir-todo', [BoxLlegada::class, 'recibirTodo'])->whereNumber('embarque')->name('llegadas.recibir-todo');
+            Route::post('/llegadas/{embarque}/lecturas', [BoxLlegada::class, 'leer'])->whereNumber('embarque')->name('llegadas.leer');
+            Route::post('/llegadas/{embarque}/cerrar', [BoxLlegada::class, 'cerrar'])->whereNumber('embarque')->name('llegadas.cerrar');
+            Route::get('/entregas', [BoxLlegada::class, 'entregas'])->name('entregas.index');
+            Route::get('/entregas/{paquete}', [BoxLlegada::class, 'entrega'])->whereNumber('paquete')->name('entregas.show');
+            Route::get('/entregas/{paquete}/fotos/{tipo}', [BoxLlegada::class, 'foto'])->whereNumber('paquete')->whereIn('tipo', ['paquete', 'etiqueta'])->name('entregas.foto');
+            Route::post('/entregas/{paquete}', [BoxLlegada::class, 'entregar'])->whereNumber('paquete')->name('entregas.store');
+            Route::post('/entregas/{paquete}/domicilio', [BoxLlegada::class, 'domicilio'])->whereNumber('paquete')->name('entregas.domicilio');
+            // Envíos al interior (convenios con couriers de la plataforma)
+            Route::get('/interior/convenios', [BoxInterior::class, 'convenios'])->name('interior.convenios.index');
+            Route::post('/interior/convenios', [BoxInterior::class, 'solicitarConvenio'])->name('interior.convenios.store');
+            Route::get('/interior', [BoxInterior::class, 'index'])->name('interior.index');
+            Route::post('/interior', [BoxInterior::class, 'store'])->name('interior.store');
+            Route::get('/interior/{envio}', [BoxInterior::class, 'show'])->whereNumber('envio')->name('interior.show');
             Route::post('/embarques/paquetes/{paquete}/documentos', [BoxEmbarque::class, 'documentoPaquete'])->whereNumber('paquete')->name('embarques.paquetes.documentos');
             Route::get('/embarques/{embarque}/manifiesto', [BoxEmbarque::class, 'manifiesto'])->whereNumber('embarque')->name('embarques.manifiesto');
         });
@@ -448,6 +468,13 @@ Route::middleware([
             Route::get('/red/transportistas', [LogRed::class, 'transportistas'])->name('red.transportistas.index');
             Route::post('/red/transportistas', [LogRed::class, 'crearTransportista'])->name('red.transportistas.store');
             Route::patch('/red/transportistas/{transportista}', [LogRed::class, 'editarTransportista'])->whereNumber('transportista')->name('red.transportistas.update');
+            // LOG-23 Envíos de otras empresas (convenios)
+            Route::get('/convenios', [LogConvenio::class, 'index'])->name('convenios.index');
+            Route::post('/convenios/{convenio}/aprobar', [LogConvenio::class, 'aprobar'])->whereNumber('convenio')->name('convenios.aprobar');
+            Route::post('/convenios/{convenio}/estado', [LogConvenio::class, 'estado'])->whereNumber('convenio')->name('convenios.estado');
+            Route::get('/convenios/envios', [LogConvenio::class, 'envios'])->name('convenios.envios.index');
+            Route::post('/convenios/envios/{envio}/aceptar', [LogConvenio::class, 'aceptar'])->whereNumber('envio')->name('convenios.envios.aceptar');
+            Route::post('/convenios/envios/{envio}/rechazar', [LogConvenio::class, 'rechazar'])->whereNumber('envio')->name('convenios.envios.rechazar');
             Route::get('/red/transportistas/{transportista}/interlinea', [LogInterlinea::class, 'show'])->whereNumber('transportista')->name('red.transportistas.interlinea');
             Route::post('/red/transportistas/{transportista}/interlinea', [LogInterlinea::class, 'solicitar'])->whereNumber('transportista')->name('red.transportistas.interlinea.solicitar');
         });

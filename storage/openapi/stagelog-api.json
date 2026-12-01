@@ -56,6 +56,9 @@
         },
         {
             "name": "ADM-19 Almacenes, zonas y ubicaciones"
+        },
+        {
+            "name": "LOG-23 Env\u00edos de otras empresas"
         }
     ],
     "security": [
@@ -21068,7 +21071,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_102",
+                "operationId": "stageAdmin.almacen.guardarZona_108",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -21193,7 +21196,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_103",
+                "operationId": "stageAdmin.almacen.guardarZona_109",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -21318,6 +21321,730 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios": {
+            "get": {
+                "operationId": "tenant.log.convenios.index",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "SOLICITADO, APROBADO, RECHAZADO o SUSPENDIDO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa": {
+                                                        "type": "string"
+                                                    },
+                                                    "nit": {
+                                                        "type": "string"
+                                                    },
+                                                    "telefono": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "cliente_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "servicio_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "ciudades": {},
+                                                    "observaciones": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "tipo",
+                                                    "empresa_id",
+                                                    "empresa",
+                                                    "nit",
+                                                    "telefono",
+                                                    "estado",
+                                                    "cliente_id",
+                                                    "servicio_id",
+                                                    "ciudades",
+                                                    "observaciones",
+                                                    "solicitado_en",
+                                                    "resuelto_en"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios/{convenio}/aprobar": {
+            "post": {
+                "operationId": "tenant.log.convenios.aprobar",
+                "summary": "Aprobar: cliente corporativo a cr\u00e9dito (existente o nuevo), servicio y ciudades que se atienden",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "limite_credito": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "ciudades": {
+                                        "type": "array",
+                                        "description": "C\u00f3digos de ciudad (CBB, LPB\u2026).",
+                                        "items": {
+                                            "type": "string",
+                                            "minLength": 3,
+                                            "maxLength": 3
+                                        },
+                                        "minItems": 1
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "servicio_id",
+                                    "ciudades"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente_id": {
+                                                    "type": "string"
+                                                },
+                                                "servicio_id": {
+                                                    "type": "string"
+                                                },
+                                                "ciudades": {},
+                                                "observaciones": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "empresa_id",
+                                                "empresa",
+                                                "nit",
+                                                "telefono",
+                                                "estado",
+                                                "cliente_id",
+                                                "servicio_id",
+                                                "ciudades",
+                                                "observaciones",
+                                                "solicitado_en",
+                                                "resuelto_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios/{convenio}/estado": {
+            "post": {
+                "operationId": "tenant.log.convenios.estado",
+                "summary": "RECHAZADO (si estaba solicitado), SUSPENDIDO (si estaba aprobado) o APROBADO (reactivar)",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "convenio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "RECHAZADO",
+                                            "SUSPENDIDO",
+                                            "APROBADO"
+                                        ]
+                                    },
+                                    "motivo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": "string"
+                                                },
+                                                "nit": {
+                                                    "type": "string"
+                                                },
+                                                "telefono": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "cliente_id": {
+                                                    "type": "string"
+                                                },
+                                                "servicio_id": {
+                                                    "type": "string"
+                                                },
+                                                "ciudades": {},
+                                                "observaciones": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "empresa_id",
+                                                "empresa",
+                                                "nit",
+                                                "telefono",
+                                                "estado",
+                                                "cliente_id",
+                                                "servicio_id",
+                                                "ciudades",
+                                                "observaciones",
+                                                "solicitado_en",
+                                                "resuelto_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios/envios": {
+            "get": {
+                "operationId": "tenant.log.convenios.envios.index",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "SOLICITADO (por defecto), ACEPTADO o RECHAZADO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "rol": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa": {
+                                                        "type": "string"
+                                                    },
+                                                    "empresa_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "motivo_rechazo": {
+                                                        "type": "string"
+                                                    },
+                                                    "ciudad_destino": {
+                                                        "type": "string"
+                                                    },
+                                                    "piezas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "peso_kg": {
+                                                        "type": "number"
+                                                    },
+                                                    "quien_paga": {
+                                                        "type": "string"
+                                                    },
+                                                    "destinatario": {},
+                                                    "paquetes": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    },
+                                                    "guia_courier": {
+                                                        "description": "ORIGEN: la gu\u00eda de la courier; DESTINO: la propia."
+                                                    },
+                                                    "ultimo_estado_courier": {
+                                                        "type": "string"
+                                                    },
+                                                    "solicitado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "resuelto_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "hace_horas": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "rol",
+                                                    "empresa",
+                                                    "empresa_id",
+                                                    "estado",
+                                                    "motivo_rechazo",
+                                                    "ciudad_destino",
+                                                    "piezas",
+                                                    "peso_kg",
+                                                    "quien_paga",
+                                                    "destinatario",
+                                                    "paquetes",
+                                                    "guia_courier",
+                                                    "ultimo_estado_courier",
+                                                    "solicitado_en",
+                                                    "resuelto_en",
+                                                    "hace_horas"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios/envios/{envio}/aceptar": {
+            "post": {
+                "operationId": "tenant.log.convenios.envios.aceptar",
+                "summary": "Aceptar: crea la gu\u00eda propia en la sucursal que recibe los bultos",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "envio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/convenios/envios/{envio}/rechazar": {
+            "post": {
+                "operationId": "tenant.log.convenios.envios.rechazar",
+                "tags": [
+                    "LOG-23 Env\u00edos de otras empresas"
+                ],
+                "parameters": [
+                    {
+                        "name": "envio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "rol": {
+                                                    "type": "string"
+                                                },
+                                                "empresa": {
+                                                    "type": "string"
+                                                },
+                                                "empresa_id": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_rechazo": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad_destino": {
+                                                    "type": "string"
+                                                },
+                                                "piezas": {
+                                                    "type": "integer"
+                                                },
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "quien_paga": {
+                                                    "type": "string"
+                                                },
+                                                "destinatario": {},
+                                                "paquetes": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "guia_courier": {
+                                                    "description": "ORIGEN: la gu\u00eda de la courier; DESTINO: la propia."
+                                                },
+                                                "ultimo_estado_courier": {
+                                                    "type": "string"
+                                                },
+                                                "solicitado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "resuelto_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "rol",
+                                                "empresa",
+                                                "empresa_id",
+                                                "estado",
+                                                "motivo_rechazo",
+                                                "ciudad_destino",
+                                                "piezas",
+                                                "peso_kg",
+                                                "quien_paga",
+                                                "destinatario",
+                                                "paquetes",
+                                                "guia_courier",
+                                                "ultimo_estado_courier",
+                                                "solicitado_en",
+                                                "resuelto_en",
+                                                "hace_horas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"

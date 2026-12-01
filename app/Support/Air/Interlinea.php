@@ -17,6 +17,7 @@ use App\Models\Transportista;
 use App\Models\User;
 use App\Models\Vuelo;
 use App\Support\ParametrosEmpresa;
+use App\Support\Plataforma\CruceEmpresas;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,18 +52,18 @@ class Interlinea
         if ($destino->id === tenant('id')) {
             throw ValidationException::withMessages(['aerolinea' => 'No podés hacer interlínea con tu propia empresa.']);
         }
-        $courier = ['courier_tenant_id' => (string) tenant('id'), 'courier_nombre' => mb_substr((string) (ParametrosEmpresa::valor('datos', 'razon_social') ?: tenant('name')), 0, 150),
-            'courier_nit' => ParametrosEmpresa::valor('datos', 'nit'), 'courier_telefono' => ParametrosEmpresa::valor('datos', 'telefono')];
-        $convenio = $this->en($destino, function () use ($courier) {
-            $c = DB::table('convenio_interlinea')->where('courier_tenant_id', $courier['courier_tenant_id'])->first();
+        $courier = ['tenant_origen_id' => (string) tenant('id'), 'origen_nombre' => mb_substr((string) (ParametrosEmpresa::valor('datos', 'razon_social') ?: tenant('name')), 0, 150),
+            'origen_nit' => ParametrosEmpresa::valor('datos', 'nit'), 'origen_telefono' => ParametrosEmpresa::valor('datos', 'telefono')];
+        $convenio = CruceEmpresas::en($destino, function () use ($courier) {
+            $c = DB::table('convenio_interlinea')->where('tenant_origen_id', $courier['tenant_origen_id'])->where('tipo', 'AEREO')->first();
             if (! $c) {
-                DB::table('convenio_interlinea')->insert($courier + ['estado' => 'SOLICITADO', 'solicitado_en' => now()->format('Y-m-d H:i:s')]);
+                DB::table('convenio_interlinea')->insert($courier + ['tipo' => 'AEREO', 'estado' => 'SOLICITADO', 'solicitado_en' => now()->format('Y-m-d H:i:s')]);
             } elseif ($c->estado === 'RECHAZADO') {
                 DB::table('convenio_interlinea')->where('id', $c->id)->update($courier + ['estado' => 'SOLICITADO', 'solicitado_en' => now()->format('Y-m-d H:i:s'),
                     'resuelto_en' => null, 'resuelto_por' => null]);
             }
 
-            return DB::table('convenio_interlinea')->where('courier_tenant_id', $courier['courier_tenant_id'])->first();
+            return DB::table('convenio_interlinea')->where('tenant_origen_id', $courier['tenant_origen_id'])->where('tipo', 'AEREO')->first();
         });
         $t->update(['tenant_vinculado_id' => $destino->id]);
 
@@ -78,7 +79,7 @@ class Interlinea
         }
         $yo = (string) tenant('id');
 
-        return $this->estadoJson($destino, $this->en($destino, fn () => DB::table('convenio_interlinea')->where('courier_tenant_id', $yo)->first()));
+        return $this->estadoJson($destino, CruceEmpresas::en($destino, fn () => DB::table('convenio_interlinea')->where('tenant_origen_id', $yo)->where('tipo', 'AEREO')->first()));
     }
 
     /**
@@ -94,7 +95,7 @@ class Interlinea
         }
         $aerolinea = Tenant::find($t->tenant_vinculado_id) ?? throw ValidationException::withMessages(['despacho' => 'La aerolínea vinculada ya no existe en la plataforma.']);
         $carga = [
-            'courier_tenant_id' => (string) tenant('id'), 'despacho_id' => $d->id, 'despacho_numero' => $d->numero,
+            'tenant_origen_id' => (string) tenant('id'), 'despacho_id' => $d->id, 'despacho_numero' => $d->numero,
             'origen' => Ciudad::whereKey(Branch::whereKey($d->sucursal_origen_id)->value('ciudad_id'))->value('codigo'),
             'destino' => Ciudad::whereKey(Branch::whereKey($d->sucursal_destino_id)->value('ciudad_id'))->value('codigo'),
             'items' => $this->itemsDelDespacho($d),
@@ -103,7 +104,7 @@ class Interlinea
             throw ValidationException::withMessages(['despacho' => 'El despacho está vacío.']);
         }
 
-        return $this->en($aerolinea, fn () => $this->recibirDespacho($carga));
+        return CruceEmpresas::en($aerolinea, fn () => $this->recibirDespacho($carga));
     }
 
     // ── Lado de la aerolínea ─────────────────────────────────────────────────────────────────────
@@ -113,13 +114,14 @@ class Interlinea
     {
         $c = DB::table('convenio_interlinea')->where('id', $convenioId)->first() ?? abort(404);
         $cliente = isset($d['cliente_id']) ? Cliente::findOrFail($d['cliente_id']) : Cliente::create([
-            'tipo_persona' => 'CORPORATIVO', 'nombre' => $c->courier_nombre, 'razon_social' => $c->courier_nombre, 'nit' => $c->courier_nit,
-            'celular' => $c->courier_telefono, 'canal_alta' => 'ADMIN', 'modalidad_pago' => 'CREDITO', 'limite_credito' => $d['limite_credito'] ?? 0,
+            'tipo_persona' => 'CORPORATIVO', 'nombre' => $c->origen_nombre, 'razon_social' => $c->origen_nombre, 'nit' => $c->origen_nit,
+            'celular' => $c->origen_telefono, 'canal_alta' => 'ADMIN', 'modalidad_pago' => 'CREDITO', 'limite_credito' => $d['limite_credito'] ?? 0,
         ]);
         if ($cliente->modalidad_pago !== 'CREDITO' || (float) $cliente->limite_credito <= 0) {
             throw ValidationException::withMessages(['cliente_id' => "{$cliente->nombre} no tiene crédito habilitado: la interlínea va a cuenta corriente."]);
         }
         DB::table('convenio_interlinea')->where('id', $c->id)->update(['estado' => 'APROBADO', 'cliente_id' => $cliente->id, 'servicio_id' => $d['servicio_id'],
+            'ciudades_destino' => isset($d['ciudades']) ? json_encode(array_values(array_map('strtoupper', $d['ciudades']))) : $c->ciudades_destino,
             'resuelto_en' => now()->format('Y-m-d H:i:s'), 'resuelto_por' => $user->id, 'observaciones' => $d['observaciones'] ?? $c->observaciones]);
 
         return DB::table('convenio_interlinea')->where('id', $c->id)->first();
@@ -142,10 +144,10 @@ class Interlinea
     public static function deGuia(string $guiaId): ?array
     {
         $e = DB::table('interlinea_envio')->join('convenio_interlinea', 'convenio_interlinea.id', '=', 'interlinea_envio.convenio_id')
-            ->where('interlinea_envio.guia_id', $guiaId)->first(['convenio_interlinea.courier_nombre', 'convenio_interlinea.courier_tenant_id',
+            ->where('interlinea_envio.guia_id', $guiaId)->first(['convenio_interlinea.origen_nombre', 'convenio_interlinea.tenant_origen_id',
                 'interlinea_envio.despacho_numero', 'interlinea_envio.items', 'interlinea_envio.estado']);
 
-        return $e ? ['courier' => $e->courier_nombre, 'courier_tenant_id' => $e->courier_tenant_id, 'despacho' => (int) $e->despacho_numero,
+        return $e ? ['courier' => $e->origen_nombre, 'tenant_origen_id' => $e->tenant_origen_id, 'despacho' => (int) $e->despacho_numero,
             'sacas' => count(json_decode($e->items, true) ?? []), 'estado' => $e->estado] : null;
     }
 
@@ -156,14 +158,14 @@ class Interlinea
         $aerolinea = (string) (tenant('name') ?? tenant('id'));
         $ruta = Branch::whereKey($v->origen_id)->value('abreviatura').' → '.Branch::whereKey($v->destino_id)->value('abreviatura');
         $n = 0;
-        foreach ($envios->groupBy('courier_tenant_id') as $courierId => $lista) {
+        foreach ($envios->groupBy('tenant_origen_id') as $courierId => $lista) {
             $courier = Tenant::find($courierId);
             if (! $courier) {
                 continue;
             }
             $piezas = $lista->flatMap(fn ($e) => collect(json_decode($e->items, true))->flatMap(fn ($i) => $i['piezas']))->unique()->values()->all();
             $despachos = $lista->pluck('despacho_id')->all();
-            $n += $this->en($courier, fn () => $this->eventoEnCourier($piezas, $despachos, 'VUE', "Vuelo {$v->numero_vuelo} {$ruta} ({$aerolinea})"));
+            $n += CruceEmpresas::en($courier, fn () => $this->eventoEnCourier($piezas, $despachos, 'VUE', "Vuelo {$v->numero_vuelo} {$ruta} ({$aerolinea})"));
         }
 
         return $n;
@@ -175,7 +177,7 @@ class Interlinea
         return DB::table('interlinea_envio')->join('guia', 'guia.id', '=', 'interlinea_envio.guia_id')
             ->join('convenio_interlinea', 'convenio_interlinea.id', '=', 'interlinea_envio.convenio_id')
             ->where('guia.sucursal_destino_id', $sucursalId)->where('interlinea_envio.estado', 'PENDIENTE')
-            ->orderBy('interlinea_envio.id')->get(['interlinea_envio.*', 'convenio_interlinea.courier_nombre'])
+            ->orderBy('interlinea_envio.id')->get(['interlinea_envio.*', 'convenio_interlinea.origen_nombre'])
             ->map(fn ($e) => $this->envioJson($e))->values()->all();
     }
 
@@ -209,14 +211,15 @@ class Interlinea
         });
 
         return $this->envioJson(DB::table('interlinea_envio')->join('convenio_interlinea', 'convenio_interlinea.id', '=', 'interlinea_envio.convenio_id')
-            ->where('interlinea_envio.id', $e->id)->first(['interlinea_envio.*', 'convenio_interlinea.courier_nombre']));
+            ->where('interlinea_envio.id', $e->id)->first(['interlinea_envio.*', 'convenio_interlinea.origen_nombre']));
     }
 
     public static function convenioJson(object $c): array
     {
         return [
-            'id' => $c->id, 'courier_tenant_id' => $c->courier_tenant_id, 'courier' => $c->courier_nombre, 'nit' => $c->courier_nit, 'telefono' => $c->courier_telefono,
-            'estado' => $c->estado, 'cliente_id' => $c->cliente_id, 'servicio_id' => $c->servicio_id, 'observaciones' => $c->observaciones,
+            'id' => $c->id, 'tipo' => $c->tipo, 'empresa_id' => $c->tenant_origen_id, 'empresa' => $c->origen_nombre, 'nit' => $c->origen_nit, 'telefono' => $c->origen_telefono,
+            'estado' => $c->estado, 'cliente_id' => $c->cliente_id, 'servicio_id' => $c->servicio_id, 'ciudades' => json_decode($c->ciudades_destino ?? '[]', true) ?: [],
+            'observaciones' => $c->observaciones,
             'solicitado_en' => $c->solicitado_en ? str_replace(' ', 'T', substr((string) $c->solicitado_en, 0, 19)).'Z' : null,
             'resuelto_en' => $c->resuelto_en ? str_replace(' ', 'T', substr((string) $c->resuelto_en, 0, 19)).'Z' : null,
         ];
@@ -227,11 +230,11 @@ class Interlinea
     /** Lo que se recibe en la aerolínea: valida el convenio y emite la AWB a crédito. */
     private function recibirDespacho(array $carga): array
     {
-        $c = DB::table('convenio_interlinea')->where('courier_tenant_id', $carga['courier_tenant_id'])->first();
+        $c = DB::table('convenio_interlinea')->where('tenant_origen_id', $carga['tenant_origen_id'])->where('tipo', 'AEREO')->first();
         if (! $c || $c->estado !== 'APROBADO') {
             throw ValidationException::withMessages(['transportista' => tenant('name').' no tiene aprobado el convenio de interlínea con tu empresa'.($c ? " (está {$c->estado})." : '.')]);
         }
-        if ($e = DB::table('interlinea_envio')->where('courier_tenant_id', $c->courier_tenant_id)->where('despacho_id', $carga['despacho_id'])->first()) {
+        if ($e = DB::table('interlinea_envio')->where('tenant_origen_id', $c->tenant_origen_id)->where('despacho_id', $carga['despacho_id'])->first()) {
             $g = Guia::findOrFail($e->guia_id);
 
             return ['awb' => AceptacionAerea::awb($g), 'guia_id' => $g->id];
@@ -245,13 +248,13 @@ class Interlinea
         Auth::setUser($agente);
         $r = $this->admision->admitir([
             'cliente_id' => $c->cliente_id, 'servicio_id' => $c->servicio_id, 'modalidad_pago' => 'CREDITO', 'retira_en_sucursal_id' => $destino->id,
-            'destinatario' => ['nombre' => $c->courier_nombre, 'celular' => (string) ($c->courier_telefono ?? ''), 'documento' => $c->courier_nit,
+            'destinatario' => ['nombre' => $c->origen_nombre, 'celular' => (string) ($c->origen_telefono ?? ''), 'documento' => $c->origen_nit,
                 'direccion' => "Retira en {$destino->name} (interlínea)"],
             'piezas' => array_map(fn ($i) => ['codigo_interlinea' => $i['codigo'], 'peso_kg' => $i['peso_kg'], 'descripcion' => $i['tipo'] === 'SACA' ? "Saca {$i['codigo']}" : "Pieza {$i['codigo']}"], $carga['items']),
             'guia_extra' => ['tipo' => 'AWB', 'awb_prefijo' => (string) ParametrosEmpresa::valor('aereo', 'awb_prefijo'), 'tipo_carga' => 'PAQ',
-                'descripcion' => mb_substr("Interlínea {$c->courier_nombre}: despacho {$carga['despacho_numero']} (".count($carga['items']).' bultos)', 0, 200)],
+                'descripcion' => mb_substr("Interlínea {$c->origen_nombre}: despacho {$carga['despacho_numero']} (".count($carga['items']).' bultos)', 0, 200)],
         ], $origen, $agente);
-        DB::table('interlinea_envio')->insert(['convenio_id' => $c->id, 'courier_tenant_id' => $c->courier_tenant_id, 'despacho_id' => $carga['despacho_id'],
+        DB::table('interlinea_envio')->insert(['convenio_id' => $c->id, 'tenant_origen_id' => $c->tenant_origen_id, 'despacho_id' => $carga['despacho_id'],
             'despacho_numero' => $carga['despacho_numero'], 'guia_id' => $r['guia']->id, 'items' => json_encode($carga['items']), 'created_at' => now()->format('Y-m-d H:i:s')]);
 
         return ['awb' => AceptacionAerea::awb($r['guia']), 'guia_id' => $r['guia']->id];
@@ -302,7 +305,7 @@ class Interlinea
         $piezas = Pieza::where('guia_id', $e->guia_id)->get(['codigo', 'estado']);
 
         return [
-            'guia_id' => $e->guia_id, 'awb' => $g ? AceptacionAerea::awb($g) : null, 'estado_awb' => $g?->estado, 'courier' => $e->courier_nombre,
+            'guia_id' => $e->guia_id, 'awb' => $g ? AceptacionAerea::awb($g) : null, 'estado_awb' => $g?->estado, 'courier' => $e->origen_nombre,
             'despacho' => (int) $e->despacho_numero, 'estado' => $e->estado,
             'sacas' => $piezas->map(fn ($p) => ['codigo' => $p->codigo, 'recibida' => ! in_array($p->estado, ['VUE', 'ARR', 'REC', 'ALO', 'CON'], true)])->values(),
             /** Recibidas completas en el aeropuerto: se pueden entregar al mensajero del courier. */
@@ -314,21 +317,5 @@ class Interlinea
     private function estadoJson(Tenant $aerolinea, ?object $c): array
     {
         return ['aerolinea_id' => $aerolinea->id, 'aerolinea' => $aerolinea->name, 'estado' => $c?->estado, 'observaciones' => $c?->observaciones];
-    }
-
-    /** Ejecuta en otra empresa y vuelve siempre a la original (también si falla). */
-    private function en(Tenant $t, callable $fn): mixed
-    {
-        $original = tenant();
-        $usuario = Auth::user();
-        tenancy()->initialize($t);
-        try {
-            Auth::forgetUser();
-
-            return $fn();
-        } finally {
-            $original ? tenancy()->initialize($original) : tenancy()->end();
-            $usuario ? Auth::setUser($usuario) : Auth::forgetUser();
-        }
     }
 }

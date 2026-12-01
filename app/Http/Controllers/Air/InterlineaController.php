@@ -33,7 +33,7 @@ class InterlineaController extends Controller
         $f = $request->validate(['estado' => ['nullable', Rule::in(['SOLICITADO', 'APROBADO', 'RECHAZADO', 'SUSPENDIDO'])]]);
         $this->exigirPermisoSobreRegistro($request, 'aire.interlinea', null);
 
-        return response()->json(['data' => DB::table('convenio_interlinea')->when($f['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
+        return response()->json(['data' => DB::table('convenio_interlinea')->where('tipo', 'AEREO')->when($f['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
             ->orderByDesc('solicitado_en')->get()->map(fn ($c) => Interlinea::convenioJson($c))]);
     }
 
