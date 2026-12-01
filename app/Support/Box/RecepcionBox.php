@@ -2,6 +2,7 @@
 
 namespace App\Support\Box;
 
+use App\Jobs\SendWhatsAppPlantilla;
 use App\Models\BoxPaquete;
 use App\Models\BoxTarifa;
 use App\Models\Branch;
@@ -17,6 +18,7 @@ use App\Support\ParametrosEmpresa;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,10 +27,10 @@ use Illuminate\Validation\ValidationException;
  * Se escanea el tracking de la tienda: si hay prealerta, el paquete es de ese casillero; si no, se
  * puede indicar el código BOX que trae la etiqueta. Se pesa, se mide, se fotografía (paquete y
  * etiqueta, obligatorias) y se calcula el cobrable y el importe (USD y Bs) con la tarifa del
- * casillero. Cada paquete toma su número (UBB-B00000001: sigla de la empresa, B y 8 dígitos) para el
- * sticker. Con cliente, nace su guía BOX (en el warehouse, estado ALO, por cobrar al retirar) y sale
+ * casillero. Cada paquete toma su número (UBB-B00000001-1/1: sigla de la empresa, B, 8 dígitos y la
+ * pieza) para el sticker. Con el casillero suspendido o cerrado no se asigna: va a sin identificar. Con cliente, nace su guía BOX (en el warehouse, estado ALO, por cobrar al retirar) y sale
  * el WhatsApp BOX_RECIBIDO; sin cliente queda SIN_IDENTIFICAR hasta que se asigna a un casillero
- * (o se descarta).
+ * (o se devuelve a la tienda).
  */
 class RecepcionBox
 {
@@ -46,7 +48,7 @@ class RecepcionBox
         if ($c) {
             return ['encontrado' => 'CASILLERO', 'prealerta' => null, 'casillero' => Casilleros::json($c)];
         }
-        $ya = BoxPaquete::whereRaw('upper(tracking) = upper(?)', [$q])->where('estado', '<>', 'DESCARTADO')->value('codigo');
+        $ya = BoxPaquete::whereRaw('upper(tracking) = upper(?)', [$q])->where('estado', '<>', 'DEVUELTO')->value('codigo');
 
         return ['encontrado' => null, 'prealerta' => null, 'casillero' => null, 'ya_recibido' => $ya];
     }
@@ -57,23 +59,30 @@ class RecepcionBox
             throw ValidationException::withMessages(['sucursal_id' => "{$warehouse->name} no es un warehouse."]);
         }
         $tracking = trim($d['tracking']);
-        if ($ya = BoxPaquete::whereRaw('upper(tracking) = upper(?)', [$tracking])->where('estado', '<>', 'DESCARTADO')->value('codigo')) {
+        if ($ya = BoxPaquete::whereRaw('upper(tracking) = upper(?)', [$tracking])->where('estado', '<>', 'DEVUELTO')->value('codigo')) {
             throw ValidationException::withMessages(['tracking' => "Ese tracking ya se recibió ({$ya})."]);
         }
         $pre = isset($d['prealerta_id']) ? Prealerta::where('estado', 'PENDIENTE')->findOrFail($d['prealerta_id'])
             : Prealerta::whereRaw('upper(tracking) = upper(?)', [$tracking])->where('estado', 'PENDIENTE')->first();
         $casillero = $pre?->casillero ?? (! empty($d['casillero']) ? $this->casilleroPorCodigo($d['casillero']) : null);
+        if (! empty($d['sin_identificar'])) {
+            // "Enviar a sin identificar": el operador no lo asigna ahora (p. ej. casillero suspendido).
+            [$pre, $casillero] = [null, null];
+        } elseif ($casillero && $casillero->estado !== 'ACTIVO') {
+            abort(response()->json(['message' => "El casillero {$casillero->codigo} está ".mb_strtolower($casillero->estado).': envialo a sin identificar.',
+                'codigo' => 'CASILLERO_NO_ACTIVO', 'errors' => ['casillero' => ["El casillero {$casillero->codigo} está ".mb_strtolower($casillero->estado).'.']]], 422));
+        }
         $tarifa = $this->tarifa($d['tarifa_id'] ?? null, $casillero);
         $cot = CotizadorBox::cobrar((float) $d['peso_kg'], $d['largo_cm'] ?? null, $d['ancho_cm'] ?? null, $d['alto_cm'] ?? null, $tarifa);
         $numero = RangoNumeracion::reservarNumero('BOX', $warehouse->id);
-        $codigo = (tenant()?->siglaOperativa() ?? 'BOX').'-B'.str_pad((string) $numero, 8, '0', STR_PAD_LEFT);
+        $codigo = (tenant()?->siglaOperativa() ?? 'BOX').'-B'.str_pad((string) $numero, 8, '0', STR_PAD_LEFT).'-1/1';
         $fotos = ['paquete' => $fotoPaquete->store("box/paquetes/{$codigo}", 'local'), 'etiqueta' => $fotoEtiqueta->store("box/paquetes/{$codigo}", 'local')];
 
         $p = DB::transaction(function () use ($warehouse, $d, $tracking, $pre, $casillero, $tarifa, $cot, $numero, $codigo, $fotos, $u) {
             $p = BoxPaquete::create([
                 'numero' => $numero, 'codigo' => $codigo, 'sucursal_id' => $warehouse->id, 'tracking' => $tracking, 'etiqueta_nombre' => $d['etiqueta_nombre'] ?? null,
                 'tienda' => $d['tienda'] ?? $pre?->tienda, 'contenido' => $d['contenido'] ?? $pre?->contenido, 'valor_usd' => $d['valor_usd'] ?? $pre?->valor_usd,
-                'categoria' => $d['categoria'] ?? $pre?->categoria ?? 'GENERAL', 'peso_kg' => $d['peso_kg'], 'largo_cm' => $d['largo_cm'] ?? null, 'ancho_cm' => $d['ancho_cm'] ?? null,
+                'categoria' => $d['categoria'] ?? $pre?->categoria ?? 'NORMAL', 'peso_kg' => $d['peso_kg'], 'largo_cm' => $d['largo_cm'] ?? null, 'ancho_cm' => $d['ancho_cm'] ?? null,
                 'alto_cm' => $d['alto_cm'] ?? null, 'peso_volumetrico_kg' => $cot['peso_volumetrico_kg'], 'peso_cobrable_kg' => $cot['peso_cobrable_kg'], 'tarifa_id' => $tarifa->id,
                 'usd_kg' => $cot['usd_kg'], 'importe_usd' => $cot['importe_usd'], 'tipo_cambio' => $cot['tipo_cambio'], 'importe_bs' => $cot['importe_bs'], 'fotos' => $fotos,
                 'estado' => 'SIN_IDENTIFICAR', 'observaciones' => $d['observaciones'] ?? null, 'recibido_en' => now()->format('Y-m-d H:i:s'), 'recibido_por' => $u->id,
@@ -96,6 +105,9 @@ class RecepcionBox
             throw ValidationException::withMessages(['paquete' => "El paquete {$p->codigo} ya está identificado o descartado."]);
         }
         $c = $this->casilleroPorCodigo($casillero);
+        if ($c->estado !== 'ACTIVO') {
+            throw ValidationException::withMessages(['casillero' => "El casillero {$c->codigo} está ".mb_strtolower($c->estado).'.']);
+        }
         $pre = $prealertaId ? Prealerta::where('casillero_id', $c->id)->where('estado', 'PENDIENTE')->findOrFail($prealertaId) : null;
         DB::transaction(function () use ($p, $c, $pre, $u) {
             // La tarifa del casillero, si la tiene: recalcula el importe.
@@ -112,14 +124,42 @@ class RecepcionBox
         return $p;
     }
 
-    public function descartar(BoxPaquete $p, string $motivo): BoxPaquete
+    /** "Devolver a la tienda" un paquete que nadie reclamó. */
+    public function devolver(BoxPaquete $p, string $motivo): BoxPaquete
     {
         if ($p->estado !== 'SIN_IDENTIFICAR') {
-            throw ValidationException::withMessages(['paquete' => 'Solo se descarta un paquete sin identificar.']);
+            throw ValidationException::withMessages(['paquete' => 'Solo se devuelve a la tienda un paquete sin identificar.']);
         }
-        $p->update(['estado' => 'DESCARTADO', 'observaciones' => trim(($p->observaciones ? "{$p->observaciones}\n" : '')."Descartado: {$motivo}")]);
+        $p->update(['estado' => 'DEVUELTO', 'observaciones' => trim(($p->observaciones ? "{$p->observaciones}\n" : '')."Devuelto a la tienda: {$motivo}")]);
 
         return $p;
+    }
+
+    /** Casilleros activos cuyo cliente se parece al nombre de la etiqueta ("J. PEREZ" → Pérez). */
+    public function posibles(BoxPaquete $p): array
+    {
+        $palabras = collect(preg_split('/[^\p{L}]+/u', (string) $p->etiqueta_nombre))->filter(fn ($w) => mb_strlen($w) >= 3)->values();
+        if ($palabras->isEmpty()) {
+            return [];
+        }
+
+        return Casillero::with('cliente:id,nombre,celular')->where('estado', 'ACTIVO')
+            ->whereHas('cliente', fn ($q) => $q->where(fn ($w) => $palabras->each(fn ($x) => $w->orWhereRaw("translate(nombre, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN') ilike ?", ['%'.Str::ascii($x).'%']))))
+            ->limit(20)->get()->map(fn (Casillero $c) => ['casillero' => $c->codigo, 'cliente' => $c->cliente?->nombre, 'celular' => $c->cliente?->celular])->all();
+    }
+
+    /** "Avisar a clientes posibles": WhatsApp a esos clientes para que reclamen el paquete. */
+    public function avisarPosibles(BoxPaquete $p, array $codigos): int
+    {
+        $n = 0;
+        foreach (Casillero::with('cliente')->whereIn('codigo', $codigos)->get() as $c) {
+            if ($c->cliente?->celular) {
+                SendWhatsAppPlantilla::dispatch($c->cliente->celular, 'plantilla_box_paquete_sin_identificar', [(string) $c->cliente->nombre, $p->tracking, $p->codigo]);
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     /** Paquetes sin identificar del warehouse, con su antigüedad (los más viejos primero). */
@@ -128,7 +168,7 @@ class RecepcionBox
         $urgente = (int) ParametrosEmpresa::valor('box', 'dias_urgente_sin_identificar');
         $hoy = now()->setTimezone('America/La_Paz')->startOfDay();
 
-        return BoxPaquete::where('sucursal_id', $sucursalId)->where('estado', 'SIN_IDENTIFICAR')->orderBy('recibido_en')->get()
+        return BoxPaquete::where('sucursal_id', $sucursalId)->where('estado', 'SIN_IDENTIFICAR')->orderBy('recibido_en')->orderBy('id')->get()
             ->map(function (BoxPaquete $p) use ($urgente, $hoy) {
                 $dias = (int) Carbon::parse(substr((string) $p->getRawOriginal('recibido_en'), 0, 19), 'UTC')->setTimezone('America/La_Paz')->startOfDay()->diffInDays($hoy);
 
@@ -158,13 +198,13 @@ class RecepcionBox
     /** Sticker ZPL (4 × 6") para el paquete. */
     public static function zpl(BoxPaquete $p): string
     {
-        $p->loadMissing(['casillero.cliente:id,nombre', 'casillero.ciudad:id,nombre']);
+        $p->loadMissing(['casillero.cliente:id,nombre', 'casillero.sucursalDestino:id,name']);
         $txt = fn (?string $s) => str_replace(['^', '~'], '', mb_strtoupper((string) $s));
 
         return "^XA^CI28^PW812^LL1218\n"
             .'^FO40,40^A0N,60,60^FD'.$txt($p->casillero?->codigo ?? 'SIN IDENTIFICAR')."^FS\n"
             .'^FO40,120^A0N,40,40^FD'.$txt($p->casillero?->cliente?->nombre ?? $p->etiqueta_nombre)."^FS\n"
-            .'^FO40,175^A0N,36,36^FD'.$txt($p->casillero?->ciudad?->nombre ?? '')."^FS\n"
+            .'^FO40,175^A0N,36,36^FD'.$txt($p->casillero?->sucursalDestino?->name ?? '')."^FS\n"
             .'^FO40,260^BY3^BCN,200,Y,N,N^FD'.$p->codigo."^FS\n"
             .'^FO40,560^A0N,34,34^FDTRACKING: '.$txt($p->tracking)."^FS\n"
             .'^FO40,610^A0N,34,34^FD'.number_format((float) $p->peso_cobrable_kg, 1, ',', '.').' KG COBRABLE · '.$txt($p->categoria)."^FS\n"
@@ -179,10 +219,9 @@ class RecepcionBox
     /** Crea la guía BOX (en el warehouse, por cobrar al retirar) y deja la prealerta recibida. */
     private function identificar(BoxPaquete $p, Casillero $c, ?Prealerta $pre, User $u): Guia
     {
-        $c->loadMissing(['cliente', 'ciudad']);
-        $destino = Branch::where('ciudad_id', $c->ciudad_id)->where('activa', true)->whereIn('tipo', ['OFICINA', 'HUB', 'AGENCIA', 'ALMACEN'])
-            ->orderByRaw("tipo <> 'OFICINA'")->orderBy('id')->first()
-            ?? throw ValidationException::withMessages(['casillero' => "No hay ninguna sucursal en {$c->ciudad?->nombre} para entregar el paquete."]);
+        $c->loadMissing(['cliente']);
+        $destino = Branch::find($c->sucursal_destino_id)
+            ?? throw ValidationException::withMessages(['casillero' => "El casillero {$c->codigo} no tiene sucursal de destino."]);
         $warehouse = Branch::findOrFail($p->sucursal_id);
         $g = Guia::create([
             'numero' => $p->numero, 'tipo' => 'BOX', 'canal' => 'MOSTRADOR', 'estado' => 'ALO', 'cliente_id' => $c->cliente_id,
@@ -190,7 +229,7 @@ class RecepcionBox
             'destinatario' => array_filter(['nombre' => $c->cliente?->nombre, 'telefono' => $c->cliente?->celular, 'documento' => $c->cliente?->nro_documento ?? $c->cliente?->nit,
                 'direccion' => "Retira en {$destino->name}"], fn ($v) => $v !== null),
             'sucursal_origen_id' => $warehouse->id, 'sucursal_destino_id' => $destino->id, 'sucursal_retiro_id' => $destino->id,
-            'ciudad_origen_id' => $warehouse->ciudad_id ?? Ciudad::where('codigo', 'MIA')->value('id'), 'ciudad_destino_id' => $c->ciudad_id,
+            'ciudad_origen_id' => $warehouse->ciudad_id ?? Ciudad::where('codigo', 'MIA')->value('id'), 'ciudad_destino_id' => $destino->ciudad_id,
             'descripcion' => mb_substr(trim(($p->tienda ? "{$p->tienda}: " : '').($p->contenido ?? 'Compra en EE. UU.')), 0, 200), 'total_piezas' => 1,
             'peso_real_kg' => $p->peso_kg, 'peso_volumetrico_kg' => $p->peso_volumetrico_kg, 'peso_tarifable_kg' => $p->peso_cobrable_kg,
             'modalidad_pago' => 'COLLECT', 'importe_flete' => $p->importe_bs ?? 0, 'importe_total' => $p->importe_bs ?? 0, 'tarifa_confirmada' => true,
@@ -221,7 +260,7 @@ class RecepcionBox
     private function tarifa(?int $id, ?Casillero $c): BoxTarifa
     {
         return ($id ? BoxTarifa::find($id) : null) ?? ($c?->tarifa_id ? BoxTarifa::find($c->tarifa_id) : null)
-            ?? BoxTarifa::where('activa', true)->where('modalidad', 'AEREO')->orderBy('usd_kg')->first()
+            ?? CotizadorBox::tarifaPorDefecto()
             ?? throw ValidationException::withMessages(['tarifa_id' => 'No hay tarifas: cargá una en Tarifas y cambio.']);
     }
 }

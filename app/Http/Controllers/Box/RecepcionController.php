@@ -52,12 +52,14 @@ class RecepcionController extends Controller
             'casillero' => ['nullable', 'string', 'max:12'],
             'etiqueta_nombre' => ['nullable', 'string', 'max:150'],
             'tienda' => ['nullable', 'string', 'max:80'], 'contenido' => ['nullable', 'string', 'max:200'], 'valor_usd' => ['nullable', 'numeric', 'min:0'],
-            'categoria' => ['nullable', Rule::in(array_keys(Casilleros::CATEGORIAS))],
+            'categoria' => ['nullable', Rule::in(Casilleros::categorias())],
             'peso_kg' => ['required', 'numeric', 'min:0.01', 'max:1000'],
             'largo_cm' => ['nullable', 'numeric', 'min:0'], 'ancho_cm' => ['nullable', 'numeric', 'min:0'], 'alto_cm' => ['nullable', 'numeric', 'min:0'],
             'tarifa_id' => ['nullable', 'integer', 'exists:box_tarifa,id'],
             'foto_paquete' => ['required', 'image', 'max:6144'], 'foto_etiqueta' => ['required', 'image', 'max:6144'],
             'observaciones' => ['nullable', 'string', 'max:500'],
+            /** "Enviar a sin identificar" aunque haya prealerta o código (p. ej. casillero suspendido). */
+            'sin_identificar' => ['sometimes', 'boolean'],
         ]);
         $warehouse = Branch::findOrFail($d['sucursal_id']);
         $this->exigirPermisoEnSucursal($request, 'box.recibir', $warehouse->id);

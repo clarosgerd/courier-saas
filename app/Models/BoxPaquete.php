@@ -10,7 +10,7 @@ class BoxPaquete extends Model
 {
     protected $table = 'box_paquete';
 
-    protected $attributes = ['estado' => 'EN_MIAMI', 'categoria' => 'GENERAL'];
+    protected $attributes = ['estado' => 'EN_MIAMI', 'categoria' => 'NORMAL'];
 
     protected $fillable = [
         'numero', 'codigo', 'sucursal_id', 'casillero_id', 'prealerta_id', 'guia_id', 'tracking', 'etiqueta_nombre', 'tienda', 'contenido', 'valor_usd',

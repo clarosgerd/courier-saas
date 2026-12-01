@@ -23,10 +23,10 @@
     <h1 class="mono">{{ $e['codigo'] }}</h1>
     <table>
         <tr>
-            <td><span class="rot">Modalidad</span><br>{{ ['AEREO' => 'Carga aérea', 'MARITIMO' => 'Marítimo', 'EQUIPAJE' => 'Equipaje'][$e['modalidad']] }}</td>
+            <td><span class="rot">Modalidad</span><br>{{ $e['modalidad_nombre'] }}</td>
             <td><span class="rot">Origen → destino</span><br>{{ $e['origen'] }} → {{ $e['destino'] }}</td>
             <td><span class="rot">Agencia despachante</span><br>{{ $e['agencia_despachante'] ?? '—' }}</td>
-            <td><span class="rot">Guía del transporte</span><br>{{ $e['guia_transporte'] ?? '—' }}</td>
+            <td><span class="rot">Documento de transporte</span><br>{{ $e['documento_transporte'] ?? '—' }}{{ $e['transportista'] ? ' · '.$e['transportista'] : '' }}</td>
         </tr>
     </table>
     <table>

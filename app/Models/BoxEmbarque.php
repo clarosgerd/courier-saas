@@ -12,8 +12,8 @@ class BoxEmbarque extends Model
 
     protected $attributes = ['estado' => 'ABIERTO'];
 
-    protected $fillable = ['codigo', 'sucursal_origen_id', 'sucursal_destino_id', 'modalidad', 'agencia_despachante', 'guia_transporte', 'estado',
-        'salio_en', 'aduana_en', 'liberado_en', 'recibido_en', 'created_by'];
+    protected $fillable = ['codigo', 'sucursal_origen_id', 'sucursal_destino_id', 'modalidad', 'agencia_despachante', 'documento_transporte', 'transportista',
+        'dui_numero', 'costo_flete_usd', 'llegada_estimada', 'estado', 'cerrado_en', 'salida_en', 'aduana_en', 'liberado_en', 'recibido_en', 'anulado_en', 'created_by'];
 
     public function paquetes(): HasMany
     {

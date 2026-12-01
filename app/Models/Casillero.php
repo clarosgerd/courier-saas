@@ -6,23 +6,29 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** StageBOX: el casillero de un cliente (código BOX1234) con su ciudad de entrega y tarifa. */
+/** StageBOX: el casillero de un cliente (código BOX1234) con su warehouse, sucursal de destino y tarifa. */
 class Casillero extends Model
 {
     protected $table = 'casillero';
 
     protected $attributes = ['estado' => 'ACTIVO'];
 
-    protected $fillable = ['codigo', 'cliente_id', 'ciudad_id', 'tarifa_id', 'estado'];
+    protected $fillable = ['numero', 'codigo', 'cliente_id', 'warehouse_id', 'sucursal_destino_id', 'tarifa_id', 'estado'];
 
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
     }
 
-    public function ciudad(): BelongsTo
+    public function warehouse(): BelongsTo
     {
-        return $this->belongsTo(Ciudad::class);
+        return $this->belongsTo(Branch::class, 'warehouse_id');
+    }
+
+    /** Sucursal de Bolivia donde el cliente retira (o desde donde sale al interior). */
+    public function sucursalDestino(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'sucursal_destino_id');
     }
 
     public function tarifa(): BelongsTo

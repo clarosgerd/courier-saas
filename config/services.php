@@ -100,6 +100,8 @@ return [
         'plantilla_codigo_acceso' => env('WHATSAPP_PLANTILLA_CODIGO_ACCESO', 'codigo_acceso'),
         // ADM-21: constancia de entrega en ventanilla. {{1}} = guía, {{2}} = quién retiró, {{3}} = fecha y hora.
         'plantilla_constancia_entrega' => env('WHATSAPP_PLANTILLA_CONSTANCIA_ENTREGA', 'constancia_entrega'),
+        // StageBOX: "¿es tuyo este paquete?" a los clientes posibles. {{1}} = nombre, {{2}} = tracking, {{3}} = código del paquete.
+        'plantilla_box_paquete_sin_identificar' => env('WHATSAPP_PLANTILLA_BOX_SIN_IDENTIFICAR', 'box_paquete_sin_identificar'),
     ],
 
 ];

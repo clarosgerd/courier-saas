@@ -332,7 +332,9 @@ Route::middleware([
             // Sin identificar
             Route::get('/sin-identificar', [BoxSinIdentificar::class, 'index'])->name('sin-identificar.index');
             Route::post('/sin-identificar/{paquete}/asignar', [BoxSinIdentificar::class, 'asignar'])->whereNumber('paquete')->name('sin-identificar.asignar');
-            Route::post('/sin-identificar/{paquete}/descartar', [BoxSinIdentificar::class, 'descartar'])->whereNumber('paquete')->name('sin-identificar.descartar');
+            Route::get('/sin-identificar/{paquete}/posibles', [BoxSinIdentificar::class, 'posibles'])->whereNumber('paquete')->name('sin-identificar.posibles');
+            Route::post('/sin-identificar/{paquete}/avisar', [BoxSinIdentificar::class, 'avisar'])->whereNumber('paquete')->name('sin-identificar.avisar');
+            Route::post('/sin-identificar/{paquete}/devolver', [BoxSinIdentificar::class, 'devolver'])->whereNumber('paquete')->name('sin-identificar.devolver');
             // Embarques internacionales
             Route::get('/embarques', [BoxEmbarque::class, 'index'])->name('embarques.index');
             Route::post('/embarques', [BoxEmbarque::class, 'store'])->name('embarques.store');
@@ -342,6 +344,8 @@ Route::middleware([
             Route::delete('/embarques/{embarque}/paquetes/{paquete}', [BoxEmbarque::class, 'quitar'])->whereNumber('embarque')->whereNumber('paquete')->name('embarques.paquetes.destroy');
             Route::post('/embarques/{embarque}/documentos', [BoxEmbarque::class, 'documento'])->whereNumber('embarque')->name('embarques.documentos.store');
             Route::post('/embarques/{embarque}/avanzar', [BoxEmbarque::class, 'avanzar'])->whereNumber('embarque')->name('embarques.avanzar');
+            Route::post('/embarques/{embarque}/anular', [BoxEmbarque::class, 'anular'])->whereNumber('embarque')->name('embarques.anular');
+            Route::post('/embarques/paquetes/{paquete}/documentos', [BoxEmbarque::class, 'documentoPaquete'])->whereNumber('paquete')->name('embarques.paquetes.documentos');
             Route::get('/embarques/{embarque}/manifiesto', [BoxEmbarque::class, 'manifiesto'])->whereNumber('embarque')->name('embarques.manifiesto');
         });
 

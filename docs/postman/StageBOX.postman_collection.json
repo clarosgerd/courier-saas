@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageBOX API",
-        "_postman_id": "1532ba62-7e71-4b45-9a56-92bef9a0c10f",
+        "_postman_id": "b00a4ede-f622-40ce-9977-dcf24cc3469f",
         "description": "Casillero internacional Miami → Bolivia: casilleros de los clientes (BOX1234), tarifas en USD y tipo de cambio, recepción en Miami, embarques, llegada, cobro y entrega, envíos al interior.\n\n- Base URL: `https://{empresa}.courier-saas.test/api`. Login del personal: `POST /login` → token Bearer.\n- Tarifa en USD por kg cobrable (real o mayor entre real y volumétrico, con redondeo y mínimo); el cobro y la factura son en Bs con el tipo de cambio vigente.\n- El cliente abre su casillero y carga sus prealertas desde StageCLI (`/cli/casillero`).\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stagebox` desde `storage/openapi/stagebox-api.json`. Primero ejecutá **Autenticación → Login** con un operador de casillero (o admin): guarda el token.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -338,7 +338,40 @@
                     }
                 },
                 {
-                    "name": "Box · Sin identificar · Descartar",
+                    "name": "Box · Sin identificar · Posibles",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/sin-identificar/:paquete/posibles",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "sin-identificar",
+                                ":paquete",
+                                "posibles"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Sin identificar · Avisar",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -352,7 +385,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/box/sin-identificar/:paquete/descartar",
+                            "raw": "{{baseUrl}}/box/sin-identificar/:paquete/avisar",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -360,7 +393,53 @@
                                 "box",
                                 "sin-identificar",
                                 ":paquete",
-                                "descartar"
+                                "avisar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"casilleros\": [\n        \"Casillero\"\n    ]\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Box · Sin identificar · Devolver",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/sin-identificar/:paquete/devolver",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "sin-identificar",
+                                ":paquete",
+                                "devolver"
                             ],
                             "variable": [
                                 {
@@ -418,7 +497,7 @@
                                 {
                                     "key": "estado",
                                     "value": "Estado",
-                                    "description": "ABIERTO, SALIO, EN_ADUANA, LIBERADO o RECIBIDO. Sin estado: los no recibidos.",
+                                    "description": "ABIERTO, CERRADO, EN_TRANSITO, EN_ADUANA, LIBERADO, RECIBIDO o ANULADO. Sin estado: los activos.",
                                     "disabled": true
                                 }
                             ]
@@ -460,7 +539,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"sucursal_id\": 1,\n    \"destino_id\": 1,\n    \"modalidad\": \"AEREO\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"guia_transporte\": \"Guia transporte\"\n}"
+                            "raw": "{\n    \"sucursal_id\": 1,\n    \"destino_id\": 1,\n    \"modalidad\": \"AEREO_CARGA\",\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T00:28:29+00:00\"\n}"
                         }
                     }
                 },
@@ -537,7 +616,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"guia_transporte\": \"Guia transporte\"\n}"
+                            "raw": "{\n    \"documento_transporte\": \"Documento transporte\",\n    \"transportista\": \"Transportista\",\n    \"agencia_despachante\": \"Agencia despachante\",\n    \"costo_flete_usd\": 10.5,\n    \"llegada_estimada\": \"2026-12-01T00:28:29+00:00\",\n    \"dui_numero\": \"Dui numero\"\n}"
                         }
                     }
                 },
@@ -693,6 +772,73 @@
                     }
                 },
                 {
+                    "name": "Box · Embarques · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/:embarque/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                ":embarque",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "embarque",
+                                    "value": "1",
+                                    "description": "The embarque ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Box · Embarques · Paquetes · Documentos",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/box/embarques/paquetes/:paquete/documentos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "box",
+                                "embarques",
+                                "paquetes",
+                                ":paquete",
+                                "documentos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "paquete",
+                                    "value": "1",
+                                    "description": "The paquete ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
                     "name": "Box · Embarques · Manifiesto",
                     "request": {
                         "method": "GET",
@@ -764,7 +910,7 @@
                                     "disabled": true
                                 },
                                 {
-                                    "key": "ciudad_id",
+                                    "key": "sucursal_destino_id",
                                     "value": "1",
                                     "description": null,
                                     "disabled": true
@@ -808,7 +954,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"cliente_id\": 1,\n    \"ciudad_id\": 1,\n    \"tarifa_id\": 1\n}"
+                            "raw": "{\n    \"cliente_id\": 1,\n    \"sucursal_destino_id\": 1,\n    \"warehouse_id\": 1,\n    \"tarifa_id\": 1\n}"
                         }
                     }
                 },
@@ -885,7 +1031,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"ciudad_id\": 1,\n    \"tarifa_id\": 1,\n    \"estado\": \"ACTIVO\"\n}"
+                            "raw": "{\n    \"sucursal_destino_id\": 1,\n    \"tarifa_id\": 1,\n    \"estado\": \"ACTIVO\"\n}"
                         }
                     }
                 }
@@ -953,7 +1099,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"modalidad\": \"AEREO\",\n    \"usd_kg\": 10.5,\n    \"cobrable\": \"REAL\",\n    \"redondeo_kg\": 10.5,\n    \"minimo_usd\": 10.5,\n    \"activa\": true\n}"
+                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"modalidad\": \"TODAS\",\n    \"usd_kg\": 10.5,\n    \"cobrable\": \"REAL\",\n    \"redondeo_kg\": 10.5,\n    \"minimo_kg\": 10.5,\n    \"factor_volumetrico\": 10.5,\n    \"predeterminada\": true,\n    \"activa\": true\n}"
                         }
                     }
                 },
@@ -998,7 +1144,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"modalidad\": \"AEREO\",\n    \"usd_kg\": 10.5,\n    \"cobrable\": \"REAL\",\n    \"redondeo_kg\": 10.5,\n    \"minimo_usd\": 10.5,\n    \"activa\": true\n}"
+                            "raw": "{\n    \"nombre\": \"Nombre\",\n    \"modalidad\": \"TODAS\",\n    \"usd_kg\": 10.5,\n    \"cobrable\": \"REAL\",\n    \"redondeo_kg\": 10.5,\n    \"minimo_kg\": 10.5,\n    \"factor_volumetrico\": 10.5,\n    \"predeterminada\": true,\n    \"activa\": true\n}"
                         }
                     }
                 },
@@ -1061,7 +1207,7 @@
                                     "language": "json"
                                 }
                             },
-                            "raw": "{\n    \"fecha\": \"2026-11-30\",\n    \"usd_bs\": 10.5\n}"
+                            "raw": "{\n    \"fecha\": \"2026-12-01\",\n    \"compra\": 10.5,\n    \"venta\": 10.5\n}"
                         }
                     }
                 },

@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 /**
  * StageCLI · Mi casillero (StageBOX): compras en EE. UU. que el courier trae a Bolivia.
  *
- * El cliente abre su casillero eligiendo la ciudad de entrega y recibe su código (BOX1234) y la
+ * El cliente abre su casillero eligiendo la sucursal donde retira y recibe su código (BOX1234) y la
  * dirección del warehouse de Miami para poner en la tienda. Antes de que llegue cada compra carga
  * su prealerta (tienda, tracking, contenido, valor en USD y, si tiene, la factura): así el
  * paquete se identifica al llegar. Puede corregirla o anularla hasta que el paquete llegue.
@@ -34,16 +34,19 @@ class CasilleroController extends CliController
 
     public function abrir(Request $request): JsonResponse
     {
-        $d = $request->validate(['ciudad_id' => ['required', 'integer', 'exists:ciudad,id']]);
+        $d = $request->validate([
+            /** Sucursal de Bolivia donde retira sus compras. */
+            'sucursal_destino_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('activa', true)],
+        ]);
 
-        return response()->json(['data' => Casilleros::json($this->casilleros->abrir($this->cliente($request), $d['ciudad_id']), true)], 201);
+        return response()->json(['data' => Casilleros::json($this->casilleros->abrir($this->cliente($request), $d['sucursal_destino_id']), true)], 201);
     }
 
     public function prealertas(Request $request): JsonResponse
     {
         $c = $this->casillero($request);
 
-        return response()->json(['data' => Prealerta::where('casillero_id', $c->id)->where('estado', '<>', 'ANULADA')->orderByDesc('id')->limit(200)->get()
+        return response()->json(['data' => Prealerta::where('casillero_id', $c->id)->where('estado', '<>', 'CANCELADA')->orderByDesc('id')->limit(200)->get()
             ->map(fn ($p) => Casilleros::prealertaJson($p))]);
     }
 
@@ -67,7 +70,7 @@ class CasilleroController extends CliController
     {
         $this->casilleros->anular($this->propia($request, $prealerta));
 
-        return response()->json(['data' => ['id' => $prealerta, 'estado' => 'ANULADA']]);
+        return response()->json(['data' => ['id' => $prealerta, 'estado' => 'CANCELADA']]);
     }
 
     private function casillero(Request $request): Casillero
@@ -87,11 +90,13 @@ class CasilleroController extends CliController
 
         return [
             'tienda' => [$req, 'string', 'max:80'],
+            /** UPS, USPS, FedEx, Amazon… */
+            'transportista_ext' => ['nullable', 'string', 'max:20'],
             /** Tracking de la tienda o del transportista en EE. UU. */
             'tracking' => [$req, 'string', 'min:6', 'max:60'],
             'contenido' => [$req, 'string', 'max:200'],
             'valor_usd' => [$req, 'numeric', 'min:0', 'max:100000'],
-            'categoria' => ['sometimes', Rule::in(array_keys(Casilleros::CATEGORIAS))],
+            'categoria' => ['sometimes', Rule::in(Casilleros::categorias())],
             'factura' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:6144'],
         ];
     }

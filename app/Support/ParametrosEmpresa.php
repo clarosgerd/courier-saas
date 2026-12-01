@@ -54,12 +54,12 @@ class ParametrosEmpresa
             'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],
             'comision_minima' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:99999'], 'descripcion' => 'Comisión mínima por guía (Bs).'],
         ],
-        // StageBOX: dirección del warehouse de Miami, peso volumétrico y prefijo del casillero.
+        // StageBOX: dirección del warehouse de Miami, numeración del casillero y urgencia de los sin identificar.
         'box' => [
             'direccion_warehouse' => ['default' => '8400 NW 25th St, Doral, FL 33122, USA', 'reglas' => ['required', 'string', 'max:255'], 'descripcion' => 'Dirección del warehouse de Miami que el cliente usa al comprar (va con su nombre y su código BOX).'],
             'telefono_warehouse' => ['default' => null, 'reglas' => ['nullable', 'string', 'max:30'], 'descripcion' => 'Teléfono del warehouse para la dirección de compra.'],
-            'factor_volumetrico' => ['default' => 5000, 'reglas' => ['required', 'integer', 'min:1000', 'max:10000'], 'descripcion' => 'Divisor del peso volumétrico (largo × ancho × alto en cm / factor = kg).'],
-            'dias_urgente_sin_identificar' => ['default' => 5, 'reglas' => ['required', 'integer', 'min:1', 'max:90'], 'descripcion' => 'Días en el warehouse sin identificar a partir de los que un paquete es urgente.'],
+            'dias_urgente_sin_identificar' => ['default' => 7, 'reglas' => ['required', 'integer', 'min:1', 'max:90'], 'descripcion' => 'Días en el warehouse sin identificar a partir de los que un paquete es urgente.'],
+            'numero_inicial_casillero' => ['default' => 1000, 'reglas' => ['required', 'integer', 'min:1', 'max:999999'], 'descripcion' => 'Número del primer casillero (BOX1000).'],
             'prefijo_casillero' => ['default' => 'BOX', 'reglas' => ['required', 'regex:/^[A-Z]{2,5}$/'], 'descripcion' => 'Prefijo del código de casillero (BOX1234).'],
         ],
         // StageAIR: prefijo de las AWB de la empresa y almacenaje en el aeropuerto de destino.

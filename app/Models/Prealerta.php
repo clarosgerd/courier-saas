@@ -10,9 +10,9 @@ class Prealerta extends Model
 {
     protected $table = 'prealerta';
 
-    protected $attributes = ['estado' => 'PENDIENTE', 'categoria' => 'GENERAL'];
+    protected $attributes = ['estado' => 'PENDIENTE', 'categoria' => 'NORMAL'];
 
-    protected $fillable = ['casillero_id', 'tienda', 'tracking', 'contenido', 'valor_usd', 'categoria', 'factura_url', 'estado', 'guia_id'];
+    protected $fillable = ['casillero_id', 'tienda', 'transportista_ext', 'tracking', 'contenido', 'valor_usd', 'categoria', 'factura_url', 'estado', 'guia_id'];
 
     protected function casts(): array
     {
