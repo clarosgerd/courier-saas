@@ -131,6 +131,8 @@ class GuiaInterna
                 'totales' => ['flete' => (float) $g->importe_flete, 'recargos' => (float) $g->importe_recargos, 'seguro' => (float) $g->importe_seguro,
                     'total' => (float) $g->importe_total, 'cod' => (float) $g->monto_cod],
                 'peso_tarifable_kg' => $g->peso_tarifable_kg !== null ? (float) $g->peso_tarifable_kg : null,
+                /** AEREO o TERRESTRE: lo fijan sus piezas (una guía no mezcla). */
+                'modo_transporte' => $g->modo_transporte,
                 'anulada_motivo' => $g->anulada_motivo,
             ],
             'piezas' => $this->piezas($g),
@@ -274,7 +276,8 @@ class GuiaInterna
             $ultimo = EventoTracking::where('pieza_id', $p->id)->whereNull('anula_evento_id')->latest('ocurrido_en')->first(['estado', 'ocurrido_en']);
 
             return [
-                'id' => $p->id, 'codigo' => $p->codigo, 'embalaje' => $p->tipo_embalaje, 'peso_kg' => $p->peso_kg !== null ? (float) $p->peso_kg : null,
+                'id' => $p->id, 'codigo' => $p->codigo, 'embalaje' => $p->tipo_embalaje, 'tipo_envio' => $p->tipo_envio, 'categoria' => $p->categoria,
+                'peso_kg' => $p->peso_kg !== null ? (float) $p->peso_kg : null,
                 'medidas_cm' => $p->largo_cm ? [(float) $p->largo_cm, (float) $p->ancho_cm, (float) $p->alto_cm] : null, 'peso_volumetrico_kg' => $vol,
                 'estado' => $p->estado,
                 'ubicacion' => $p->ubicacion_id ? DB::table('ubicacion_almacen')->where('id', $p->ubicacion_id)->value('codigo') : null,

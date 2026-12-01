@@ -194,6 +194,151 @@
                                                         "$ref": "#/components/schemas/TipoDocumento"
                                                     }
                                                 },
+                                                "tipos_envio": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "modo_transporte": {
+                                                                "type": "string"
+                                                            },
+                                                            "requiere_dimensiones": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "peso_maximo_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion",
+                                                            "modo_transporte",
+                                                            "requiere_dimensiones",
+                                                            "peso_maximo_kg"
+                                                        ]
+                                                    }
+                                                },
+                                                "categorias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "etiqueta": {
+                                                                "type": "string"
+                                                            },
+                                                            "aceptada": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "admite_aereo": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "admite_terrestre": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "requiere_embalaje_especial": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "requiere_declaracion": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "foto_obligatoria_recojo": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "categoria_seguro": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_minimo_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "plazo_max_horas": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "largo_max_aereo_cm": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "custodia_max_dias": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "notas": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion",
+                                                            "etiqueta",
+                                                            "aceptada",
+                                                            "admite_aereo",
+                                                            "admite_terrestre",
+                                                            "requiere_embalaje_especial",
+                                                            "requiere_declaracion",
+                                                            "foto_obligatoria_recojo",
+                                                            "categoria_seguro",
+                                                            "peso_minimo_kg",
+                                                            "plazo_max_horas",
+                                                            "largo_max_aereo_cm",
+                                                            "custodia_max_dias",
+                                                            "notas"
+                                                        ]
+                                                    }
+                                                },
+                                                "articulos_restringidos": {
+                                                    "type": "array",
+                                                    "description": "No se transportan (inflamables, explosivos) o solo por tierra.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "prohibido": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "solo_terrestre": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion",
+                                                            "prohibido",
+                                                            "solo_terrestre"
+                                                        ]
+                                                    }
+                                                },
                                                 "servicios": {
                                                     "type": "array",
                                                     "description": "Los que puede contratar (los que requieren habilitaci\u00f3n, una vez habilitados: ver `/cli/servicios`).",
@@ -281,6 +426,9 @@
                                                 "sucursales",
                                                 "tipos_embalaje",
                                                 "tipos_documento",
+                                                "tipos_envio",
+                                                "categorias",
+                                                "articulos_restringidos",
                                                 "servicios",
                                                 "seguros"
                                             ]
@@ -1416,6 +1564,27 @@
                                                     ],
                                                     "minimum": 1,
                                                     "maximum": 99
+                                                },
+                                                "tipo_envio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "SOBRE, CAJA_AEREA o CAJA_TERRESTRE."
+                                                },
+                                                "categoria": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "NORMAL, COMESTIBLE, REFRIGERADO, ELECTRONICO, PELIGROSO, PESADO, FRAGIL\u2026"
+                                                },
+                                                "tipo_carga": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Art\u00edculo restringido (p. ej. bater\u00edas sueltas): puede obligar a ir por tierra."
                                                 }
                                             },
                                             "required": [

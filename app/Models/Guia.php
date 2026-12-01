@@ -46,7 +46,7 @@ class Guia extends Model
     ];
 
     protected $fillable = [
-        'numero', 'digito_verif', 'tipo', 'canal', 'estado',
+        'numero', 'digito_verif', 'tipo', 'canal', 'estado', 'modo_transporte',
         'cliente_id', 'cliente_usuario_id', 'direccion_recojo_id', 'contacto_destino_id', 'direccion_entrega_id',
         'remitente', 'destinatario', 'punto_entrega', 'zona_entrega_id',
         'servicio_id', 'sucursal_origen_id', 'sucursal_destino_id', 'ciudad_origen_id', 'ciudad_destino_id', 'distancia_km',

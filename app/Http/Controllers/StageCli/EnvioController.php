@@ -9,6 +9,7 @@ use App\Models\Guia;
 use App\Models\SolicitudRecojo;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
+use App\Support\Envios\ReglasTransporte;
 use App\Support\Pagos\CobrosQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -216,6 +217,7 @@ class EnvioController extends CliController
             'piezas' => ['required', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
             'piezas.*.tipo_embalaje' => ['nullable', 'string', Rule::exists('tipo_embalaje', 'codigo')],
             'piezas.*.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],

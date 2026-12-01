@@ -196,6 +196,7 @@ class AlmacenLog
         return [
             'id' => $p->id, 'codigo' => $p->codigo, 'nro' => $p->nro_pieza, 'de' => (int) $g->total_piezas, 'estado' => $p->estado,
             'peso_kg' => $p->peso_kg !== null ? (float) $p->peso_kg : null,
+            'tipo_envio' => $p->tipo_envio, 'categoria' => $p->categoria,
             'guia' => ['id' => $g->id, 'numero' => $g->numero, 'destino' => $this->abreviatura($g->sucursal_destino_id), 'codigo_ruteo' => $g->codigo_ruteo],
             'ubicacion' => $p->ubicacion_id ? UbicacionAlmacen::whereKey($p->ubicacion_id)->value('codigo') : null,
             'contenedor' => $p->contenedor_id ? Contenedor::whereKey($p->contenedor_id)->value('codigo') : null,

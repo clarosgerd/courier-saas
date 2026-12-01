@@ -10,6 +10,7 @@ use App\Models\Dispositivo;
 use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
 use App\Models\RangoNumeracion;
+use App\Support\Envios\ReglasTransporte;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -51,6 +52,7 @@ class GuiaController extends Controller
             'piezas' => ['nullable', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
             'piezas.*' => ['array'],
             'piezas.*.peso_kg' => ['nullable', 'numeric', 'min:0'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'min:0'],
             'piezas.*.ancho_cm' => ['nullable', 'numeric', 'min:0'],
             'piezas.*.alto_cm' => ['nullable', 'numeric', 'min:0'],

@@ -28,6 +28,8 @@ class Pieza extends Model
         'guia_id', 'nro_pieza', 'codigo', 'tipo_embalaje', 'descripcion',
         'peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm', 'estado',
         'contenedor_id', 'ubicacion_id', 'etiqueta_impresa',
+        // Modelo v14: tipo de envío (sobre, caja aérea o terrestre), categoría de contenido y artículo restringido.
+        'tipo_envio', 'categoria', 'tipo_carga',
     ];
 
     protected function casts(): array

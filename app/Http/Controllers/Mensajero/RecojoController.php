@@ -7,6 +7,7 @@ use App\Models\CobroQr;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Models\Tarea;
+use App\Support\Envios\ReglasTransporte;
 use App\Support\Mensajero\EtiquetasZpl;
 use App\Support\Mensajero\RecojosMensajero;
 use App\Support\Pagos\CobrosQr;
@@ -39,6 +40,7 @@ class RecojoController extends Controller
         $d = $request->validate([
             'piezas' => ['required', 'array', 'min:1'], 'piezas.*.codigo' => ['required', 'string', 'max:40'],
             'piezas.*.peso_kg' => ['required', 'numeric', 'min:0.01', 'max:5000'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'min:0'], 'piezas.*.ancho_cm' => ['nullable', 'numeric', 'min:0'], 'piezas.*.alto_cm' => ['nullable', 'numeric', 'min:0'],
             /** "El cliente acepta" el importe nuevo (o su `firma`). */
             'cliente_acepta' => ['sometimes', 'boolean'], 'firma' => ['nullable', 'image', 'max:2048'],
@@ -79,6 +81,7 @@ class RecojoController extends Controller
             'ciudad_destino' => ['required', 'string', 'exists:ciudad,nombre'], 'direccion' => ['nullable', 'string', 'max:300'],
             'servicio_id' => ['nullable', 'integer', 'exists:servicio,id'],
             'piezas' => ['required', 'array', 'min:1', 'max:50'], 'piezas.*.peso_kg' => ['required', 'numeric', 'min:0.01'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'min:0'], 'piezas.*.ancho_cm' => ['nullable', 'numeric', 'min:0'], 'piezas.*.alto_cm' => ['nullable', 'numeric', 'min:0'],
             'modalidad_pago' => ['required', Rule::in(['PREPAGO', 'COLLECT', 'COD', 'CREDITO'])],
             'monto_cod' => ['required_if:modalidad_pago,COD', 'nullable', 'numeric', 'min:0.01'],

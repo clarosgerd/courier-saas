@@ -11,6 +11,7 @@ use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
 use App\Models\ZonaReparto;
 use App\Support\Cli\LibretaCliente;
+use App\Support\Envios\ReglasTransporte;
 use App\Support\ParametrosEmpresa;
 use App\Support\Tarifas\CotizadorEnvio;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -62,6 +63,7 @@ class CotizadorController extends CliController
             'piezas' => ['required', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
             'piezas.*.tipo_embalaje' => ['nullable', 'string', Rule::exists('tipo_embalaje', 'codigo')],
             'piezas.*.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],

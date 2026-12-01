@@ -9,6 +9,7 @@ use App\Models\TarifaSeguro;
 use App\Models\TipoDocumento;
 use App\Models\TipoEmbalaje;
 use App\Models\ZonaReparto;
+use App\Support\Envios\ReglasTransporte;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,9 @@ class CatalogoController extends CliController
             'tipos_embalaje' => TipoEmbalaje::orderBy('codigo')->get(['codigo', 'descripcion', 'requiere_dimensiones', 'peso_maximo_kg'])
                 ->map(fn ($t) => [...$t->toArray(), 'peso_maximo_kg' => $t->peso_maximo_kg !== null ? (float) $t->peso_maximo_kg : null]),
             'tipos_documento' => TipoDocumento::orderBy('codigo')->get(['codigo', 'descripcion']),
+            // Modelo v14: tipos de envío (sobre, caja aérea, caja terrestre), categorías de contenido con lo
+            // que admiten (aéreo, terrestre) y artículos prohibidos o solo por tierra.
+            ...ReglasTransporte::catalogo(),
             /** Los que puede contratar (los que requieren habilitación, una vez habilitados: ver `/cli/servicios`). */
             'servicios' => Servicio::paraCliente($this->cliente($request))->orderBy('nombre')->get()->map(fn (Servicio $s) => [
                 'id' => $s->id, 'codigo' => $s->codigo, 'nombre' => $s->nombre, 'ambito' => $s->ambito, 'tipo_carga' => $s->tipo_carga,

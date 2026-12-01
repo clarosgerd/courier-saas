@@ -8,6 +8,7 @@ use App\Models\Cliente;
 use App\Models\Guia;
 use App\Models\GuiaSeguro;
 use App\Models\Pieza;
+use App\Support\Envios\ReglasTransporte;
 use App\Support\Guias\ResuelveUbicacionGuia;
 use App\Support\Log\RedTramos;
 use App\Support\Seguros\SeguroResolver;
@@ -124,7 +125,7 @@ class CreateGuiaAction
         ]);
 
         foreach ($piezas as $i => $pieza) {
-            Pieza::create(['guia_id' => $guia->id, 'nro_pieza' => $i + 1, 'estado' => $guia->estado, ...$pieza]);
+            ReglasTransporte::crearPieza(['guia_id' => $guia->id, 'nro_pieza' => $i + 1, 'estado' => $guia->estado, ...$pieza]);
         }
 
         $calculo = $this->tarifas->resolve($guia->fresh(['piezas', 'cliente', 'servicio', 'sucursalOrigen']));
@@ -278,6 +279,10 @@ class CreateGuiaAction
             'descripcion' => $p['descripcion'] ?? null, 'tipo_embalaje' => $p['tipo_embalaje'] ?? null,
             // Interlínea (StageAIR): la saca del courier conserva el código de su etiqueta.
             'codigo' => $p['codigo_interlinea'] ?? null,
+            // Modelo v14: tipo de envío, categoría de contenido y artículo restringido (reglas en `fn_pieza_valida_modo`).
+            'tipo_envio' => isset($p['tipo_envio']) ? strtoupper($p['tipo_envio']) : null,
+            'categoria' => isset($p['categoria']) ? strtoupper($p['categoria']) : null,
+            'tipo_carga' => isset($p['tipo_carga']) ? strtoupper($p['tipo_carga']) : null,
         ], fn ($v, $k) => $v !== null || in_array($k, ['peso_kg', 'largo_cm', 'ancho_cm', 'alto_cm'], true), ARRAY_FILTER_USE_BOTH), $piezas);
     }
 

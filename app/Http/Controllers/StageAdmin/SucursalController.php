@@ -120,6 +120,8 @@ class SucursalController extends Controller
             'lng' => ['sometimes', 'nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
             'activa' => ['sometimes', 'boolean'],
             'es_hub_transito' => ['sometimes', 'boolean'],
+            /** COMPLETO (stickers y escaneo) o SIMPLIFICADO (rótulo a mano, manifiestos automáticos, recepción teórica con controles). */
+            'modo_operacion' => ['sometimes', Rule::in(['COMPLETO', 'SIMPLIFICADO'])],
             'horarios' => ['sometimes', 'array', 'max:21'],
             'horarios.*.dia_semana' => ['required', 'integer', 'between:1,7'],
             'horarios.*.desde' => ['required', 'date_format:H:i'],
@@ -148,7 +150,7 @@ class SucursalController extends Controller
 
     private function atributos(array $datos, ?Branch $branch = null): array
     {
-        $atributos = collect($datos)->only(['abreviatura', 'tipo', 'ciudad_id', 'telefono', 'email', 'activa', 'es_hub_transito'])->all();
+        $atributos = collect($datos)->only(['abreviatura', 'tipo', 'ciudad_id', 'telefono', 'email', 'activa', 'es_hub_transito', 'modo_operacion'])->all();
         if (array_key_exists('nombre', $datos)) {
             $atributos['name'] = $datos['nombre'];
         }
@@ -202,6 +204,10 @@ class SucursalController extends Controller
             'lng' => $b->lng !== null ? (float) $b->lng : null,
             'activa' => $b->activa,
             'es_hub_transito' => $b->es_hub_transito,
+            'modo_operacion' => $b->modo_operacion ?? 'COMPLETO',
+            /** Escalamiento automático: hasta esta fecha la recepción tiene que ser física (y por qué). */
+            'recepcion_fisica_hasta' => $b->recepcion_fisica_hasta ? substr((string) $b->recepcion_fisica_hasta, 0, 10) : null,
+            'motivo_escalamiento' => $b->motivo_escalamiento,
             'horarios' => $b->horarios->map(fn ($h) => [
                 'dia_semana' => $h->dia_semana, 'desde' => substr($h->hora_desde, 0, 5), 'hasta' => substr($h->hora_hasta, 0, 5),
             ])->values(),

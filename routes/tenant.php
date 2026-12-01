@@ -40,6 +40,7 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
+use App\Http\Controllers\StageAdmin\CategoriaContenidoController as StageAdminCategoria;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
 use App\Http\Controllers\StageAdmin\ClienteDependientesController as StageAdminClienteDependientes;
 use App\Http\Controllers\StageAdmin\ComunicadoController as StageAdminComunicado;
@@ -716,6 +717,8 @@ Route::middleware([
 
             // ADM-07/08 -- reglas en ServicioReglas, TarifarioReglas y PreciosTarifarioAction.
             Route::get('/catalogos', [StageAdminServicio::class, 'catalogos'])->name('catalogos');
+            Route::get('/servicios/categorias-contenido', [StageAdminCategoria::class, 'index'])->name('servicios.categorias.index');
+            Route::patch('/servicios/categorias-contenido/{categoria}', [StageAdminCategoria::class, 'update'])->name('servicios.categorias.update');
             Route::get('/servicios', [StageAdminServicio::class, 'index'])->name('servicios.index');
             Route::post('/servicios', [StageAdminServicio::class, 'store'])->name('servicios.store');
             Route::get('/servicios/{servicio}', [StageAdminServicio::class, 'show'])->whereNumber('servicio')->name('servicios.show');

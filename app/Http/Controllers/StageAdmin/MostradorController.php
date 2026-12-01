@@ -15,6 +15,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\TipoEmbalaje;
+use App\Support\Envios\ReglasTransporte;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -331,6 +332,7 @@ class MostradorController extends Controller
             'piezas' => ['required', 'array', 'list', 'min:1', 'max:'.CreateGuiaAction::MAX_PIEZAS],
             'piezas.*' => ['required', 'array'],
             'piezas.*.peso_kg' => ['required', 'numeric', 'gt:0', 'max:99999'],
+            ...ReglasTransporte::reglas(),
             'piezas.*.largo_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.ancho_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'piezas.*.alto_cm' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
