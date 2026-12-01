@@ -184,6 +184,20 @@ class AppServiceProvider extends ServiceProvider
                 return $document;
             });
 
+        // StageWEB: la API pública del sitio de cada empresa (sin login).
+        Scramble::registerApi('stageweb')
+            ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.web.']))
+            ->expose('docs/stageweb', 'docs/stageweb.json')
+            ->withDocumentTransformers(function (OpenApi $document) {
+                $document->info->title = 'StageWEB API';
+                $document->info->description = "El sitio público de cada empresa (WEB-01 a WEB-10, TRK-01): inicio con la marca publicada, rastreo (también entre empresas), cotizador, servicios, sucursales, páginas, preguntas, contacto, cuenta corporativa, consulta de factura y casillero.\n\n"
+                    ."- Base URL: `https://{empresa}.courier-saas.test/api` (o el dominio propio verificado). Sin login.\n"
+                    ."- Límite: 60 pedidos por minuto; los formularios, 10. El campo `sitio_web` de los formularios es una trampa contra robots: tiene que llegar vacío.\n"
+                    .'- Nunca expone teléfonos, CI ni direcciones de los envíos; el receptor va abreviado ("Ana F.").';
+
+                return $document;
+            });
+
         // StageBOX: casillero internacional (Miami → Bolivia) -- el operador del casillero.
         Scramble::registerApi('stagebox')
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.box.'])

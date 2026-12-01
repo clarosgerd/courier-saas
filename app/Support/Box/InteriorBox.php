@@ -284,7 +284,7 @@ class InteriorBox
         }
     }
 
-    private function eventosPublicos(array $guias, string $empresa): array
+    public function eventosPublicos(array $guias, string $empresa): array
     {
         return DB::table('evento_tracking')->join('estado_tracking', 'estado_tracking.codigo', '=', 'evento_tracking.estado')
             ->whereIn('evento_tracking.guia_id', $guias)->where('estado_tracking.visible_publico', true)

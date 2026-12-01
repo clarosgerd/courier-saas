@@ -38,6 +38,11 @@ class ExportarPostmanCommand extends Command
             'inicio' => 'Primero ejecutá **Autenticación → Login** con un agente de carga aérea (o admin): guarda el token.',
             'variables' => ['email' => 'admin@empresa-demo.test', 'password' => null, 'sucursal_id' => '1'],
         ],
+        'stageweb' => [
+            'nombre' => 'StageWEB',
+            'inicio' => 'Sin login: cada request va directo al dominio de la empresa.',
+            'variables' => [],
+        ],
         'stagebox' => [
             'nombre' => 'StageBOX',
             'inicio' => 'Primero ejecutá **Autenticación → Login** con un operador de casillero (o admin): guarda el token.',

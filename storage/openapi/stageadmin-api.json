@@ -95,6 +95,9 @@
             "name": "ADM-22 Sitio web"
         },
         {
+            "name": "ADM-23 Mensajes de contacto"
+        },
+        {
             "name": "ADM-25 Identidad de marca"
         }
     ],
@@ -6341,6 +6344,7 @@
                                                                         "liquidacion.aprobar",
                                                                         "tablero.ver",
                                                                         "auditoria.ver",
+                                                                        "mensajes.gestionar",
                                                                         "marca.gestionar",
                                                                         "sitio.gestionar",
                                                                         "empresa.configurar",
@@ -6412,6 +6416,7 @@
                                                                         "Aprobar liquidaciones del sistema anterior.",
                                                                         "Tablero gerencial y reportes (con env\u00edo programado).",
                                                                         "Historial de auditor\u00eda.",
+                                                                        "Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.",
                                                                         "Identidad de marca: logos, colores, tipograf\u00eda e historia; publicar y restaurar.",
                                                                         "Sitio web (StageWEB): dominio, portada, banners, p\u00e1ginas, preguntas, contacto y redes.",
                                                                         "Empresa, sucursales, almacenes, zonas, numeraci\u00f3n, plantillas y cat\u00e1logos.",
@@ -6583,6 +6588,7 @@
                                                                                     "liquidacion.aprobar",
                                                                                     "tablero.ver",
                                                                                     "auditoria.ver",
+                                                                                    "mensajes.gestionar",
                                                                                     "marca.gestionar",
                                                                                     "sitio.gestionar",
                                                                                     "empresa.configurar",
@@ -6718,6 +6724,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "mensajes.gestionar",
                                                 "marca.gestionar",
                                                 "sitio.gestionar",
                                                 "empresa.configurar",
@@ -6875,6 +6882,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
                                                                                 "empresa.configurar",
@@ -7077,6 +7085,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
                                                                                 "empresa.configurar",
@@ -7253,6 +7262,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "mensajes.gestionar",
                                                 "marca.gestionar",
                                                 "sitio.gestionar",
                                                 "empresa.configurar",
@@ -7401,6 +7411,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "mensajes.gestionar",
                                                                                 "marca.gestionar",
                                                                                 "sitio.gestionar",
                                                                                 "empresa.configurar",
@@ -34121,7 +34132,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_153",
+                "operationId": "stageAdmin.almacen.guardarZona_159",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -34246,7 +34257,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_154",
+                "operationId": "stageAdmin.almacen.guardarZona_160",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -38532,6 +38543,1096 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes": {
+            "get": {
+                "operationId": "tenant.admin.mensajes.index",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "asunto",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "NUEVO, EN_ATENCION, RESPONDIDO, CERRADO o SPAM. Sin estado: todos menos spam.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "responsable_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "desde",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "hasta",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "asunto": {
+                                                        "type": "string"
+                                                    },
+                                                    "asunto_nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "celular": {
+                                                        "type": "string"
+                                                    },
+                                                    "ciudad": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "primera_linea": {
+                                                        "type": "string"
+                                                    },
+                                                    "responsable": {},
+                                                    "creado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "hace_horas": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "asunto",
+                                                    "asunto_nombre",
+                                                    "nombre",
+                                                    "email",
+                                                    "celular",
+                                                    "ciudad",
+                                                    "estado",
+                                                    "primera_linea",
+                                                    "responsable",
+                                                    "creado_en",
+                                                    "hace_horas"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "promedio_respuesta_horas": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sin_responder_24h": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "nuevos": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "promedio_respuesta_horas",
+                                                "sin_responder_24h",
+                                                "nuevos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes/{mensaje}": {
+            "get": {
+                "operationId": "tenant.admin.mensajes.show",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "asunto": {
+                                                    "type": "string"
+                                                },
+                                                "asunto_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "primera_linea": {
+                                                    "type": "string"
+                                                },
+                                                "responsable": {},
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string"
+                                                },
+                                                "guia_numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "datos": {},
+                                                "alta_cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solicitud corporativa: los datos para abrir el alta del cliente (ADM-10).",
+                                                    "properties": {
+                                                        "tipo_persona": {
+                                                            "type": "string",
+                                                            "const": "CORPORATIVO"
+                                                        },
+                                                        "nombre": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "razon_social": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nit": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "razon_social",
+                                                        "nit",
+                                                        "email",
+                                                        "celular"
+                                                    ]
+                                                },
+                                                "respuestas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "canal": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "canal",
+                                                            "texto",
+                                                            "usuario",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "asunto",
+                                                "asunto_nombre",
+                                                "nombre",
+                                                "email",
+                                                "celular",
+                                                "ciudad",
+                                                "estado",
+                                                "primera_linea",
+                                                "responsable",
+                                                "creado_en",
+                                                "hace_horas",
+                                                "mensaje",
+                                                "guia_numero",
+                                                "guia",
+                                                "cliente",
+                                                "tiene_adjunto",
+                                                "datos",
+                                                "alta_cliente",
+                                                "respuestas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes/{mensaje}/adjunto": {
+            "get": {
+                "operationId": "tenant.admin.mensajes.adjunto",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes/{mensaje}/asignar": {
+            "post": {
+                "operationId": "tenant.admin.mensajes.asignar",
+                "summary": "Asignar a un usuario (null = sin asignar)",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "user_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "asunto": {
+                                                    "type": "string"
+                                                },
+                                                "asunto_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "primera_linea": {
+                                                    "type": "string"
+                                                },
+                                                "responsable": {},
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string"
+                                                },
+                                                "guia_numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "datos": {},
+                                                "alta_cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solicitud corporativa: los datos para abrir el alta del cliente (ADM-10).",
+                                                    "properties": {
+                                                        "tipo_persona": {
+                                                            "type": "string",
+                                                            "const": "CORPORATIVO"
+                                                        },
+                                                        "nombre": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "razon_social": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nit": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "razon_social",
+                                                        "nit",
+                                                        "email",
+                                                        "celular"
+                                                    ]
+                                                },
+                                                "respuestas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "canal": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "canal",
+                                                            "texto",
+                                                            "usuario",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "asunto",
+                                                "asunto_nombre",
+                                                "nombre",
+                                                "email",
+                                                "celular",
+                                                "ciudad",
+                                                "estado",
+                                                "primera_linea",
+                                                "responsable",
+                                                "creado_en",
+                                                "hace_horas",
+                                                "mensaje",
+                                                "guia_numero",
+                                                "guia",
+                                                "cliente",
+                                                "tiene_adjunto",
+                                                "datos",
+                                                "alta_cliente",
+                                                "respuestas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes/{mensaje}/responder": {
+            "post": {
+                "operationId": "tenant.admin.mensajes.responder",
+                "summary": "Responder por EMAIL o WHATSAPP, o dejar una NOTA interna",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "canal": {
+                                        "type": "string",
+                                        "enum": [
+                                            "EMAIL",
+                                            "WHATSAPP",
+                                            "NOTA"
+                                        ]
+                                    },
+                                    "texto": {
+                                        "type": "string",
+                                        "maxLength": 3000
+                                    }
+                                },
+                                "required": [
+                                    "canal",
+                                    "texto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "asunto": {
+                                                    "type": "string"
+                                                },
+                                                "asunto_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "primera_linea": {
+                                                    "type": "string"
+                                                },
+                                                "responsable": {},
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string"
+                                                },
+                                                "guia_numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "datos": {},
+                                                "alta_cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solicitud corporativa: los datos para abrir el alta del cliente (ADM-10).",
+                                                    "properties": {
+                                                        "tipo_persona": {
+                                                            "type": "string",
+                                                            "const": "CORPORATIVO"
+                                                        },
+                                                        "nombre": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "razon_social": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nit": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "razon_social",
+                                                        "nit",
+                                                        "email",
+                                                        "celular"
+                                                    ]
+                                                },
+                                                "respuestas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "canal": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "canal",
+                                                            "texto",
+                                                            "usuario",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "asunto",
+                                                "asunto_nombre",
+                                                "nombre",
+                                                "email",
+                                                "celular",
+                                                "ciudad",
+                                                "estado",
+                                                "primera_linea",
+                                                "responsable",
+                                                "creado_en",
+                                                "hace_horas",
+                                                "mensaje",
+                                                "guia_numero",
+                                                "guia",
+                                                "cliente",
+                                                "tiene_adjunto",
+                                                "datos",
+                                                "alta_cliente",
+                                                "respuestas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/mensajes/{mensaje}/estado": {
+            "post": {
+                "operationId": "tenant.admin.mensajes.estado",
+                "summary": "Cerrar, marcar como spam o volver a \"En atenci\u00f3n\"",
+                "tags": [
+                    "ADM-23 Mensajes de contacto"
+                ],
+                "parameters": [
+                    {
+                        "name": "mensaje",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "EN_ATENCION",
+                                            "CERRADO",
+                                            "SPAM"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "estado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "asunto": {
+                                                    "type": "string"
+                                                },
+                                                "asunto_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "ciudad": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "primera_linea": {
+                                                    "type": "string"
+                                                },
+                                                "responsable": {},
+                                                "creado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hace_horas": {
+                                                    "type": "integer"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string"
+                                                },
+                                                "guia_numero": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tiene_adjunto": {
+                                                    "type": "boolean"
+                                                },
+                                                "datos": {},
+                                                "alta_cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Solicitud corporativa: los datos para abrir el alta del cliente (ADM-10).",
+                                                    "properties": {
+                                                        "tipo_persona": {
+                                                            "type": "string",
+                                                            "const": "CORPORATIVO"
+                                                        },
+                                                        "nombre": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "razon_social": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nit": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "email": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tipo_persona",
+                                                        "nombre",
+                                                        "razon_social",
+                                                        "nit",
+                                                        "email",
+                                                        "celular"
+                                                    ]
+                                                },
+                                                "respuestas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "canal": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            },
+                                                            "usuario": {
+                                                                "type": "string"
+                                                            },
+                                                            "en": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "canal",
+                                                            "texto",
+                                                            "usuario",
+                                                            "en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "asunto",
+                                                "asunto_nombre",
+                                                "nombre",
+                                                "email",
+                                                "celular",
+                                                "ciudad",
+                                                "estado",
+                                                "primera_linea",
+                                                "responsable",
+                                                "creado_en",
+                                                "hace_horas",
+                                                "mensaje",
+                                                "guia_numero",
+                                                "guia",
+                                                "cliente",
+                                                "tiene_adjunto",
+                                                "datos",
+                                                "alta_cliente",
+                                                "respuestas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"

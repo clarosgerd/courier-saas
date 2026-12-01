@@ -1,0 +1,561 @@
+{
+    "info": {
+        "name": "StageWEB API",
+        "_postman_id": "ae0b4fe6-df1c-4dbf-a8d8-70826091083a",
+        "description": "El sitio público de cada empresa (WEB-01 a WEB-10, TRK-01): inicio con la marca publicada, rastreo (también entre empresas), cotizador, servicios, sucursales, páginas, preguntas, contacto, cuenta corporativa, consulta de factura y casillero.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (o el dominio propio verificado). Sin login.\n- Límite: 60 pedidos por minuto; los formularios, 10. El campo `sitio_web` de los formularios es una trampa contra robots: tiene que llegar vacío.\n- Nunca expone teléfonos, CI ni direcciones de los envíos; el receptor va abreviado (\"Ana F.\").\n\nGenerada con `php artisan postman:exportar stageweb` desde `storage/openapi/stageweb-api.json`. Sin login: cada request va directo al dominio de la empresa.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://empresa-demo.courier-saas.test:8000/api"
+        }
+    ],
+    "item": [
+        {
+            "name": "WEB Sitio público",
+            "item": [
+                {
+                    "name": "Web · Inicio",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/inicio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "inicio"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Rastreo · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/rastreo?numeros=Numeros",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "rastreo"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "numeros",
+                                    "value": "Numeros",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Rastreo · Encadenado",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/rastreo/encadenado/:token",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "rastreo",
+                                "encadenado",
+                                ":token"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "token",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Rastreo · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/rastreo/:numero",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "rastreo",
+                                ":numero"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "numero",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Cotizar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/cotizar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "cotizar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"origen\": {\n        \"ciudad_id\": 1\n    },\n    \"destino\": {\n        \"ciudad_id\": 1,\n        \"lat\": 10.5,\n        \"lng\": 10.5\n    },\n    \"piezas\": [\n        {\n            \"tipo_embalaje\": \"Tipo embalaje\",\n            \"peso_kg\": 10.5,\n            \"largo_cm\": 10.5,\n            \"ancho_cm\": 10.5,\n            \"alto_cm\": 10.5,\n            \"cantidad\": 1\n        }\n    ]\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Servicios · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/servicios",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "servicios"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Servicios · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/servicios/:codigo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "servicios",
+                                ":codigo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "codigo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Sucursales",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/sucursales",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "sucursales"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": "Ciudad o zona.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "abiertas",
+                                    "value": "1",
+                                    "description": "Solo las abiertas ahora.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Preguntas",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/preguntas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "preguntas"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "q",
+                                    "value": "Q",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Paginas · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/paginas/:slug",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "paginas",
+                                ":slug"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "slug",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Casillero",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/casillero",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "casillero"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Casillero · Cotizar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/casillero/cotizar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "casillero",
+                                "cotizar"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"peso_kg\": 10.5,\n    \"largo_cm\": 10.5,\n    \"ancho_cm\": 10.5,\n    \"alto_cm\": 10.5\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Contacto",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/contacto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "contacto"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Empresas",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/empresas",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "empresas"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"razon_social\": \"Razon social\",\n    \"nit\": \"Nit\",\n    \"nombre\": \"Nombre\",\n    \"cargo\": \"Cargo\",\n    \"email\": \"usuario@empresa.test\",\n    \"celular\": \"70000000\",\n    \"ciudad\": \"Ciudad\",\n    \"envios_mes\": \"1-50\",\n    \"mensaje\": \"Mensaje\",\n    \"sitio_web\": \"Sitio web\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Web · Facturas · Consulta",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/web/facturas/consulta",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "web",
+                                "facturas",
+                                "consulta"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"documento\": \"Documento\",\n    \"numero\": \"Numero\",\n    \"sitio_web\": \"Sitio web\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

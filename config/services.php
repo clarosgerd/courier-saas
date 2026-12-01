@@ -102,6 +102,8 @@ return [
         'plantilla_constancia_entrega' => env('WHATSAPP_PLANTILLA_CONSTANCIA_ENTREGA', 'constancia_entrega'),
         // StageBOX: "¿es tuyo este paquete?" a los clientes posibles. {{1}} = nombre, {{2}} = tracking, {{3}} = código del paquete.
         'plantilla_box_paquete_sin_identificar' => env('WHATSAPP_PLANTILLA_BOX_SIN_IDENTIFICAR', 'box_paquete_sin_identificar'),
+        // ADM-23: respuesta a un mensaje de Contáctenos. {{1}} = nombre, {{2}} = número del mensaje, {{3}} = respuesta.
+        'plantilla_respuesta_contacto' => env('WHATSAPP_PLANTILLA_RESPUESTA_CONTACTO', 'respuesta_contacto'),
     ],
 
 ];

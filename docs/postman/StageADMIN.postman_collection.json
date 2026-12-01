@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "24402ca1-dc59-43b8-bae2-3a47e83182de",
+        "_postman_id": "e2cbd4bf-d154-494a-aeba-282d9437d119",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -6920,7 +6920,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_153",
+                    "name": "StageAdmin · Almacen · GuardarZona_159",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6966,7 +6966,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_154",
+                    "name": "StageAdmin · Almacen · GuardarZona_160",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -8200,6 +8200,270 @@
                                 }
                             },
                             "raw": "{\n    \"ids\": [\n        1\n    ]\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-23 Mensajes de contacto",
+            "item": [
+                {
+                    "name": "Mensajes · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "asunto",
+                                    "value": "Asunto",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "NUEVO, EN_ATENCION, RESPONDIDO, CERRADO o SPAM. Sin estado: todos menos spam.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "responsable_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "desde",
+                                    "value": "2026-12-01",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "hasta",
+                                    "value": "2026-12-01",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajes · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes/:mensaje",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes",
+                                ":mensaje"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajes · Adjunto",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes/:mensaje/adjunto",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes",
+                                ":mensaje",
+                                "adjunto"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mensajes · Asignar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes/:mensaje/asignar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes",
+                                ":mensaje",
+                                "asignar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"user_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Mensajes · Responder",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes/:mensaje/responder",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes",
+                                ":mensaje",
+                                "responder"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"canal\": \"EMAIL\",\n    \"texto\": \"Texto\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Mensajes · Estado",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/mensajes/:mensaje/estado",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "mensajes",
+                                ":mensaje",
+                                "estado"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "mensaje",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"estado\": \"EN_ATENCION\"\n}"
                         }
                     }
                 }

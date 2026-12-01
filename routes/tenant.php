@@ -53,6 +53,7 @@ use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
 use App\Http\Controllers\StageAdmin\HorarioEspecialController as StageAdminHorarioEspecial;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
 use App\Http\Controllers\StageAdmin\MarcaController as StageAdminMarca;
+use App\Http\Controllers\StageAdmin\MensajeController as StageAdminMensaje;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
@@ -104,6 +105,7 @@ use App\Http\Controllers\StageLog\RedController as LogRed;
 use App\Http\Controllers\StageLog\RePesoController as LogRePeso;
 use App\Http\Controllers\StageLog\RutasController as LogRutas;
 use App\Http\Controllers\StageLog\TorreController as LogTorre;
+use App\Http\Controllers\StageWeb\SitioController as WebSitio;
 use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
@@ -186,6 +188,27 @@ Route::middleware([
     // Autogestión del destinatario (fase 8) -- público, identidad por token
     // de `enlace_destinatario` (enviado al celular real por WhatsApp), no
     // por sesión. Mismo throttle que el resto de lo público.
+    // StageWEB: el sitio público de la empresa (sin login). Los formularios, con un límite más bajo.
+    Route::middleware('throttle:60,1,web')->prefix('web')->name('web.')->group(function () {
+        Route::get('/inicio', [WebSitio::class, 'inicio'])->name('inicio');
+        Route::get('/rastreo', [WebSitio::class, 'rastrear'])->name('rastreo.index');
+        Route::get('/rastreo/encadenado/{token}', [WebSitio::class, 'rastreoEncadenado'])->where('token', '[a-z0-9]{32}')->name('rastreo.encadenado');
+        Route::get('/rastreo/{numero}', [WebSitio::class, 'rastreo'])->where('numero', '.+')->name('rastreo.show');
+        Route::post('/cotizar', [WebSitio::class, 'cotizar'])->name('cotizar');
+        Route::get('/servicios', [WebSitio::class, 'servicios'])->name('servicios.index');
+        Route::get('/servicios/{codigo}', [WebSitio::class, 'servicio'])->name('servicios.show');
+        Route::get('/sucursales', [WebSitio::class, 'sucursales'])->name('sucursales');
+        Route::get('/preguntas', [WebSitio::class, 'preguntas'])->name('preguntas');
+        Route::get('/paginas/{slug}', [WebSitio::class, 'pagina'])->where('slug', '[a-z0-9-]+')->name('paginas.show');
+        Route::get('/casillero', [WebSitio::class, 'casillero'])->name('casillero');
+        Route::post('/casillero/cotizar', [WebSitio::class, 'cotizarCasillero'])->name('casillero.cotizar');
+        Route::middleware('throttle:10,1,web-formularios')->group(function () {
+            Route::post('/contacto', [WebSitio::class, 'contacto'])->name('contacto');
+            Route::post('/empresas', [WebSitio::class, 'empresas'])->name('empresas');
+            Route::post('/facturas/consulta', [WebSitio::class, 'factura'])->name('facturas.consulta');
+        });
+    });
+
     Route::middleware('throttle:30,1')->prefix('destinatario')->name('destinatario.')->group(function () {
         Route::get('/{token}', [DestinatarioController::class, 'show'])->name('show');
         Route::post('/{token}/cambios', [DestinatarioController::class, 'store'])->name('cambios');
@@ -678,6 +701,13 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::prefix('admin')->name('admin.')->group(function () {
+            // ADM-23 Mensajes de contacto
+            Route::get('/mensajes', [StageAdminMensaje::class, 'index'])->name('mensajes.index');
+            Route::get('/mensajes/{mensaje}', [StageAdminMensaje::class, 'show'])->whereNumber('mensaje')->name('mensajes.show');
+            Route::get('/mensajes/{mensaje}/adjunto', [StageAdminMensaje::class, 'adjunto'])->whereNumber('mensaje')->name('mensajes.adjunto');
+            Route::post('/mensajes/{mensaje}/asignar', [StageAdminMensaje::class, 'asignar'])->whereNumber('mensaje')->name('mensajes.asignar');
+            Route::post('/mensajes/{mensaje}/responder', [StageAdminMensaje::class, 'responder'])->whereNumber('mensaje')->name('mensajes.responder');
+            Route::post('/mensajes/{mensaje}/estado', [StageAdminMensaje::class, 'estado'])->whereNumber('mensaje')->name('mensajes.estado');
             // ADM-25 Identidad de marca
             Route::get('/marca', [StageAdminMarca::class, 'show'])->name('marca.show');
             Route::patch('/marca', [StageAdminMarca::class, 'update'])->name('marca.update');
