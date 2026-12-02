@@ -24,7 +24,7 @@ class StageMessengerContractTest extends TestCase
 
         foreach ([
             '/login', '/me', '/dispositivos', '/jornada/iniciar', '/jornada/arqueo', '/shipments',
-            '/mensajero/posiciones', '/mensajero/chat', '/mensajero/hoy', '/mensajero/ruta', '/mensajero/tareas/{tarea}', '/mensajero/bolsa', '/mensajero/carga', '/mensajero/carga/salir', '/mensajero/tareas/{tarea}/entrega', '/mensajero/tareas/{tarea}/cobros', '/mensajero/tareas/{tarea}/fallida', '/mensajero/tareas/{tarea}/recojo/completar', '/mensajero/guias/{guia}/etiqueta', '/mensajero/cierre', '/mensajero/cierre/cerrar', '/mensajero/sincronizacion', '/mensajero/avisos', '/mensajero/puntaje',
+            '/mensajero/posiciones', '/mensajero/sin-impresora', '/mensajero/sin-impresora/reporte', '/mensajero/piezas/{pieza}/sticker', '/mensajero/piezas/{pieza}/numero-a-mano', '/mensajero/chat', '/mensajero/hoy', '/mensajero/ruta', '/mensajero/tareas/{tarea}', '/mensajero/bolsa', '/mensajero/carga', '/mensajero/carga/salir', '/mensajero/tareas/{tarea}/entrega', '/mensajero/tareas/{tarea}/cobros', '/mensajero/tareas/{tarea}/fallida', '/mensajero/tareas/{tarea}/recojo/completar', '/mensajero/guias/{guia}/etiqueta', '/mensajero/cierre', '/mensajero/cierre/cerrar', '/mensajero/sincronizacion', '/mensajero/avisos', '/mensajero/puntaje',
         ] as $esperado) {
             $this->assertContains($esperado, $paths, "Falta {$esperado} en el contrato de StageMESSENGER");
         }

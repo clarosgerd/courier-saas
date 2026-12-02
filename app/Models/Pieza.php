@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * "La pieza es la unidad de control" (principio de diseño #1 del documento
@@ -30,6 +31,8 @@ class Pieza extends Model
         'contenedor_id', 'ubicacion_id', 'etiqueta_impresa',
         // Modelo v14: tipo de envío (sobre, caja aérea o terrestre), categoría de contenido y artículo restringido.
         'tipo_envio', 'categoria', 'tipo_carga',
+        // Contingencia de etiquetas: PENDIENTE, IMPRESA, PRENUMERADA (sticker del kit), MANUAL o ROTULO.
+        'etiqueta_estado', 'etiqueta_codigo',
     ];
 
     protected function casts(): array
@@ -93,5 +96,24 @@ class Pieza extends Model
     {
         return $this->belongsToMany(Contenedor::class, 'contenedor_pieza')
             ->withPivot(['agregada_en', 'retirada_en']);
+    }
+
+    /**
+     * La pieza de un código leído: su código del sistema o el del sticker del kit que tiene pegado
+     * (MSG-22). `Pieza::leida($codigo)->first()`.
+     */
+    public function scopeLeida($query, string $codigo)
+    {
+        $c = trim($codigo);
+
+        return $query->where(fn ($q) => $q->where('codigo', $c)->orWhere('etiqueta_codigo', strtoupper($c)));
+    }
+
+    /** LOG-22: con el número escrito a mano no se consolida ni se manifiesta (422 con enlace a la bandeja). */
+    public function exigirEtiqueta(): void
+    {
+        if ($this->etiqueta_estado === 'MANUAL') {
+            throw ValidationException::withMessages(['codigo' => "La pieza {$this->codigo} tiene el número escrito a mano: pega su sticker antes de consolidarla (LOG-22 Regularización de etiquetas)."]);
+        }
     }
 }

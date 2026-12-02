@@ -89,10 +89,11 @@ class Despachos
             return ['tipo' => 'CONTENEDOR', 'codigo' => $c->codigo, 'manifiesto' => $m->numero];
         }
 
-        $pieza = Pieza::with('guia')->where('codigo', trim($codigo))->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         if (! $pieza) {
             throw ValidationException::withMessages(['codigo' => 'Código desconocido: no es un contenedor ni una pieza.']);
         }
+        $pieza->exigirEtiqueta();
         if ($ajena = $this->almacen->motivoAjena($pieza, $s)) {
             throw ValidationException::withMessages(['codigo' => $ajena]);
         }
@@ -223,7 +224,7 @@ class Despachos
             throw ValidationException::withMessages(['numero' => $d->recepcion_fisica_en ? 'La recepción física ya se cerró.' : 'Primero hacé la recepción teórica ("Recibir todo").']);
         }
         $c = $this->almacen->contenedorPorCodigo($codigo);
-        $pieza = $c ? null : Pieza::with('guia')->where('codigo', trim($codigo))->first();
+        $pieza = $c ? null : Pieza::with('guia')->leida($codigo)->first();
         if (! $c && ! $pieza) {
             return ['resultado' => 'DESCONOCIDA', 'mensaje' => 'Código desconocido.'];
         }

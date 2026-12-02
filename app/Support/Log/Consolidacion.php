@@ -44,11 +44,12 @@ class Consolidacion
     public function agregar(Contenedor $c, string $codigo, User $user, bool $forzar): array
     {
         $this->exigirAbierto($c);
-        $pieza = Pieza::with('guia')->where('codigo', trim($codigo))->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         if (! $pieza) {
             $this->almacen->registrar($user, $c->sucursal_origen_id, 'CONSOLIDACION', $codigo, 'DESCONOCIDA', null, null, null, 'El código no corresponde a ninguna pieza.', $c->id);
             throw ValidationException::withMessages(['codigo' => 'Código desconocido.']);
         }
+        $pieza->exigirEtiqueta();
         if ($pieza->contenedor_id === $c->id) {
             return ['resultado' => 'DUPLICADA', 'mensaje' => 'Ya está en este contenedor.', 'pieza' => $this->almacen->piezaJson($pieza)];
         }

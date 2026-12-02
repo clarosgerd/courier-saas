@@ -88,7 +88,7 @@ class CargaVehiculo
             throw ValidationException::withMessages(['acta' => 'La carga ya se cerró: saliste a ruta.']);
         }
         $codigo = trim($codigo);
-        $pieza = Pieza::where('codigo', $codigo)->first();
+        $pieza = Pieza::leida($codigo)->first();
         $esperada = $pieza && $this->esperadas($ruta)->contains('id', $pieza->id);
         $resultado = match (true) {
             ! $pieza => 'DESCONOCIDA',

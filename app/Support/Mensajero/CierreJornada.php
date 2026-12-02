@@ -101,7 +101,7 @@ class CierreJornada
             throw ValidationException::withMessages(['acta' => 'La descarga ya se cerró.']);
         }
         $codigo = trim($codigo);
-        $pieza = Pieza::with('guia')->where('codigo', $codigo)->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         $esperada = $pieza && $this->aDescargar($j)->contains('id', $pieza->id);
         $resultado = match (true) {
             ! $pieza => 'DESCONOCIDA',

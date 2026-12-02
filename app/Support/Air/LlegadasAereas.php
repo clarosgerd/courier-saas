@@ -90,7 +90,7 @@ class LlegadasAereas
             return ['resultado' => 'OK', 'mensaje' => "ULD {$uld->codigo}: {$leidas->count()} piezas recibidas.", 'awb_completas' => $completas->map(fn ($g) => AceptacionAerea::awb($g)),
                 'totales' => $this->totales($v)];
         }
-        $pieza = Pieza::with('guia')->where('codigo', $codigo)->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         $rechazo = function (string $resultado, string $mensaje, ?Pieza $p = null) use ($v, $codigo, $user) {
             $this->almacen->registrar($user, $v->destino_id, 'LLEGADA', $codigo, $resultado, null, $p, null, $mensaje);
             throw ValidationException::withMessages(['codigo' => $mensaje]);

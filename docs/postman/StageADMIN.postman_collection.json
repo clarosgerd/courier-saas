@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "d5ebbdc1-d930-4b2d-bdb0-a38c22996bd0",
+        "_postman_id": "db0e4269-64af-4fe2-b1d4-b20441dd3eca",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -6920,7 +6920,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_168",
+                    "name": "StageAdmin · Almacen · GuardarZona_194",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6966,7 +6966,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_169",
+                    "name": "StageAdmin · Almacen · GuardarZona_195",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -9051,6 +9051,1032 @@
                                 }
                             },
                             "raw": "{\n    \"version_id\": 1\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-27 Stickers prenumerados",
+            "item": [
+                {
+                    "name": "Stickers · Lotes · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "BORRADOR, EN_IMPRENTA, RECIBIDO o ANULADO.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"formato\": \"10X5\",\n    \"cantidad\": 1,\n    \"por_rollo\": 1,\n    \"proveedor\": \"Proveedor\",\n    \"costo_total\": 10.5,\n    \"observaciones\": \"Observaciones\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Propuesta",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/propuesta?cantidad=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                "propuesta"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "cantidad",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": false
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Archivo",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/archivo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "archivo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Vista previa",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/vista-previa",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "vista-previa"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Nucleos",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/nucleos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "nucleos"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Enviar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/enviar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "enviar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Recibir",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/recibir",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "recibir"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Lotes · Anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/lotes/:lote/anular",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "lotes",
+                                ":lote",
+                                "anular"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "lote",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"motivo\": \"Motivo\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Stickers · Rollos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/rollos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "rollos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "EN_ALMACEN, ASIGNADO, AGOTADO, PERDIDO o ANULADO.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "lote_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "user_id",
+                                    "value": "1",
+                                    "description": "Mensajero.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Rollos · Asignar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/rollos/:rollo/asignar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "rollos",
+                                ":rollo",
+                                "asignar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rollo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"user_id\": 1,\n    \"sucursal_id\": 1\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Stickers · Rollos · Devolver",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/rollos/:rollo/devolver",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "rollos",
+                                ":rollo",
+                                "devolver"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rollo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Stickers · Rollos · Perdido",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/rollos/:rollo/perdido",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "rollos",
+                                ":rollo",
+                                "perdido"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "rollo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"observacion\": \"Observacion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Stickers · Consumo",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/stickers/consumo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "stickers",
+                                "consumo"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ADM-28 Activos",
+            "item": [
+                {
+                    "name": "Activos · Listar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "tipo",
+                                    "value": "Tipo",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "sucursal_id",
+                                    "value": "1",
+                                    "description": null,
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "user_id",
+                                    "value": "1",
+                                    "description": "Mensajero.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Activos · Crear",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos"
+                            ],
+                            "variable": [],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"tipo\": \"IMPRESORA\",\n    \"serie\": \"Serie\",\n    \"marca\": \"Marca\",\n    \"modelo\": \"Modelo\",\n    \"sucursal_id\": 1,\n    \"es_repuesto\": true,\n    \"costo\": 10.5,\n    \"comprado_en\": \"2026-12-01\",\n    \"notas\": \"Notas\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Indicador",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/indicador",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                "indicador"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "mes",
+                                    "value": "Mes",
+                                    "description": null,
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Activos · Solicitudes",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/solicitudes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                "solicitudes"
+                            ],
+                            "variable": [],
+                            "query": [
+                                {
+                                    "key": "estado",
+                                    "value": "Estado",
+                                    "description": "PENDIENTE (default), ATENDIDA o CANCELADA.",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Activos · Ver",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Activos · Editar",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"marca\": \"Marca\",\n    \"modelo\": \"Modelo\",\n    \"sucursal_id\": 1,\n    \"es_repuesto\": true,\n    \"costo\": 10.5,\n    \"comprado_en\": \"2026-12-01\",\n    \"notas\": \"Notas\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Asignar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo/asignar",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo",
+                                "asignar"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"user_id\": 1,\n    \"observacion\": \"Observacion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Devolver",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo/devolver",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo",
+                                "devolver"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"observacion\": \"Observacion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Reparacion",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo/reparacion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo",
+                                "reparacion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"observacion\": \"Observacion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Perdida",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo/perdida",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo",
+                                "perdida"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"observacion\": \"Observacion\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Activos · Baja",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/activos/:activo/baja",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "activos",
+                                ":activo",
+                                "baja"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "activo",
+                                    "value": "1",
+                                    "description": null
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"observacion\": \"Observacion\"\n}"
                         }
                     }
                 }

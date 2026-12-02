@@ -72,7 +72,7 @@ class Inventarios
         if (! $ubicacion || ! $this->enAlcance($i, $ubicacion)) {
             return ['resultado' => 'SIN_UBICACION', 'mensaje' => 'Primero leé la ubicación (estante).', 'ubicacion' => null, 'pieza' => null];
         }
-        $pieza = Pieza::with('guia')->where('codigo', $codigo)->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         $previo = $pieza ? DB::table('inventario_item')->where('inventario_id', $i->id)->where('pieza_id', $pieza->id)->first() : null;
         if ($previo?->encontrado && (int) $previo->ubicacion_encontrada_id === $ubicacion->id) {
             $resultado = 'DUPLICADA';

@@ -38,7 +38,7 @@ class ExportarPostmanTest extends TestCase
         $sinBody = $requests->filter(fn ($i) => in_array($i['request']['method'], ['POST', 'PUT', 'PATCH'], true) && ! isset($i['request']['body']))
             ->map(fn ($i) => $i['request']['url']['raw'])->values()->all();
         foreach ($sinBody as $url) {
-            $this->assertMatchesRegularExpression('#/(logout|bloquear|desbloquear|restablecer-acceso|reintentar|aprobar|enviar|evaluar|predeterminadas|probar|suspender|revisar|publicar|verificar)$#', $url);
+            $this->assertMatchesRegularExpression('#/(logout|bloquear|desbloquear|restablecer-acceso|reintentar|aprobar|enviar|evaluar|predeterminadas|probar|suspender|revisar|publicar|verificar|recibir|devolver)$#', $url);
         }
 
         File::deleteDirectory(base_path($salida));

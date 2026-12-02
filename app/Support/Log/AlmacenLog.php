@@ -46,7 +46,7 @@ class AlmacenLog
             return ['resultado' => 'UBICACION', 'mensaje' => "Ubicación {$u->codigo}: ahora leé las piezas.", 'lectura_id' => null, 'sesion' => $sesion,
                 'pieza' => null, 'ubicacion' => ['id' => $u->id, 'codigo' => $u->codigo]];
         }
-        $pieza = Pieza::with('guia')->where('codigo', $codigo)->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         $ubicacion = $ubicacionId ? UbicacionAlmacen::with('almacen:id,sucursal_id')->find($ubicacionId) : null;
 
         if (! $pieza) {

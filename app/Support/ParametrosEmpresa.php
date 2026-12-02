@@ -49,6 +49,10 @@ class ParametrosEmpresa
             'km_aviso_mantenimiento' => ['default' => 500, 'reglas' => ['required', 'integer', 'min:0', 'max:10000'], 'descripcion' => 'Cuántos km antes del próximo mantenimiento se avisa.'],
             'aviso_diario' => ['default' => true, 'reglas' => ['required', 'boolean'], 'descripcion' => 'Mandar cada mañana por correo las alertas de la flota a quienes la gestionan.'],
         ],
+        // ADM-27: alerta de stickers prenumerados.
+        'etiquetas' => [
+            'rollos_minimos_almacen' => ['default' => 2, 'reglas' => ['required', 'integer', 'min:0', 'max:1000'], 'descripcion' => 'Con cuántos rollos de stickers en almacén (o menos) se avisa que hay que hacer un pedido nuevo.'],
+        ],
         // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
         'cod' => [
             'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],

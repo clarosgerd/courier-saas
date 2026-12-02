@@ -34,10 +34,12 @@ use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
 use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
+use App\Http\Controllers\Mensajero\SinImpresoraController as MsgSinImpresora;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StageAdmin\ActivoController as StageAdminActivo;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\CategoriaContenidoController as StageAdminCategoria;
@@ -68,6 +70,7 @@ use App\Http\Controllers\StageAdmin\RolController as StageAdminRol;
 use App\Http\Controllers\StageAdmin\ServicioController as StageAdminServicio;
 use App\Http\Controllers\StageAdmin\SitioWebController as StageAdminSitio;
 use App\Http\Controllers\StageAdmin\SolicitudServicioController as StageAdminSolicitudServicio;
+use App\Http\Controllers\StageAdmin\StickerController as StageAdminSticker;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
@@ -98,6 +101,7 @@ use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\ConvenioController as LogConvenio;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
+use App\Http\Controllers\StageLog\EtiquetasController as LogEtiquetas;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
 use App\Http\Controllers\StageLog\InterlineaController as LogInterlinea;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
@@ -279,6 +283,12 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
+            // MSG-22 Sin impresora
+            Route::get('/sin-impresora', [MsgSinImpresora::class, 'show'])->name('sin-impresora.show');
+            Route::post('/sin-impresora/reporte', [MsgSinImpresora::class, 'reportar'])->middleware('idempotent')->name('sin-impresora.reporte');
+            Route::post('/piezas/{pieza}/sticker', [MsgSinImpresora::class, 'sticker'])->whereUuid('pieza')->middleware('idempotent')->name('piezas.sticker');
+            Route::get('/piezas/{pieza}/numero-a-mano', [MsgSinImpresora::class, 'numero'])->whereUuid('pieza')->name('piezas.numero');
+            Route::post('/piezas/{pieza}/numero-a-mano', [MsgSinImpresora::class, 'manual'])->whereUuid('pieza')->middleware('idempotent')->name('piezas.manual');
             // MSG-16 Cierre de jornada, MSG-18 Sincronización
             Route::get('/cierre', [MsgCierre::class, 'show'])->name('cierre.show');
             Route::post('/cierre/descarga', [MsgCierre::class, 'descarga'])->middleware('idempotent')->name('cierre.descarga');
@@ -418,6 +428,11 @@ Route::middleware([
             Route::post('/recojos/{recojo}/desasignar', [LogRecojos::class, 'desasignar'])->whereNumber('recojo')->name('recojos.desasignar');
             Route::post('/recojos/{recojo}/reprogramar', [LogRecojos::class, 'reprogramar'])->whereNumber('recojo')->name('recojos.reprogramar');
             Route::post('/recojos/{recojo}/cancelar', [LogRecojos::class, 'cancelar'])->whereNumber('recojo')->name('recojos.cancelar');
+            // LOG-22 Regularización de etiquetas
+            Route::get('/etiquetas-manuales', [LogEtiquetas::class, 'index'])->name('etiquetas-manuales.index');
+            Route::get('/etiquetas-manuales/{etiqueta}/foto', [LogEtiquetas::class, 'foto'])->whereNumber('etiqueta')->name('etiquetas-manuales.foto');
+            Route::get('/etiquetas-manuales/{etiqueta}/sticker', [LogEtiquetas::class, 'sticker'])->whereNumber('etiqueta')->name('etiquetas-manuales.sticker');
+            Route::post('/etiquetas-manuales/{etiqueta}/confirmar', [LogEtiquetas::class, 'confirmar'])->whereNumber('etiqueta')->name('etiquetas-manuales.confirmar');
             // LOG-06 Lecturas de almacén y LOG-08 Consolidación
             Route::post('/lecturas', [LogAlmacen::class, 'leer'])->name('lecturas.store');
             Route::get('/lecturas/sesiones/{sesion}', [LogAlmacen::class, 'sesion'])->whereUuid('sesion')->name('lecturas.sesion');
@@ -705,6 +720,34 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::prefix('admin')->name('admin.')->group(function () {
+            // ADM-27 Stickers prenumerados
+            Route::get('/stickers/lotes', [StageAdminSticker::class, 'lotes'])->name('stickers.lotes.index');
+            Route::get('/stickers/lotes/propuesta', [StageAdminSticker::class, 'propuesta'])->name('stickers.lotes.propuesta');
+            Route::post('/stickers/lotes', [StageAdminSticker::class, 'crearLote'])->name('stickers.lotes.store');
+            Route::get('/stickers/lotes/{lote}', [StageAdminSticker::class, 'lote'])->whereNumber('lote')->name('stickers.lotes.show');
+            Route::get('/stickers/lotes/{lote}/archivo', [StageAdminSticker::class, 'archivo'])->whereNumber('lote')->name('stickers.lotes.archivo');
+            Route::get('/stickers/lotes/{lote}/vista-previa', [StageAdminSticker::class, 'vistaPrevia'])->whereNumber('lote')->name('stickers.lotes.vista-previa');
+            Route::get('/stickers/lotes/{lote}/nucleos', [StageAdminSticker::class, 'nucleos'])->whereNumber('lote')->name('stickers.lotes.nucleos');
+            Route::post('/stickers/lotes/{lote}/enviar', [StageAdminSticker::class, 'enviar'])->whereNumber('lote')->name('stickers.lotes.enviar');
+            Route::post('/stickers/lotes/{lote}/recibir', [StageAdminSticker::class, 'recibir'])->whereNumber('lote')->name('stickers.lotes.recibir');
+            Route::post('/stickers/lotes/{lote}/anular', [StageAdminSticker::class, 'anular'])->whereNumber('lote')->name('stickers.lotes.anular');
+            Route::get('/stickers/rollos', [StageAdminSticker::class, 'rollos'])->name('stickers.rollos.index');
+            Route::post('/stickers/rollos/{rollo}/asignar', [StageAdminSticker::class, 'asignar'])->whereNumber('rollo')->name('stickers.rollos.asignar');
+            Route::post('/stickers/rollos/{rollo}/devolver', [StageAdminSticker::class, 'devolver'])->whereNumber('rollo')->name('stickers.rollos.devolver');
+            Route::post('/stickers/rollos/{rollo}/perdido', [StageAdminSticker::class, 'perdido'])->whereNumber('rollo')->name('stickers.rollos.perdido');
+            Route::get('/stickers/consumo', [StageAdminSticker::class, 'consumo'])->name('stickers.consumo');
+            // ADM-28 Activos
+            Route::get('/activos', [StageAdminActivo::class, 'index'])->name('activos.index');
+            Route::post('/activos', [StageAdminActivo::class, 'store'])->name('activos.store');
+            Route::get('/activos/indicador', [StageAdminActivo::class, 'indicador'])->name('activos.indicador');
+            Route::get('/activos/solicitudes', [StageAdminActivo::class, 'solicitudes'])->name('activos.solicitudes');
+            Route::get('/activos/{activo}', [StageAdminActivo::class, 'show'])->whereNumber('activo')->name('activos.show');
+            Route::patch('/activos/{activo}', [StageAdminActivo::class, 'update'])->whereNumber('activo')->name('activos.update');
+            Route::post('/activos/{activo}/asignar', [StageAdminActivo::class, 'asignar'])->whereNumber('activo')->name('activos.asignar');
+            Route::post('/activos/{activo}/devolver', [StageAdminActivo::class, 'devolver'])->whereNumber('activo')->name('activos.devolver');
+            Route::post('/activos/{activo}/reparacion', [StageAdminActivo::class, 'reparacion'])->whereNumber('activo')->name('activos.reparacion');
+            Route::post('/activos/{activo}/perdida', [StageAdminActivo::class, 'perdida'])->whereNumber('activo')->name('activos.perdida');
+            Route::post('/activos/{activo}/baja', [StageAdminActivo::class, 'baja'])->whereNumber('activo')->name('activos.baja');
             // ADM-24 Cupones
             Route::get('/cupones', [StageAdminCupon::class, 'index'])->name('cupones.index');
             Route::post('/cupones', [StageAdminCupon::class, 'store'])->name('cupones.store');

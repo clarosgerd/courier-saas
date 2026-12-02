@@ -61,7 +61,7 @@ class ArmadoUld
     {
         $this->exigirAbierto($c);
         $v = Vuelo::findOrFail($c->vuelo_id);
-        $pieza = Pieza::with('guia')->where('codigo', trim($codigo))->first();
+        $pieza = Pieza::with('guia')->leida($codigo)->first();
         $rechazo = function (string $resultado, string $mensaje, ?Pieza $p = null) use ($c, $codigo, $user) {
             $this->almacen->registrar($user, $c->sucursal_origen_id, 'CONSOLIDACION', $codigo, $resultado, null, $p, null, $mensaje, $c->id);
             throw ValidationException::withMessages(['codigo' => $mensaje]);
