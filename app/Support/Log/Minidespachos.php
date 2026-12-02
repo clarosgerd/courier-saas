@@ -190,12 +190,13 @@ class Minidespachos
         }, 'etiqueta' => $pieza?->etiqueta_estado];
     }
 
-    /** "Observar": la observación del operador sobre una pieza del minidespacho. */
-    public function observar(object $m, string $piezaId, string $texto, User $u): void
+    /** "Observar": la observación del operador sobre una pieza del minidespacho (pasa a LOG-17). */
+    public function observar(object $m, string $piezaId, string $texto, User $u, string $tipo = 'OTRO'): void
     {
         DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->where('pieza_id', $piezaId)->exists()
             ?: throw ValidationException::withMessages(['pieza_id' => 'Esa pieza no está en el minidespacho.']);
         DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->where('pieza_id', $piezaId)->update(['observacion' => $texto, 'observado_por' => $u->id]);
+        app(Observaciones::class)->crear(Pieza::findOrFail($piezaId), 'LOG', $tipo, $texto, null, $u, $m->id);
     }
 
     /**
@@ -244,7 +245,8 @@ class Minidespachos
     {
         $items = DB::table('minidespacho_item as i')->join('pieza', 'pieza.id', '=', 'i.pieza_id')->join('guia', 'guia.id', '=', 'pieza.guia_id')
             ->where('i.minidespacho_id', $m->id)->orderBy('pieza.codigo')
-            ->get(['i.*', 'pieza.codigo', 'pieza.estado as pieza_estado', 'pieza.peso_kg', 'pieza.largo_cm', 'pieza.ancho_cm', 'pieza.alto_cm', 'pieza.tipo_envio', 'guia.numero', 'guia.id as guia_id', 'guia.destinatario']);
+            ->selectRaw("exists (select 1 from observacion_envio o where o.pieza_id = i.pieza_id and o.estado = 'ABIERTA') as observada")
+            ->addSelect(['i.*', 'pieza.codigo', 'pieza.estado as pieza_estado', 'pieza.peso_kg', 'pieza.largo_cm', 'pieza.ancho_cm', 'pieza.alto_cm', 'pieza.tipo_envio', 'guia.numero', 'guia.id as guia_id', 'guia.destinatario'])->get();
         $vehiculo = $m->vehiculo_id ? DB::table('vehiculo')->where('id', $m->vehiculo_id)->first(['placa', 'capacidad_kg', 'capacidad_m3']) : null;
         $peso = round((float) $items->sum('peso_kg'), 2);
         $volumen = round((float) $items->sum(fn ($i) => $i->largo_cm && $i->ancho_cm && $i->alto_cm ? $i->largo_cm * $i->ancho_cm * $i->alto_cm / 1000000 : 0), 3);
@@ -264,13 +266,13 @@ class Minidespachos
             'preparado_en' => $m->preparado_en ? substr((string) $m->preparado_en, 0, 16) : null,
             ...($m->tipo === 'RECOLECCION' ? ['resumen' => [
                 'recogidas' => $items->where('pieza_estado', 'REC')->count(), 'devueltas' => $items->where('pieza_estado', '<>', 'REC')->count(),
-                'observadas' => $items->whereNotNull('observacion')->count(),
+                'observadas' => $items->filter(fn ($i) => $i->observacion !== null || $i->observada)->count(),
                 /** Lo que el mensajero declaró entregar; queda pendiente de confirmación en ADM-11. */
                 'efectivo_declarado' => $arqueo ? (float) $arqueo->importe_entregado : null, 'efectivo_estado' => $arqueo?->estado,
             ]] : []),
             ...($detalle ? ['items' => $items->map(fn ($i) => ['pieza_id' => $i->pieza_id, 'codigo' => $i->codigo, 'guia' => $i->numero,
                 'destinatario' => json_decode($i->destinatario, true)['nombre'] ?? null, 'tipo_envio' => $i->tipo_envio, 'estado' => $i->estado,
-                'en_muestra' => (bool) $i->en_muestra, 'leida' => $i->leido_en !== null, 'motivo' => $i->motivo, 'observacion' => $i->observacion])->values()] : []),
+                'en_muestra' => (bool) $i->en_muestra, 'leida' => $i->leido_en !== null, 'motivo' => $i->motivo, 'observacion' => $i->observacion, 'observada' => (bool) $i->observada || $i->observacion !== null])->values()] : []),
         ];
     }
 

@@ -104,6 +104,8 @@ return [
         'plantilla_box_paquete_sin_identificar' => env('WHATSAPP_PLANTILLA_BOX_SIN_IDENTIFICAR', 'box_paquete_sin_identificar'),
         // ADM-23: respuesta a un mensaje de Contáctenos. {{1}} = nombre, {{2}} = número del mensaje, {{3}} = respuesta.
         'plantilla_respuesta_contacto' => env('WHATSAPP_PLANTILLA_RESPUESTA_CONTACTO', 'respuesta_contacto'),
+        // LOG-17: la guía se dividió en dos ({{1}} original, {{2}} nueva, {{3}} motivo).
+        'plantilla_guia_dividida' => env('WHATSAPP_PLANTILLA_GUIA_DIVIDIDA', 'guia_dividida'),
     ],
 
 ];

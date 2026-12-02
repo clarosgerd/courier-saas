@@ -33,6 +33,7 @@ use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
+use App\Http\Controllers\Mensajero\ObservacionController as MsgObservacion;
 use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
 use App\Http\Controllers\Mensajero\SinImpresoraController as MsgSinImpresora;
 use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
@@ -107,6 +108,7 @@ use App\Http\Controllers\StageLog\GuiasController as LogGuias;
 use App\Http\Controllers\StageLog\InterlineaController as LogInterlinea;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
 use App\Http\Controllers\StageLog\MinidespachosController as LogMinidespachos;
+use App\Http\Controllers\StageLog\ObservacionesController as LogObservaciones;
 use App\Http\Controllers\StageLog\ReclamosController as LogReclamos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
@@ -287,6 +289,9 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
+            // MSG-19 Observar envío
+            Route::get('/observaciones/tipos', [MsgObservacion::class, 'tipos'])->name('observaciones.tipos');
+            Route::post('/observaciones', [MsgObservacion::class, 'store'])->middleware('idempotent')->name('observaciones.store');
             // MSG-22 Sin impresora
             Route::get('/sin-impresora', [MsgSinImpresora::class, 'show'])->name('sin-impresora.show');
             Route::post('/sin-impresora/reporte', [MsgSinImpresora::class, 'reportar'])->middleware('idempotent')->name('sin-impresora.reporte');
@@ -448,6 +453,16 @@ Route::middleware([
             Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
             Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
             Route::post('/contenedores/{contenedor}/desconsolidar', [LogAlmacen::class, 'desconsolidar'])->whereNumber('contenedor')->name('contenedores.desconsolidar');
+            // LOG-17 Envíos observados y división de guías
+            Route::get('/observaciones', [LogObservaciones::class, 'index'])->name('observaciones.index');
+            Route::post('/observaciones', [LogObservaciones::class, 'store'])->name('observaciones.store');
+            Route::get('/observaciones/{observacion}', [LogObservaciones::class, 'show'])->whereNumber('observacion')->name('observaciones.show');
+            Route::get('/observaciones/{observacion}/foto', [LogObservaciones::class, 'foto'])->whereNumber('observacion')->name('observaciones.foto');
+            Route::get('/observaciones/{observacion}/nota-voz', [LogObservaciones::class, 'notaVoz'])->whereNumber('observacion')->name('observaciones.nota-voz');
+            Route::post('/observaciones/{observacion}/division/vista', [LogObservaciones::class, 'vistaDivision'])->whereNumber('observacion')->name('observaciones.division.vista');
+            Route::post('/observaciones/{observacion}/dividir', [LogObservaciones::class, 'dividir'])->whereNumber('observacion')->name('observaciones.dividir');
+            Route::post('/observaciones/{observacion}/reclasificar', [LogObservaciones::class, 'reclasificar'])->whereNumber('observacion')->name('observaciones.reclasificar');
+            Route::post('/observaciones/{observacion}/resolver', [LogObservaciones::class, 'resolver'])->whereNumber('observacion')->name('observaciones.resolver');
             // LOG-18 Armado de minidespachos de reparto
             Route::get('/minidespachos', [LogMinidespachos::class, 'index'])->name('minidespachos.index');
             Route::post('/minidespachos', [LogMinidespachos::class, 'store'])->name('minidespachos.store');

@@ -64,9 +64,11 @@ class CatalogoPermisos
         'box.embarcar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Embarques internacionales, documentos y aduana.', 'rutas' => ['tenant.box.embarques.*']],
         'box.entregar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Llegada a Bolivia, cobro y entrega de paquetes.', 'rutas' => ['tenant.box.llegadas.*', 'tenant.box.entregas.*']],
         'box.interior' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Envíos al interior con couriers de la red (convenio).', 'rutas' => ['tenant.box.interior.*']],
+        'observaciones.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos observados: la bandeja, dividir o reclasificar la guía, sin cambios, retener o devolver.', 'rutas' => ['tenant.log.observaciones.*']],
         'etiquetas.regularizar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Regularización de etiquetas: imprimir y pegar el sticker a las piezas con el número escrito a mano.', 'rutas' => ['tenant.log.etiquetas-manuales.*']],
         'convenio.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).', 'rutas' => ['tenant.log.convenios.*']],
         'box.tablero' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Tablero: en Miami, en tránsito, por cobrar y sin identificar.', 'rutas' => ['tenant.box.tablero']],
+        'envio.observar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Observar un envío mal confeccionado (tipo, foto y detalle o nota de voz) al recogerlo o al descargar.', 'rutas' => ['tenant.mensajero.observaciones.*']],
         'etiqueta.contingencia' => ['modulo' => 'MESSENGER', 'descripcion' => 'Sin impresora: usar un sticker del kit, escribir el número a mano con foto, reportar la impresora y pedir una de repuesto.', 'rutas' => ['tenant.mensajero.sin-impresora.*', 'tenant.mensajero.piezas.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
         'tareas.ejecutar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Ver sus tareas del día, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.', 'rutas' => ['tenant.mensajero.hoy', 'tenant.mensajero.ruta.*', 'tenant.mensajero.tareas.*', 'tenant.mensajero.sincronizacion']],
@@ -118,10 +120,10 @@ class CatalogoPermisos
 
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
-        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender'],
-        'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar', 'etiquetas.regularizar'],
+        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender', 'observaciones.gestionar'],
+        'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar', 'etiquetas.regularizar', 'observaciones.gestionar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
-        'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar', 'etiqueta.contingencia'],
+        'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar', 'etiqueta.contingencia', 'envio.observar'],
         'merchant' => ['comercio.api'],
         'cliente' => ['cli.portal'],
         'operador_box' => ['box.casilleros', 'box.tarifas', 'box.recibir', 'box.identificar', 'box.embarcar', 'box.entregar', 'box.interior', 'box.tablero'],

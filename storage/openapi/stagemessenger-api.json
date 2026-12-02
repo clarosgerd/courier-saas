@@ -40,6 +40,9 @@
             "name": "MSG-17 Avisos y puntaje"
         },
         {
+            "name": "MSG-19 Observar env\u00edo"
+        },
+        {
             "name": "MSG-22 Sin impresora"
         },
         {
@@ -4946,6 +4949,185 @@
                                                 "calificacion",
                                                 "ultimas_calificaciones",
                                                 "reglas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/observaciones/tipos": {
+            "get": {
+                "operationId": "tenant.mensajero.observaciones.tipos",
+                "summary": "Los tipos de observaci\u00f3n (botones grandes)",
+                "tags": [
+                    "MSG-19 Observar env\u00edo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "codigo": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "CONTENIDO_SOLO_TERRESTRE",
+                                                            "TIPO_ENVIO_INCORRECTO",
+                                                            "PESO_O_MEDIDAS",
+                                                            "EMBALAJE_INADECUADO",
+                                                            "CONTENIDO_PROHIBIDO",
+                                                            "DANADO",
+                                                            "OTRO"
+                                                        ]
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "Contenido solo terrestre",
+                                                            "Tipo de env\u00edo o categor\u00eda incorrectos",
+                                                            "Peso o medidas distintos",
+                                                            "Embalaje inadecuado",
+                                                            "Contenido prohibido",
+                                                            "Da\u00f1ado",
+                                                            "Otro"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "codigo",
+                                                    "nombre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/observaciones": {
+            "post": {
+                "operationId": "tenant.mensajero.observaciones.store",
+                "summary": "Observar una pieza (multipart: `foto` obligatoria, `nota_voz` opcional)",
+                "tags": [
+                    "MSG-19 Observar env\u00edo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "CONTENIDO_SOLO_TERRESTRE",
+                                            "TIPO_ENVIO_INCORRECTO",
+                                            "PESO_O_MEDIDAS",
+                                            "EMBALAJE_INADECUADO",
+                                            "CONTENIDO_PROHIBIDO",
+                                            "DANADO",
+                                            "OTRO"
+                                        ]
+                                    },
+                                    "detalle": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "nota_voz": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "detalle",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "pieza": {
+                                                    "type": "string"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Observaci\u00f3n enviada a la oficina"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "pieza",
+                                                "mensaje"
                                             ]
                                         }
                                     },

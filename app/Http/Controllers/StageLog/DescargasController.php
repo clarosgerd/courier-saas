@@ -4,10 +4,12 @@ namespace App\Http\Controllers\StageLog;
 
 use App\Http\Controllers\Controller;
 use App\Support\Log\Minidespachos;
+use App\Support\Log\Observaciones;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * StageLOG · LOG-19 Recepción de mensajeros (minidespacho de recolección), en la playa de descarga.
@@ -68,9 +70,10 @@ class DescargasController extends Controller
     /** "Observar" una pieza al leerla. */
     public function observar(Request $request, int $minidespacho): JsonResponse
     {
-        $d = $request->validate(['pieza_id' => ['required', 'uuid'], 'observacion' => ['required', 'string', 'max:500']]);
+        $d = $request->validate(['pieza_id' => ['required', 'uuid'], 'observacion' => ['required', 'string', 'max:500'],
+            'tipo' => ['nullable', Rule::in(array_keys(Observaciones::TIPOS))]]);
         $m = $this->md->obtener($minidespacho, 'RECOLECCION');
-        $this->md->observar($m, $d['pieza_id'], $d['observacion'], $request->user());
+        $this->md->observar($m, $d['pieza_id'], $d['observacion'], $request->user(), $d['tipo'] ?? 'OTRO');
 
         return response()->json(['data' => $this->md->json($m, true)]);
     }

@@ -210,6 +210,9 @@
             "name": "MSG-17 Avisos y puntaje"
         },
         {
+            "name": "LOG-17 Env\u00edos observados"
+        },
+        {
             "name": "CLI-17 Devoluciones"
         },
         {
@@ -226,6 +229,9 @@
         },
         {
             "name": "ADM-18 Numeraci\u00f3n"
+        },
+        {
+            "name": "MSG-19 Observar env\u00edo"
         },
         {
             "name": "LOG-19 Recepci\u00f3n de mensajeros"
@@ -20444,9 +20450,11 @@
                                                                         "box.embarcar",
                                                                         "box.entregar",
                                                                         "box.interior",
+                                                                        "observaciones.gestionar",
                                                                         "etiquetas.regularizar",
                                                                         "convenio.gestionar",
                                                                         "box.tablero",
+                                                                        "envio.observar",
                                                                         "etiqueta.contingencia",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
@@ -20522,9 +20530,11 @@
                                                                         "StageBOX \u00b7 Embarques internacionales, documentos y aduana.",
                                                                         "StageBOX \u00b7 Llegada a Bolivia, cobro y entrega de paquetes.",
                                                                         "StageBOX \u00b7 Env\u00edos al interior con couriers de la red (convenio).",
+                                                                        "StageLOG \u00b7 Env\u00edos observados: la bandeja, dividir o reclasificar la gu\u00eda, sin cambios, retener o devolver.",
                                                                         "StageLOG \u00b7 Regularizaci\u00f3n de etiquetas: imprimir y pegar el sticker a las piezas con el n\u00famero escrito a mano.",
                                                                         "StageLOG \u00b7 Env\u00edos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).",
                                                                         "StageBOX \u00b7 Tablero: en Miami, en tr\u00e1nsito, por cobrar y sin identificar.",
+                                                                        "Observar un env\u00edo mal confeccionado (tipo, foto y detalle o nota de voz) al recogerlo o al descargar.",
                                                                         "Sin impresora: usar un sticker del kit, escribir el n\u00famero a mano con foto, reportar la impresora y pedir una de repuesto.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
@@ -20700,9 +20710,11 @@
                                                                                     "box.embarcar",
                                                                                     "box.entregar",
                                                                                     "box.interior",
+                                                                                    "observaciones.gestionar",
                                                                                     "etiquetas.regularizar",
                                                                                     "convenio.gestionar",
                                                                                     "box.tablero",
+                                                                                    "envio.observar",
                                                                                     "etiqueta.contingencia",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
@@ -20842,9 +20854,11 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
                                                 "box.tablero",
+                                                "envio.observar",
                                                 "etiqueta.contingencia",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
@@ -21006,9 +21020,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
@@ -21215,9 +21231,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
@@ -21398,9 +21416,11 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
                                                 "box.tablero",
+                                                "envio.observar",
                                                 "etiqueta.contingencia",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
@@ -21553,9 +21573,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
@@ -82940,6 +82962,1450 @@
                 }
             }
         },
+        "/log/observaciones": {
+            "get": {
+                "operationId": "tenant.log.observaciones.index",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "description": "Sucursal de origen de la gu\u00eda.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "ABIERTA (default), RESUELTA o ANULADA.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "numero": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "estado"
+                                                        ]
+                                                    },
+                                                    "pieza": {},
+                                                    "pieza_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo": {
+                                                        "type": "string"
+                                                    },
+                                                    "tipo_nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen": {
+                                                        "type": "string"
+                                                    },
+                                                    "reportada_por": {},
+                                                    "cliente": {
+                                                        "type": "string"
+                                                    },
+                                                    "minutos": {
+                                                        "type": "integer"
+                                                    },
+                                                    "reportada_en": {
+                                                        "type": "string"
+                                                    },
+                                                    "detalle": {
+                                                        "type": "string"
+                                                    },
+                                                    "foto_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "nota_voz_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "resolucion": {
+                                                        "type": "string"
+                                                    },
+                                                    "motivo_resolucion": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia_nueva": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "division_bloqueada": {
+                                                        "type": "boolean",
+                                                        "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "guia",
+                                                    "pieza",
+                                                    "pieza_id",
+                                                    "tipo",
+                                                    "tipo_nombre",
+                                                    "origen",
+                                                    "reportada_por",
+                                                    "cliente",
+                                                    "minutos",
+                                                    "reportada_en",
+                                                    "detalle",
+                                                    "foto_url",
+                                                    "nota_voz_url",
+                                                    "estado",
+                                                    "resolucion",
+                                                    "motivo_resolucion",
+                                                    "guia_nueva",
+                                                    "division_bloqueada"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "abiertas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "abiertas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.observaciones.store",
+                "summary": "\"Nueva observaci\u00f3n\" de la oficina (lo que detecta al recibir)",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "CONTENIDO_SOLO_TERRESTRE",
+                                            "TIPO_ENVIO_INCORRECTO",
+                                            "PESO_O_MEDIDAS",
+                                            "EMBALAJE_INADECUADO",
+                                            "CONTENIDO_PROHIBIDO",
+                                            "DANADO",
+                                            "OTRO"
+                                        ]
+                                    },
+                                    "detalle": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "foto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "codigo",
+                                    "tipo",
+                                    "detalle"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {},
+                                                "pieza_id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "reportada_por": {},
+                                                "cliente": {
+                                                    "type": "string"
+                                                },
+                                                "minutos": {
+                                                    "type": "integer"
+                                                },
+                                                "reportada_en": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "foto_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "nota_voz_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "guia_nueva": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "division_bloqueada": {
+                                                    "type": "boolean",
+                                                    "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nro_pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "categoria": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nro_pieza",
+                                                            "tipo_envio",
+                                                            "categoria",
+                                                            "peso_kg",
+                                                            "contenido",
+                                                            "observada"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "guia",
+                                                "pieza",
+                                                "pieza_id",
+                                                "tipo",
+                                                "tipo_nombre",
+                                                "origen",
+                                                "reportada_por",
+                                                "cliente",
+                                                "minutos",
+                                                "reportada_en",
+                                                "detalle",
+                                                "foto_url",
+                                                "nota_voz_url",
+                                                "estado",
+                                                "resolucion",
+                                                "motivo_resolucion",
+                                                "guia_nueva",
+                                                "division_bloqueada",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}": {
+            "get": {
+                "operationId": "tenant.log.observaciones.show",
+                "summary": "Detalle: foto, detalle y nota de voz, y la gu\u00eda con sus piezas",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {},
+                                                "pieza_id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "reportada_por": {},
+                                                "cliente": {
+                                                    "type": "string"
+                                                },
+                                                "minutos": {
+                                                    "type": "integer"
+                                                },
+                                                "reportada_en": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "foto_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "nota_voz_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "guia_nueva": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "division_bloqueada": {
+                                                    "type": "boolean",
+                                                    "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nro_pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "categoria": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nro_pieza",
+                                                            "tipo_envio",
+                                                            "categoria",
+                                                            "peso_kg",
+                                                            "contenido",
+                                                            "observada"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "guia",
+                                                "pieza",
+                                                "pieza_id",
+                                                "tipo",
+                                                "tipo_nombre",
+                                                "origen",
+                                                "reportada_por",
+                                                "cliente",
+                                                "minutos",
+                                                "reportada_en",
+                                                "detalle",
+                                                "foto_url",
+                                                "nota_voz_url",
+                                                "estado",
+                                                "resolucion",
+                                                "motivo_resolucion",
+                                                "guia_nueva",
+                                                "division_bloqueada",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/foto": {
+            "get": {
+                "operationId": "tenant.log.observaciones.foto",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/nota-voz": {
+            "get": {
+                "operationId": "tenant.log.observaciones.nota-voz",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/division/vista": {
+            "post": {
+                "operationId": "tenant.log.observaciones.division.vista",
+                "summary": "Vista previa \"Antes \u2192 Despu\u00e9s\" de dividir la gu\u00eda (sin guardar)",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "antes": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "guia": {
+                                                            "type": "string"
+                                                        },
+                                                        "piezas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "total": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "guia",
+                                                        "piezas",
+                                                        "total"
+                                                    ]
+                                                },
+                                                "despues": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "original": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "guia": {
+                                                                    "type": "string"
+                                                                },
+                                                                "piezas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "tipo_envio": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                },
+                                                                "total": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "guia",
+                                                                "piezas",
+                                                                "tipo_envio",
+                                                                "total"
+                                                            ]
+                                                        },
+                                                        "nueva": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "guia": {
+                                                                    "type": "null"
+                                                                },
+                                                                "piezas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "tipo_envio": {},
+                                                                "total": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "guia",
+                                                                "piezas",
+                                                                "tipo_envio",
+                                                                "total"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "original",
+                                                        "nueva"
+                                                    ]
+                                                },
+                                                "diferencia": {
+                                                    "type": "number",
+                                                    "description": "Positivo: a cobrar al cliente; negativo: a devolver."
+                                                }
+                                            },
+                                            "required": [
+                                                "antes",
+                                                "despues",
+                                                "diferencia"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/dividir": {
+            "post": {
+                "operationId": "tenant.log.observaciones.dividir",
+                "summary": "\"Dividir gu\u00eda\": las piezas marcadas pasan a una gu\u00eda nueva (con el tipo de env\u00edo elegido)",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "original": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "piezas": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "importe_total": {
+                                                            "type": "number"
+                                                        },
+                                                        "etiqueta_url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "piezas",
+                                                        "importe_total",
+                                                        "etiqueta_url"
+                                                    ]
+                                                },
+                                                "nueva": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "piezas": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "importe_total": {
+                                                            "type": "number"
+                                                        },
+                                                        "etiqueta_url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "piezas",
+                                                        "importe_total",
+                                                        "etiqueta_url"
+                                                    ]
+                                                },
+                                                "diferencia": {
+                                                    "type": "number",
+                                                    "description": "Positivo: a cobrar al cliente; negativo: a devolver."
+                                                },
+                                                "observacion": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "guia": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "numero": {
+                                                                    "type": "string"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "numero",
+                                                                "estado"
+                                                            ]
+                                                        },
+                                                        "pieza": {},
+                                                        "pieza_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo_nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen": {
+                                                            "type": "string"
+                                                        },
+                                                        "reportada_por": {},
+                                                        "cliente": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "reportada_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "detalle": {
+                                                            "type": "string"
+                                                        },
+                                                        "foto_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nota_voz_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "resolucion": {
+                                                            "type": "string"
+                                                        },
+                                                        "motivo_resolucion": {
+                                                            "type": "string"
+                                                        },
+                                                        "guia_nueva": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "division_bloqueada": {
+                                                            "type": "boolean",
+                                                            "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "guia",
+                                                        "pieza",
+                                                        "pieza_id",
+                                                        "tipo",
+                                                        "tipo_nombre",
+                                                        "origen",
+                                                        "reportada_por",
+                                                        "cliente",
+                                                        "minutos",
+                                                        "reportada_en",
+                                                        "detalle",
+                                                        "foto_url",
+                                                        "nota_voz_url",
+                                                        "estado",
+                                                        "resolucion",
+                                                        "motivo_resolucion",
+                                                        "guia_nueva",
+                                                        "division_bloqueada"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "original",
+                                                "nueva",
+                                                "diferencia",
+                                                "observacion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/reclasificar": {
+            "post": {
+                "operationId": "tenant.log.observaciones.reclasificar",
+                "summary": "Reclasificar la gu\u00eda completa (todas sus piezas cambian de tipo de env\u00edo)",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo_envio": {
+                                        "type": "string"
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "tipo_envio",
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe_total": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "numero",
+                                                        "importe_total"
+                                                    ]
+                                                },
+                                                "diferencia": {
+                                                    "type": "number"
+                                                },
+                                                "observacion": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "guia": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "numero": {
+                                                                    "type": "string"
+                                                                },
+                                                                "estado": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "numero",
+                                                                "estado"
+                                                            ]
+                                                        },
+                                                        "pieza": {},
+                                                        "pieza_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo_nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen": {
+                                                            "type": "string"
+                                                        },
+                                                        "reportada_por": {},
+                                                        "cliente": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutos": {
+                                                            "type": "integer"
+                                                        },
+                                                        "reportada_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "detalle": {
+                                                            "type": "string"
+                                                        },
+                                                        "foto_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "nota_voz_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "resolucion": {
+                                                            "type": "string"
+                                                        },
+                                                        "motivo_resolucion": {
+                                                            "type": "string"
+                                                        },
+                                                        "guia_nueva": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "division_bloqueada": {
+                                                            "type": "boolean",
+                                                            "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "guia",
+                                                        "pieza",
+                                                        "pieza_id",
+                                                        "tipo",
+                                                        "tipo_nombre",
+                                                        "origen",
+                                                        "reportada_por",
+                                                        "cliente",
+                                                        "minutos",
+                                                        "reportada_en",
+                                                        "detalle",
+                                                        "foto_url",
+                                                        "nota_voz_url",
+                                                        "estado",
+                                                        "resolucion",
+                                                        "motivo_resolucion",
+                                                        "guia_nueva",
+                                                        "division_bloqueada"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "guia",
+                                                "diferencia",
+                                                "observacion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/observaciones/{observacion}/resolver": {
+            "post": {
+                "operationId": "tenant.log.observaciones.resolver",
+                "summary": "Sin cambios, retener o devolver al remitente (con motivo)",
+                "tags": [
+                    "LOG-17 Env\u00edos observados"
+                ],
+                "parameters": [
+                    {
+                        "name": "observacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "resolucion": {
+                                        "type": "string",
+                                        "enum": [
+                                            "SIN_CAMBIO",
+                                            "RETENIDA",
+                                            "DEVUELTA"
+                                        ]
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "resolucion",
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado"
+                                                    ]
+                                                },
+                                                "pieza": {},
+                                                "pieza_id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "tipo_nombre": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": "string"
+                                                },
+                                                "reportada_por": {},
+                                                "cliente": {
+                                                    "type": "string"
+                                                },
+                                                "minutos": {
+                                                    "type": "integer"
+                                                },
+                                                "reportada_en": {
+                                                    "type": "string"
+                                                },
+                                                "detalle": {
+                                                    "type": "string"
+                                                },
+                                                "foto_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "nota_voz_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "motivo_resolucion": {
+                                                    "type": "string"
+                                                },
+                                                "guia_nueva": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "division_bloqueada": {
+                                                    "type": "boolean",
+                                                    "description": "La gu\u00eda ya sali\u00f3 de la oficina de origen: no se puede dividir ni reclasificar."
+                                                },
+                                                "piezas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nro_pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "categoria": {
+                                                                "type": "string"
+                                                            },
+                                                            "peso_kg": {
+                                                                "type": "number"
+                                                            },
+                                                            "contenido": {
+                                                                "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nro_pieza",
+                                                            "tipo_envio",
+                                                            "categoria",
+                                                            "peso_kg",
+                                                            "contenido",
+                                                            "observada"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "guia",
+                                                "pieza",
+                                                "pieza_id",
+                                                "tipo",
+                                                "tipo_nombre",
+                                                "origen",
+                                                "reportada_por",
+                                                "cliente",
+                                                "minutos",
+                                                "reportada_en",
+                                                "detalle",
+                                                "foto_url",
+                                                "nota_voz_url",
+                                                "estado",
+                                                "resolucion",
+                                                "motivo_resolucion",
+                                                "guia_nueva",
+                                                "division_bloqueada",
+                                                "piezas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/mensajero/avisos": {
             "get": {
                 "operationId": "tenant.mensajero.avisos.index",
@@ -86530,7 +87996,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_569",
+                "operationId": "stageAdmin.almacen.guardarZona_580",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -86655,7 +88121,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_570",
+                "operationId": "stageAdmin.almacen.guardarZona_581",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -88919,6 +90385,9 @@
                                                             },
                                                             "observacion": {
                                                                 "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -88931,7 +90400,8 @@
                                                             "en_muestra",
                                                             "leida",
                                                             "motivo",
-                                                            "observacion"
+                                                            "observacion",
+                                                            "observada"
                                                         ]
                                                     }
                                                 }
@@ -89210,6 +90680,9 @@
                                                             },
                                                             "observacion": {
                                                                 "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -89222,7 +90695,8 @@
                                                             "en_muestra",
                                                             "leida",
                                                             "motivo",
-                                                            "observacion"
+                                                            "observacion",
+                                                            "observada"
                                                         ]
                                                     }
                                                 }
@@ -89470,6 +90944,22 @@
                                     "observacion": {
                                         "type": "string",
                                         "maxLength": 500
+                                    },
+                                    "tipo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "CONTENIDO_SOLO_TERRESTRE",
+                                            "TIPO_ENVIO_INCORRECTO",
+                                            "PESO_O_MEDIDAS",
+                                            "EMBALAJE_INADECUADO",
+                                            "CONTENIDO_PROHIBIDO",
+                                            "DANADO",
+                                            "OTRO",
+                                            null
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -89701,6 +91191,9 @@
                                                             },
                                                             "observacion": {
                                                                 "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -89713,7 +91206,8 @@
                                                             "en_muestra",
                                                             "leida",
                                                             "motivo",
-                                                            "observacion"
+                                                            "observacion",
+                                                            "observada"
                                                         ]
                                                     }
                                                 }
@@ -89995,6 +91489,9 @@
                                                             },
                                                             "observacion": {
                                                                 "type": "string"
+                                                            },
+                                                            "observada": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -90007,7 +91504,8 @@
                                                             "en_muestra",
                                                             "leida",
                                                             "motivo",
-                                                            "observacion"
+                                                            "observacion",
+                                                            "observada"
                                                         ]
                                                     }
                                                 }
@@ -90041,6 +91539,185 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/observaciones/tipos": {
+            "get": {
+                "operationId": "tenant.mensajero.observaciones.tipos",
+                "summary": "Los tipos de observaci\u00f3n (botones grandes)",
+                "tags": [
+                    "MSG-19 Observar env\u00edo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "codigo": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "CONTENIDO_SOLO_TERRESTRE",
+                                                            "TIPO_ENVIO_INCORRECTO",
+                                                            "PESO_O_MEDIDAS",
+                                                            "EMBALAJE_INADECUADO",
+                                                            "CONTENIDO_PROHIBIDO",
+                                                            "DANADO",
+                                                            "OTRO"
+                                                        ]
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "Contenido solo terrestre",
+                                                            "Tipo de env\u00edo o categor\u00eda incorrectos",
+                                                            "Peso o medidas distintos",
+                                                            "Embalaje inadecuado",
+                                                            "Contenido prohibido",
+                                                            "Da\u00f1ado",
+                                                            "Otro"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "codigo",
+                                                    "nombre"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/observaciones": {
+            "post": {
+                "operationId": "tenant.mensajero.observaciones.store",
+                "summary": "Observar una pieza (multipart: `foto` obligatoria, `nota_voz` opcional)",
+                "tags": [
+                    "MSG-19 Observar env\u00edo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "CONTENIDO_SOLO_TERRESTRE",
+                                            "TIPO_ENVIO_INCORRECTO",
+                                            "PESO_O_MEDIDAS",
+                                            "EMBALAJE_INADECUADO",
+                                            "CONTENIDO_PROHIBIDO",
+                                            "DANADO",
+                                            "OTRO"
+                                        ]
+                                    },
+                                    "detalle": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "nota_voz": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "tipo",
+                                    "detalle",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "pieza": {
+                                                    "type": "string"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "const": "Observaci\u00f3n enviada a la oficina"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "pieza",
+                                                "mensaje"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
