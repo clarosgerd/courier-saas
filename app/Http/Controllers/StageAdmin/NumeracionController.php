@@ -40,7 +40,8 @@ class NumeracionController extends Controller
             'activo' => ['sometimes', 'boolean'],
         ]);
 
-        $rangos = RangoNumeracion::with(['sucursal:id,abreviatura,name', 'dispositivo.user:id,name'])
+        // Los talonarios impresos se administran en ADM-26.
+        $rangos = RangoNumeracion::with(['sucursal:id,abreviatura,name', 'dispositivo.user:id,name'])->where('talonario', false)
             ->when($filtros['tipo'] ?? null, fn ($q, $tipo) => $q->where('tipo', $tipo))
             ->when($filtros['sucursal_id'] ?? null, fn ($q, $id) => $q->where('sucursal_id', $id))
             ->when($filtros['dispositivo_id'] ?? null, fn ($q, $id) => $q->where('dispositivo_id', $id))
@@ -86,6 +87,7 @@ class NumeracionController extends Controller
     /** Solo `hasta` (achicar hasta lo ya usado, o ampliar sin pisar otro rango) y `activo`. */
     public function update(Request $request, RangoNumeracion $rango): JsonResponse
     {
+        abort_if($rango->talonario, 404, 'Los talonarios se administran en Talonarios y agencias.');
         $datos = $request->validate([
             'hasta' => ['sometimes', 'integer', 'max:999999999999'],
             'activo' => ['sometimes', 'boolean'],
@@ -110,7 +112,7 @@ class NumeracionController extends Controller
 
     private function exigirSinSuperposicion(string $tipo, int $desde, int $hasta, ?int $ignorarId = null): void
     {
-        $choca = RangoNumeracion::where('tipo', $tipo)
+        $choca = RangoNumeracion::where('tipo', $tipo)->where('talonario', false)
             ->when($ignorarId, fn ($q) => $q->whereKeyNot($ignorarId))
             ->where('desde', '<=', $hasta)->where('hasta', '>=', $desde)
             ->orderBy('desde')->first();

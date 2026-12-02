@@ -104,6 +104,9 @@
             "name": "ADM-25 Identidad de marca"
         },
         {
+            "name": "ADM-26 Talonarios y agencias"
+        },
+        {
             "name": "ADM-27 Stickers prenumerados"
         },
         {
@@ -6365,6 +6368,7 @@
                                                                         "liquidacion.aprobar",
                                                                         "tablero.ver",
                                                                         "auditoria.ver",
+                                                                        "talonarios.gestionar",
                                                                         "stickers.gestionar",
                                                                         "activos.gestionar",
                                                                         "cupones.gestionar",
@@ -6442,6 +6446,7 @@
                                                                         "Aprobar liquidaciones del sistema anterior.",
                                                                         "Tablero gerencial y reportes (con env\u00edo programado).",
                                                                         "Historial de auditor\u00eda.",
+                                                                        "Talonarios de gu\u00edas prenumeradas (entregar, imprimir, anular), comisi\u00f3n de agencias, su reporte mensual y el indicador de registro en origen.",
                                                                         "Stickers prenumerados: pedidos a la imprenta, recepci\u00f3n, rollos (asignar, devolver, perdido) y consumo.",
                                                                         "Activos (impresoras, lectores, celulares, balanzas, tabletas): alta, asignaci\u00f3n, devoluci\u00f3n, reparaci\u00f3n, p\u00e9rdida, baja e indicador.",
                                                                         "Cupones: emitir (uno o en lote), anular, anular un uso, facturar la venta y ver su uso.",
@@ -6619,6 +6624,7 @@
                                                                                     "liquidacion.aprobar",
                                                                                     "tablero.ver",
                                                                                     "auditoria.ver",
+                                                                                    "talonarios.gestionar",
                                                                                     "stickers.gestionar",
                                                                                     "activos.gestionar",
                                                                                     "cupones.gestionar",
@@ -6760,6 +6766,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "talonarios.gestionar",
                                                 "stickers.gestionar",
                                                 "activos.gestionar",
                                                 "cupones.gestionar",
@@ -6923,6 +6930,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "talonarios.gestionar",
                                                                                 "stickers.gestionar",
                                                                                 "activos.gestionar",
                                                                                 "cupones.gestionar",
@@ -7131,6 +7139,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "talonarios.gestionar",
                                                                                 "stickers.gestionar",
                                                                                 "activos.gestionar",
                                                                                 "cupones.gestionar",
@@ -7313,6 +7322,7 @@
                                                 "liquidacion.aprobar",
                                                 "tablero.ver",
                                                 "auditoria.ver",
+                                                "talonarios.gestionar",
                                                 "stickers.gestionar",
                                                 "activos.gestionar",
                                                 "cupones.gestionar",
@@ -7467,6 +7477,7 @@
                                                                                 "liquidacion.aprobar",
                                                                                 "tablero.ver",
                                                                                 "auditoria.ver",
+                                                                                "talonarios.gestionar",
                                                                                 "stickers.gestionar",
                                                                                 "activos.gestionar",
                                                                                 "cupones.gestionar",
@@ -33908,11 +33919,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -34191,7 +34202,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_194",
+                "operationId": "stageAdmin.almacen.guardarZona_204",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -34316,7 +34327,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_195",
+                "operationId": "stageAdmin.almacen.guardarZona_205",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -43058,6 +43069,1199 @@
                                             "required": [
                                                 "publicada",
                                                 "borrador",
+                                                "historial"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios": {
+            "get": {
+                "operationId": "tenant.admin.talonarios.index",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "anulado",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "sucursal": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "abreviatura",
+                                                            "nombre",
+                                                            "tipo"
+                                                        ]
+                                                    },
+                                                    "desde": {
+                                                        "type": "string"
+                                                    },
+                                                    "hasta": {
+                                                        "type": "string"
+                                                    },
+                                                    "cantidad": {
+                                                        "type": "number"
+                                                    },
+                                                    "entregado_a": {
+                                                        "type": "string"
+                                                    },
+                                                    "entregado_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "usados": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    },
+                                                    "avance": {
+                                                        "type": "number"
+                                                    },
+                                                    "impreso": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "anulado": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "motivo_anulacion": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "sucursal",
+                                                    "desde",
+                                                    "hasta",
+                                                    "cantidad",
+                                                    "entregado_a",
+                                                    "entregado_en",
+                                                    "usados",
+                                                    "avance",
+                                                    "impreso",
+                                                    "anulado",
+                                                    "motivo_anulacion"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.talonarios.store",
+                "summary": "Nuevo talonario: sucursal o agencia, cantidad, responsable (y `desde`, si no se usa el propuesto)",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "cantidad": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 500
+                                    },
+                                    "desde": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 999999999
+                                    },
+                                    "entregado_a": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "cantidad",
+                                    "entregado_a"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre",
+                                                        "tipo"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "cantidad": {
+                                                    "type": "number"
+                                                },
+                                                "entregado_a": {
+                                                    "type": "string"
+                                                },
+                                                "entregado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usados": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "avance": {
+                                                    "type": "number"
+                                                },
+                                                "impreso": {
+                                                    "type": "boolean"
+                                                },
+                                                "anulado": {
+                                                    "type": "boolean"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "sucursal",
+                                                "desde",
+                                                "hasta",
+                                                "cantidad",
+                                                "entregado_a",
+                                                "entregado_en",
+                                                "usados",
+                                                "avance",
+                                                "impreso",
+                                                "anulado",
+                                                "motivo_anulacion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios/propuesta": {
+            "get": {
+                "operationId": "tenant.admin.talonarios.propuesta",
+                "summary": "El siguiente rango libre (para \"Nuevo talonario\")",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "cantidad",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 50
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "desde": {
+                                                    "type": "number"
+                                                },
+                                                "hasta": {
+                                                    "type": "number"
+                                                },
+                                                "cantidad": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "desde",
+                                                "hasta",
+                                                "cantidad"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios/indicador": {
+            "get": {
+                "operationId": "tenant.admin.talonarios.indicador",
+                "summary": "Indicador del mes: registro en origen por sucursal y gu\u00edas por canal",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "mes",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2026-12"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "mes": {
+                                                    "type": "string"
+                                                },
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "sucursal_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guias": {
+                                                                "type": "integer"
+                                                            },
+                                                            "por_canal": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "mostrador_movil": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "integer",
+                                                                                "enum": [
+                                                                                    0
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "talonario": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "integer",
+                                                                                "enum": [
+                                                                                    0
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "importacion": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "integer",
+                                                                                "enum": [
+                                                                                    0
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "otros": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "mostrador_movil",
+                                                                    "talonario",
+                                                                    "importacion",
+                                                                    "otros"
+                                                                ]
+                                                            },
+                                                            "bultos_sin_guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "registro_en_origen_pct": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "sucursal_id",
+                                                            "abreviatura",
+                                                            "nombre",
+                                                            "tipo",
+                                                            "guias",
+                                                            "por_canal",
+                                                            "bultos_sin_guia",
+                                                            "registro_en_origen_pct"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "mes",
+                                                "sucursales"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios/{talonario}": {
+            "get": {
+                "operationId": "tenant.admin.talonarios.show",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "talonario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre",
+                                                        "tipo"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "cantidad": {
+                                                    "type": "number"
+                                                },
+                                                "entregado_a": {
+                                                    "type": "string"
+                                                },
+                                                "entregado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usados": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "avance": {
+                                                    "type": "number"
+                                                },
+                                                "impreso": {
+                                                    "type": "boolean"
+                                                },
+                                                "anulado": {
+                                                    "type": "boolean"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "sucursal",
+                                                "desde",
+                                                "hasta",
+                                                "cantidad",
+                                                "entregado_a",
+                                                "entregado_en",
+                                                "usados",
+                                                "avance",
+                                                "impreso",
+                                                "anulado",
+                                                "motivo_anulacion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios/{talonario}/pdf": {
+            "get": {
+                "operationId": "tenant.admin.talonarios.pdf",
+                "summary": "\"Imprimir talonario\": PDF de gu\u00edas en media carta con el n\u00famero y su QR ya impresos",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "talonario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/talonarios/{talonario}/anular": {
+            "post": {
+                "operationId": "tenant.admin.talonarios.anular",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "talonario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "sucursal": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "abreviatura": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "abreviatura",
+                                                        "nombre",
+                                                        "tipo"
+                                                    ]
+                                                },
+                                                "desde": {
+                                                    "type": "string"
+                                                },
+                                                "hasta": {
+                                                    "type": "string"
+                                                },
+                                                "cantidad": {
+                                                    "type": "number"
+                                                },
+                                                "entregado_a": {
+                                                    "type": "string"
+                                                },
+                                                "entregado_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "usados": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "avance": {
+                                                    "type": "number"
+                                                },
+                                                "impreso": {
+                                                    "type": "boolean"
+                                                },
+                                                "anulado": {
+                                                    "type": "boolean"
+                                                },
+                                                "motivo_anulacion": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "sucursal",
+                                                "desde",
+                                                "hasta",
+                                                "cantidad",
+                                                "entregado_a",
+                                                "entregado_en",
+                                                "usados",
+                                                "avance",
+                                                "impreso",
+                                                "anulado",
+                                                "motivo_anulacion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/agencias": {
+            "get": {
+                "operationId": "tenant.admin.agencias.index",
+                "summary": "Agencias con su comisi\u00f3n vigente y el historial",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "abreviatura": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "activa": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "comision_vigente": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "porcentaje": {
+                                                                "type": "number"
+                                                            },
+                                                            "monto_por_guia": {
+                                                                "type": "number"
+                                                            },
+                                                            "vigente_desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "vigente_hasta": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "porcentaje",
+                                                            "monto_por_guia",
+                                                            "vigente_desde",
+                                                            "vigente_hasta"
+                                                        ]
+                                                    },
+                                                    "historial": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "porcentaje": {
+                                                                    "type": "number"
+                                                                },
+                                                                "monto_por_guia": {
+                                                                    "type": "number"
+                                                                },
+                                                                "vigente_desde": {
+                                                                    "type": "string"
+                                                                },
+                                                                "vigente_hasta": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "porcentaje",
+                                                                "monto_por_guia",
+                                                                "vigente_desde",
+                                                                "vigente_hasta"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "abreviatura",
+                                                    "nombre",
+                                                    "activa",
+                                                    "comision_vigente",
+                                                    "historial"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/agencias/reporte": {
+            "get": {
+                "operationId": "tenant.admin.agencias.reporte",
+                "summary": "Reporte mensual: gu\u00edas registradas en origen, ventas y comisi\u00f3n por agencia",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "mes",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2026-12"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "mes": {
+                                                    "type": "string"
+                                                },
+                                                "nota": {
+                                                    "type": "string",
+                                                    "const": "La comisi\u00f3n se paga solo por gu\u00edas registradas en el sistema antes de despachar."
+                                                },
+                                                "agencias": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "sucursal_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "guias": {
+                                                                "type": "integer"
+                                                            },
+                                                            "ventas": {
+                                                                "type": "number"
+                                                            },
+                                                            "comision": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "sucursal_id",
+                                                            "abreviatura",
+                                                            "nombre",
+                                                            "guias",
+                                                            "ventas",
+                                                            "comision"
+                                                        ]
+                                                    }
+                                                },
+                                                "total_comision": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "mes",
+                                                "nota",
+                                                "agencias",
+                                                "total_comision"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/agencias/{sucursal}/comisiones": {
+            "post": {
+                "operationId": "tenant.admin.agencias.comisiones.store",
+                "summary": "Nueva comisi\u00f3n de una agencia (cierra la vigente el d\u00eda anterior)",
+                "tags": [
+                    "ADM-26 Talonarios y agencias"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "porcentaje": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 100
+                                    },
+                                    "monto_por_guia": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 99999
+                                    },
+                                    "vigente_desde": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "vigente_hasta": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    }
+                                },
+                                "required": [
+                                    "vigente_desde"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "abreviatura": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "activa": {
+                                                    "type": "boolean"
+                                                },
+                                                "comision_vigente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "porcentaje": {
+                                                            "type": "number"
+                                                        },
+                                                        "monto_por_guia": {
+                                                            "type": "number"
+                                                        },
+                                                        "vigente_desde": {
+                                                            "type": "string"
+                                                        },
+                                                        "vigente_hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "porcentaje",
+                                                        "monto_por_guia",
+                                                        "vigente_desde",
+                                                        "vigente_hasta"
+                                                    ]
+                                                },
+                                                "historial": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "porcentaje": {
+                                                                "type": "number"
+                                                            },
+                                                            "monto_por_guia": {
+                                                                "type": "number"
+                                                            },
+                                                            "vigente_desde": {
+                                                                "type": "string"
+                                                            },
+                                                            "vigente_hasta": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "porcentaje",
+                                                            "monto_por_guia",
+                                                            "vigente_desde",
+                                                            "vigente_hasta"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "abreviatura",
+                                                "nombre",
+                                                "activa",
+                                                "comision_vigente",
                                                 "historial"
                                             ]
                                         }

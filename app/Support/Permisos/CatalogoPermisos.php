@@ -88,6 +88,7 @@ class CatalogoPermisos
         'liquidacion.aprobar' => ['modulo' => 'ADMIN', 'descripcion' => 'Aprobar liquidaciones del sistema anterior.', 'rutas' => ['tenant.settlements.approve']],
         'tablero.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Tablero gerencial y reportes (con envío programado).', 'rutas' => ['tenant.admin.tablero', 'tenant.admin.reportes.*']],
         'auditoria.ver' => ['modulo' => 'ADMIN', 'descripcion' => 'Historial de auditoría.', 'rutas' => ['tenant.audit-logs.index']],
+        'talonarios.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Talonarios de guías prenumeradas (entregar, imprimir, anular), comisión de agencias, su reporte mensual y el indicador de registro en origen.', 'rutas' => ['tenant.admin.talonarios.*', 'tenant.admin.agencias.*']],
         'stickers.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Stickers prenumerados: pedidos a la imprenta, recepción, rollos (asignar, devolver, perdido) y consumo.', 'rutas' => ['tenant.admin.stickers.*']],
         'activos.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Activos (impresoras, lectores, celulares, balanzas, tabletas): alta, asignación, devolución, reparación, pérdida, baja e indicador.', 'rutas' => ['tenant.admin.activos.*']],
         'cupones.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Cupones: emitir (uno o en lote), anular, anular un uso, facturar la venta y ver su uso.', 'rutas' => ['tenant.admin.cupones.*']],

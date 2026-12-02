@@ -73,6 +73,7 @@ use App\Http\Controllers\StageAdmin\SolicitudServicioController as StageAdminSol
 use App\Http\Controllers\StageAdmin\StickerController as StageAdminSticker;
 use App\Http\Controllers\StageAdmin\SucursalController as StageAdminSucursal;
 use App\Http\Controllers\StageAdmin\TableroController as StageAdminTablero;
+use App\Http\Controllers\StageAdmin\TalonarioController as StageAdminTalonario;
 use App\Http\Controllers\StageAdmin\TarifarioController as StageAdminTarifario;
 use App\Http\Controllers\StageAdmin\TarifaSeguroController as StageAdminTarifaSeguro;
 use App\Http\Controllers\StageAdmin\UsuarioController as StageAdminUsuario;
@@ -720,6 +721,17 @@ Route::middleware([
 
         // StageADMIN (panel de la empresa, solo API para las apps React/Android) -- ADM-02/03/04.
         Route::prefix('admin')->name('admin.')->group(function () {
+            // ADM-26 Talonarios y agencias
+            Route::get('/talonarios', [StageAdminTalonario::class, 'index'])->name('talonarios.index');
+            Route::get('/talonarios/propuesta', [StageAdminTalonario::class, 'propuesta'])->name('talonarios.propuesta');
+            Route::get('/talonarios/indicador', [StageAdminTalonario::class, 'indicador'])->name('talonarios.indicador');
+            Route::post('/talonarios', [StageAdminTalonario::class, 'store'])->name('talonarios.store');
+            Route::get('/talonarios/{talonario}', [StageAdminTalonario::class, 'show'])->whereNumber('talonario')->name('talonarios.show');
+            Route::get('/talonarios/{talonario}/pdf', [StageAdminTalonario::class, 'pdf'])->whereNumber('talonario')->name('talonarios.pdf');
+            Route::post('/talonarios/{talonario}/anular', [StageAdminTalonario::class, 'anular'])->whereNumber('talonario')->name('talonarios.anular');
+            Route::get('/agencias', [StageAdminTalonario::class, 'agencias'])->name('agencias.index');
+            Route::get('/agencias/reporte', [StageAdminTalonario::class, 'reporte'])->name('agencias.reporte');
+            Route::post('/agencias/{sucursal}/comisiones', [StageAdminTalonario::class, 'comision'])->whereNumber('sucursal')->name('agencias.comisiones.store');
             // ADM-27 Stickers prenumerados
             Route::get('/stickers/lotes', [StageAdminSticker::class, 'lotes'])->name('stickers.lotes.index');
             Route::get('/stickers/lotes/propuesta', [StageAdminSticker::class, 'propuesta'])->name('stickers.lotes.propuesta');

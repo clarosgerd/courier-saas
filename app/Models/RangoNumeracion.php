@@ -13,11 +13,13 @@ class RangoNumeracion extends Model
 
     protected $table = 'rango_numeracion';
 
-    protected $fillable = ['tipo', 'sucursal_id', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'activo'];
+    protected $fillable = ['tipo', 'sucursal_id', 'dispositivo_id', 'desde', 'hasta', 'siguiente', 'activo',
+        // ADM-26: talonario de guías impreso en papel, entregado a una sucursal o agencia.
+        'talonario', 'entregado_a', 'entregado_en', 'impreso_en', 'motivo_anulacion', 'created_by'];
 
     protected function casts(): array
     {
-        return ['activo' => 'boolean', 'desde' => 'integer', 'hasta' => 'integer', 'siguiente' => 'integer'];
+        return ['activo' => 'boolean', 'talonario' => 'boolean', 'desde' => 'integer', 'hasta' => 'integer', 'siguiente' => 'integer'];
     }
 
     public function sucursal(): BelongsTo
@@ -40,7 +42,7 @@ class RangoNumeracion extends Model
     public static function usarNumeroDeDispositivo(int $dispositivoId, int $numero, string $tipo = 'GUIA'): void
     {
         DB::transaction(function () use ($dispositivoId, $numero, $tipo) {
-            $rango = static::where('tipo', $tipo)->where('dispositivo_id', $dispositivoId)->where('activo', true)
+            $rango = static::where('tipo', $tipo)->where('dispositivo_id', $dispositivoId)->where('activo', true)->where('talonario', false)
                 ->where('desde', '<=', $numero)->where('hasta', '>=', $numero)->lockForUpdate()->first();
             if (! $rango) {
                 throw ValidationException::withMessages(['numero' => "El número {$numero} no está en un rango activo asignado a este celular."]);
@@ -78,7 +80,7 @@ class RangoNumeracion extends Model
             // y el viejo queda como historial. Entre los usables: primero el de la sucursal, después
             // el global; dentro de cada uno, el de banda más baja.
             // Los rangos de dispositivo los usa solo el celular (numeración sin conexión).
-            $rango = static::where('tipo', $tipo)->where('activo', true)->whereNull('dispositivo_id')
+            $rango = static::where('tipo', $tipo)->where('activo', true)->whereNull('dispositivo_id')->where('talonario', false)
                 ->whereColumn('siguiente', '<=', 'hasta')
                 ->where(function ($query) use ($sucursalId) {
                     $query->where('sucursal_id', $sucursalId)->orWhereNull('sucursal_id');
@@ -92,16 +94,25 @@ class RangoNumeracion extends Model
                 // El resguardo automático solo vale para una empresa que TODAVÍA no tiene ningún
                 // rango de este tipo: si ya hubo rangos (agotados o desactivados), crear 1..99999999
                 // volvería a entregar números ya usados.
-                if (static::where('tipo', $tipo)->whereNull('dispositivo_id')->exists()) {
+                if (static::where('tipo', $tipo)->whereNull('dispositivo_id')->where('talonario', false)->exists()) {
                     throw new \RuntimeException("No hay ningún rango de numeración '{$tipo}' disponible: asigná uno nuevo en StageADMIN → Numeración.");
                 }
                 // Si ya hay bandas de celulares, el global arranca después de la última (no se superponen).
-                $desde = (int) (static::where('tipo', $tipo)->max('hasta') ?? 0) + 1;
+                $desde = (int) (static::where('tipo', $tipo)->where('talonario', false)->max('hasta') ?? 0) + 1;
                 $rango = static::create(['tipo' => $tipo, 'sucursal_id' => null, 'desde' => $desde, 'hasta' => $desde + 99999998, 'siguiente' => $desde]);
             }
 
+            // ADM-26: los números de un talonario impreso no se entregan nunca: se saltean.
             $numero = $rango->siguiente;
-            $rango->increment('siguiente');
+            while ($t = static::where('tipo', $tipo)->where('talonario', true)->where('desde', '<=', $numero)->where('hasta', '>=', $numero)->first()) {
+                $numero = $t->hasta + 1;
+            }
+            if ($numero > $rango->hasta) {
+                $rango->update(['siguiente' => $rango->hasta + 1]);
+
+                return static::reservarNumero($tipo, $sucursalId);
+            }
+            $rango->update(['siguiente' => $numero + 1]);
 
             return $numero;
         });
