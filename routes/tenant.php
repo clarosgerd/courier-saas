@@ -33,6 +33,7 @@ use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
+use App\Http\Controllers\Mensajero\MostradorMovilController as MsgMostrador;
 use App\Http\Controllers\Mensajero\ObservacionController as MsgObservacion;
 use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
 use App\Http\Controllers\Mensajero\SinImpresoraController as MsgSinImpresora;
@@ -289,6 +290,15 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
+            // MSG-20/21 Mostrador móvil
+            Route::get('/mostrador', [MsgMostrador::class, 'inicio'])->name('mostrador.inicio');
+            Route::get('/mostrador/talonario/{numero}', [MsgMostrador::class, 'talonario'])->whereNumber('numero')->name('mostrador.talonario');
+            Route::post('/mostrador/guias', [MsgMostrador::class, 'registrar'])->middleware('idempotent')->name('mostrador.guias.store');
+            Route::get('/mostrador/guias', [MsgMostrador::class, 'guias'])->name('mostrador.guias.index');
+            Route::get('/mostrador/guias/{guia}/etiqueta', [MsgMostrador::class, 'etiqueta'])->whereUuid('guia')->name('mostrador.guias.etiqueta');
+            Route::get('/mostrador/despacho', [MsgMostrador::class, 'porDespachar'])->name('mostrador.despacho.show');
+            Route::post('/mostrador/despacho', [MsgMostrador::class, 'emitirDespacho'])->middleware('idempotent')->name('mostrador.despacho.store');
+            Route::get('/mostrador/despachos/{despacho}/pdf', [MsgMostrador::class, 'pdf'])->whereNumber('despacho')->name('mostrador.despachos.pdf');
             // MSG-19 Observar envío
             Route::get('/observaciones/tipos', [MsgObservacion::class, 'tipos'])->name('observaciones.tipos');
             Route::post('/observaciones', [MsgObservacion::class, 'store'])->middleware('idempotent')->name('observaciones.store');

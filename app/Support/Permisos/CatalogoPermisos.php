@@ -68,6 +68,7 @@ class CatalogoPermisos
         'etiquetas.regularizar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Regularización de etiquetas: imprimir y pegar el sticker a las piezas con el número escrito a mano.', 'rutas' => ['tenant.log.etiquetas-manuales.*']],
         'convenio.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).', 'rutas' => ['tenant.log.convenios.*']],
         'box.tablero' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Tablero: en Miami, en tránsito, por cobrar y sin identificar.', 'rutas' => ['tenant.box.tablero']],
+        'mostrador.movil' => ['modulo' => 'MESSENGER', 'descripcion' => 'Mostrador móvil (sucursales pequeñas y agencias): registrar guías desde el celular (talonario o sin conexión), guías del día y despacho del día.', 'rutas' => ['tenant.mensajero.mostrador.*']],
         'envio.observar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Observar un envío mal confeccionado (tipo, foto y detalle o nota de voz) al recogerlo o al descargar.', 'rutas' => ['tenant.mensajero.observaciones.*']],
         'etiqueta.contingencia' => ['modulo' => 'MESSENGER', 'descripcion' => 'Sin impresora: usar un sticker del kit, escribir el número a mano con foto, reportar la impresora y pedir una de repuesto.', 'rutas' => ['tenant.mensajero.sin-impresora.*', 'tenant.mensajero.piezas.*']],
         'gps.reportar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Reportar la posición del celular durante la jornada (cada 30–60 s).', 'rutas' => ['tenant.mensajero.posiciones']],
@@ -122,6 +123,7 @@ class CatalogoPermisos
     public const PREDETERMINADOS = [
         'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender', 'observaciones.gestionar'],
         'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar', 'etiquetas.regularizar', 'observaciones.gestionar'],
+        'agente_movil' => ['mostrador.movil', 'mostrador.atender', 'guia.ver', 'dispositivo.registrar', 'etiqueta.contingencia', 'envio.observar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar', 'etiqueta.contingencia', 'envio.observar'],
         'merchant' => ['comercio.api'],
@@ -141,6 +143,7 @@ class CatalogoPermisos
         'mensajero' => ['Mensajero', 'Recojos y entregas desde la app.'],
         'agente_aereo' => ['Agente de carga aérea', 'StageAIR: aceptación de AWB, inspección, vuelos y llegadas.'],
         'operador_box' => ['Operador de casillero', 'StageBOX: casilleros, recepción en Miami, embarques, llegada y entrega.'],
+        'agente_movil' => ['Agente de mostrador móvil', 'Sucursal pequeña o agencia: atiende al público con un celular (nueva guía, despacho del día y caja).'],
         'merchant' => ['Comercio', 'Cliente e-commerce: carga sus envíos por portal o API.'],
         'cliente' => ['Cliente', 'Usuario del portal StageCLI (persona o empleado de un cliente corporativo).'],
     ];

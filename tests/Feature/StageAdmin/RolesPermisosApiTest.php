@@ -43,7 +43,7 @@ class RolesPermisosApiTest extends StageAdminTestCase
         // Catálogo y roles de sistema (los de hoy: el acceso no cambia hasta que se edite la matriz).
         $this->como($admin)->getJson("{$a}/permisos")->assertOk()->assertJsonPath('data.0.modulo', 'LOG')
             ->assertJsonPath('data.0.permisos.0.codigo', 'guia.ver');
-        $roles = $this->como($admin)->getJson("{$a}/roles")->assertOk()->assertJsonCount(7, 'data')
+        $roles = $this->como($admin)->getJson("{$a}/roles")->assertOk()->assertJsonCount(8, 'data')
             ->assertJsonPath('data.0.codigo', 'admin')->assertJsonPath('data.0.editable', false)
             ->collect('data')->keyBy('codigo');
         $this->assertContains('factura.gestionar', $roles['cajero']['permisos']);
@@ -91,7 +91,7 @@ class RolesPermisosApiTest extends StageAdminTestCase
         $this->como($admin)->deleteJson("{$a}/roles/{$supervisor}")->assertUnprocessable()->assertJsonValidationErrors('rol');
         $this->como($admin)->patchJson("{$a}/usuarios/{$sup}", ['role' => 'operador'])->assertOk();
         $this->como($admin)->deleteJson("{$a}/roles/{$supervisor}")->assertNoContent();
-        $this->como($admin)->getJson("{$a}/roles")->assertOk()->assertJsonCount(7, 'data');
+        $this->como($admin)->getJson("{$a}/roles")->assertOk()->assertJsonCount(8, 'data');
     }
 
     public function test_varios_roles_por_usuario_suman_permisos(): void

@@ -143,9 +143,16 @@ class MostradorController extends Controller
     {
         $sucursal = $this->sucursal($request);
         $resultado = $this->admision->admitir($this->validarEnvio($request, $sucursal, conCobro: true), $sucursal, $request->user());
+
+        return response()->json(['data' => $this->admisionJson($resultado)], 201);
+    }
+
+    /** Lo que se devuelve al admitir: la guía con sus importes, el cobro, el cupón, la etiqueta y la factura. */
+    protected function admisionJson(array $resultado): array
+    {
         $guia = $resultado['guia'];
 
-        return response()->json(['data' => [
+        return [
             'guia' => [
                 'id' => $guia->id, 'numero' => $guia->numero, 'estado' => $guia->estado, 'modalidad_pago' => $guia->modalidad_pago,
                 'total_piezas' => $guia->total_piezas,
@@ -165,7 +172,7 @@ class MostradorController extends Controller
             'etiqueta_url' => route('tenant.shipments.label', $guia),
             // ADM-13: estado al momento de responder (con el driver simulado y cola sync ya viene EMITIDA).
             'factura' => $resultado['factura'] ? $this->facturaResumen($resultado['factura']->fresh()) : null,
-        ]], 201);
+        ];
     }
 
     // ---- Caja del día ----------------------------------------------------------------------
@@ -312,7 +319,7 @@ class MostradorController extends Controller
 
     // ---- Apoyo -----------------------------------------------------------------------------
 
-    private function validarEnvio(Request $request, Branch $sucursal, bool $conCobro): array
+    protected function validarEnvio(Request $request, Branch $sucursal, bool $conCobro): array
     {
         // Compatibilidad: `pieza` (una sola, versión anterior del contrato) equivale a `piezas: [pieza]`.
         if (! $request->has('piezas') && is_array($request->input('pieza'))) {
@@ -402,7 +409,7 @@ class MostradorController extends Controller
     }
 
     /** Sucursal de trabajo del usuario (ver docblock de la clase). */
-    private function sucursal(Request $request): Branch
+    protected function sucursal(Request $request): Branch
     {
         $request->validate(['sucursal_id' => ['nullable', 'integer']]);
         $suyas = $request->user()->sucursales()->pluck('branches.id');
