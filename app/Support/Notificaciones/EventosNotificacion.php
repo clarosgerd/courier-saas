@@ -30,6 +30,7 @@ class EventosNotificacion
         'BOX_RECIBIDO' => ['nombre' => 'Paquete en Miami', 'descripcion' => 'StageBOX: la compra del casillero llegó al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).', 'automatico' => true],
         'BOX_EMBARQUE' => ['nombre' => 'Embarque del casillero', 'descripcion' => 'StageBOX: novedad del embarque del paquete ({detalle}: salió de Miami, en aduana, liberado, recibido en Bolivia).', 'automatico' => true],
         'BOX_LISTO' => ['nombre' => 'Paquete listo para retirar', 'descripcion' => 'StageBOX: el paquete del casillero está listo en la sucursal ({detalle}: monto en USD y Bs y dónde retirarlo).', 'automatico' => true],
+        'GUIA_ASISTIDA' => ['nombre' => 'Guía asistida (al remitente)', 'descripcion' => 'MSG-13: el remitente recibe por WhatsApp o SMS el número de guía, el enlace de seguimiento y el total ({detalle}).', 'automatico' => true],
         'LLEGADA_AEROPUERTO' => ['nombre' => 'Llegada a aeropuerto', 'descripcion' => 'La carga aérea quedó recibida completa en el aeropuerto de destino (StageAIR).', 'automatico' => true],
     ];
 

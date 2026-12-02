@@ -33,6 +33,7 @@ use App\Http\Controllers\Mensajero\BolsaController as MsgBolsa;
 use App\Http\Controllers\Mensajero\CargaController as MsgCarga;
 use App\Http\Controllers\Mensajero\CierreController as MsgCierre;
 use App\Http\Controllers\Mensajero\EntregaController as MsgEntrega;
+use App\Http\Controllers\Mensajero\GuiaAsistidaController as MsgAsistida;
 use App\Http\Controllers\Mensajero\MostradorMovilController as MsgMostrador;
 use App\Http\Controllers\Mensajero\ObservacionController as MsgObservacion;
 use App\Http\Controllers\Mensajero\RecojoController as MsgRecojo;
@@ -292,6 +293,11 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/completar', [MsgRecojo::class, 'completar'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.completar');
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
+            // MSG-13 Guía asistida (permiso recojo.registrar)
+            Route::get('/guia-asistida/remitente', [MsgAsistida::class, 'buscarRemitente'])->name('recojo.asistida.remitente.buscar');
+            Route::post('/guia-asistida/remitente', [MsgAsistida::class, 'remitente'])->middleware('idempotent')->name('recojo.asistida.remitente');
+            Route::post('/guia-asistida/cotizacion', [MsgAsistida::class, 'cotizacion'])->name('recojo.asistida.cotizacion');
+            Route::post('/guia-asistida', [MsgAsistida::class, 'store'])->middleware('idempotent')->name('recojo.asistida.store');
             // MSG-20/21 Mostrador móvil
             Route::get('/mostrador', [MsgMostrador::class, 'inicio'])->name('mostrador.inicio');
             Route::get('/mostrador/talonario/{numero}', [MsgMostrador::class, 'talonario'])->whereNumber('numero')->name('mostrador.talonario');
@@ -443,6 +449,7 @@ Route::middleware([
             Route::get('/chats/{chat}/mensajes/{mensaje}/adjunto', [LogChat::class, 'adjunto'])->whereNumber(['chat', 'mensaje'])->name('chats.adjunto');
             // LOG-03 Recojos y asignación
             Route::get('/recojos', [LogRecojos::class, 'index'])->name('recojos.index');
+            Route::post('/recojos', [LogRecojos::class, 'store'])->name('recojos.store');
             Route::post('/recojos/asignacion-automatica', [LogRecojos::class, 'automatica'])->name('recojos.automatica');
             Route::post('/recojos/programados', [LogRecojos::class, 'programados'])->name('recojos.programados');
             Route::post('/recojos/{recojo}/asignar', [LogRecojos::class, 'asignar'])->whereNumber('recojo')->name('recojos.asignar');

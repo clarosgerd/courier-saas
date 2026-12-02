@@ -128,7 +128,7 @@ class RecojoController extends Controller
     {
         $g = Guia::findOrFail($guia);
         $u = $request->user()->id;
-        $mia = Tarea::where('user_id', $u)->where(fn ($q) => $q->where('guia_id', $g->id)
+        $mia = $g->created_by === $u || Tarea::where('user_id', $u)->where(fn ($q) => $q->where('guia_id', $g->id)
             ->orWhereIn('solicitud_id', DB::table('solicitud_recojo_guia')->where('guia_id', $g->id)->select('solicitud_id')))->exists();
         if (! $mia) {
             abort(response()->json(['message' => 'Esa guía no es de tus tareas.', 'codigo' => 'NO_ES_TUYA'], 404));

@@ -2,6 +2,8 @@
 
 namespace App\Support\Log;
 
+use App\Models\Cliente;
+use App\Models\Direccion;
 use App\Models\RecojoHorarioEspecial;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
@@ -191,6 +193,40 @@ class RecojosLog
     }
 
     /** Genera los recojos fijos (ventanas FIJO de los clientes) de una fecha que falten. */
+    /**
+     * Recojo pedido por WhatsApp o por teléfono (call center): el remitente por carnet (o alta con
+     * nombre y celular), la dirección donde se recoge y la franja (hora de La Paz). Con `guia_asistida`
+     * el mensajero ve el chip "Guía asistida" y llena la guía en el momento (MSG-13).
+     */
+    public function crearPorTelefono(array $d, User $por): SolicitudRecojo
+    {
+        return $this->sql(fn () => DB::transaction(function () use ($d, $por) {
+            $doc = mb_strtoupper(trim($d['remitente']['documento']));
+            $cliente = Cliente::where(fn ($q) => $q->where('nro_documento', $doc)->orWhere('nit', $doc))->orderBy('id')->first();
+            if (! $cliente) {
+                if (empty($d['remitente']['nombre']) || empty($d['remitente']['celular'])) {
+                    throw ValidationException::withMessages(['remitente.nombre' => 'No hay un cliente con ese carnet: completá nombre y celular.']);
+                }
+                $cliente = Cliente::create(['tipo_persona' => 'NATURAL', 'nombre' => $d['remitente']['nombre'], 'celular' => $d['remitente']['celular'],
+                    'tipo_documento_codigo' => 'CI', 'nro_documento' => $doc, 'canal_alta' => 'CALLCENTER', 'aprobado_por' => $por->id, 'sucursal_id' => $d['sucursal_id']]);
+                $cliente->update(['codigo' => $cliente->codigo ?? 'CLI-'.str_pad((string) $cliente->id, 6, '0', STR_PAD_LEFT)]);
+            }
+            $dir = $d['direccion'];
+            $direccion = Direccion::create(['cliente_id' => $cliente->id, 'alias' => 'Recojo', 'ciudad_id' => $dir['ciudad_id'], 'calle' => $dir['calle'],
+                'referencia' => $dir['referencia'] ?? null, 'zona_barrio' => $dir['zona'] ?? null, 'sirve_recojo' => true,
+                'celular' => $d['remitente']['celular'] ?? $cliente->celular,
+                'punto' => isset($dir['lat'], $dir['lng']) ? sprintf('SRID=4326;POINT(%F %F)', (float) $dir['lng'], (float) $dir['lat']) : null]);
+
+            return SolicitudRecojo::create([
+                'cliente_id' => $cliente->id, 'direccion_id' => $direccion->id, 'sucursal_id' => $d['sucursal_id'],
+                'ventana_desde' => "{$d['fecha']} {$d['desde']}:00", 'ventana_hasta' => "{$d['fecha']} {$d['hasta']}:00",
+                'fuera_ventana_autorizado_por' => $por->id, 'piezas_estimadas' => $d['piezas_estimadas'] ?? null,
+                'observaciones' => $d['observaciones'] ?? null, 'origen' => 'CALLCENTER', 'created_by' => $por->id,
+                'guia_asistida' => (bool) ($d['guia_asistida'] ?? true), 'publicada_en' => self::ahoraLocal(),
+            ]);
+        }));
+    }
+
     public function generarProgramados(string $fecha): int
     {
         return (int) DB::selectOne('select fn_generar_recojos_programados(?::date) as n', [$fecha])->n;

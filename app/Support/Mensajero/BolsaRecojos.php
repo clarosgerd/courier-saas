@@ -53,6 +53,8 @@ class BolsaRecojos
                 'franja' => substr((string) $r->getRawOriginal('ventana_desde'), 11, 5).'–'.substr((string) $r->getRawOriginal('ventana_hasta'), 11, 5),
                 'fecha' => substr((string) $r->getRawOriginal('ventana_desde'), 0, 10),
                 'bultos' => $r->guias->isNotEmpty() ? (int) $r->guias->sum('total_piezas') : $r->piezas_estimadas,
+                /** Chip "Guía asistida" (MSG-13). */
+                'guia_asistida' => (bool) $r->guia_asistida,
                 /** "hace 3 min" */
                 'publicado_hace_min' => RecojosLog::minutosEnBolsa($r),
             ];

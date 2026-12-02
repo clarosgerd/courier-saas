@@ -68,6 +68,11 @@ return [
         'driver' => env('QR_DRIVER', 'simulado'),
     ],
 
+    // MSG-13: SMS al remitente de una guía asistida ('log' hasta contratar un proveedor).
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+    ],
+
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'meta' => [

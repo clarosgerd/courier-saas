@@ -87,7 +87,7 @@ class TareasMensajero
             'ventana' => $ventana, 'eta' => $hora($t->getRawOriginal('eta')),
             /** Llegaría después de que cierre su ventana (ámbar en el rutero). */
             'en_riesgo' => $this->enRiesgo($t),
-            'chips' => $g ? $this->chips($g) : [],
+            'chips' => $g ? $this->chips($g) : ($s?->guia_asistida ? [['tipo' => 'GUIA_ASISTIDA', 'monto' => null]] : []),
             'piezas' => $g ? (int) $g->total_piezas : (int) ($s?->guias()->sum('total_piezas') ?: $s?->piezas_estimadas),
             'guia' => $g?->numero,
         ];

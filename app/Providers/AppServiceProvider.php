@@ -10,6 +10,8 @@ use App\Support\Pagos\PasarelaQr;
 use App\Support\Pagos\PasarelaQrSimulada;
 use App\Support\Rutas\OptimizadorHeuristico;
 use App\Support\Rutas\OptimizadorRutas;
+use App\Support\Sms\LogSmsSender;
+use App\Support\Sms\SmsSender;
 use App\Support\WhatsApp\LogWhatsAppSender;
 use App\Support\WhatsApp\MetaWhatsAppSender;
 use App\Support\WhatsApp\WhatsAppSender;
@@ -54,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
                 baseUrl: (string) config('services.whatsapp.meta.base_url'),
             );
         });
+
+        // MSG-13 -- SMS (driver 'log' hasta contratar un proveedor).
+        $this->app->bind(SmsSender::class, fn () => new LogSmsSender);
 
         // StageADMIN · ADM-13 -- facturación electrónica vía ERPbo; 'simulado' hasta tener su API.
         $this->app->bind(FacturadorElectronico::class, fn () => config('services.facturacion.driver') === 'erpbo'

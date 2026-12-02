@@ -111,6 +111,35 @@ class RecojosController extends Controller
         return response()->json(['data' => [...$resultado, 'radio_metros' => $this->recojos->radio(), 'limite_por_mensajero' => $this->recojos->limite()]]);
     }
 
+    /**
+     * Recojo pedido por WhatsApp o por teléfono: remitente por carnet (o alta con nombre y celular),
+     * dirección de recojo, franja (hora de La Paz) y `guia_asistida` (default true): el mensajero ve el
+     * chip "Guía asistida" y llena la guía en el momento (MSG-13). Queda en la bolsa.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'sucursal_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('activa', true)],
+            'remitente' => ['required', 'array'], 'remitente.documento' => ['required', 'string', 'max:20'],
+            'remitente.nombre' => ['nullable', 'string', 'max:150'], 'remitente.celular' => ['nullable', 'string', 'max:20'],
+            'direccion' => ['required', 'array'], 'direccion.ciudad_id' => ['required', 'integer', Rule::exists('ciudad', 'id')],
+            'direccion.calle' => ['required', 'string', 'max:200'], 'direccion.referencia' => ['nullable', 'string', 'max:300'],
+            'direccion.zona' => ['nullable', 'string', 'max:100'],
+            'direccion.lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:direccion.lng'],
+            'direccion.lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:direccion.lat'],
+            'fecha' => ['required', 'date_format:Y-m-d'], 'desde' => ['required', 'date_format:H:i'], 'hasta' => ['required', 'date_format:H:i', 'after:desde'],
+            'piezas_estimadas' => ['nullable', 'integer', 'min:1', 'max:999'], 'observaciones' => ['nullable', 'string', 'max:500'],
+            'guia_asistida' => ['sometimes', 'boolean'],
+        ]);
+        $this->exigirPermisoEnSucursal($request, 'recojo.asignar', (int) $d['sucursal_id']);
+        if ("{$d['fecha']} {$d['hasta']}" <= now()->setTimezone('America/La_Paz')->format('Y-m-d H:i')) {
+            abort(response()->json(['message' => 'Esa franja ya pasó.', 'errors' => ['hasta' => ['Esa franja ya pasó.']]], 422));
+        }
+        $r = $this->recojos->crearPorTelefono($d, $request->user());
+
+        return $this->tarjeta($r, 201);
+    }
+
     /** Otra franja; uno fallido se reprograma como un recojo nuevo con las mismas guías. */
     public function reprogramar(Request $request, int $recojo): JsonResponse
     {
@@ -193,6 +222,8 @@ class RecojosController extends Controller
                 'id' => $r->id,
                 'estado' => $r->estado,
                 'origen' => $r->origen,
+                /** Chip "Guía asistida": el mensajero llena la guía en el momento (MSG-13). */
+                'guia_asistida' => (bool) $r->guia_asistida,
                 'cliente' => $r->cliente ? ['id' => $r->cliente->id, 'codigo' => $r->cliente->codigo, 'nombre' => $r->cliente->nombre] : null,
                 'direccion' => $dir ? [
                     'id' => $dir->id, 'alias' => $dir->alias, 'texto' => trim($dir->calle.' '.$dir->numero), 'zona' => $dir->zona_barrio,

@@ -18,6 +18,7 @@ class SolicitudRecojo extends Model
         'cliente_id', 'direccion_id', 'sucursal_id', 'ventana_desde', 'ventana_hasta',
         'piezas_estimadas', 'observaciones', 'origen', 'ventana_recojo_id', 'fuera_ventana_autorizado_por',
         'estado', 'publicada_en', 'aceptada_por', 'aceptada_en', 'created_by', 'cancelada_motivo', 'cancelada_por', 'cancelada_en',
+        'guia_asistida',
     ];
 
     protected function casts(): array

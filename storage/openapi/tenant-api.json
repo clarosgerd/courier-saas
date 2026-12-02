@@ -168,6 +168,9 @@
             "name": "ADM-12 Cuentas corrientes y cortes"
         },
         {
+            "name": "MSG-13 Gu\u00eda asistida"
+        },
+        {
             "name": "CLI-13 Carga masiva"
         },
         {
@@ -16169,6 +16172,160 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            },
+            "post": {
+                "operationId": "tenant.log.recojos.store",
+                "summary": "Recojo pedido por WhatsApp o por tel\u00e9fono: remitente por carnet (o alta con nombre y celular),\ndirecci\u00f3n de recojo, franja (hora de La Paz) y `guia_asistida` (default true): el mensajero ve el\nchip \"Gu\u00eda asistida\" y llena la gu\u00eda en el momento (MSG-13). Queda en la bolsa",
+                "tags": [
+                    "LOG-03 Recojos y asignaci\u00f3n"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "remitente": {
+                                        "type": "object",
+                                        "properties": {
+                                            "documento": {
+                                                "type": "string",
+                                                "maxLength": 20
+                                            },
+                                            "nombre": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 150
+                                            },
+                                            "celular": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            }
+                                        },
+                                        "required": [
+                                            "documento"
+                                        ]
+                                    },
+                                    "direccion": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ciudad_id": {
+                                                "type": "integer"
+                                            },
+                                            "calle": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 300
+                                            },
+                                            "zona": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            },
+                                            "lat": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": -90,
+                                                "maximum": 90
+                                            },
+                                            "lng": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": -180,
+                                                "maximum": 180
+                                            }
+                                        },
+                                        "required": [
+                                            "ciudad_id",
+                                            "calle"
+                                        ]
+                                    },
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "desde": {
+                                        "type": "string"
+                                    },
+                                    "hasta": {
+                                        "type": "string"
+                                    },
+                                    "piezas_estimadas": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 999
+                                    },
+                                    "observaciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "guia_asistida": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "remitente",
+                                    "direccion",
+                                    "fecha",
+                                    "desde",
+                                    "hasta"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {}
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/log/recojos/asignacion-automatica": {
@@ -16744,62 +16901,89 @@
                                                                 "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                             },
                                                             "chips": {
-                                                                "type": "array",
-                                                                "items": {
-                                                                    "anyOf": [
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "enum": [
-                                                                                        "COD",
-                                                                                        "COLLECT"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "array",
+                                                                        "prefixItems": [
+                                                                            {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "tipo": {
+                                                                                        "type": "string",
+                                                                                        "const": "GUIA_ASISTIDA"
+                                                                                    },
+                                                                                    "monto": {
+                                                                                        "type": "null"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "tipo",
+                                                                                    "monto"
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "minItems": 1,
+                                                                        "maxItems": 1
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "anyOf": [
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "enum": [
+                                                                                                "COD",
+                                                                                                "COLLECT"
+                                                                                            ]
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "string"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
                                                                                     ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "string"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "VALIOSO"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "VALIOSO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "null"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "CAMBIO_DESTINATARIO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "CAMBIO_DESTINATARIO"
-                                                                                },
-                                                                                "monto": {
-                                                                                    "type": "null"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
                                                                             ]
                                                                         }
-                                                                    ]
-                                                                }
+                                                                    }
+                                                                ]
                                                             },
                                                             "piezas": {
                                                                 "type": "integer"
@@ -16886,62 +17070,89 @@
                                                                 "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                             },
                                                             "chips": {
-                                                                "type": "array",
-                                                                "items": {
-                                                                    "anyOf": [
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "enum": [
-                                                                                        "COD",
-                                                                                        "COLLECT"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "array",
+                                                                        "prefixItems": [
+                                                                            {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "tipo": {
+                                                                                        "type": "string",
+                                                                                        "const": "GUIA_ASISTIDA"
+                                                                                    },
+                                                                                    "monto": {
+                                                                                        "type": "null"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "tipo",
+                                                                                    "monto"
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "minItems": 1,
+                                                                        "maxItems": 1
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "anyOf": [
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "enum": [
+                                                                                                "COD",
+                                                                                                "COLLECT"
+                                                                                            ]
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "string"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
                                                                                     ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "string"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "VALIOSO"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "VALIOSO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "null"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "CAMBIO_DESTINATARIO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "CAMBIO_DESTINATARIO"
-                                                                                },
-                                                                                "monto": {
-                                                                                    "type": "null"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
                                                                             ]
                                                                         }
-                                                                    ]
-                                                                }
+                                                                    }
+                                                                ]
                                                             },
                                                             "piezas": {
                                                                 "type": "integer"
@@ -17122,62 +17333,89 @@
                                                                         "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                                     },
                                                                     "chips": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "anyOf": [
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "enum": [
-                                                                                                "COD",
-                                                                                                "COLLECT"
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "array",
+                                                                                "prefixItems": [
+                                                                                    {
+                                                                                        "type": "object",
+                                                                                        "properties": {
+                                                                                            "tipo": {
+                                                                                                "type": "string",
+                                                                                                "const": "GUIA_ASISTIDA"
+                                                                                            },
+                                                                                            "monto": {
+                                                                                                "type": "null"
+                                                                                            }
+                                                                                        },
+                                                                                        "required": [
+                                                                                            "tipo",
+                                                                                            "monto"
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "minItems": 1,
+                                                                                "maxItems": 1
+                                                                            },
+                                                                            {
+                                                                                "type": "array",
+                                                                                "items": {
+                                                                                    "anyOf": [
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "enum": [
+                                                                                                        "COD",
+                                                                                                        "COLLECT"
+                                                                                                    ]
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "string"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
                                                                                             ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "string"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "VALIOSO"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "VALIOSO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "null"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "CAMBIO_DESTINATARIO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "CAMBIO_DESTINATARIO"
-                                                                                        },
-                                                                                        "monto": {
-                                                                                            "type": "null"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
                                                                                     ]
                                                                                 }
-                                                                            ]
-                                                                        }
+                                                                            }
+                                                                        ]
                                                                     },
                                                                     "piezas": {
                                                                         "type": "integer"
@@ -17368,62 +17606,89 @@
                                                                         "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                                     },
                                                                     "chips": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "anyOf": [
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "enum": [
-                                                                                                "COD",
-                                                                                                "COLLECT"
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "array",
+                                                                                "prefixItems": [
+                                                                                    {
+                                                                                        "type": "object",
+                                                                                        "properties": {
+                                                                                            "tipo": {
+                                                                                                "type": "string",
+                                                                                                "const": "GUIA_ASISTIDA"
+                                                                                            },
+                                                                                            "monto": {
+                                                                                                "type": "null"
+                                                                                            }
+                                                                                        },
+                                                                                        "required": [
+                                                                                            "tipo",
+                                                                                            "monto"
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "minItems": 1,
+                                                                                "maxItems": 1
+                                                                            },
+                                                                            {
+                                                                                "type": "array",
+                                                                                "items": {
+                                                                                    "anyOf": [
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "enum": [
+                                                                                                        "COD",
+                                                                                                        "COLLECT"
+                                                                                                    ]
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "string"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
                                                                                             ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "string"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "VALIOSO"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "VALIOSO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "null"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "CAMBIO_DESTINATARIO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "CAMBIO_DESTINATARIO"
-                                                                                        },
-                                                                                        "monto": {
-                                                                                            "type": "null"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
                                                                                     ]
                                                                                 }
-                                                                            ]
-                                                                        }
+                                                                            }
+                                                                        ]
                                                                     },
                                                                     "piezas": {
                                                                         "type": "integer"
@@ -17589,62 +17854,89 @@
                                                                         "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                                     },
                                                                     "chips": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "anyOf": [
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "enum": [
-                                                                                                "COD",
-                                                                                                "COLLECT"
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "array",
+                                                                                "prefixItems": [
+                                                                                    {
+                                                                                        "type": "object",
+                                                                                        "properties": {
+                                                                                            "tipo": {
+                                                                                                "type": "string",
+                                                                                                "const": "GUIA_ASISTIDA"
+                                                                                            },
+                                                                                            "monto": {
+                                                                                                "type": "null"
+                                                                                            }
+                                                                                        },
+                                                                                        "required": [
+                                                                                            "tipo",
+                                                                                            "monto"
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "minItems": 1,
+                                                                                "maxItems": 1
+                                                                            },
+                                                                            {
+                                                                                "type": "array",
+                                                                                "items": {
+                                                                                    "anyOf": [
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "enum": [
+                                                                                                        "COD",
+                                                                                                        "COLLECT"
+                                                                                                    ]
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "string"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
                                                                                             ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "string"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "VALIOSO"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "VALIOSO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         },
-                                                                                        "monto": {
-                                                                                            "type": "null"
+                                                                                        {
+                                                                                            "type": "object",
+                                                                                            "properties": {
+                                                                                                "tipo": {
+                                                                                                    "type": "string",
+                                                                                                    "const": "CAMBIO_DESTINATARIO"
+                                                                                                },
+                                                                                                "monto": {
+                                                                                                    "type": "null"
+                                                                                                }
+                                                                                            },
+                                                                                            "required": [
+                                                                                                "tipo",
+                                                                                                "monto"
+                                                                                            ]
                                                                                         }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
-                                                                                    ]
-                                                                                },
-                                                                                {
-                                                                                    "type": "object",
-                                                                                    "properties": {
-                                                                                        "tipo": {
-                                                                                            "type": "string",
-                                                                                            "const": "CAMBIO_DESTINATARIO"
-                                                                                        },
-                                                                                        "monto": {
-                                                                                            "type": "null"
-                                                                                        }
-                                                                                    },
-                                                                                    "required": [
-                                                                                        "tipo",
-                                                                                        "monto"
                                                                                     ]
                                                                                 }
-                                                                            ]
-                                                                        }
+                                                                            }
+                                                                        ]
                                                                     },
                                                                     "piezas": {
                                                                         "type": "integer"
@@ -17902,62 +18194,89 @@
                                                                 "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                             },
                                                             "chips": {
-                                                                "type": "array",
-                                                                "items": {
-                                                                    "anyOf": [
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "enum": [
-                                                                                        "COD",
-                                                                                        "COLLECT"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "array",
+                                                                        "prefixItems": [
+                                                                            {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "tipo": {
+                                                                                        "type": "string",
+                                                                                        "const": "GUIA_ASISTIDA"
+                                                                                    },
+                                                                                    "monto": {
+                                                                                        "type": "null"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "tipo",
+                                                                                    "monto"
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "minItems": 1,
+                                                                        "maxItems": 1
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "anyOf": [
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "enum": [
+                                                                                                "COD",
+                                                                                                "COLLECT"
+                                                                                            ]
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "string"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
                                                                                     ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "string"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "VALIOSO"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "VALIOSO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "null"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "CAMBIO_DESTINATARIO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "CAMBIO_DESTINATARIO"
-                                                                                },
-                                                                                "monto": {
-                                                                                    "type": "null"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
                                                                             ]
                                                                         }
-                                                                    ]
-                                                                }
+                                                                    }
+                                                                ]
                                                             },
                                                             "piezas": {
                                                                 "type": "integer"
@@ -18044,62 +18363,89 @@
                                                                 "description": "Llegar\u00eda despu\u00e9s de que cierre su ventana (\u00e1mbar en el rutero)."
                                                             },
                                                             "chips": {
-                                                                "type": "array",
-                                                                "items": {
-                                                                    "anyOf": [
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "enum": [
-                                                                                        "COD",
-                                                                                        "COLLECT"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "array",
+                                                                        "prefixItems": [
+                                                                            {
+                                                                                "type": "object",
+                                                                                "properties": {
+                                                                                    "tipo": {
+                                                                                        "type": "string",
+                                                                                        "const": "GUIA_ASISTIDA"
+                                                                                    },
+                                                                                    "monto": {
+                                                                                        "type": "null"
+                                                                                    }
+                                                                                },
+                                                                                "required": [
+                                                                                    "tipo",
+                                                                                    "monto"
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "minItems": 1,
+                                                                        "maxItems": 1
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "anyOf": [
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "enum": [
+                                                                                                "COD",
+                                                                                                "COLLECT"
+                                                                                            ]
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "string"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
                                                                                     ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "string"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "VALIOSO"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "VALIOSO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 },
-                                                                                "monto": {
-                                                                                    "type": "null"
+                                                                                {
+                                                                                    "type": "object",
+                                                                                    "properties": {
+                                                                                        "tipo": {
+                                                                                            "type": "string",
+                                                                                            "const": "CAMBIO_DESTINATARIO"
+                                                                                        },
+                                                                                        "monto": {
+                                                                                            "type": "null"
+                                                                                        }
+                                                                                    },
+                                                                                    "required": [
+                                                                                        "tipo",
+                                                                                        "monto"
+                                                                                    ]
                                                                                 }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
-                                                                            ]
-                                                                        },
-                                                                        {
-                                                                            "type": "object",
-                                                                            "properties": {
-                                                                                "tipo": {
-                                                                                    "type": "string",
-                                                                                    "const": "CAMBIO_DESTINATARIO"
-                                                                                },
-                                                                                "monto": {
-                                                                                    "type": "null"
-                                                                                }
-                                                                            },
-                                                                            "required": [
-                                                                                "tipo",
-                                                                                "monto"
                                                                             ]
                                                                         }
-                                                                    ]
-                                                                }
+                                                                    }
+                                                                ]
                                                             },
                                                             "piezas": {
                                                                 "type": "integer"
@@ -26304,6 +26650,10 @@
                                                                     "string"
                                                                 ]
                                                             },
+                                                            "guia_asistida": {
+                                                                "type": "boolean",
+                                                                "description": "Chip \"Gu\u00eda asistida\" (MSG-13)."
+                                                            },
                                                             "publicado_hace_min": {
                                                                 "type": [
                                                                     "integer",
@@ -26323,6 +26673,7 @@
                                                             "franja",
                                                             "fecha",
                                                             "bultos",
+                                                            "guia_asistida",
                                                             "publicado_hace_min"
                                                         ]
                                                     }
@@ -70406,6 +70757,673 @@
                 }
             }
         },
+        "/mensajero/guia-asistida/remitente": {
+            "get": {
+                "operationId": "tenant.mensajero.recojo.asistida.remitente.buscar",
+                "summary": "Paso 1: buscar al remitente por carnet (completa nombre y celular)",
+                "tags": [
+                    "MSG-13 Gu\u00eda asistida"
+                ],
+                "parameters": [
+                    {
+                        "name": "documento",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "encontrado": {
+                                                    "type": "boolean"
+                                                },
+                                                "cliente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "nombre": {
+                                                            "type": "string"
+                                                        },
+                                                        "celular": {
+                                                            "type": "string"
+                                                        },
+                                                        "documento": {
+                                                            "type": "string"
+                                                        },
+                                                        "puede_enviar": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "nombre",
+                                                        "celular",
+                                                        "documento",
+                                                        "puede_enviar"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "encontrado",
+                                                "cliente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.mensajero.recojo.asistida.remitente",
+                "summary": "Paso 1: alta en el momento (carnet, nombre y celular); si el carnet ya existe, devuelve ese cliente",
+                "tags": [
+                    "MSG-13 Gu\u00eda asistida"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "documento": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "nombre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 150
+                                    },
+                                    "celular": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "tipo_documento_codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "documento"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/guia-asistida/cotizacion": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.asistida.cotizacion",
+                "summary": "Paso 4 \"Mu\u00e9strale esto al cliente\": destino, servicio, fecha estimada y total, con el texto de conformidad",
+                "tags": [
+                    "MSG-13 Gu\u00eda asistida"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tarea_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "El recojo con chip \"Gu\u00eda asistida\", si viene de uno."
+                                    },
+                                    "cliente_id": {
+                                        "type": "integer"
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "destinatario": {
+                                        "type": "object",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string"
+                                            },
+                                            "celular": {
+                                                "type": "string"
+                                            },
+                                            "direccion": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "nombre",
+                                            "celular"
+                                        ]
+                                    },
+                                    "ciudad_destino_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "retira_en_sucursal_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "tipo_envio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "categoria": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        }
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "cliente_id",
+                                    "servicio_id",
+                                    "destinatario",
+                                    "piezas",
+                                    "modalidad_pago"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "destino": {},
+                                                "servicio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": "null"
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "desglose": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "tiene_tarifa": {
+                                                    "type": "boolean"
+                                                },
+                                                "excede_peso": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null, o el aviso si una pieza pasa el tope del servicio (\"M\u00e1s de 70 kg: elige el servicio Carga\")."
+                                                },
+                                                "texto_conformidad": {
+                                                    "type": "string",
+                                                    "const": "Estoy de acuerdo con los datos y el precio"
+                                                }
+                                            },
+                                            "required": [
+                                                "destino",
+                                                "servicio",
+                                                "fecha_estimada",
+                                                "total",
+                                                "desglose",
+                                                "tiene_tarifa",
+                                                "excede_peso",
+                                                "texto_conformidad"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/guia-asistida": {
+            "post": {
+                "operationId": "tenant.mensajero.recojo.asistida.store",
+                "summary": "\"Confirmar y cobrar\" (multipart, idempotente): el env\u00edo, la `firma` de conformidad (obligatoria),\n`aviso_remitente` (WHATSAPP o SMS), el cobro (PREPAGO: `cobro.medio` EFECTIVO con `recibido` o QR,\ny/o `cobro.cupon`) o COLLECT, y `numero` si el celular la numer\u00f3 sin conexi\u00f3n",
+                "tags": [
+                    "MSG-13 Gu\u00eda asistida"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tarea_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "cliente_id": {
+                                        "type": "integer"
+                                    },
+                                    "servicio_id": {
+                                        "type": "integer"
+                                    },
+                                    "destinatario": {
+                                        "type": "object",
+                                        "properties": {
+                                            "nombre": {
+                                                "type": "string"
+                                            },
+                                            "celular": {
+                                                "type": "string"
+                                            },
+                                            "direccion": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "nombre",
+                                            "celular"
+                                        ]
+                                    },
+                                    "ciudad_destino_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "piezas": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "peso_kg": {
+                                                    "type": "number"
+                                                },
+                                                "tipo_envio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "categoria": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "peso_kg"
+                                            ]
+                                        }
+                                    },
+                                    "modalidad_pago": {
+                                        "type": "string",
+                                        "enum": [
+                                            "PREPAGO",
+                                            "COLLECT"
+                                        ]
+                                    },
+                                    "aviso_remitente": {
+                                        "type": "string",
+                                        "enum": [
+                                            "WHATSAPP",
+                                            "SMS"
+                                        ]
+                                    },
+                                    "firma": {
+                                        "type": "object"
+                                    },
+                                    "cobro": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "medio": {
+                                                "type": "string"
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ]
+                                            },
+                                            "cupon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "numero": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "cliente_id",
+                                    "servicio_id",
+                                    "destinatario",
+                                    "piezas",
+                                    "modalidad_pago",
+                                    "aviso_remitente",
+                                    "firma"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guia": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "modalidad_pago": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe_total": {
+                                                            "type": "number"
+                                                        },
+                                                        "piezas": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado",
+                                                        "modalidad_pago",
+                                                        "importe_total",
+                                                        "piezas"
+                                                    ]
+                                                },
+                                                "cobro": {
+                                                    "description": "Efectivo (con el cambio) o QR (a mostrar en pantalla; `GET /mensajero/tareas/{tarea}/recojo/guias/{guia}/cobros/{codigo}` o por la gu\u00eda).",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "concepto": {
+                                                                    "type": "string",
+                                                                    "const": "FLETE"
+                                                                },
+                                                                "medio": {
+                                                                    "type": "string",
+                                                                    "const": "QR"
+                                                                },
+                                                                "importe": {
+                                                                    "type": "number"
+                                                                },
+                                                                "qr": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "codigo": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "estado": {
+                                                                            "type": "string",
+                                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                                        },
+                                                                        "monto": {
+                                                                            "type": "number"
+                                                                        },
+                                                                        "qr": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "vence_en": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "segundos_restantes": {
+                                                                            "description": "Para la cuenta regresiva."
+                                                                        },
+                                                                        "pagado_en": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "codigo",
+                                                                        "estado",
+                                                                        "monto",
+                                                                        "qr",
+                                                                        "vence_en",
+                                                                        "segundos_restantes",
+                                                                        "pagado_en"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "concepto",
+                                                                "medio",
+                                                                "importe",
+                                                                "qr"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "concepto": {
+                                                                    "type": "string",
+                                                                    "const": "FLETE"
+                                                                },
+                                                                "medio": {
+                                                                    "type": "string",
+                                                                    "const": "EFECTIVO"
+                                                                },
+                                                                "importe": {
+                                                                    "type": "number"
+                                                                },
+                                                                "cambio": {
+                                                                    "type": "number"
+                                                                },
+                                                                "pago_id": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "concepto",
+                                                                "medio",
+                                                                "importe",
+                                                                "cambio",
+                                                                "pago_id"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "cupon": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "importe": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "importe"
+                                                    ]
+                                                },
+                                                "etiqueta_zpl_url": {
+                                                    "type": "string"
+                                                },
+                                                "rotulos": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "description": "Modo simplificado: lo que se escribe en el sobre (no se imprime).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "rotulo": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "rotulo"
+                                                        ]
+                                                    }
+                                                },
+                                                "aviso_remitente": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "guia",
+                                                "cobro",
+                                                "cupon",
+                                                "etiqueta_zpl_url",
+                                                "rotulos",
+                                                "aviso_remitente"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/liquidaciones-cod": {
             "get": {
                 "operationId": "tenant.liquidaciones-cod.index",
@@ -74921,6 +75939,7 @@
                                                             "BOX_RECIBIDO",
                                                             "BOX_EMBARQUE",
                                                             "BOX_LISTO",
+                                                            "GUIA_ASISTIDA",
                                                             "LLEGADA_AEROPUERTO"
                                                         ]
                                                     },
@@ -74938,6 +75957,7 @@
                                                             "Paquete en Miami",
                                                             "Embarque del casillero",
                                                             "Paquete listo para retirar",
+                                                            "Gu\u00eda asistida (al remitente)",
                                                             "Llegada a aeropuerto"
                                                         ]
                                                     },
@@ -74955,6 +75975,7 @@
                                                             "StageBOX: la compra del casillero lleg\u00f3 al warehouse de Miami (con {detalle}: tienda, peso cobrable e importe).",
                                                             "StageBOX: novedad del embarque del paquete ({detalle}: sali\u00f3 de Miami, en aduana, liberado, recibido en Bolivia).",
                                                             "StageBOX: el paquete del casillero est\u00e1 listo en la sucursal ({detalle}: monto en USD y Bs y d\u00f3nde retirarlo).",
+                                                            "MSG-13: el remitente recibe por WhatsApp o SMS el n\u00famero de gu\u00eda, el enlace de seguimiento y el total ({detalle}).",
                                                             "La carga a\u00e9rea qued\u00f3 recibida completa en el aeropuerto de destino (StageAIR)."
                                                         ]
                                                     },
@@ -88458,7 +89479,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_611",
+                "operationId": "stageAdmin.almacen.guardarZona_616",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -88583,7 +89604,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_612",
+                "operationId": "stageAdmin.almacen.guardarZona_617",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
