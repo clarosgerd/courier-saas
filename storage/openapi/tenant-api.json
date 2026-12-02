@@ -8780,6 +8780,31 @@
                                             }
                                         }
                                     },
+                                    "simplificado": {
+                                        "type": "object",
+                                        "properties": {
+                                            "muestra_pct": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                            },
+                                            "muestra_min": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                            },
+                                            "max_diferencias_30d": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                            },
+                                            "dias_fisica_obligatoria": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                            }
+                                        }
+                                    },
                                     "cod": {
                                         "type": "object",
                                         "properties": {
@@ -10856,6 +10881,7 @@
         "/admin/sucursales/{sucursal}": {
             "get": {
                 "operationId": "tenant.admin.sucursales.show",
+                "summary": "Con `control`: el estado de control del modo de operaci\u00f3n (diferencias, escalamiento, controles m\u00ednimos)",
                 "tags": [
                     "ADM-03 Sucursales y hubs"
                 ],
@@ -10878,140 +10904,8 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {
-                                                    "type": "string"
-                                                },
-                                                "abreviatura": {
-                                                    "type": "string"
-                                                },
-                                                "nombre": {
-                                                    "type": "string"
-                                                },
-                                                "tipo": {
-                                                    "type": "string"
-                                                },
-                                                "ciudad": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
-                                                    ],
-                                                    "properties": {
-                                                        "id": {
-                                                            "type": "integer"
-                                                        },
-                                                        "nombre": {
-                                                            "type": "string"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "id",
-                                                        "nombre"
-                                                    ]
-                                                },
-                                                "direccion": {
-                                                    "type": "string"
-                                                },
-                                                "telefono": {
-                                                    "type": "string"
-                                                },
-                                                "email": {
-                                                    "type": "string"
-                                                },
-                                                "lat": {
-                                                    "type": [
-                                                        "number",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "lng": {
-                                                    "type": [
-                                                        "number",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "activa": {
-                                                    "type": "string"
-                                                },
-                                                "es_hub_transito": {
-                                                    "type": "string"
-                                                },
-                                                "modo_operacion": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "COMPLETO"
-                                                            ]
-                                                        }
-                                                    ]
-                                                },
-                                                "recepcion_fisica_hasta": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Escalamiento autom\u00e1tico: hasta esta fecha la recepci\u00f3n tiene que ser f\u00edsica (y por qu\u00e9)."
-                                                },
-                                                "motivo_escalamiento": {
-                                                    "type": "string"
-                                                },
-                                                "horarios": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "dia_semana": {
-                                                                "type": "string"
-                                                            },
-                                                            "desde": {
-                                                                "type": "string"
-                                                            },
-                                                            "hasta": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "dia_semana",
-                                                            "desde",
-                                                            "hasta"
-                                                        ]
-                                                    }
-                                                },
-                                                "horario_hoy": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "usuarios_count": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id",
-                                                "abreviatura",
-                                                "nombre",
-                                                "tipo",
-                                                "ciudad",
-                                                "direccion",
-                                                "telefono",
-                                                "email",
-                                                "lat",
-                                                "lng",
-                                                "activa",
-                                                "es_hub_transito",
-                                                "modo_operacion",
-                                                "recepcion_fisica_hasta",
-                                                "motivo_escalamiento",
-                                                "horarios",
-                                                "horario_hoy",
-                                                "usuarios_count"
-                                            ]
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
@@ -46355,6 +46249,108 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
+                                                },
                                                 "manifiestos": {
                                                     "type": "array",
                                                     "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -46531,6 +46527,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -46777,6 +46780,108 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
+                                                },
                                                 "manifiestos": {
                                                     "type": "array",
                                                     "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -46953,6 +47058,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -47136,6 +47248,108 @@
                                                                 "null"
                                                             ]
                                                         },
+                                                        "recepcion_modo": {
+                                                            "type": "string",
+                                                            "description": "TEORICA, ALEATORIA o FISICA."
+                                                        },
+                                                        "origen_simplificada": {
+                                                            "type": "boolean",
+                                                            "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                        },
+                                                        "destino_simplificada": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "destino_recepcion_fisica_hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                        },
+                                                        "bultos": {
+                                                            "type": "object",
+                                                            "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                            "properties": {
+                                                                "esperado": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "salida": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "contado": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "diferencia": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "contado",
+                                                                        "diferencia"
+                                                                    ]
+                                                                },
+                                                                "llegada": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "contado": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "diferencia": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "contado",
+                                                                        "diferencia"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperado",
+                                                                "salida",
+                                                                "llegada"
+                                                            ]
+                                                        },
+                                                        "muestra": {
+                                                            "type": "array",
+                                                            "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "pieza": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "guia": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "destinatario": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "verificada": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "pieza",
+                                                                    "guia",
+                                                                    "destinatario",
+                                                                    "verificada"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "muestra_resultado": {
+                                                            "type": "string"
+                                                        },
                                                         "manifiestos": {
                                                             "type": "array",
                                                             "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -47312,6 +47526,13 @@
                                                         "costo",
                                                         "recepcion_teorica_en",
                                                         "recepcion_fisica_en",
+                                                        "recepcion_modo",
+                                                        "origen_simplificada",
+                                                        "destino_simplificada",
+                                                        "destino_recepcion_fisica_hasta",
+                                                        "bultos",
+                                                        "muestra",
+                                                        "muestra_resultado",
                                                         "manifiestos"
                                                     ]
                                                 }
@@ -47441,6 +47662,108 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
                                                 },
                                                 "manifiestos": {
                                                     "type": "array",
@@ -47618,6 +47941,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -47753,6 +48083,108 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
+                                                },
                                                 "manifiestos": {
                                                     "type": "array",
                                                     "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -47929,6 +48361,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -48073,6 +48512,108 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
+                                                },
                                                 "manifiestos": {
                                                     "type": "array",
                                                     "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -48249,6 +48790,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -48407,6 +48955,108 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "recepcion_modo": {
+                                                    "type": "string",
+                                                    "description": "TEORICA, ALEATORIA o FISICA."
+                                                },
+                                                "origen_simplificada": {
+                                                    "type": "boolean",
+                                                    "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                },
+                                                "destino_simplificada": {
+                                                    "type": "boolean"
+                                                },
+                                                "destino_recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                },
+                                                "bultos": {
+                                                    "type": "object",
+                                                    "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                    "properties": {
+                                                        "esperado": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "salida": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        },
+                                                        "llegada": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "contado": {
+                                                                    "type": "string"
+                                                                },
+                                                                "diferencia": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "contado",
+                                                                "diferencia"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "esperado",
+                                                        "salida",
+                                                        "llegada"
+                                                    ]
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                },
+                                                "muestra_resultado": {
+                                                    "type": "string"
+                                                },
                                                 "manifiestos": {
                                                     "type": "array",
                                                     "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
@@ -48583,6 +49233,13 @@
                                                 "costo",
                                                 "recepcion_teorica_en",
                                                 "recepcion_fisica_en",
+                                                "recepcion_modo",
+                                                "origen_simplificada",
+                                                "destino_simplificada",
+                                                "destino_recepcion_fisica_hasta",
+                                                "bultos",
+                                                "muestra",
+                                                "muestra_resultado",
                                                 "manifiestos"
                                             ]
                                         }
@@ -48593,6 +49250,601 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/despachos/{despacho}/conteo": {
+            "post": {
+                "operationId": "tenant.log.despachos.conteo",
+                "summary": "\"Entrego N bultos\": conteo al entregar al transportista (antes de la salida)",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "despacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contado": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    }
+                                },
+                                "required": [
+                                    "contado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "momento": {
+                                                    "type": "string",
+                                                    "const": "SALIDA"
+                                                },
+                                                "esperado": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "contado": {
+                                                    "type": "integer"
+                                                },
+                                                "diferencia": {
+                                                    "type": "integer"
+                                                },
+                                                "recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "momento",
+                                                "esperado",
+                                                "contado",
+                                                "diferencia",
+                                                "recepcion_fisica_hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/despachos/{despacho}/automaticos": {
+            "get": {
+                "operationId": "tenant.log.despachos.automaticos.vista",
+                "summary": "Vista previa de los manifiestos autom\u00e1ticos: por destino final, y las piezas con n\u00famero a mano que no viajan",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "despacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "destinos": {
+                                                    "type": "string"
+                                                },
+                                                "con_numero_a_mano": {
+                                                    "type": "string",
+                                                    "description": "N\u00famero escrito a mano (contingencia): no viajan hasta pegar su sticker (LOG-22)."
+                                                }
+                                            },
+                                            "required": [
+                                                "destinos",
+                                                "con_numero_a_mano"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.despachos.automaticos.armar",
+                "summary": "\"Armar manifiestos autom\u00e1ticos\": uno por destino final con las gu\u00edas registradas que a\u00fan no viajan",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "despacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destinos": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "armado": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "manifiestos": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "piezas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "manifiestos",
+                                                        "piezas"
+                                                    ]
+                                                },
+                                                "despacho": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "numero": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "transportista": {
+                                                            "type": "string"
+                                                        },
+                                                        "origen": {
+                                                            "type": "string"
+                                                        },
+                                                        "destino": {
+                                                            "type": "string"
+                                                        },
+                                                        "salida_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "contenedores": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "piezas": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "peso_kg": {
+                                                            "type": "number"
+                                                        },
+                                                        "interlinea_awb": {
+                                                            "type": "string",
+                                                            "description": "Interl\u00ednea: la AWB que emiti\u00f3 la aerol\u00ednea al dar salida (null si el transportista no es interl\u00ednea)."
+                                                        },
+                                                        "itinerario_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "vehiculo": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "guia_transportista": {
+                                                            "type": "string"
+                                                        },
+                                                        "llegada_estimada": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "costo": {
+                                                            "type": "number"
+                                                        },
+                                                        "recepcion_teorica_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "recepcion_fisica_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "recepcion_modo": {
+                                                            "type": "string",
+                                                            "description": "TEORICA, ALEATORIA o FISICA."
+                                                        },
+                                                        "origen_simplificada": {
+                                                            "type": "boolean",
+                                                            "description": "Modo simplificado de la sucursal de origen y de la de destino."
+                                                        },
+                                                        "destino_simplificada": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "destino_recepcion_fisica_hasta": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "description": "Recepci\u00f3n f\u00edsica obligatoria (escalamiento) de la sucursal de destino: hasta cu\u00e1ndo, o null."
+                                                        },
+                                                        "bultos": {
+                                                            "type": "object",
+                                                            "description": "Conteo de bultos: esperado, y lo contado al salir y al llegar.",
+                                                            "properties": {
+                                                                "esperado": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "salida": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "contado": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "diferencia": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "contado",
+                                                                        "diferencia"
+                                                                    ]
+                                                                },
+                                                                "llegada": {
+                                                                    "type": [
+                                                                        "object",
+                                                                        "null"
+                                                                    ],
+                                                                    "properties": {
+                                                                        "contado": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "diferencia": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "contado",
+                                                                        "diferencia"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "esperado",
+                                                                "salida",
+                                                                "llegada"
+                                                            ]
+                                                        },
+                                                        "muestra": {
+                                                            "type": "array",
+                                                            "description": "Muestra aleatoria (si se recibi\u00f3 por muestra) y su resultado.",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "pieza": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "guia": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "destinatario": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "verificada": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "pieza",
+                                                                    "guia",
+                                                                    "destinatario",
+                                                                    "verificada"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "muestra_resultado": {
+                                                            "type": "string"
+                                                        },
+                                                        "manifiestos": {
+                                                            "type": "array",
+                                                            "description": "Uno por destino final (\"LPZ se queda, ORU sigue\").",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "numero": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "estado": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "destino": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "abreviatura": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "nombre": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "id",
+                                                                            "abreviatura",
+                                                                            "nombre"
+                                                                        ]
+                                                                    },
+                                                                    "transbordo": {
+                                                                        "type": "boolean",
+                                                                        "description": "Viene de otro despacho (transbordo)."
+                                                                    },
+                                                                    "se_queda": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "entregado_a": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "firmado": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "emitido_en": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "contenedores": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "item_id": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "codigo": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "tipo": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "estado": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "piezas": {
+                                                                                    "type": "integer",
+                                                                                    "minimum": 0
+                                                                                },
+                                                                                "precinto": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "peso_kg": {
+                                                                                    "type": [
+                                                                                        "number",
+                                                                                        "null"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "item_id",
+                                                                                "codigo",
+                                                                                "tipo",
+                                                                                "estado",
+                                                                                "piezas",
+                                                                                "precinto",
+                                                                                "peso_kg"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "piezas_sueltas": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "item_id": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "codigo": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "guia": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "estado": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "peso_kg": {
+                                                                                    "type": [
+                                                                                        "number",
+                                                                                        "null"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "item_id",
+                                                                                "codigo",
+                                                                                "guia",
+                                                                                "estado",
+                                                                                "peso_kg"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "total_piezas": {
+                                                                        "type": "integer",
+                                                                        "minimum": 0
+                                                                    },
+                                                                    "peso_kg": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "numero",
+                                                                    "estado",
+                                                                    "destino",
+                                                                    "transbordo",
+                                                                    "se_queda",
+                                                                    "entregado_a",
+                                                                    "firmado",
+                                                                    "emitido_en",
+                                                                    "contenedores",
+                                                                    "piezas_sueltas",
+                                                                    "total_piezas",
+                                                                    "peso_kg"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "numero",
+                                                        "estado",
+                                                        "transportista",
+                                                        "origen",
+                                                        "destino",
+                                                        "salida_en",
+                                                        "contenedores",
+                                                        "piezas",
+                                                        "peso_kg",
+                                                        "interlinea_awb",
+                                                        "itinerario_id",
+                                                        "vehiculo",
+                                                        "guia_transportista",
+                                                        "llegada_estimada",
+                                                        "costo",
+                                                        "recepcion_teorica_en",
+                                                        "recepcion_fisica_en",
+                                                        "recepcion_modo",
+                                                        "origen_simplificada",
+                                                        "destino_simplificada",
+                                                        "destino_recepcion_fisica_hasta",
+                                                        "bultos",
+                                                        "muestra",
+                                                        "muestra_resultado",
+                                                        "manifiestos"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "armado",
+                                                "despacho"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -48646,7 +49898,7 @@
         "/log/recepciones/{numero}/recibir-todo": {
             "post": {
                 "operationId": "tenant.log.recepciones.recibir-todo",
-                "summary": "\"Recibir todo\" (recepci\u00f3n te\u00f3rica)",
+                "summary": "\"Recibir todo\". `modo`: TEORICA (default en modo completo), ALEATORIA (te\u00f3rica + muestra al azar;\ndefault y obligatoria en una sucursal simplificada, que adem\u00e1s debe contar los bultos antes) o\nFISICA (contar uno a uno; la \u00fanica con recepci\u00f3n f\u00edsica obligatoria por diferencias)",
                 "tags": [
                     "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
                 ],
@@ -48660,6 +49912,29 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "modo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "TEORICA",
+                                            "ALEATORIA",
+                                            "FISICA",
+                                            null
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -48679,6 +49954,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -48779,6 +50057,306 @@
                                         "data": {
                                             "type": "array",
                                             "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recepciones/{numero}/conteo": {
+            "post": {
+                "operationId": "tenant.log.recepciones.conteo",
+                "summary": "\"Recibo N bultos\": conteo al llegar (antes de \"Recibir todo\"); la diferencia queda en la sucursal",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "numero",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contado": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    }
+                                },
+                                "required": [
+                                    "contado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "momento": {
+                                                    "type": "string",
+                                                    "const": "LLEGADA"
+                                                },
+                                                "esperado": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "contado": {
+                                                    "type": "integer"
+                                                },
+                                                "diferencia": {
+                                                    "type": "integer"
+                                                },
+                                                "recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "momento",
+                                                "esperado",
+                                                "contado",
+                                                "diferencia",
+                                                "recepcion_fisica_hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recepciones/{numero}/muestra/verificar": {
+            "post": {
+                "operationId": "tenant.log.recepciones.muestra.verificar",
+                "summary": "Muestra aleatoria: verificar una pieza escribiendo sus \u00faltimos d\u00edgitos (3 o m\u00e1s)",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "numero",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "digitos": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    }
+                                },
+                                "required": [
+                                    "digitos"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pieza": {
+                                                    "type": "string"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "integer"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "verificada": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "verificada"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "pieza",
+                                                "muestra"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recepciones/{numero}/muestra/cerrar": {
+            "post": {
+                "operationId": "tenant.log.recepciones.muestra.cerrar",
+                "summary": "Cerrar la muestra: MUESTRA_CORRECTA o PASAR_A_FISICA (excepci\u00f3n; hay que contar uno a uno)",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "numero",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/recepciones/{numero}/estantes": {
+            "post": {
+                "operationId": "tenant.log.recepciones.estantes",
+                "summary": "\"Guardar en estantes\": estante por regla (origen + \u00faltimo d\u00edgito, SRE-6), sin escanear",
+                "tags": [
+                    "LOG-09/10 Despachos, manifiestos y recepci\u00f3n"
+                ],
+                "parameters": [
+                    {
+                        "name": "numero",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "pieza": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": "integer"
+                                                    },
+                                                    "estante": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "pieza",
+                                                    "guia",
+                                                    "estante"
+                                                ]
+                                            }
                                         }
                                     },
                                     "required": [
@@ -63544,6 +65122,65 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/guias/{guia}/rotulos": {
+            "post": {
+                "operationId": "tenant.log.guias.rotulos",
+                "summary": "R\u00f3tulo (modo simplificado): lo que se escribe en el sobre de cada pieza (\"LPZ 12346-5 \u00b7 1/1\").\nSolo para gu\u00edas de una sucursal de origen en modo simplificado; las piezas quedan con etiqueta\nROTULO (en modo completo se imprime el sticker)",
+                "tags": [
+                    "LOG-12/13 Gu\u00edas y cambios del destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "guia",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "guia": {
+                                                    "type": "string"
+                                                },
+                                                "rotulos": {
+                                                    "type": "string"
+                                                },
+                                                "instruccion": {
+                                                    "type": "string",
+                                                    "const": "Escr\u00edbelo con marcador en dos caras de la caja (en el sobre, en el frente)."
+                                                }
+                                            },
+                                            "required": [
+                                                "guia",
+                                                "rotulos",
+                                                "instruccion"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -87996,7 +89633,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_580",
+                "operationId": "stageAdmin.almacen.guardarZona_588",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -88121,7 +89758,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_581",
+                "operationId": "stageAdmin.almacen.guardarZona_589",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

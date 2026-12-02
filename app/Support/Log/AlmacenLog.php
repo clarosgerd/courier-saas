@@ -204,7 +204,7 @@ class AlmacenLog
     }
 
     /** Llegada al almacén: el evento del estado de esta sucursal, si todavía no lo tenía. */
-    private function llegada(Pieza $pieza, int $sucursalId, User $user): void
+    public function llegada(Pieza $pieza, int $sucursalId, User $user): void
     {
         $estado = $this->estadoEnAlmacen($pieza->guia, $sucursalId);
         if ($pieza->estado !== $estado && ! in_array($pieza->estado, ['CON'], true)) {

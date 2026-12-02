@@ -20,6 +20,7 @@ class Despacho extends Model
         'sucursal_origen_id', 'sucursal_destino_id', 'guia_transportista', 'salida_en',
         'llegada_estimada', 'costo', 'descripcion', 'estado',
         'recepcion_teorica_en', 'recepcion_teorica_por', 'recepcion_fisica_en', 'recepcion_fisica_por', 'created_by', 'interlinea_awb', 'interlinea_guia_id',
+        'recepcion_modo', 'muestra_resultado',
     ];
 
     protected function casts(): array

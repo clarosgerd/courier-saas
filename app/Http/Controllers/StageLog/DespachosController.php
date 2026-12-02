@@ -9,6 +9,7 @@ use App\Models\ManifiestoItem;
 use App\Models\Pieza;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Despachos;
+use App\Support\Log\ModoSimplificado;
 use App\Support\Log\RedTramos;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
@@ -37,7 +38,7 @@ use Illuminate\Validation\Rule;
 #[Group('LOG-09/10 Despachos, manifiestos y recepción', weight: 9)]
 class DespachosController extends Controller
 {
-    public function __construct(private Despachos $despachos, private AlmacenLog $almacen) {}
+    public function __construct(private Despachos $despachos, private AlmacenLog $almacen, private ModoSimplificado $simple) {}
 
     #[QueryParameter('sucursal_id', type: 'int', required: true)]
     #[QueryParameter('tipo', type: "'salientes'|'entrantes'", description: 'Default salientes.')]
@@ -171,14 +172,80 @@ class DespachosController extends Controller
         return response()->json(['data' => $this->detalle($d) + ['control' => $this->despachos->control($d)]]);
     }
 
-    /** "Recibir todo" (recepción teórica). */
+    /**
+     * "Recibir todo". `modo`: TEORICA (default en modo completo), ALEATORIA (teórica + muestra al azar;
+     * default y obligatoria en una sucursal simplificada, que además debe contar los bultos antes) o
+     * FISICA (contar uno a uno; la única con recepción física obligatoria por diferencias).
+     */
     public function recibirTodo(Request $request, int $numero): JsonResponse
     {
         $d = $this->porNumero($request, $numero);
-        $this->despachos->recibirTodo($d, $request->user());
+        $v = $request->validate(['modo' => ['nullable', Rule::in(['TEORICA', 'ALEATORIA', 'FISICA'])]]);
+        $this->despachos->recibirTodo($d, $request->user(), $v['modo'] ?? null);
         $d->refresh();
 
         return response()->json(['data' => $this->detalle($d) + ['control' => $this->despachos->control($d)]]);
+    }
+
+    /** "Entrego N bultos": conteo al entregar al transportista (antes de la salida). */
+    public function contarSalida(Request $request, int $despacho): JsonResponse
+    {
+        $d = $this->buscar($request, $despacho);
+        $v = $request->validate(['contado' => ['required', 'integer', 'min:0', 'max:100000']]);
+
+        return response()->json(['data' => $this->simple->contar($d, 'SALIDA', (int) $v['contado'], $request->user())]);
+    }
+
+    /** "Recibo N bultos": conteo al llegar (antes de "Recibir todo"); la diferencia queda en la sucursal. */
+    public function contarLlegada(Request $request, int $numero): JsonResponse
+    {
+        $d = $this->porNumero($request, $numero);
+        $v = $request->validate(['contado' => ['required', 'integer', 'min:0', 'max:100000']]);
+
+        return response()->json(['data' => $this->simple->contar($d, 'LLEGADA', (int) $v['contado'], $request->user())]);
+    }
+
+    /** Vista previa de los manifiestos automáticos: por destino final, y las piezas con número a mano que no viajan. */
+    public function vistaAutomaticos(Request $request, int $despacho): JsonResponse
+    {
+        return response()->json(['data' => $this->simple->candidatas($this->buscar($request, $despacho))]);
+    }
+
+    /** "Armar manifiestos automáticos": uno por destino final con las guías registradas que aún no viajan. */
+    public function armarAutomaticos(Request $request, int $despacho): JsonResponse
+    {
+        $d = $this->buscar($request, $despacho);
+        $v = $request->validate(['destinos' => ['nullable', 'array'], 'destinos.*' => ['integer']]);
+        $r = $this->simple->armar($d, isset($v['destinos']) ? array_map('intval', $v['destinos']) : null, $request->user());
+
+        return response()->json(['data' => ['armado' => $r, 'despacho' => $this->detalle($d->fresh())]]);
+    }
+
+    /** Muestra aleatoria: verificar una pieza escribiendo sus últimos dígitos (3 o más). */
+    public function verificarMuestra(Request $request, int $numero): JsonResponse
+    {
+        $d = $this->porNumero($request, $numero);
+        $v = $request->validate(['digitos' => ['required', 'string', 'max:20']]);
+        $pieza = $this->simple->verificar($d, $v['digitos'], $request->user());
+
+        return response()->json(['data' => ['pieza' => $pieza, 'muestra' => $this->simple->muestra($d)]]);
+    }
+
+    /** Cerrar la muestra: MUESTRA_CORRECTA o PASAR_A_FISICA (excepción; hay que contar uno a uno). */
+    public function cerrarMuestra(Request $request, int $numero): JsonResponse
+    {
+        $d = $this->porNumero($request, $numero);
+        $resultado = $this->simple->cerrarMuestra($d, $request->user());
+
+        return response()->json(['data' => ['resultado' => $resultado] + $this->detalle($d->fresh())]);
+    }
+
+    /** "Guardar en estantes": estante por regla (origen + último dígito, SRE-6), sin escanear. */
+    public function estantes(Request $request, int $numero): JsonResponse
+    {
+        $d = $this->porNumero($request, $numero);
+
+        return response()->json(['data' => $this->simple->guardarEnEstantes($d, $request->user())]);
     }
 
     /** Paso 2 "Contar uno a uno": una lectura (OK, SOBRANTE, DUPLICADA, EN_CONTENEDOR o DESCONOCIDA). */
@@ -252,6 +319,20 @@ class DespachosController extends Controller
             'costo' => (float) $d->costo,
             'recepcion_teorica_en' => $d->recepcion_teorica_en ? substr((string) $d->getRawOriginal('recepcion_teorica_en'), 0, 16) : null,
             'recepcion_fisica_en' => $d->recepcion_fisica_en ? substr((string) $d->getRawOriginal('recepcion_fisica_en'), 0, 16) : null,
+            /** TEORICA, ALEATORIA o FISICA. */
+            'recepcion_modo' => $d->recepcion_modo,
+            /** Modo simplificado de la sucursal de origen y de la de destino. */
+            'origen_simplificada' => ModoSimplificado::simplificada($d->sucursal_origen_id),
+            'destino_simplificada' => ModoSimplificado::simplificada($d->sucursal_destino_id),
+            /** Recepción física obligatoria (escalamiento) de la sucursal de destino: hasta cuándo, o null. */
+            'destino_recepcion_fisica_hasta' => ModoSimplificado::fisicaHasta($d->sucursal_destino_id),
+            /** Conteo de bultos: esperado, y lo contado al salir y al llegar. */
+            'bultos' => ['esperado' => $this->simple->esperado($d),
+                'salida' => ($c = $this->simple->conteo($d, 'SALIDA')) ? ['contado' => $c->contado, 'diferencia' => $c->diferencia] : null,
+                'llegada' => ($c = $this->simple->conteo($d, 'LLEGADA')) ? ['contado' => $c->contado, 'diferencia' => $c->diferencia] : null],
+            /** Muestra aleatoria (si se recibió por muestra) y su resultado. */
+            'muestra' => $d->recepcion_modo === 'ALEATORIA' ? $this->simple->muestra($d) : [],
+            'muestra_resultado' => $d->muestra_resultado,
             /** Uno por destino final ("LPZ se queda, ORU sigue"). */
             'manifiestos' => $manifiestos,
         ];

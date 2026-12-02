@@ -170,6 +170,12 @@ class Despachos
         if (! $d->manifiestos()->exists()) {
             throw ValidationException::withMessages(['despacho' => 'El despacho está vacío: leé contenedores o piezas.']);
         }
+        // Modo simplificado: el conteo de bultos al entregar al transportista no se puede omitir.
+        if (ModoSimplificado::simplificada($d->sucursal_origen_id)
+            && ! DB::table('conteo_bultos')->where('traspaso', 'DESPACHO')->where('referencia_id', $d->id)->where('momento', 'SALIDA')->exists()) {
+            abort(response()->json(['message' => 'Contá los bultos que entregás al transportista ("Entrego N bultos") antes de la salida.',
+                'codigo' => 'FALTA_CONTEO', 'errors' => ['despacho' => ['Falta el conteo de bultos.']]], 422));
+        }
         if ($this->manifiestosPropios($d)->contains(fn ($m) => $m->estado === 'ABIERTO')) {
             $this->emitir($d, $user, null, null);
         }
@@ -193,15 +199,34 @@ class Despachos
     }
 
     /**
-     * Recepción teórica ("Recibir todo"): llegó todo lo que salió. Piezas de los manifiestos de esta
-     * sucursal: ARR; las que siguen (transbordo): HUB. Tramos COMPLETADO y contenedores RECIBIDO.
+     * Recepción ("Recibir todo"): llegó todo lo que salió. Piezas de los manifiestos de esta sucursal:
+     * ARR; las que siguen (transbordo): HUB. Tramos COMPLETADO y contenedores RECIBIDO.
+     *
+     * Modo TEORICA (se acepta lo declarado), ALEATORIA (además, una muestra al azar a verificar por
+     * los últimos dígitos) o FISICA (hay que contar uno a uno y cerrar). En una sucursal simplificada
+     * la teórica pasa a ALEATORIA y antes hay que contar los bultos; con recepción física obligatoria
+     * (escalamiento) solo se acepta FISICA.
      */
-    public function recibirTodo(Despacho $d, User $user): void
+    public function recibirTodo(Despacho $d, User $user, ?string $modo = null): string
     {
         if ($d->estado !== 'EN_TRANSITO') {
             throw ValidationException::withMessages(['numero' => $d->recepcion_teorica_en ? "El despacho {$d->numero} ya fue recibido." : "El despacho {$d->numero} todavía no salió."]);
         }
-        DB::transaction(function () use ($d, $user) {
+        $simplificada = ModoSimplificado::simplificada($d->sucursal_destino_id);
+        $modo ??= $simplificada ? 'ALEATORIA' : 'TEORICA';
+        if ($simplificada && $modo === 'TEORICA') {
+            $modo = 'ALEATORIA';
+        }
+        if ($modo !== 'FISICA' && ($hasta = ModoSimplificado::fisicaHasta($d->sucursal_destino_id))) {
+            $mensaje = 'Por diferencias recientes, esta sucursal debe recibir uno a uno hasta el '.date('d/m/Y', strtotime($hasta)).'.';
+            abort(response()->json(['message' => $mensaje, 'codigo' => 'RECEPCION_FISICA_OBLIGATORIA', 'errors' => ['modo' => [$mensaje]]], 422));
+        }
+        if ($simplificada && ! DB::table('conteo_bultos')->where('traspaso', 'DESPACHO')->where('referencia_id', $d->id)->where('momento', 'LLEGADA')->exists()) {
+            abort(response()->json(['message' => 'Contá los bultos que recibís ("Recibo N bultos") antes de recibir el despacho.',
+                'codigo' => 'FALTA_CONTEO', 'errors' => ['numero' => ['Falta el conteo de bultos.']]], 422));
+        }
+        DB::transaction(function () use ($d, $user, $modo) {
+            $d->update(['recepcion_modo' => $modo]);
             $d->recepcionTeorica($user->id);
             // Arribada a su ciudad destino (ARR) o de paso por un hub (HUB), según la guía de cada pieza.
             foreach ($this->piezas($d) as $p) {
@@ -211,6 +236,11 @@ class Despachos
             GuiaTramo::where('despacho_id', $d->id)->where('estado', 'EN_CURSO')->update(['estado' => 'COMPLETADO', 'llegada_real' => now()->format('Y-m-d H:i:s')]);
             Contenedor::whereIn('id', $this->items($d)->whereNotNull('contenedor_id')->pluck('contenedor_id'))->where('estado', 'DESPACHADO')->update(['estado' => 'RECIBIDO']);
         });
+        if ($modo === 'ALEATORIA') {
+            app(ModoSimplificado::class)->elegirMuestra($d);
+        }
+
+        return $modo;
     }
 
     /**
@@ -341,7 +371,7 @@ class Despachos
         return $d->manifiestos()->wherePivot('orden', 1)->where('manifiesto.sucursal_origen_id', $d->sucursal_origen_id)->get();
     }
 
-    private function manifiesto(Despacho $d, int $destino): Manifiesto
+    public function manifiesto(Despacho $d, int $destino): Manifiesto
     {
         $m = $this->manifiestosPropios($d)->firstWhere('sucursal_destino_id', $destino);
         if (! $m) {

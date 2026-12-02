@@ -490,10 +490,17 @@ Route::middleware([
             Route::post('/despachos/{despacho}/emitir', [LogDespachos::class, 'emitir'])->whereNumber('despacho')->name('despachos.emitir');
             Route::get('/despachos/{despacho}/manifiesto', [LogDespachos::class, 'pdf'])->whereNumber('despacho')->name('despachos.pdf');
             Route::post('/despachos/{despacho}/salida', [LogDespachos::class, 'salida'])->whereNumber('despacho')->name('despachos.salida');
+            Route::post('/despachos/{despacho}/conteo', [LogDespachos::class, 'contarSalida'])->whereNumber('despacho')->name('despachos.conteo');
+            Route::get('/despachos/{despacho}/automaticos', [LogDespachos::class, 'vistaAutomaticos'])->whereNumber('despacho')->name('despachos.automaticos.vista');
+            Route::post('/despachos/{despacho}/automaticos', [LogDespachos::class, 'armarAutomaticos'])->whereNumber('despacho')->name('despachos.automaticos.armar');
             Route::get('/recepciones/{numero}', [LogDespachos::class, 'recepcion'])->whereNumber('numero')->name('recepciones.show');
             Route::post('/recepciones/{numero}/recibir-todo', [LogDespachos::class, 'recibirTodo'])->whereNumber('numero')->name('recepciones.recibir-todo');
             Route::post('/recepciones/{numero}/lecturas', [LogDespachos::class, 'leerRecepcion'])->whereNumber('numero')->name('recepciones.lecturas');
             Route::post('/recepciones/{numero}/cerrar', [LogDespachos::class, 'cerrarRecepcion'])->whereNumber('numero')->name('recepciones.cerrar');
+            Route::post('/recepciones/{numero}/conteo', [LogDespachos::class, 'contarLlegada'])->whereNumber('numero')->name('recepciones.conteo');
+            Route::post('/recepciones/{numero}/muestra/verificar', [LogDespachos::class, 'verificarMuestra'])->whereNumber('numero')->name('recepciones.muestra.verificar');
+            Route::post('/recepciones/{numero}/muestra/cerrar', [LogDespachos::class, 'cerrarMuestra'])->whereNumber('numero')->name('recepciones.muestra.cerrar');
+            Route::post('/recepciones/{numero}/estantes', [LogDespachos::class, 'estantes'])->whereNumber('numero')->name('recepciones.estantes');
             // LOG-04 Rutas de entrega
             Route::get('/rutas', [LogRutas::class, 'index'])->name('rutas.index');
             Route::get('/rutas/planificacion', [LogRutas::class, 'planificacion'])->name('rutas.planificacion');
@@ -518,6 +525,7 @@ Route::middleware([
             Route::get('/guias/buscar', [LogGuias::class, 'buscar'])->name('guias.buscar');
             Route::get('/guias/{guia}', [LogGuias::class, 'show'])->name('guias.show');
             Route::get('/guias/{guia}/evidencia', [LogGuias::class, 'evidencia'])->name('guias.evidencia');
+            Route::post('/guias/{guia}/rotulos', [LogGuias::class, 'rotulos'])->name('guias.rotulos');
             Route::post('/guias/{guia}/eventos', [LogGuias::class, 'evento'])->name('guias.eventos.store');
             Route::post('/guias/{guia}/eventos/{evento}/anular', [LogGuias::class, 'anularEvento'])->whereUuid('evento')->name('guias.eventos.anular');
             Route::post('/guias/{guia}/anular', [LogGuias::class, 'anular'])->name('guias.anular');

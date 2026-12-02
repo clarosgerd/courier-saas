@@ -2475,6 +2475,31 @@
                                             }
                                         }
                                     },
+                                    "simplificado": {
+                                        "type": "object",
+                                        "properties": {
+                                            "muestra_pct": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                            },
+                                            "muestra_min": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                            },
+                                            "max_diferencias_30d": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 100
+                                            },
+                                            "dias_fisica_obligatoria": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 365
+                                            }
+                                        }
+                                    },
                                     "cod": {
                                         "type": "object",
                                         "properties": {
@@ -3745,6 +3770,7 @@
         "/admin/sucursales/{sucursal}": {
             "get": {
                 "operationId": "tenant.admin.sucursales.show",
+                "summary": "Con `control`: el estado de control del modo de operaci\u00f3n (diferencias, escalamiento, controles m\u00ednimos)",
                 "tags": [
                     "ADM-03 Sucursales y hubs"
                 ],
@@ -3767,140 +3793,8 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {
-                                                    "type": "string"
-                                                },
-                                                "abreviatura": {
-                                                    "type": "string"
-                                                },
-                                                "nombre": {
-                                                    "type": "string"
-                                                },
-                                                "tipo": {
-                                                    "type": "string"
-                                                },
-                                                "ciudad": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
-                                                    ],
-                                                    "properties": {
-                                                        "id": {
-                                                            "type": "integer"
-                                                        },
-                                                        "nombre": {
-                                                            "type": "string"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "id",
-                                                        "nombre"
-                                                    ]
-                                                },
-                                                "direccion": {
-                                                    "type": "string"
-                                                },
-                                                "telefono": {
-                                                    "type": "string"
-                                                },
-                                                "email": {
-                                                    "type": "string"
-                                                },
-                                                "lat": {
-                                                    "type": [
-                                                        "number",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "lng": {
-                                                    "type": [
-                                                        "number",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "activa": {
-                                                    "type": "string"
-                                                },
-                                                "es_hub_transito": {
-                                                    "type": "string"
-                                                },
-                                                "modo_operacion": {
-                                                    "anyOf": [
-                                                        {
-                                                            "type": "string"
-                                                        },
-                                                        {
-                                                            "type": "string",
-                                                            "enum": [
-                                                                "COMPLETO"
-                                                            ]
-                                                        }
-                                                    ]
-                                                },
-                                                "recepcion_fisica_hasta": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Escalamiento autom\u00e1tico: hasta esta fecha la recepci\u00f3n tiene que ser f\u00edsica (y por qu\u00e9)."
-                                                },
-                                                "motivo_escalamiento": {
-                                                    "type": "string"
-                                                },
-                                                "horarios": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "dia_semana": {
-                                                                "type": "string"
-                                                            },
-                                                            "desde": {
-                                                                "type": "string"
-                                                            },
-                                                            "hasta": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "dia_semana",
-                                                            "desde",
-                                                            "hasta"
-                                                        ]
-                                                    }
-                                                },
-                                                "horario_hoy": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "usuarios_count": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id",
-                                                "abreviatura",
-                                                "nombre",
-                                                "tipo",
-                                                "ciudad",
-                                                "direccion",
-                                                "telefono",
-                                                "email",
-                                                "lat",
-                                                "lng",
-                                                "activa",
-                                                "es_hub_transito",
-                                                "modo_operacion",
-                                                "recepcion_fisica_hasta",
-                                                "motivo_escalamiento",
-                                                "horarios",
-                                                "horario_hoy",
-                                                "usuarios_count"
-                                            ]
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
@@ -6345,9 +6239,11 @@
                                                                         "box.embarcar",
                                                                         "box.entregar",
                                                                         "box.interior",
+                                                                        "observaciones.gestionar",
                                                                         "etiquetas.regularizar",
                                                                         "convenio.gestionar",
                                                                         "box.tablero",
+                                                                        "envio.observar",
                                                                         "etiqueta.contingencia",
                                                                         "gps.reportar",
                                                                         "tareas.ejecutar",
@@ -6401,7 +6297,7 @@
                                                                         "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
                                                                         "StageLOG \u00b7 Recojos: bolsa, asignar a mensajeros (manual o autom\u00e1tica), reprogramar, cancelar y aprobar horarios especiales.",
                                                                         "StageLOG \u00b7 Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.",
-                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, e inventarios.",
+                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, inventarios y minidespachos (armado del reparto y recepci\u00f3n de los mensajeros).",
                                                                         "StageLOG \u00b7 Despachos y manifiestos (armar, emitir, salida, transbordo) y recepci\u00f3n de despachos (te\u00f3rica y f\u00edsica).",
                                                                         "StageLOG \u00b7 Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.",
                                                                         "StageLOG \u00b7 Devoluciones y custodia: iniciar devoluciones, pasar a custodia, extender plazos, registrar retiros y cerrar vencidas.",
@@ -6423,9 +6319,11 @@
                                                                         "StageBOX \u00b7 Embarques internacionales, documentos y aduana.",
                                                                         "StageBOX \u00b7 Llegada a Bolivia, cobro y entrega de paquetes.",
                                                                         "StageBOX \u00b7 Env\u00edos al interior con couriers de la red (convenio).",
+                                                                        "StageLOG \u00b7 Env\u00edos observados: la bandeja, dividir o reclasificar la gu\u00eda, sin cambios, retener o devolver.",
                                                                         "StageLOG \u00b7 Regularizaci\u00f3n de etiquetas: imprimir y pegar el sticker a las piezas con el n\u00famero escrito a mano.",
                                                                         "StageLOG \u00b7 Env\u00edos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).",
                                                                         "StageBOX \u00b7 Tablero: en Miami, en tr\u00e1nsito, por cobrar y sin identificar.",
+                                                                        "Observar un env\u00edo mal confeccionado (tipo, foto y detalle o nota de voz) al recogerlo o al descargar.",
                                                                         "Sin impresora: usar un sticker del kit, escribir el n\u00famero a mano con foto, reportar la impresora y pedir una de repuesto.",
                                                                         "Reportar la posici\u00f3n del celular durante la jornada (cada 30\u201360 s).",
                                                                         "Ver sus tareas del d\u00eda, el rutero y el detalle de cada parada; reordenar y recalcular su ruta.",
@@ -6601,9 +6499,11 @@
                                                                                     "box.embarcar",
                                                                                     "box.entregar",
                                                                                     "box.interior",
+                                                                                    "observaciones.gestionar",
                                                                                     "etiquetas.regularizar",
                                                                                     "convenio.gestionar",
                                                                                     "box.tablero",
+                                                                                    "envio.observar",
                                                                                     "etiqueta.contingencia",
                                                                                     "gps.reportar",
                                                                                     "tareas.ejecutar",
@@ -6743,9 +6643,11 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
                                                 "box.tablero",
+                                                "envio.observar",
                                                 "etiqueta.contingencia",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
@@ -6907,9 +6809,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
@@ -7116,9 +7020,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",
@@ -7299,9 +7205,11 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
                                                 "box.tablero",
+                                                "envio.observar",
                                                 "etiqueta.contingencia",
                                                 "gps.reportar",
                                                 "tareas.ejecutar",
@@ -7454,9 +7362,11 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
                                                                                 "box.tablero",
+                                                                                "envio.observar",
                                                                                 "etiqueta.contingencia",
                                                                                 "gps.reportar",
                                                                                 "tareas.ejecutar",

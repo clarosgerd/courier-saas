@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use App\Support\Log\ModoSimplificado;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -45,9 +46,12 @@ class SucursalController extends Controller
         return response()->json(['data' => $sucursales->map(fn (Branch $b) => $this->json($b))]);
     }
 
+    /** Con `control`: el estado de control del modo de operación (diferencias, escalamiento, controles mínimos). */
     public function show(int $sucursal): JsonResponse
     {
-        return response()->json(['data' => $this->json($this->consulta()->findOrFail($sucursal))]);
+        $b = $this->consulta()->findOrFail($sucursal);
+
+        return response()->json(['data' => $this->json($b) + ['control' => app(ModoSimplificado::class)->control($b)]]);
     }
 
     #[BodyParameter('abreviatura', type: 'string', description: '2 a 6 letras o números, única (ej. SCZ1).', required: true)]

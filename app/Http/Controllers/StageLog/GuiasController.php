@@ -8,6 +8,7 @@ use App\Models\Guia;
 use App\Models\SolicitudCambioEntrega;
 use App\Support\Log\CambiosDestinatario;
 use App\Support\Log\GuiaInterna;
+use App\Support\Log\ModoSimplificado;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +54,19 @@ class GuiasController extends Controller
         $f = $request->validate(['pieza_id' => ['sometimes', 'uuid'], 'solo_publicos' => ['sometimes', 'boolean']]);
 
         return response()->json(['data' => $this->guias->detalle($g, $f['pieza_id'] ?? null, $request->boolean('solo_publicos'))]);
+    }
+
+    /**
+     * Rótulo (modo simplificado): lo que se escribe en el sobre de cada pieza ("LPZ 12346-5 · 1/1").
+     * Solo para guías de una sucursal de origen en modo simplificado; las piezas quedan con etiqueta
+     * ROTULO (en modo completo se imprime el sticker).
+     */
+    public function rotulos(Request $request, string $guia): JsonResponse
+    {
+        $g = $this->buscarGuia($request, $guia, 'guia.ver');
+
+        return response()->json(['data' => ['guia' => $g->numero, 'rotulos' => app(ModoSimplificado::class)->rotular($g),
+            'instruccion' => 'Escríbelo con marcador en dos caras de la caja (en el sobre, en el frente).']]);
     }
 
     /** Un archivo de evidencia de la guía (foto de entrega, firma, documento, fachada, fotos del seguro). */

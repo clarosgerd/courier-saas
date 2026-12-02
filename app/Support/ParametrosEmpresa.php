@@ -53,6 +53,13 @@ class ParametrosEmpresa
         'etiquetas' => [
             'rollos_minimos_almacen' => ['default' => 2, 'reglas' => ['required', 'integer', 'min:0', 'max:1000'], 'descripcion' => 'Con cuántos rollos de stickers en almacén (o menos) se avisa que hay que hacer un pedido nuevo.'],
         ],
+        // Modo simplificado (sección 6.20): muestra aleatoria al recibir y escalamiento por diferencias.
+        'simplificado' => [
+            'muestra_pct' => ['default' => 10, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Porcentaje de piezas de la muestra aleatoria al recibir un despacho.'],
+            'muestra_min' => ['default' => 3, 'reglas' => ['required', 'integer', 'min:1', 'max:100'], 'descripcion' => 'Mínimo de piezas de la muestra aleatoria.'],
+            'max_diferencias_30d' => ['default' => 2, 'reglas' => ['required', 'integer', 'min:0', 'max:100'], 'descripcion' => 'Diferencias de conteo o muestras fallidas en 30 días que se toleran antes de exigir recepción física.'],
+            'dias_fisica_obligatoria' => ['default' => 30, 'reglas' => ['required', 'integer', 'min:1', 'max:365'], 'descripcion' => 'Días de recepción física obligatoria cuando una sucursal supera el máximo de diferencias.'],
+        ],
         // ADM-14: comisión que la empresa descuenta al rendir lo cobrado contra entrega.
         'cod' => [
             'comision_pct' => ['default' => 0, 'reglas' => ['required', 'numeric', 'min:0', 'max:100'], 'descripcion' => 'Comisión sobre lo cobrado contra entrega (%).'],
