@@ -256,7 +256,8 @@ class Despachos
         $c = $this->almacen->contenedorPorCodigo($codigo);
         $pieza = $c ? null : Pieza::with('guia')->leida($codigo)->first();
         if (! $c && ! $pieza) {
-            return ['resultado' => 'DESCONOCIDA', 'mensaje' => 'Código desconocido.'];
+            return ['resultado' => 'DESCONOCIDA', 'mensaje' => 'Código desconocido: si el bulto no tiene guía en el sistema, registralo como "Bulto sin guía" (LOG-21).',
+                'accion' => 'BULTO_SIN_GUIA'];
         }
         $item = $this->items($d)->where($c ? 'contenedor_id' : 'pieza_id', $c?->id ?? $pieza->id)->first();
         if (! $item && $pieza?->contenedor_id && $this->items($d)->where('contenedor_id', $pieza->contenedor_id)->exists()) {

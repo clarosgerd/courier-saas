@@ -249,8 +249,14 @@
             "name": "MSG-20/21 Mostrador m\u00f3vil"
         },
         {
+            "name": "LOG-20 Importaci\u00f3n de manifiestos"
+        },
+        {
             "name": "ADM-20/21 Mostrador",
             "description": "Admin, operador y cajero."
+        },
+        {
+            "name": "LOG-21 Bultos sin gu\u00eda"
         },
         {
             "name": "CLI-21 Paquetes del casillero"
@@ -20347,6 +20353,8 @@
                                                                         "box.embarcar",
                                                                         "box.entregar",
                                                                         "box.interior",
+                                                                        "importacion.manifiestos",
+                                                                        "bultos_sin_guia.gestionar",
                                                                         "observaciones.gestionar",
                                                                         "etiquetas.regularizar",
                                                                         "convenio.gestionar",
@@ -20428,6 +20436,8 @@
                                                                         "StageBOX \u00b7 Embarques internacionales, documentos y aduana.",
                                                                         "StageBOX \u00b7 Llegada a Bolivia, cobro y entrega de paquetes.",
                                                                         "StageBOX \u00b7 Env\u00edos al interior con couriers de la red (convenio).",
+                                                                        "StageLOG \u00b7 Importar manifiestos en Excel de una sucursal de origen (validar, corregir y crear las gu\u00edas).",
+                                                                        "StageLOG \u00b7 Bultos sin gu\u00eda: retenerlos con etiqueta provisional, regularizarlos con su gu\u00eda o devolverlos.",
                                                                         "StageLOG \u00b7 Env\u00edos observados: la bandeja, dividir o reclasificar la gu\u00eda, sin cambios, retener o devolver.",
                                                                         "StageLOG \u00b7 Regularizaci\u00f3n de etiquetas: imprimir y pegar el sticker a las piezas con el n\u00famero escrito a mano.",
                                                                         "StageLOG \u00b7 Env\u00edos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).",
@@ -20609,6 +20619,8 @@
                                                                                     "box.embarcar",
                                                                                     "box.entregar",
                                                                                     "box.interior",
+                                                                                    "importacion.manifiestos",
+                                                                                    "bultos_sin_guia.gestionar",
                                                                                     "observaciones.gestionar",
                                                                                     "etiquetas.regularizar",
                                                                                     "convenio.gestionar",
@@ -20754,6 +20766,8 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "importacion.manifiestos",
+                                                "bultos_sin_guia.gestionar",
                                                 "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
@@ -20921,6 +20935,8 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "importacion.manifiestos",
+                                                                                "bultos_sin_guia.gestionar",
                                                                                 "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
@@ -21133,6 +21149,8 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "importacion.manifiestos",
+                                                                                "bultos_sin_guia.gestionar",
                                                                                 "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
@@ -21319,6 +21337,8 @@
                                                 "box.embarcar",
                                                 "box.entregar",
                                                 "box.interior",
+                                                "importacion.manifiestos",
+                                                "bultos_sin_guia.gestionar",
                                                 "observaciones.gestionar",
                                                 "etiquetas.regularizar",
                                                 "convenio.gestionar",
@@ -21477,6 +21497,8 @@
                                                                                 "box.embarcar",
                                                                                 "box.entregar",
                                                                                 "box.interior",
+                                                                                "importacion.manifiestos",
+                                                                                "bultos_sin_guia.gestionar",
                                                                                 "observaciones.gestionar",
                                                                                 "etiquetas.regularizar",
                                                                                 "convenio.gestionar",
@@ -88436,7 +88458,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_596",
+                "operationId": "stageAdmin.almacen.guardarZona_611",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -88561,7 +88583,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_597",
+                "operationId": "stageAdmin.almacen.guardarZona_612",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -93945,6 +93967,394 @@
                 }
             }
         },
+        "/log/importaciones": {
+            "get": {
+                "operationId": "tenant.log.importaciones.index",
+                "summary": "Historial: importaciones con fecha, filas, gu\u00edas creadas y qui\u00e9n confirm\u00f3",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.importaciones.store",
+                "summary": "Paso 1: subir el Excel (multipart `archivo`) de una sucursal de origen; vuelve validado",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "archivo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "archivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/plantilla": {
+            "get": {
+                "operationId": "tenant.log.importaciones.plantilla",
+                "summary": "Plantilla de Excel (hoja \"Manifiesto\" y hoja \"C\u00f3digos\")",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=plantilla-manifiesto.xlsx"
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}": {
+            "get": {
+                "operationId": "tenant.log.importaciones.show",
+                "summary": "Las filas con su estado y errores",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}/filas/{fila}": {
+            "patch": {
+                "operationId": "tenant.log.importaciones.filas.update",
+                "summary": "Edici\u00f3n en l\u00ednea: las celdas corregidas de una fila (claves de la plantilla); vuelve a validar",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "fila",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "datos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1
+                                    }
+                                },
+                                "required": [
+                                    "datos"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}/validar": {
+            "post": {
+                "operationId": "tenant.log.importaciones.validar",
+                "summary": "\"Validar de nuevo\"",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}/confirmar": {
+            "post": {
+                "operationId": "tenant.log.importaciones.confirmar",
+                "summary": "\"Crear gu\u00edas\" con las filas v\u00e1lidas: quedan en \"Recogido\" en la sucursal de origen, con su etiqueta",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}/anular": {
+            "post": {
+                "operationId": "tenant.log.importaciones.anular",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/mensajero/mostrador": {
             "get": {
                 "operationId": "tenant.mensajero.mostrador.inicio",
@@ -96147,6 +96557,833 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia": {
+            "get": {
+                "operationId": "tenant.log.bultos-sin-guia.index",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_origen_id",
+                        "in": "query",
+                        "description": "La sucursal de origen ve sus bultos retenidos.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "sucursal_recepcion_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "RETENIDO (default), REGISTRADO o DEVUELTO.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "estado": {
+                                                        "type": "string"
+                                                    },
+                                                    "origen": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "sucursal_origen_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "recibido_en": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "sucursal_recepcion_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "despacho": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "descripcion": {
+                                                        "type": "string"
+                                                    },
+                                                    "datos_visibles": {
+                                                        "type": "string"
+                                                    },
+                                                    "detectado_en": {
+                                                        "type": "string"
+                                                    },
+                                                    "dias_retenido": {
+                                                        "type": "integer"
+                                                    },
+                                                    "alerta": {
+                                                        "type": "boolean",
+                                                        "description": "Rojo desde 2 d\u00edas retenido."
+                                                    },
+                                                    "guia": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "foto_url": {
+                                                        "type": "string"
+                                                    },
+                                                    "etiqueta_url": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "codigo",
+                                                    "estado",
+                                                    "origen",
+                                                    "sucursal_origen_id",
+                                                    "recibido_en",
+                                                    "sucursal_recepcion_id",
+                                                    "despacho",
+                                                    "descripcion",
+                                                    "datos_visibles",
+                                                    "detectado_en",
+                                                    "dias_retenido",
+                                                    "alerta",
+                                                    "guia",
+                                                    "foto_url",
+                                                    "etiqueta_url"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "en_rojo": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "total",
+                                                "en_rojo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.bultos-sin-guia.store",
+                "summary": "\"Bulto sin gu\u00eda\" (multipart: `foto` obligatoria). Devuelve el c\u00f3digo provisional y su etiqueta",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_recepcion_id": {
+                                        "type": "integer"
+                                    },
+                                    "sucursal_origen_id": {
+                                        "type": "integer"
+                                    },
+                                    "despacho": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "N\u00famero del despacho en que lleg\u00f3 (LOG-10), si se sabe."
+                                    },
+                                    "datos_visibles": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "descripcion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_recepcion_id",
+                                    "sucursal_origen_id",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "recibido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_recepcion_id": {
+                                                    "type": "string"
+                                                },
+                                                "despacho": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_visibles": {
+                                                    "type": "string"
+                                                },
+                                                "detectado_en": {
+                                                    "type": "string"
+                                                },
+                                                "dias_retenido": {
+                                                    "type": "integer"
+                                                },
+                                                "alerta": {
+                                                    "type": "boolean",
+                                                    "description": "Rojo desde 2 d\u00edas retenido."
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "foto_url": {
+                                                    "type": "string"
+                                                },
+                                                "etiqueta_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "origen",
+                                                "sucursal_origen_id",
+                                                "recibido_en",
+                                                "sucursal_recepcion_id",
+                                                "despacho",
+                                                "descripcion",
+                                                "datos_visibles",
+                                                "detectado_en",
+                                                "dias_retenido",
+                                                "alerta",
+                                                "guia",
+                                                "foto_url",
+                                                "etiqueta_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia/{bulto}": {
+            "get": {
+                "operationId": "tenant.log.bultos-sin-guia.show",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "bulto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "recibido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_recepcion_id": {
+                                                    "type": "string"
+                                                },
+                                                "despacho": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_visibles": {
+                                                    "type": "string"
+                                                },
+                                                "detectado_en": {
+                                                    "type": "string"
+                                                },
+                                                "dias_retenido": {
+                                                    "type": "integer"
+                                                },
+                                                "alerta": {
+                                                    "type": "boolean",
+                                                    "description": "Rojo desde 2 d\u00edas retenido."
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "foto_url": {
+                                                    "type": "string"
+                                                },
+                                                "etiqueta_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "origen",
+                                                "sucursal_origen_id",
+                                                "recibido_en",
+                                                "sucursal_recepcion_id",
+                                                "despacho",
+                                                "descripcion",
+                                                "datos_visibles",
+                                                "detectado_en",
+                                                "dias_retenido",
+                                                "alerta",
+                                                "guia",
+                                                "foto_url",
+                                                "etiqueta_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia/{bulto}/foto": {
+            "get": {
+                "operationId": "tenant.log.bultos-sin-guia.foto",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "bulto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia/{bulto}/etiqueta": {
+            "get": {
+                "operationId": "tenant.log.bultos-sin-guia.etiqueta",
+                "summary": "Etiqueta provisional (PDF 10 \u00d7 10)",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "bulto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia/{bulto}/regularizar": {
+            "post": {
+                "operationId": "tenant.log.bultos-sin-guia.regularizar",
+                "summary": "Regularizar con la gu\u00eda registrada por la sucursal de origen (n\u00famero o id): el bulto se libera",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "bulto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "guia": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "guia"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "recibido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_recepcion_id": {
+                                                    "type": "string"
+                                                },
+                                                "despacho": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_visibles": {
+                                                    "type": "string"
+                                                },
+                                                "detectado_en": {
+                                                    "type": "string"
+                                                },
+                                                "dias_retenido": {
+                                                    "type": "integer"
+                                                },
+                                                "alerta": {
+                                                    "type": "boolean",
+                                                    "description": "Rojo desde 2 d\u00edas retenido."
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "foto_url": {
+                                                    "type": "string"
+                                                },
+                                                "etiqueta_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "origen",
+                                                "sucursal_origen_id",
+                                                "recibido_en",
+                                                "sucursal_recepcion_id",
+                                                "despacho",
+                                                "descripcion",
+                                                "datos_visibles",
+                                                "detectado_en",
+                                                "dias_retenido",
+                                                "alerta",
+                                                "guia",
+                                                "foto_url",
+                                                "etiqueta_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/bultos-sin-guia/{bulto}/devolver": {
+            "post": {
+                "operationId": "tenant.log.bultos-sin-guia.devolver",
+                "summary": "Devuelto a origen sin regularizar (con motivo)",
+                "tags": [
+                    "LOG-21 Bultos sin gu\u00eda"
+                ],
+                "parameters": [
+                    {
+                        "name": "bulto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "codigo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "origen": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_origen_id": {
+                                                    "type": "string"
+                                                },
+                                                "recibido_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sucursal_recepcion_id": {
+                                                    "type": "string"
+                                                },
+                                                "despacho": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "descripcion": {
+                                                    "type": "string"
+                                                },
+                                                "datos_visibles": {
+                                                    "type": "string"
+                                                },
+                                                "detectado_en": {
+                                                    "type": "string"
+                                                },
+                                                "dias_retenido": {
+                                                    "type": "integer"
+                                                },
+                                                "alerta": {
+                                                    "type": "boolean",
+                                                    "description": "Rojo desde 2 d\u00edas retenido."
+                                                },
+                                                "guia": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "foto_url": {
+                                                    "type": "string"
+                                                },
+                                                "etiqueta_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "codigo",
+                                                "estado",
+                                                "origen",
+                                                "sucursal_origen_id",
+                                                "recibido_en",
+                                                "sucursal_recepcion_id",
+                                                "despacho",
+                                                "descripcion",
+                                                "datos_visibles",
+                                                "detectado_en",
+                                                "dias_retenido",
+                                                "alerta",
+                                                "guia",
+                                                "foto_url",
+                                                "etiqueta_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

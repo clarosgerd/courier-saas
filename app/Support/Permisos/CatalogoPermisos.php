@@ -64,6 +64,8 @@ class CatalogoPermisos
         'box.embarcar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Embarques internacionales, documentos y aduana.', 'rutas' => ['tenant.box.embarques.*']],
         'box.entregar' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Llegada a Bolivia, cobro y entrega de paquetes.', 'rutas' => ['tenant.box.llegadas.*', 'tenant.box.entregas.*']],
         'box.interior' => ['modulo' => 'BOX', 'descripcion' => 'StageBOX · Envíos al interior con couriers de la red (convenio).', 'rutas' => ['tenant.box.interior.*']],
+        'importacion.manifiestos' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Importar manifiestos en Excel de una sucursal de origen (validar, corregir y crear las guías).', 'rutas' => ['tenant.log.importaciones.*']],
+        'bultos_sin_guia.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Bultos sin guía: retenerlos con etiqueta provisional, regularizarlos con su guía o devolverlos.', 'rutas' => ['tenant.log.bultos-sin-guia.*']],
         'observaciones.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos observados: la bandeja, dividir o reclasificar la guía, sin cambios, retener o devolver.', 'rutas' => ['tenant.log.observaciones.*']],
         'etiquetas.regularizar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Regularización de etiquetas: imprimir y pegar el sticker a las piezas con el número escrito a mano.', 'rutas' => ['tenant.log.etiquetas-manuales.*']],
         'convenio.gestionar' => ['modulo' => 'LOG', 'descripcion' => 'StageLOG · Envíos de otras empresas: convenios de entrega y su bandeja (aceptar o rechazar).', 'rutas' => ['tenant.log.convenios.*']],
@@ -121,8 +123,8 @@ class CatalogoPermisos
 
     /** Permisos con los que nacen los roles de sistema (= los `role:` fijos que había). */
     public const PREDETERMINADOS = [
-        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender', 'observaciones.gestionar'],
-        'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar', 'etiquetas.regularizar', 'observaciones.gestionar'],
+        'operador' => ['torre.ver', 'recojo.asignar', 'cambio_destinatario.gestionar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.crear', 'destinatario.enlace', 'destinatario.cambios', 'excepcion.gestionar', 'mostrador.atender', 'observaciones.gestionar', 'importacion.manifiestos', 'bultos_sin_guia.gestionar'],
+        'despachador' => ['torre.ver', 'red.configurar', 'convenio.gestionar', 'almacen.operar', 'despacho.gestionar', 'ruta.planificar', 'devolucion.gestionar', 'chat.central', 'guia.ver', 'guia.evento', 'destinatario.enlace', 'manifiesto.gestionar', 'excepcion.gestionar', 'etiquetas.regularizar', 'observaciones.gestionar', 'importacion.manifiestos', 'bultos_sin_guia.gestionar'],
         'agente_movil' => ['mostrador.movil', 'mostrador.atender', 'guia.ver', 'dispositivo.registrar', 'etiqueta.contingencia', 'envio.observar'],
         'cajero' => ['guia.ver', 'mostrador.atender', 'caja.gestionar', 'factura.gestionar', 'cuenta_corriente.gestionar', 'liquidacion.gestionar'],
         'mensajero' => ['tareas.ejecutar', 'recojo.aceptar', 'carga.vehiculo', 'entrega.registrar', 'recojo.registrar', 'avisos.ver', 'gps.reportar', 'chat.usar', 'guia.crear', 'guia.evento', 'jornada.km', 'jornada.cerrar', 'dispositivo.registrar', 'etiqueta.contingencia', 'envio.observar'],

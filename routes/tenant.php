@@ -99,6 +99,7 @@ use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
+use App\Http\Controllers\StageLog\BultosSinGuiaController as LogBultosSinGuia;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\ConvenioController as LogConvenio;
 use App\Http\Controllers\StageLog\DescargasController as LogDescargas;
@@ -106,6 +107,7 @@ use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
 use App\Http\Controllers\StageLog\EtiquetasController as LogEtiquetas;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
+use App\Http\Controllers\StageLog\ImportacionesController as LogImportaciones;
 use App\Http\Controllers\StageLog\InterlineaController as LogInterlinea;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
 use App\Http\Controllers\StageLog\MinidespachosController as LogMinidespachos;
@@ -463,6 +465,23 @@ Route::middleware([
             Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
             Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
             Route::post('/contenedores/{contenedor}/desconsolidar', [LogAlmacen::class, 'desconsolidar'])->whereNumber('contenedor')->name('contenedores.desconsolidar');
+            // LOG-20 Importación de manifiestos
+            Route::get('/importaciones', [LogImportaciones::class, 'index'])->name('importaciones.index');
+            Route::get('/importaciones/plantilla', [LogImportaciones::class, 'plantilla'])->name('importaciones.plantilla');
+            Route::post('/importaciones', [LogImportaciones::class, 'store'])->name('importaciones.store');
+            Route::get('/importaciones/{importacion}', [LogImportaciones::class, 'show'])->whereNumber('importacion')->name('importaciones.show');
+            Route::patch('/importaciones/{importacion}/filas/{fila}', [LogImportaciones::class, 'corregir'])->whereNumber(['importacion', 'fila'])->name('importaciones.filas.update');
+            Route::post('/importaciones/{importacion}/validar', [LogImportaciones::class, 'validar'])->whereNumber('importacion')->name('importaciones.validar');
+            Route::post('/importaciones/{importacion}/confirmar', [LogImportaciones::class, 'confirmar'])->whereNumber('importacion')->name('importaciones.confirmar');
+            Route::post('/importaciones/{importacion}/anular', [LogImportaciones::class, 'anular'])->whereNumber('importacion')->name('importaciones.anular');
+            // LOG-21 Bultos sin guía
+            Route::get('/bultos-sin-guia', [LogBultosSinGuia::class, 'index'])->name('bultos-sin-guia.index');
+            Route::post('/bultos-sin-guia', [LogBultosSinGuia::class, 'store'])->name('bultos-sin-guia.store');
+            Route::get('/bultos-sin-guia/{bulto}', [LogBultosSinGuia::class, 'show'])->whereNumber('bulto')->name('bultos-sin-guia.show');
+            Route::get('/bultos-sin-guia/{bulto}/foto', [LogBultosSinGuia::class, 'foto'])->whereNumber('bulto')->name('bultos-sin-guia.foto');
+            Route::get('/bultos-sin-guia/{bulto}/etiqueta', [LogBultosSinGuia::class, 'etiqueta'])->whereNumber('bulto')->name('bultos-sin-guia.etiqueta');
+            Route::post('/bultos-sin-guia/{bulto}/regularizar', [LogBultosSinGuia::class, 'regularizar'])->whereNumber('bulto')->name('bultos-sin-guia.regularizar');
+            Route::post('/bultos-sin-guia/{bulto}/devolver', [LogBultosSinGuia::class, 'devolver'])->whereNumber('bulto')->name('bultos-sin-guia.devolver');
             // LOG-17 Envíos observados y división de guías
             Route::get('/observaciones', [LogObservaciones::class, 'index'])->name('observaciones.index');
             Route::post('/observaciones', [LogObservaciones::class, 'store'])->name('observaciones.store');

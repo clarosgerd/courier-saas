@@ -130,6 +130,7 @@ class Talonarios
             ->leftJoin('comision_agencia as c', fn ($j) => $j->on('c.sucursal_id', '=', 'g.sucursal_origen_id')
                 ->whereRaw('g.created_at::date >= c.vigente_desde')->whereRaw("g.created_at::date <= coalesce(c.vigente_hasta, 'infinity'::date)"))
             ->where('g.created_at', '>=', $desde)->where('g.created_at', '<', $hasta)->where('g.estado', '<>', 'ANU')
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('bulto_sin_guia as b')->whereColumn('b.guia_id', 'g.id'))
             ->groupBy('s.id', 's.abreviatura', 's.name')->orderBy('s.name')
             ->selectRaw('s.id, s.abreviatura, s.name, count(*) as guias, coalesce(sum(g.importe_total), 0) as ventas,
                 round(coalesce(sum(g.importe_total * coalesce(c.porcentaje, 0) / 100 + coalesce(c.monto_por_guia, 0)), 0), 2) as comision')->get();
@@ -148,10 +149,10 @@ class Talonarios
     {
         [$desde, $hasta] = $this->mes($mes);
         $porCanal = DB::table('guia')->where('tipo', 'COURRIER')->where('created_at', '>=', $desde)->where('created_at', '<', $hasta)
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('bulto_sin_guia as b')->whereColumn('b.guia_id', 'guia.id'))
             ->selectRaw('sucursal_origen_id, canal, count(*) n')->groupBy('sucursal_origen_id', 'canal')->get()->groupBy('sucursal_origen_id');
-        $sinGuia = DB::getSchemaBuilder()->hasTable('bulto_sin_guia')
-            ? DB::table('bulto_sin_guia')->where('detectado_en', '>=', $desde)->where('detectado_en', '<', $hasta)->selectRaw('sucursal_origen_id, count(*) n')->groupBy('sucursal_origen_id')->pluck('n', 'sucursal_origen_id')
-            : collect();
+        $sinGuia = DB::table('bulto_sin_guia')->where('detectado_en', '>=', $desde)->where('detectado_en', '<', $hasta)
+            ->selectRaw('sucursal_origen_id, count(*) n')->groupBy('sucursal_origen_id')->pluck('n', 'sucursal_origen_id');
 
         $sucursales = DB::table('branches')->whereNotIn('tipo', ['WAREHOUSE'])->orderBy('name')->get(['id', 'abreviatura', 'name', 'tipo'])
             ->map(function ($s) use ($porCanal, $sinGuia) {
