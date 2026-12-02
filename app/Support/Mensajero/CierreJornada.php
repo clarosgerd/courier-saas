@@ -12,6 +12,7 @@ use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
 use App\Models\User;
 use App\Support\Log\AlmacenLog;
+use App\Support\Log\Minidespachos;
 use App\Support\Log\RecojosLog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -23,8 +24,9 @@ use Illuminate\Validation\ValidationException;
  *
  * 1. Pendientes: piezas que vuelven a la oficina (no entregadas: en ruta o con intento fallido) y las
  *    recogidas hoy.
- * 2. Descarga: se lee cada pieza al dejarla (acta de DESCARGA, "8 de 9"); vuelve al almacén de la
- *    sucursal (ALO / ALD). El operador confirma el acta en StageLOG.
+ * 2. Descarga: el mensajero arma el minidespacho de recolección leyendo cada pieza ("8 de 9"), con
+ *    observaciones por pieza; la oficina lo recibe en la playa de descarga (LOG-19), y recién ahí las
+ *    piezas vuelven al almacén.
  * 3. Efectivo: lo cobrado en efectivo por concepto, lo que entrega (por denominación) y la diferencia;
  *    queda "Esperando confirmación de caja" (arqueo DECLARADO) hasta que el cajero lo confirma.
  * 4. Vehículo: kilometraje final y foto del tablero.
@@ -61,9 +63,10 @@ class CierreJornada
             ->map(fn (Pieza $p) => $p->setAttribute('motivo_vuelta', $p->estado === 'REC' ? 'RECOJO' : 'NO_ENTREGADA'));
     }
 
+    /** El minidespacho de recolección de la jornada. */
     public function acta(Jornada $j): ?object
     {
-        return DB::table('acta_vehiculo')->where('jornada_id', $j->id)->where('tipo', 'DESCARGA')->latest('id')->first();
+        return DB::table('minidespacho')->where('jornada_id', $j->id)->where('tipo', 'RECOLECCION')->where('estado', '<>', 'ANULADO')->first();
     }
 
     public function estado(Jornada $j): array
@@ -71,7 +74,7 @@ class CierreJornada
         $acta = $this->acta($j);
         $leidas = $acta ? $this->leidas($acta) : [];
         $piezas = $this->aDescargar($j);
-        $esperadas = $acta ? (int) $acta->piezas_esperadas : $piezas->count();
+        $esperadas = $piezas->count();
         $efectivo = DB::table('pago')->where('jornada_id', $j->id)->where('estado', 'CONFIRMADO')
             ->groupBy('medio', 'concepto')->selectRaw('medio, concepto, sum(importe) as total')->get();
         $porConcepto = fn ($medio) => $efectivo->where('medio', $medio)->mapWithKeys(fn ($r) => [$r->concepto => round((float) $r->total, 2)])->all();
@@ -87,17 +90,18 @@ class CierreJornada
                     ->where(fn ($q) => $q->whereIn('ruta_id', DB::table('ruta')->where('jornada_id', $j->id)->select('id'))->orWhere('tipo', 'RECOJO'))->count(),
             ],
             /** Paso 2: "8 de 9". */
-            'descarga' => ['acta_id' => $acta?->id, 'esperadas' => $esperadas, 'leidas' => count($leidas), 'texto' => count($leidas)." de {$esperadas}"],
+            'descarga' => ['minidespacho_id' => $acta?->id, 'numero' => $acta ? Minidespachos::codigo($acta) : null, 'estado' => $acta?->estado,
+                'esperadas' => $esperadas, 'leidas' => count($leidas), 'texto' => count($leidas)." de {$esperadas}"],
             /** Paso 3: por concepto (FLETE = envíos cobrados, COD = contra entrega). */
             'efectivo' => ['por_concepto' => $porConcepto('EFECTIVO'), 'total' => $totalEfectivo, 'qr' => $porConcepto('QR'), 'denominaciones' => self::DENOMINACIONES],
         ];
     }
 
     /** @return array{resultado: string, mensaje: string} */
-    public function leer(Jornada $j, User $u, string $codigo): array
+    public function leer(Jornada $j, User $u, string $codigo, ?string $observacion = null): array
     {
         $acta = $this->acta($j) ?? $this->abrirActa($j, $u);
-        if ($acta->estado !== 'ABIERTA') {
+        if ($acta->estado !== 'EN_PREPARACION') {
             throw ValidationException::withMessages(['acta' => 'La descarga ya se cerró.']);
         }
         $codigo = trim($codigo);
@@ -109,12 +113,12 @@ class CierreJornada
             ! $esperada => 'AJENA',
             default => 'OK',
         };
-        DB::transaction(function () use ($j, $u, $acta, $pieza, $codigo, $resultado) {
-            Lectura::create(['tipo' => 'DESCARGA_VEHICULO', 'pieza_id' => $pieza?->id, 'acta_id' => $acta->id, 'ruta_id' => $acta->ruta_id, 'user_id' => $u->id,
+        DB::transaction(function () use ($j, $u, $acta, $pieza, $codigo, $resultado, $observacion) {
+            Lectura::create(['tipo' => 'DESCARGA_VEHICULO', 'pieza_id' => $pieza?->id, 'minidespacho_id' => $acta->id, 'user_id' => $u->id,
                 'codigo_leido' => mb_substr($codigo, 0, 40), 'resultado' => $resultado, 'leido_en' => now()->format('Y-m-d H:i:s'), 'sucursal_id' => $j->sucursal_id]);
             if ($resultado === 'OK') {
-                $this->almacen->evento($pieza, $this->almacen->estadoEnAlmacen($pieza->guia, $j->sucursal_id), $j->sucursal_id, $u, "Descargada del vehículo de {$u->name}");
-                DB::table('acta_vehiculo')->where('id', $acta->id)->update(['piezas_leidas' => count($this->leidas($acta))]);
+                DB::table('minidespacho_item')->insert(['minidespacho_id' => $acta->id, 'pieza_id' => $pieza->id, 'agregado_en' => now()->format('Y-m-d H:i:s'),
+                    'observacion' => $observacion, 'observado_por' => $observacion ? $u->id : null]);
             }
         });
 
@@ -145,7 +149,7 @@ class CierreJornada
             throw ValidationException::withMessages(['importe_entregado' => 'Indicá el efectivo que entregás (o las denominaciones).']);
         }
 
-        return DB::transaction(function () use ($j, $u, $d, $faltantes, $fotoTablero, $acta, $leidas, $sinLeer, $entregado) {
+        return DB::transaction(function () use ($j, $u, $d, $faltantes, $fotoTablero, $acta, $sinLeer, $entregado) {
             $acta ??= $this->abrirActa($j, $u);
             $detalle = [];
             foreach ($sinLeer as $p) {
@@ -153,8 +157,9 @@ class CierreJornada
                 Excepcion::create(['tipo' => 'SIN_LECTURA', 'severidad' => 'ALTA', 'guia_id' => $p->guia_id, 'pieza_id' => $p->id, 'sucursal_id' => $j->sucursal_id,
                     'estado' => 'ABIERTA', 'detectada_en' => now(), 'detalle' => "Pieza {$p->codigo}: no se descargó al cerrar la jornada de {$u->name} ({$faltantes[$p->id]})."]);
             }
-            DB::table('acta_vehiculo')->where('id', $acta->id)->update(['piezas_leidas' => count($leidas), 'faltantes' => $detalle ? json_encode($detalle) : null,
-                'estado' => $detalle ? 'CON_DIFERENCIA' : 'CERRADA', 'confirmado_mensajero_en' => now()->format('Y-m-d H:i:s')]);
+            // El minidespacho de recolección queda listo para que la oficina lo reciba (LOG-19).
+            DB::table('minidespacho')->where('id', $acta->id)->update(['estado' => 'LISTO', 'preparado_por' => $u->id, 'preparado_en' => now()->format('Y-m-d H:i:s'),
+                'observaciones' => $detalle ? 'No descargadas: '.collect($detalle)->map(fn ($x) => "{$x['codigo']} ({$x['motivo']})")->implode(', ') : null]);
 
             // Lo que no se atendió: las entregas salen de la ruta; los recojos vuelven a la bolsa.
             $rutas = DB::table('ruta')->where('jornada_id', $j->id)->pluck('id');
@@ -169,6 +174,7 @@ class CierreJornada
             $arqueo = app(DeclararArqueoAction::class)->handle($j->fresh(), [
                 'importe_entregado' => $entregado, 'denominaciones' => $d['denominaciones'] ?? null, 'observaciones' => $d['observaciones'] ?? null,
             ]);
+            DB::table('minidespacho')->where('id', $acta->id)->update(['arqueo_id' => $arqueo->id]);
 
             return $this->resumen($j->fresh(), $arqueo);
         });
@@ -197,17 +203,17 @@ class CierreJornada
 
     private function abrirActa(Jornada $j, User $u): object
     {
-        $id = DB::table('acta_vehiculo')->insertGetId(['tipo' => 'DESCARGA', 'jornada_id' => $j->id, 'user_id' => $u->id,
-            'ruta_id' => DB::table('ruta')->where('jornada_id', $j->id)->latest('id')->value('id'),
-            'piezas_esperadas' => $this->aDescargar($j)->count(), 'piezas_leidas' => 0, 'estado' => 'ABIERTA', 'created_at' => now()->format('Y-m-d H:i:s')]);
+        $id = DB::table('minidespacho')->insertGetId(['tipo' => 'RECOLECCION', 'sucursal_id' => $j->sucursal_id, 'user_id' => $j->user_id, 'vehiculo_id' => $j->vehiculo_id,
+            'jornada_id' => $j->id, 'ruta_id' => DB::table('ruta')->where('jornada_id', $j->id)->latest('id')->value('id'),
+            'fecha' => $j->fecha?->toDateString() ?? now()->toDateString(), 'created_at' => now()->format('Y-m-d H:i:s')]);
 
-        return DB::table('acta_vehiculo')->find($id);
+        return DB::table('minidespacho')->find($id);
     }
 
     /** @return list<string> */
     private function leidas(object $acta): array
     {
-        return Lectura::where('acta_id', $acta->id)->where('resultado', 'OK')->whereNotNull('pieza_id')->distinct()->pluck('pieza_id')->all();
+        return DB::table('minidespacho_item')->where('minidespacho_id', $acta->id)->pluck('pieza_id')->all();
     }
 
     private function grupos(Collection $piezas, array $leidas): array

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\ActaVehiculo;
 use App\Models\Branch;
 use App\Models\Calificacion;
 use App\Models\Ciudad;
@@ -26,7 +25,7 @@ use Tests\TestCase;
 /**
  * Fase 5 del plan de migración a STAGE-CARGO: operación de campo --
  * `jornada`, `ventana_recojo`+`solicitud_recojo`(+`solicitud_recojo_guia`),
- * `ruta`+`tarea`, `acta_vehiculo`, `intento_entrega`, `calificacion`.
+ * `ruta`+`tarea`, `intento_entrega`, `calificacion`.
  */
 class OperacionCampoDomainTest extends TestCase
 {
@@ -133,7 +132,7 @@ class OperacionCampoDomainTest extends TestCase
         $this->assertTrue($guia->solicitudesRecojo->contains('id', $solicitudId));
     }
 
-    public function test_ciclo_de_tarea_con_ruta_acta_e_intento_de_entrega(): void
+    public function test_ciclo_de_tarea_con_ruta_e_intento_de_entrega(): void
     {
         $tenant = $this->createTenant('test-operacion-tarea');
         tenancy()->initialize($tenant);
@@ -150,8 +149,6 @@ class OperacionCampoDomainTest extends TestCase
         $jornada = Jornada::create(['user_id' => $mensajero->id, 'sucursal_id' => $branch->id, 'fecha' => now()->toDateString(), 'inicio' => now()]);
         $ruta = Ruta::create(['jornada_id' => $jornada->id, 'user_id' => $mensajero->id, 'fecha' => now()->toDateString()]);
         $tarea = Tarea::create(['tipo' => 'ENTREGA', 'guia_id' => $guia->id, 'ruta_id' => $ruta->id, 'orden' => 1, 'user_id' => $mensajero->id, 'punto' => [-63.18, -17.78]]);
-
-        ActaVehiculo::create(['tipo' => 'CARGA', 'jornada_id' => $jornada->id, 'user_id' => $mensajero->id, 'piezas_esperadas' => 1]);
 
         IntentoEntrega::create(['tarea_id' => $tarea->id, 'guia_id' => $guia->id, 'resultado' => 'ENTREGADO', 'receptor_nombre' => 'Juan', 'ocurrido_en' => now()]);
 

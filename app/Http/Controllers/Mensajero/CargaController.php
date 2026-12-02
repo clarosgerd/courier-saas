@@ -12,37 +12,56 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * StageMESSENGER · MSG-05 Carga del vehículo.
+ * StageMESSENGER · MSG-05 Recepción de correspondencia (minidespacho de reparto).
  *
- * `GET /mensajero/carga`: acta de carga de la ruta de hoy (se abre sola) con "12 de 15 piezas
- * cargadas" y pendientes por parada. `POST /mensajero/carga/lecturas`: cada pieza (escáner continuo):
- * OK, AJENA ("No es de tu ruta"), DUPLICADA ("Ya leída") o DESCONOCIDA. `POST /mensajero/carga/salir`:
- * "Salir a ruta"; las que faltan, con motivo (NO_ENCONTRADA, DANADA, MANANA). El operador confirma el
- * acta en StageLOG (`POST /log/actas/{acta}/confirmar`).
+ * `GET /mensajero/carga`: el minidespacho de la ruta de hoy (número, zona, paradas, piezas por tipo,
+ * monto a cobrar, "12 de 15 piezas cargadas" y pendientes por parada). Cómo recibir: teórica
+ * (`recibir-todo`), física (`lecturas`: OK, AJENA "No es de tu minidespacho", DUPLICADA "Ya leída"
+ * o DESCONOCIDA) o aleatoria (`muestra`: se leen solo las elegidas; si falta una, pasa a física).
+ * `POST /mensajero/carga/salir`: "Salir a ruta"; en física, las que faltan con motivo (NO_ENCONTRADA,
+ * DANADA, MANANA). La oficina ve cómo se recibió en LOG-18.
  */
-#[Group('MSG-05 Carga del vehículo', weight: 5)]
+#[Group('MSG-05 Recepción de correspondencia', weight: 5)]
 class CargaController extends Controller
 {
     public function __construct(private CargaVehiculo $carga, private TareasMensajero $tareas) {}
 
     public function show(Request $request): JsonResponse
     {
-        $ruta = $this->ruta($request);
-
-        return response()->json(['data' => $this->carga->estado($ruta, $this->carga->acta($ruta, $request->user()))]);
+        return response()->json(['data' => $this->carga->estado($this->carga->minidespacho($this->ruta($request), $request->user()))]);
     }
 
+    /** Teórica: "Recibir todo" (carga sin leer). */
+    public function recibirTodo(Request $request): JsonResponse
+    {
+        $m = $this->carga->minidespacho($this->ruta($request), $request->user());
+        $this->carga->recibirTodo($m, $request->user());
+
+        return response()->json(['data' => $this->estado($request)]);
+    }
+
+    /** Aleatoria: elige al azar las piezas que hay que leer (por defecto el 20 %). */
+    public function muestra(Request $request): JsonResponse
+    {
+        $d = $request->validate(['porcentaje' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $m = $this->carga->minidespacho($this->ruta($request), $request->user());
+        $n = $this->carga->muestra($m, (int) ($d['porcentaje'] ?? CargaVehiculo::MUESTRA_PCT));
+        $estado = $this->estado($request);
+
+        return response()->json(['data' => ['mensaje' => "Lee {$n} de {$estado['esperadas']} elegidas al azar"] + $estado]);
+    }
+
+    /** Física (o la muestra de la aleatoria): una pieza leída. */
     public function leer(Request $request): JsonResponse
     {
         $d = $request->validate(['codigo' => ['required', 'string', 'max:40']]);
-        $ruta = $this->ruta($request);
-        $acta = $this->carga->acta($ruta, $request->user());
-        $r = $this->carga->leer($ruta, $acta, $request->user(), $d['codigo']);
+        $m = $this->carga->minidespacho($this->ruta($request), $request->user());
+        $r = $this->carga->leer($m, $request->user(), $d['codigo']);
 
-        return response()->json(['data' => $r + $this->carga->estado($ruta, $this->carga->acta($ruta, $request->user()))]);
+        return response()->json(['data' => $r + $this->estado($request)]);
     }
 
-    /** "Salir a ruta": `faltantes` = [{pieza_id, motivo}] por cada pieza no cargada. */
+    /** "Salir a ruta": `faltantes` = [{pieza_id, motivo}] por cada pieza no leída en una recepción física. */
     public function salir(Request $request): JsonResponse
     {
         $d = $request->validate([
@@ -50,10 +69,14 @@ class CargaController extends Controller
             'faltantes.*.motivo' => ['required', Rule::in(array_keys(CargaVehiculo::MOTIVOS))],
         ]);
         $ruta = $this->ruta($request);
-        $acta = $this->carga->acta($ruta, $request->user());
-        $this->carga->salir($ruta, $acta, $request->user(), collect($d['faltantes'] ?? [])->pluck('motivo', 'pieza_id')->all());
+        $this->carga->salir($ruta, $this->carga->minidespacho($ruta, $request->user()), $request->user(), collect($d['faltantes'] ?? [])->pluck('motivo', 'pieza_id')->all());
 
-        return response()->json(['data' => $this->carga->estado($ruta, $this->carga->acta($ruta, $request->user()))]);
+        return response()->json(['data' => $this->estado($request)]);
+    }
+
+    private function estado(Request $request): array
+    {
+        return $this->carga->estado($this->carga->minidespacho($this->ruta($request), $request->user()));
     }
 
     private function ruta(Request $request)

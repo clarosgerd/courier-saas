@@ -96,16 +96,17 @@ use App\Http\Controllers\StageCli\PerfilController as CliPerfil;
 use App\Http\Controllers\StageCli\ReclamosController as CliReclamos;
 use App\Http\Controllers\StageCli\RecojosController as CliRecojos;
 use App\Http\Controllers\StageCli\ServiciosController as CliServicios;
-use App\Http\Controllers\StageLog\ActasController as LogActas;
 use App\Http\Controllers\StageLog\AlmacenController as LogAlmacen;
 use App\Http\Controllers\StageLog\ChatController as LogChat;
 use App\Http\Controllers\StageLog\ConvenioController as LogConvenio;
+use App\Http\Controllers\StageLog\DescargasController as LogDescargas;
 use App\Http\Controllers\StageLog\DespachosController as LogDespachos;
 use App\Http\Controllers\StageLog\DevolucionesController as LogDevoluciones;
 use App\Http\Controllers\StageLog\EtiquetasController as LogEtiquetas;
 use App\Http\Controllers\StageLog\GuiasController as LogGuias;
 use App\Http\Controllers\StageLog\InterlineaController as LogInterlinea;
 use App\Http\Controllers\StageLog\InventariosController as LogInventarios;
+use App\Http\Controllers\StageLog\MinidespachosController as LogMinidespachos;
 use App\Http\Controllers\StageLog\ReclamosController as LogReclamos;
 use App\Http\Controllers\StageLog\RecojosController as LogRecojos;
 use App\Http\Controllers\StageLog\RedController as LogRed;
@@ -270,6 +271,8 @@ Route::middleware([
             Route::get('/carga', [MsgCarga::class, 'show'])->name('carga.show');
             Route::post('/carga/lecturas', [MsgCarga::class, 'leer'])->middleware('idempotent')->name('carga.lecturas');
             Route::post('/carga/salir', [MsgCarga::class, 'salir'])->middleware('idempotent')->name('carga.salir');
+            Route::post('/carga/recibir-todo', [MsgCarga::class, 'recibirTodo'])->middleware('idempotent')->name('carga.recibir-todo');
+            Route::post('/carga/muestra', [MsgCarga::class, 'muestra'])->middleware('idempotent')->name('carga.muestra');
             // MSG-08/09 Entrega y prueba, MSG-10 Cobro, MSG-11 Entrega fallida
             Route::get('/motivos', [MsgEntrega::class, 'motivos'])->name('entrega.motivos');
             Route::post('/tareas/{tarea}/entrega', [MsgEntrega::class, 'entregar'])->whereNumber('tarea')->middleware('idempotent')->name('entrega.entregar');
@@ -445,9 +448,22 @@ Route::middleware([
             Route::post('/contenedores/{contenedor}/cerrar', [LogAlmacen::class, 'cerrar'])->whereNumber('contenedor')->name('contenedores.cerrar');
             Route::get('/contenedores/{contenedor}/etiqueta', [LogAlmacen::class, 'etiqueta'])->whereNumber('contenedor')->name('contenedores.etiqueta');
             Route::post('/contenedores/{contenedor}/desconsolidar', [LogAlmacen::class, 'desconsolidar'])->whereNumber('contenedor')->name('contenedores.desconsolidar');
-            // Actas de carga y descarga de los mensajeros (MSG-05, MSG-16)
-            Route::get('/actas', [LogActas::class, 'index'])->name('actas.index');
-            Route::post('/actas/{acta}/confirmar', [LogActas::class, 'confirmar'])->whereNumber('acta')->name('actas.confirmar');
+            // LOG-18 Armado de minidespachos de reparto
+            Route::get('/minidespachos', [LogMinidespachos::class, 'index'])->name('minidespachos.index');
+            Route::post('/minidespachos', [LogMinidespachos::class, 'store'])->name('minidespachos.store');
+            Route::get('/minidespachos/{minidespacho}', [LogMinidespachos::class, 'show'])->whereNumber('minidespacho')->name('minidespachos.show');
+            Route::post('/minidespachos/{minidespacho}/lecturas', [LogMinidespachos::class, 'leer'])->whereNumber('minidespacho')->name('minidespachos.lecturas');
+            Route::post('/minidespachos/{minidespacho}/quitar', [LogMinidespachos::class, 'quitar'])->whereNumber('minidespacho')->name('minidespachos.quitar');
+            Route::post('/minidespachos/{minidespacho}/listo', [LogMinidespachos::class, 'listo'])->whereNumber('minidespacho')->name('minidespachos.listo');
+            Route::get('/minidespachos/{minidespacho}/pdf', [LogMinidespachos::class, 'pdf'])->whereNumber('minidespacho')->name('minidespachos.pdf');
+            // LOG-19 Recepción de mensajeros (playa de descarga)
+            Route::get('/descargas', [LogDescargas::class, 'index'])->name('descargas.index');
+            Route::get('/descargas/{minidespacho}', [LogDescargas::class, 'show'])->whereNumber('minidespacho')->name('descargas.show');
+            Route::post('/descargas/{minidespacho}/recibir-todo', [LogDescargas::class, 'recibirTodo'])->whereNumber('minidespacho')->name('descargas.recibir-todo');
+            Route::post('/descargas/{minidespacho}/lecturas', [LogDescargas::class, 'leer'])->whereNumber('minidespacho')->name('descargas.lecturas');
+            Route::get('/descargas/{minidespacho}/buscar', [LogDescargas::class, 'buscar'])->whereNumber('minidespacho')->name('descargas.buscar');
+            Route::post('/descargas/{minidespacho}/observar', [LogDescargas::class, 'observar'])->whereNumber('minidespacho')->name('descargas.observar');
+            Route::post('/descargas/{minidespacho}/cerrar', [LogDescargas::class, 'cerrar'])->whereNumber('minidespacho')->name('descargas.cerrar');
             // LOG-09 Despachos y manifiestos, LOG-10 Recepción
             Route::get('/despachos', [LogDespachos::class, 'index'])->name('despachos.index');
             Route::post('/despachos', [LogDespachos::class, 'store'])->name('despachos.store');

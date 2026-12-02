@@ -98,7 +98,8 @@ class CierreTest extends StageAdminTestCase
         $leer($f['p2'])->assertJsonPath('data.resultado', 'DUPLICADA');
         $leer($f['p1'])->assertJsonPath('data.resultado', 'AJENA');
         $leer($f['p4'])->assertJsonPath('data.resultado', 'OK')->assertJsonPath('data.descarga.texto', '2 de 3');
-        $this->tenant->run(fn () => $this->assertSame(['ALO', 'ALO'], [Pieza::where('codigo', $f['p2'])->value('estado'), Pieza::where('codigo', $f['p4'])->value('estado')]));
+        // Quedan en el minidespacho de recolección: vuelven al almacén cuando la oficina lo recibe (LOG-19).
+        $this->tenant->run(fn () => $this->assertSame(['NEN', 'REC'], [Pieza::where('codigo', $f['p2'])->value('estado'), Pieza::where('codigo', $f['p4'])->value('estado')]));
         tenancy()->end();
 
         // Cerrar: lo no leído pide motivo; km no menor al inicial; el efectivo hace falta.
@@ -114,7 +115,9 @@ class CierreTest extends StageAdminTestCase
             $this->assertSame('CERRADA', Jornada::find($f['j'])->estado);
             $this->assertSame('NO_VISITADA', Tarea::where('guia_id', $f['g3'])->value('observaciones'));
             $this->assertSame('PUBLICADA', SolicitudRecojo::find($f['sol'])->estado);
-            $this->assertSame('CON_DIFERENCIA', DB::table('acta_vehiculo')->where('tipo', 'DESCARGA')->value('estado'));
+            $md = DB::table('minidespacho')->where('tipo', 'RECOLECCION')->first();
+            $this->assertSame(['LISTO', 2], [$md->estado, DB::table('minidespacho_item')->where('minidespacho_id', $md->id)->count()]);
+            $this->assertNotNull($md->arqueo_id);
             $this->assertSame(1, Excepcion::where('pieza_id', $f['p3id'])->count());
         });
         tenancy()->end();

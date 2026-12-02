@@ -40,9 +40,4 @@ class Ruta extends Model
     {
         return $this->hasMany(Tarea::class)->orderBy('orden');
     }
-
-    public function actas(): HasMany
-    {
-        return $this->hasMany(ActaVehiculo::class);
-    }
 }

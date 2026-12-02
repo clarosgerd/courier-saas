@@ -34,9 +34,9 @@ class CierreController extends Controller
     /** Paso 2: una pieza dejada en la oficina (OK, DUPLICADA, AJENA o DESCONOCIDA). */
     public function descarga(Request $request): JsonResponse
     {
-        $d = $request->validate(['codigo' => ['required', 'string', 'max:40']]);
+        $d = $request->validate(['codigo' => ['required', 'string', 'max:40'], 'observacion' => ['nullable', 'string', 'max:500']]);
         $j = $this->cierre->jornada($request->user());
-        $r = $this->cierre->leer($j, $request->user(), $d['codigo']);
+        $r = $this->cierre->leer($j, $request->user(), $d['codigo'], $d['observacion'] ?? null);
 
         return response()->json(['data' => $r + $this->cierre->estado($j)]);
     }

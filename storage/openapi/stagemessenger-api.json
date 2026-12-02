@@ -25,7 +25,7 @@
             "name": "MSG-04 Bolsa de recojos"
         },
         {
-            "name": "MSG-05 Carga del veh\u00edculo"
+            "name": "MSG-05 Recepci\u00f3n de correspondencia"
         },
         {
             "name": "MSG-08/11 Entrega, cobro y entrega fallida"
@@ -2315,7 +2315,7 @@
             "get": {
                 "operationId": "tenant.mensajero.carga.show",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "responses": {
                     "200": {
@@ -2328,35 +2328,68 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "acta_id": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
                                                     "type": "string"
                                                 },
                                                 "estado": {
                                                     "type": "string"
                                                 },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
                                                 "esperadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "cargadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "texto": {
                                                     "type": "string"
                                                 },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
                                                 "pendientes": {
                                                     "type": "string",
-                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
                                                 },
                                                 "puede_salir": {
                                                     "type": "boolean"
                                                 },
-                                                "confirmado_mensajero_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "confirmado_operador_en": {
+                                                "salio_en": {
                                                     "type": [
                                                         "string",
                                                         "null"
@@ -2364,15 +2397,21 @@
                                                 }
                                             },
                                             "required": [
-                                                "acta_id",
+                                                "minidespacho_id",
+                                                "numero",
                                                 "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
                                                 "esperadas",
                                                 "cargadas",
                                                 "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
                                                 "pendientes",
                                                 "puede_salir",
-                                                "confirmado_mensajero_en",
-                                                "confirmado_operador_en"
+                                                "salio_en"
                                             ]
                                         }
                                     },
@@ -2392,8 +2431,9 @@
         "/mensajero/carga/lecturas": {
             "post": {
                 "operationId": "tenant.mensajero.carga.lecturas",
+                "summary": "F\u00edsica (o la muestra de la aleatoria): una pieza le\u00edda",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "requestBody": {
                     "required": true,
@@ -2446,9 +2486,9 @@
         "/mensajero/carga/salir": {
             "post": {
                 "operationId": "tenant.mensajero.carga.salir",
-                "summary": "\"Salir a ruta\": `faltantes` = [{pieza_id, motivo}] por cada pieza no cargada",
+                "summary": "\"Salir a ruta\": `faltantes` = [{pieza_id, motivo}] por cada pieza no le\u00edda en una recepci\u00f3n f\u00edsica",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "requestBody": {
                     "content": {
@@ -2496,35 +2536,68 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "acta_id": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
                                                     "type": "string"
                                                 },
                                                 "estado": {
                                                     "type": "string"
                                                 },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
                                                 "esperadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "cargadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "texto": {
                                                     "type": "string"
                                                 },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
                                                 "pendientes": {
                                                     "type": "string",
-                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
                                                 },
                                                 "puede_salir": {
                                                     "type": "boolean"
                                                 },
-                                                "confirmado_mensajero_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "confirmado_operador_en": {
+                                                "salio_en": {
                                                     "type": [
                                                         "string",
                                                         "null"
@@ -2532,16 +2605,195 @@
                                                 }
                                             },
                                             "required": [
-                                                "acta_id",
+                                                "minidespacho_id",
+                                                "numero",
                                                 "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
                                                 "esperadas",
                                                 "cargadas",
                                                 "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
                                                 "pendientes",
                                                 "puede_salir",
-                                                "confirmado_mensajero_en",
-                                                "confirmado_operador_en"
+                                                "salio_en"
                                             ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/recibir-todo": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.recibir-todo",
+                "summary": "Te\u00f3rica: \"Recibir todo\" (carga sin leer)",
+                "tags": [
+                    "MSG-05 Recepci\u00f3n de correspondencia"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "cargadas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
+                                                "pendientes": {
+                                                    "type": "string",
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
+                                                },
+                                                "puede_salir": {
+                                                    "type": "boolean"
+                                                },
+                                                "salio_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "minidespacho_id",
+                                                "numero",
+                                                "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
+                                                "esperadas",
+                                                "cargadas",
+                                                "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
+                                                "pendientes",
+                                                "puede_salir",
+                                                "salio_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/muestra": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.muestra",
+                "summary": "Aleatoria: elige al azar las piezas que hay que leer (por defecto el 20 %)",
+                "tags": [
+                    "MSG-05 Recepci\u00f3n de correspondencia"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "porcentaje": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 100
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
@@ -3925,22 +4177,27 @@
                                                     "type": "object",
                                                     "description": "Paso 2: \"8 de 9\".",
                                                     "properties": {
-                                                        "acta_id": {
+                                                        "minidespacho_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "numero": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "estado": {
                                                             "type": [
                                                                 "string",
                                                                 "null"
                                                             ]
                                                         },
                                                         "esperadas": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "integer"
-                                                                },
-                                                                {
-                                                                    "type": "integer",
-                                                                    "minimum": 0
-                                                                }
-                                                            ]
+                                                            "type": "integer",
+                                                            "minimum": 0
                                                         },
                                                         "leidas": {
                                                             "type": "integer"
@@ -3950,7 +4207,9 @@
                                                         }
                                                     },
                                                     "required": [
-                                                        "acta_id",
+                                                        "minidespacho_id",
+                                                        "numero",
+                                                        "estado",
                                                         "esperadas",
                                                         "leidas",
                                                         "texto"
@@ -4053,6 +4312,13 @@
                                     "codigo": {
                                         "type": "string",
                                         "maxLength": 40
+                                    },
+                                    "observacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
                                     }
                                 },
                                 "required": [

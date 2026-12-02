@@ -87,7 +87,7 @@
             "name": "CLI-04 Cotizador"
         },
         {
-            "name": "MSG-05 Carga del veh\u00edculo"
+            "name": "MSG-05 Recepci\u00f3n de correspondencia"
         },
         {
             "name": "AIR-05 Armado de ULD"
@@ -219,10 +219,16 @@
             "name": "ADM-17 Reportes"
         },
         {
+            "name": "LOG-18 Minidespachos de reparto"
+        },
+        {
             "name": "CLI-18 Perfil"
         },
         {
             "name": "ADM-18 Numeraci\u00f3n"
+        },
+        {
+            "name": "LOG-19 Recepci\u00f3n de mensajeros"
         },
         {
             "name": "CLI-19 Alta de servicio"
@@ -20494,7 +20500,7 @@
                                                                         "StageLOG \u00b7 Torre de control: operaci\u00f3n del d\u00eda, mapa de mensajeros y salidas troncales.",
                                                                         "StageLOG \u00b7 Recojos: bolsa, asignar a mensajeros (manual o autom\u00e1tica), reprogramar, cancelar y aprobar horarios especiales.",
                                                                         "StageLOG \u00b7 Red de hubs y tramos: transportistas, itinerarios (tramos), mapa y simulador de ruta.",
-                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, e inventarios.",
+                                                                        "StageLOG \u00b7 Almac\u00e9n: lecturas (llegada, ubicar, salida), consolidaci\u00f3n en sacas y contenedores, inventarios y minidespachos (armado del reparto y recepci\u00f3n de los mensajeros).",
                                                                         "StageLOG \u00b7 Despachos y manifiestos (armar, emitir, salida, transbordo) y recepci\u00f3n de despachos (te\u00f3rica y f\u00edsica).",
                                                                         "StageLOG \u00b7 Rutas de entrega: planificar, optimizar, mover paradas, bloquear y publicar.",
                                                                         "StageLOG \u00b7 Devoluciones y custodia: iniciar devoluciones, pasar a custodia, extender plazos, registrar retiros y cerrar vencidas.",
@@ -30044,7 +30050,7 @@
             "get": {
                 "operationId": "tenant.mensajero.carga.show",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "responses": {
                     "200": {
@@ -30057,35 +30063,68 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "acta_id": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
                                                     "type": "string"
                                                 },
                                                 "estado": {
                                                     "type": "string"
                                                 },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
                                                 "esperadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "cargadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "texto": {
                                                     "type": "string"
                                                 },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
                                                 "pendientes": {
                                                     "type": "string",
-                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
                                                 },
                                                 "puede_salir": {
                                                     "type": "boolean"
                                                 },
-                                                "confirmado_mensajero_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "confirmado_operador_en": {
+                                                "salio_en": {
                                                     "type": [
                                                         "string",
                                                         "null"
@@ -30093,15 +30132,21 @@
                                                 }
                                             },
                                             "required": [
-                                                "acta_id",
+                                                "minidespacho_id",
+                                                "numero",
                                                 "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
                                                 "esperadas",
                                                 "cargadas",
                                                 "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
                                                 "pendientes",
                                                 "puede_salir",
-                                                "confirmado_mensajero_en",
-                                                "confirmado_operador_en"
+                                                "salio_en"
                                             ]
                                         }
                                     },
@@ -30121,8 +30166,9 @@
         "/mensajero/carga/lecturas": {
             "post": {
                 "operationId": "tenant.mensajero.carga.lecturas",
+                "summary": "F\u00edsica (o la muestra de la aleatoria): una pieza le\u00edda",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "requestBody": {
                     "required": true,
@@ -30175,9 +30221,9 @@
         "/mensajero/carga/salir": {
             "post": {
                 "operationId": "tenant.mensajero.carga.salir",
-                "summary": "\"Salir a ruta\": `faltantes` = [{pieza_id, motivo}] por cada pieza no cargada",
+                "summary": "\"Salir a ruta\": `faltantes` = [{pieza_id, motivo}] por cada pieza no le\u00edda en una recepci\u00f3n f\u00edsica",
                 "tags": [
-                    "MSG-05 Carga del veh\u00edculo"
+                    "MSG-05 Recepci\u00f3n de correspondencia"
                 ],
                 "requestBody": {
                     "content": {
@@ -30225,35 +30271,68 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "acta_id": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
                                                     "type": "string"
                                                 },
                                                 "estado": {
                                                     "type": "string"
                                                 },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
                                                 "esperadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "cargadas": {
-                                                    "type": "integer"
+                                                    "type": "integer",
+                                                    "minimum": 0
                                                 },
                                                 "texto": {
                                                     "type": "string"
                                                 },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
                                                 "pendientes": {
                                                     "type": "string",
-                                                    "description": "Pendientes agrupadas por parada (orden de la ruta)."
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
                                                 },
                                                 "puede_salir": {
                                                     "type": "boolean"
                                                 },
-                                                "confirmado_mensajero_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "confirmado_operador_en": {
+                                                "salio_en": {
                                                     "type": [
                                                         "string",
                                                         "null"
@@ -30261,16 +30340,195 @@
                                                 }
                                             },
                                             "required": [
-                                                "acta_id",
+                                                "minidespacho_id",
+                                                "numero",
                                                 "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
                                                 "esperadas",
                                                 "cargadas",
                                                 "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
                                                 "pendientes",
                                                 "puede_salir",
-                                                "confirmado_mensajero_en",
-                                                "confirmado_operador_en"
+                                                "salio_en"
                                             ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/recibir-todo": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.recibir-todo",
+                "summary": "Te\u00f3rica: \"Recibir todo\" (carga sin leer)",
+                "tags": [
+                    "MSG-05 Recepci\u00f3n de correspondencia"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "minidespacho_id": {
+                                                    "type": "string"
+                                                },
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "modo": {
+                                                    "type": "string"
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "esperadas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "cargadas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "texto": {
+                                                    "type": "string"
+                                                },
+                                                "por_tipo": {
+                                                    "type": "string",
+                                                    "description": "Piezas por tipo de env\u00edo (sobres, cajas a\u00e9reas, cajas terrestres)."
+                                                },
+                                                "monto_a_cobrar": {
+                                                    "type": "number"
+                                                },
+                                                "muestra": {
+                                                    "type": "array",
+                                                    "description": "Aleatoria: las piezas de la muestra que hay que leer.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "leida"
+                                                        ]
+                                                    }
+                                                },
+                                                "pendientes": {
+                                                    "type": "string",
+                                                    "description": "Pendientes de leer, agrupadas por parada (orden de la ruta)."
+                                                },
+                                                "puede_salir": {
+                                                    "type": "boolean"
+                                                },
+                                                "salio_en": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "minidespacho_id",
+                                                "numero",
+                                                "estado",
+                                                "modo",
+                                                "zona",
+                                                "paradas",
+                                                "esperadas",
+                                                "cargadas",
+                                                "texto",
+                                                "por_tipo",
+                                                "monto_a_cobrar",
+                                                "muestra",
+                                                "pendientes",
+                                                "puede_salir",
+                                                "salio_en"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mensajero/carga/muestra": {
+            "post": {
+                "operationId": "tenant.mensajero.carga.muestra",
+                "summary": "Aleatoria: elige al azar las piezas que hay que leer (por defecto el 20 %)",
+                "tags": [
+                    "MSG-05 Recepci\u00f3n de correspondencia"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "porcentaje": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 100
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
@@ -38017,229 +38275,6 @@
                                 }
                             }
                         }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/log/actas": {
-            "get": {
-                "operationId": "tenant.log.actas.index",
-                "tags": [
-                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
-                ],
-                "parameters": [
-                    {
-                        "name": "sucursal_id",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "tipo",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "CARGA",
-                                "DESCARGA"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "fecha",
-                        "in": "query",
-                        "description": "Y-m-d (La Paz). Default hoy.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "string"
-                                                    },
-                                                    "tipo": {
-                                                        "type": "string"
-                                                    },
-                                                    "estado": {
-                                                        "type": "string"
-                                                    },
-                                                    "mensajero": {
-                                                        "type": "string"
-                                                    },
-                                                    "ruta_id": {
-                                                        "type": "string"
-                                                    },
-                                                    "esperadas": {
-                                                        "type": "integer"
-                                                    },
-                                                    "leidas": {
-                                                        "type": "integer"
-                                                    },
-                                                    "texto": {
-                                                        "type": "string"
-                                                    },
-                                                    "faltantes": {},
-                                                    "confirmado_mensajero_en": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "confirmado_operador_en": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "operador": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "tipo",
-                                                    "estado",
-                                                    "mensajero",
-                                                    "ruta_id",
-                                                    "esperadas",
-                                                    "leidas",
-                                                    "texto",
-                                                    "faltantes",
-                                                    "confirmado_mensajero_en",
-                                                    "confirmado_operador_en",
-                                                    "operador"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/log/actas/{acta}/confirmar": {
-            "post": {
-                "operationId": "tenant.log.actas.confirmar",
-                "summary": "El operador confirma el acta (recibi\u00f3 o entreg\u00f3 las piezas que dice el mensajero)",
-                "tags": [
-                    "LOG-06/08 Almac\u00e9n y consolidaci\u00f3n"
-                ],
-                "parameters": [
-                    {
-                        "name": "acta",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {
-                                                    "type": "string"
-                                                },
-                                                "tipo": {
-                                                    "type": "string"
-                                                },
-                                                "estado": {
-                                                    "type": "string"
-                                                },
-                                                "mensajero": {
-                                                    "type": "string"
-                                                },
-                                                "ruta_id": {
-                                                    "type": "string"
-                                                },
-                                                "esperadas": {
-                                                    "type": "integer"
-                                                },
-                                                "leidas": {
-                                                    "type": "integer"
-                                                },
-                                                "texto": {
-                                                    "type": "string"
-                                                },
-                                                "faltantes": {},
-                                                "confirmado_mensajero_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "confirmado_operador_en": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "operador": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id",
-                                                "tipo",
-                                                "estado",
-                                                "mensajero",
-                                                "ruta_id",
-                                                "esperadas",
-                                                "leidas",
-                                                "texto",
-                                                "faltantes",
-                                                "confirmado_mensajero_en",
-                                                "confirmado_operador_en",
-                                                "operador"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -79075,22 +79110,27 @@
                                                     "type": "object",
                                                     "description": "Paso 2: \"8 de 9\".",
                                                     "properties": {
-                                                        "acta_id": {
+                                                        "minidespacho_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "numero": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "estado": {
                                                             "type": [
                                                                 "string",
                                                                 "null"
                                                             ]
                                                         },
                                                         "esperadas": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "integer"
-                                                                },
-                                                                {
-                                                                    "type": "integer",
-                                                                    "minimum": 0
-                                                                }
-                                                            ]
+                                                            "type": "integer",
+                                                            "minimum": 0
                                                         },
                                                         "leidas": {
                                                             "type": "integer"
@@ -79100,7 +79140,9 @@
                                                         }
                                                     },
                                                     "required": [
-                                                        "acta_id",
+                                                        "minidespacho_id",
+                                                        "numero",
+                                                        "estado",
                                                         "esperadas",
                                                         "leidas",
                                                         "texto"
@@ -79203,6 +79245,13 @@
                                     "codigo": {
                                         "type": "string",
                                         "maxLength": 40
+                                    },
+                                    "observacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
                                     }
                                 },
                                 "required": [
@@ -85610,6 +85659,606 @@
                 }
             }
         },
+        "/log/minidespachos": {
+            "get": {
+                "operationId": "tenant.log.minidespachos.index",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "Y-m-d. Default ma\u00f1ana.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "ruta_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "mensajero": {},
+                                                    "publicada": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "minidespacho": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "numero": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "codigo": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "tipo": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "fecha": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "estado": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "mensajero": {},
+                                                            "ruta_id": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "vehiculo": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "zona": {},
+                                                            "paradas": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "integer",
+                                                                        "minimum": 0
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "piezas": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "integer",
+                                                                        "minimum": 0
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "peso_kg": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "number"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "volumen_m3": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "number"
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "ocupacion": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                                        "properties": {
+                                                                            "peso": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "volumen": {
+                                                                                "type": "number"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "peso",
+                                                                            "volumen"
+                                                                        ]
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "recepcion": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "modo": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "recibido_en": {
+                                                                                "type": [
+                                                                                    "string",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "recibido_por": {},
+                                                                            "leidas": {
+                                                                                "type": "integer",
+                                                                                "minimum": 0
+                                                                            },
+                                                                            "faltantes": {
+                                                                                "type": "integer",
+                                                                                "minimum": 0
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "modo",
+                                                                            "recibido_en",
+                                                                            "recibido_por",
+                                                                            "leidas",
+                                                                            "faltantes"
+                                                                        ]
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            },
+                                                            "preparado_en": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    {}
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "numero",
+                                                            "codigo",
+                                                            "tipo",
+                                                            "fecha",
+                                                            "estado",
+                                                            "mensajero",
+                                                            "ruta_id",
+                                                            "vehiculo",
+                                                            "zona",
+                                                            "paradas",
+                                                            "piezas",
+                                                            "peso_kg",
+                                                            "volumen_m3",
+                                                            "ocupacion",
+                                                            "recepcion",
+                                                            "preparado_en"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    },
+                                                    "paradas": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    },
+                                                    "piezas_ruta": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "required": [
+                                                    "ruta_id",
+                                                    "mensajero",
+                                                    "publicada",
+                                                    "minidespacho",
+                                                    "paradas",
+                                                    "piezas_ruta"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fecha": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "fecha"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.log.minidespachos.store",
+                "summary": "Abre (o devuelve) el minidespacho de reparto de una ruta",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ruta_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "ruta_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/minidespachos/{minidespacho}": {
+            "get": {
+                "operationId": "tenant.log.minidespachos.show",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/minidespachos/{minidespacho}/lecturas": {
+            "post": {
+                "operationId": "tenant.log.minidespachos.lecturas",
+                "summary": "Una pieza le\u00edda al armar (OK, AJENA, DUPLICADA o DESCONOCIDA)",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/minidespachos/{minidespacho}/quitar": {
+            "post": {
+                "operationId": "tenant.log.minidespachos.quitar",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": [
+                                    "pieza_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/minidespachos/{minidespacho}/listo": {
+            "post": {
+                "operationId": "tenant.log.minidespachos.listo",
+                "summary": "\"Marcar listo\"",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/minidespachos/{minidespacho}/pdf": {
+            "get": {
+                "operationId": "tenant.log.minidespachos.pdf",
+                "summary": "\"Imprimir minidespacho\" (carta): cabecera, paradas con sus piezas y cobros, totales y firmas",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/almacenes": {
             "get": {
                 "operationId": "tenant.admin.almacenes.arbol",
@@ -85881,7 +86530,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_555",
+                "operationId": "stageAdmin.almacen.guardarZona_569",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -86006,7 +86655,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_556",
+                "operationId": "stageAdmin.almacen.guardarZona_570",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -87768,6 +88417,1622 @@
                                                 "id",
                                                 "estado"
                                             ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas": {
+            "get": {
+                "operationId": "tenant.log.descargas.index",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "sucursal_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "description": "Y-m-d de los ya recibidos. Default hoy.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "numero": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "codigo": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "tipo": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "fecha": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "estado": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "mensajero": {},
+                                                    "ruta_id": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "vehiculo": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "zona": {},
+                                                    "paradas": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "piezas": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "peso_kg": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "number"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "volumen_m3": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "number"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "ocupacion": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                                "properties": {
+                                                                    "peso": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "volumen": {
+                                                                        "type": "number"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "peso",
+                                                                    "volumen"
+                                                                ]
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "recepcion": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "modo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "recibido_en": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "recibido_por": {},
+                                                                    "leidas": {
+                                                                        "type": "integer",
+                                                                        "minimum": 0
+                                                                    },
+                                                                    "faltantes": {
+                                                                        "type": "integer",
+                                                                        "minimum": 0
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "modo",
+                                                                    "recibido_en",
+                                                                    "recibido_por",
+                                                                    "leidas",
+                                                                    "faltantes"
+                                                                ]
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "preparado_en": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            {}
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "numero",
+                                                    "codigo",
+                                                    "tipo",
+                                                    "fecha",
+                                                    "estado",
+                                                    "mensajero",
+                                                    "ruta_id",
+                                                    "vehiculo",
+                                                    "zona",
+                                                    "paradas",
+                                                    "piezas",
+                                                    "peso_kg",
+                                                    "volumen_m3",
+                                                    "ocupacion",
+                                                    "recepcion",
+                                                    "preparado_en"
+                                                ],
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}": {
+            "get": {
+                "operationId": "tenant.log.descargas.show",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "numero": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "codigo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "fecha": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "mensajero": {},
+                                                "ruta_id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "vehiculo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "peso_kg": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "volumen_m3": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "ocupacion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                            "properties": {
+                                                                "peso": {
+                                                                    "type": "number"
+                                                                },
+                                                                "volumen": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "peso",
+                                                                "volumen"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "recepcion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "recibido_en": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "recibido_por": {},
+                                                                "leidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltantes": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modo",
+                                                                "recibido_en",
+                                                                "recibido_por",
+                                                                "leidas",
+                                                                "faltantes"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "preparado_en": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "en_muestra": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo": {
+                                                                "type": "string"
+                                                            },
+                                                            "observacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza_id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "tipo_envio",
+                                                            "estado",
+                                                            "en_muestra",
+                                                            "leida",
+                                                            "motivo",
+                                                            "observacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "codigo",
+                                                "tipo",
+                                                "fecha",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "vehiculo",
+                                                "zona",
+                                                "paradas",
+                                                "piezas",
+                                                "peso_kg",
+                                                "volumen_m3",
+                                                "ocupacion",
+                                                "recepcion",
+                                                "preparado_en",
+                                                "items"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/recibir-todo": {
+            "post": {
+                "operationId": "tenant.log.descargas.recibir-todo",
+                "summary": "Te\u00f3rica: \"Recibir todo\"",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "numero": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "codigo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "fecha": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "mensajero": {},
+                                                "ruta_id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "vehiculo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "peso_kg": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "volumen_m3": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "ocupacion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                            "properties": {
+                                                                "peso": {
+                                                                    "type": "number"
+                                                                },
+                                                                "volumen": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "peso",
+                                                                "volumen"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "recepcion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "recibido_en": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "recibido_por": {},
+                                                                "leidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltantes": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modo",
+                                                                "recibido_en",
+                                                                "recibido_por",
+                                                                "leidas",
+                                                                "faltantes"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "preparado_en": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "en_muestra": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo": {
+                                                                "type": "string"
+                                                            },
+                                                            "observacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza_id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "tipo_envio",
+                                                            "estado",
+                                                            "en_muestra",
+                                                            "leida",
+                                                            "motivo",
+                                                            "observacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "codigo",
+                                                "tipo",
+                                                "fecha",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "vehiculo",
+                                                "zona",
+                                                "paradas",
+                                                "piezas",
+                                                "peso_kg",
+                                                "volumen_m3",
+                                                "ocupacion",
+                                                "recepcion",
+                                                "preparado_en",
+                                                "items"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/lecturas": {
+            "post": {
+                "operationId": "tenant.log.descargas.lecturas",
+                "summary": "F\u00edsica: una pieza le\u00edda, o confirmada por sus d\u00edgitos (`pieza_id`)",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "pieza_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/buscar": {
+            "get": {
+                "operationId": "tenant.log.descargas.buscar",
+                "summary": "\"Escribir n\u00famero\": las piezas del mensajero de ese d\u00eda que terminan en esos d\u00edgitos",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "digitos",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "346"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "pieza_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "codigo": {
+                                                        "type": "string"
+                                                    },
+                                                    "guia": {
+                                                        "type": "string"
+                                                    },
+                                                    "remitente": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "destinatario": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "etiqueta": {
+                                                        "type": "string"
+                                                    },
+                                                    "numero_escrito": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "foto_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "pieza_id",
+                                                    "codigo",
+                                                    "guia",
+                                                    "remitente",
+                                                    "destinatario",
+                                                    "etiqueta",
+                                                    "numero_escrito",
+                                                    "foto_url"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/observar": {
+            "post": {
+                "operationId": "tenant.log.descargas.observar",
+                "summary": "\"Observar\" una pieza al leerla",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pieza_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "observacion": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "pieza_id",
+                                    "observacion"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "numero": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "codigo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "fecha": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "mensajero": {},
+                                                "ruta_id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "vehiculo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "peso_kg": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "volumen_m3": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "ocupacion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                            "properties": {
+                                                                "peso": {
+                                                                    "type": "number"
+                                                                },
+                                                                "volumen": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "peso",
+                                                                "volumen"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "recepcion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "recibido_en": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "recibido_por": {},
+                                                                "leidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltantes": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modo",
+                                                                "recibido_en",
+                                                                "recibido_por",
+                                                                "leidas",
+                                                                "faltantes"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "preparado_en": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "en_muestra": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo": {
+                                                                "type": "string"
+                                                            },
+                                                            "observacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza_id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "tipo_envio",
+                                                            "estado",
+                                                            "en_muestra",
+                                                            "leida",
+                                                            "motivo",
+                                                            "observacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "codigo",
+                                                "tipo",
+                                                "fecha",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "vehiculo",
+                                                "zona",
+                                                "paradas",
+                                                "piezas",
+                                                "peso_kg",
+                                                "volumen_m3",
+                                                "ocupacion",
+                                                "recepcion",
+                                                "preparado_en",
+                                                "items"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/cerrar": {
+            "post": {
+                "operationId": "tenant.log.descargas.cerrar",
+                "summary": "\"Cerrar recepci\u00f3n\"",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "numero": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "codigo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "tipo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "fecha": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "estado": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "mensajero": {},
+                                                "ruta_id": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "vehiculo": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "zona": {},
+                                                "paradas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "peso_kg": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "volumen_m3": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "ocupacion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "Peso y volumen frente a la capacidad del veh\u00edculo (0 a 1), para la barra.",
+                                                            "properties": {
+                                                                "peso": {
+                                                                    "type": "number"
+                                                                },
+                                                                "volumen": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "peso",
+                                                                "volumen"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "recepcion": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "recibido_en": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "recibido_por": {},
+                                                                "leidas": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                },
+                                                                "faltantes": {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modo",
+                                                                "recibido_en",
+                                                                "recibido_por",
+                                                                "leidas",
+                                                                "faltantes"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "preparado_en": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "pieza_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            },
+                                                            "destinatario": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "tipo_envio": {
+                                                                "type": "string"
+                                                            },
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "en_muestra": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "leida": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "motivo": {
+                                                                "type": "string"
+                                                            },
+                                                            "observacion": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "pieza_id",
+                                                            "codigo",
+                                                            "guia",
+                                                            "destinatario",
+                                                            "tipo_envio",
+                                                            "estado",
+                                                            "en_muestra",
+                                                            "leida",
+                                                            "motivo",
+                                                            "observacion"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "numero",
+                                                "codigo",
+                                                "tipo",
+                                                "fecha",
+                                                "estado",
+                                                "mensajero",
+                                                "ruta_id",
+                                                "vehiculo",
+                                                "zona",
+                                                "paradas",
+                                                "piezas",
+                                                "peso_kg",
+                                                "volumen_m3",
+                                                "ocupacion",
+                                                "recepcion",
+                                                "preparado_en",
+                                                "items"
+                                            ],
+                                            "additionalProperties": {}
                                         }
                                     },
                                     "required": [
