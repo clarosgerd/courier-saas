@@ -124,6 +124,34 @@ class CobrosPendientesTest extends StageAdminTestCase
         });
         tenancy()->end();
 
+        // Saldo a favor (los 20 de la división): se ve en el mostrador y paga parte de un envío nuevo.
+        $this->como($tc)->getJson("{$m}/clientes?documento=5544332")->assertOk()->assertJsonPath('data.0.saldo_a_favor', 20);
+        $this->como($tc)->getJson("{$m}/clientes/{$f['cliente']}/saldo-a-favor")->assertOk()->assertJsonPath('data.saldo_a_favor', 20);
+        $lpb = $this->tenant->run(fn () => Ciudad::where('codigo', 'LPB')->value('id'));
+        $servicio = $this->tenant->run(fn () => Servicio::where('codigo', 'STD')->value('id'));
+        tenancy()->end();
+        $envio = ['cliente_id' => $f['cliente'], 'servicio_id' => $servicio, 'ciudad_destino_id' => $lpb, 'modalidad_pago' => 'PREPAGO',
+            'destinatario' => ['nombre' => 'Ana', 'celular' => '71111111', 'direccion' => 'Calle 1'], 'piezas' => [['peso_kg' => 1]]];
+        $this->como($tc)->postJson("{$m}/admisiones", $envio + ['cobro' => ['saldo_favor' => true, 'medio' => 'EFECTIVO', 'recibido' => 10]])
+            ->assertUnprocessable()->assertJsonValidationErrors('cobro.recibido');
+        $this->como($tc)->postJson("{$m}/admisiones", $envio + ['cobro' => ['saldo_favor' => true, 'medio' => 'EFECTIVO', 'recibido' => 20]])->assertCreated()
+            ->assertJsonPath('data.saldo_favor.importe', 20)->assertJsonPath('data.saldo_favor.queda', 0)->assertJsonPath('data.cobro.importe', 20)
+            ->assertJsonPath('data.cobro.cambio', 0);
+        $this->como($tc)->postJson("{$m}/admisiones", $envio + ['cobro' => ['saldo_favor' => true, 'medio' => 'EFECTIVO', 'recibido' => 40]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['cobro.saldo_favor' => 'El cliente no tiene saldo a favor.']);
+        // Devolución en efectivo: sale de la caja.
+        $this->tenant->run(fn () => CuentaCorrienteMov::create(['cliente_id' => $f['cliente'], 'tipo' => 'AJUSTE', 'importe' => -15, 'descripcion' => 'Saldo a favor', 'fecha' => now()]));
+        tenancy()->end();
+        $this->como($tc)->postJson("{$m}/clientes/{$f['cliente']}/saldo-a-favor/devolucion", ['importe' => 20, 'motivo' => 'Lo pide en efectivo'])
+            ->assertUnprocessable()->assertJsonValidationErrors('importe');
+        $this->como($tc)->postJson("{$m}/clientes/{$f['cliente']}/saldo-a-favor/devolucion", ['importe' => 10, 'motivo' => 'Lo pide en efectivo'])
+            ->assertCreated()->assertJsonPath('data.devuelto', 10)->assertJsonPath('data.saldo_a_favor', 5);
+        // Caja: 100 (venta del cupón) + 20 (envío) - 10 (devolución).
+        $this->como($tc)->getJson("{$m}/caja")->assertOk()->assertJsonPath('data.efectivo', 110);
+        $this->tenant->run(fn () => $this->assertSame(0, Factura::whereHas('guias', fn ($q) => $q->whereIn('guia.id', Pago::where('medio', 'SALDO_FAVOR')->pluck('guia_id')))
+            ->where('importe_total', 40)->count()));
+        tenancy()->end();
+
         // El mensajero cobra el flete por cobrar con un cupón (de descuento) y el resto en efectivo.
         $this->tenant->run(function () use ($f, $moto) {
             $g = Guia::find($f['collect']);

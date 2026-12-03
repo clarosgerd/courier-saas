@@ -643,6 +643,7 @@ Route::middleware([
             Route::get('/facturas', [CliCuenta::class, 'facturas'])->name('facturas.index');
             Route::get('/facturas/{factura}/pdf', [CliCuenta::class, 'facturaPdf'])->whereNumber('factura')->name('facturas.pdf');
             Route::get('/estado-cuenta', [CliCuenta::class, 'estado'])->name('estado-cuenta');
+            Route::get('/saldo-a-favor', [CliCuenta::class, 'saldoFavor'])->name('saldo-a-favor');
             Route::post('/estado-cuenta/qr', [CliCuenta::class, 'pagarSaldo'])->name('estado-cuenta.qr.nuevo');
             Route::get('/estado-cuenta/qr', [CliCuenta::class, 'qrSaldo'])->name('estado-cuenta.qr');
             Route::get('/cupones', [CliCupon::class, 'index'])->name('cupones.index');
@@ -776,6 +777,8 @@ Route::middleware([
             Route::get('/clientes', [StageAdminMostrador::class, 'buscarClientes'])->name('clientes.buscar');
             Route::post('/clientes', [StageAdminMostrador::class, 'altaCliente'])->name('clientes.alta');
             Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
+            Route::get('/clientes/{cliente}/saldo-a-favor', [StageAdminMostrador::class, 'saldoFavor'])->whereNumber('cliente')->name('clientes.saldo-a-favor');
+            Route::post('/clientes/{cliente}/saldo-a-favor/devolucion', [StageAdminMostrador::class, 'devolverSaldo'])->whereNumber('cliente')->name('clientes.saldo-a-favor.devolucion');
             Route::post('/cotizar', [StageAdminMostrador::class, 'cotizar'])->name('cotizar');
             Route::post('/admisiones', [StageAdminMostrador::class, 'admitir'])->name('admitir');
             Route::post('/cupones/venta', [StageAdminMostrador::class, 'venderCupon'])->name('cupones.venta');

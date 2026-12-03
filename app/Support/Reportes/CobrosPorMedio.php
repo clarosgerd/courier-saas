@@ -25,8 +25,8 @@ class CobrosPorMedio extends Reporte
     {
         return [
             'sucursal_id' => ['sometimes', 'integer'],
-            'medio' => ['sometimes', 'in:EFECTIVO,QR,TRANSFERENCIA,TARJETA,CUPON'],
-            'concepto' => ['sometimes', 'in:FLETE,COD,ABONO_CC,ALMACENAJE,VENTA_CUPON'],
+            'medio' => ['sometimes', 'in:EFECTIVO,QR,TRANSFERENCIA,TARJETA,CUPON,SALDO_FAVOR'],
+            'concepto' => ['sometimes', 'in:FLETE,COD,ABONO_CC,ALMACENAJE,VENTA_CUPON,DEVOLUCION'],
         ];
     }
 

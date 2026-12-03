@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "StageADMIN API",
-        "_postman_id": "daf08f83-e798-4f98-8b71-ab14c8c1f534",
+        "_postman_id": "7498677f-cda5-4b94-8da2-4752fea4bd61",
         "description": "Panel de la empresa courier (ADM-02 a ADM-21) para las apps React/Android.\n\n- Base URL: `https://{empresa}.courier-saas.test/api` (cada empresa en su subdominio).\n- Autenticación: `POST /login` → token; mandarlo como `Authorization: Bearer {token}`.\n- Si `/login` o `/me` devuelven `debe_cambiar_password: true`, llevar al usuario a `POST /password`: hasta cambiarla, el resto de la API responde 403 con `codigo: DEBE_CAMBIAR_PASSWORD`.\n- Permisos: cada ruta exige un permiso de la matriz de roles (`GET /admin/permisos`, `GET /admin/roles`). `/login` y `/me` devuelven los `permisos` del usuario: mostrar u ocultar menús con eso. Sin el permiso, 403 con `codigo: SIN_PERMISO` y el `permiso` que falta.\n- Roles por sucursal: un rol adicional puede valer solo en algunas sucursales. `/me` devuelve en `permisos_por_sucursal` esos permisos con los ids de sus sucursales (los que no figuran valen en todas). Con un permiso limitado:\n  - listados (facturas, cuentas corrientes, liquidaciones COD, clientes, caja, excepciones…): solo traen lo de sus sucursales; `sucursal_id` filtra dentro de ellas.\n  - tablero y reportes (vista previa, exportar, programados): si tiene una sola sucursal se usa esa; si tiene varias, `sucursal_id` es obligatorio (422 si falta).\n  - pedir o tocar algo de otra sucursal, o un registro \"de toda la empresa\" (sin sucursal), responde 403 `SIN_PERMISO` con el `permiso` y el `sucursal_id` en cuestión.\n- App del mensajero: login con `dispositivo`, `POST /dispositivos` en el primer ingreso y header `X-Dispositivo` en cada request. Si el celular no está aprobado: 403 con `codigo` DISPOSITIVO_PENDIENTE, DISPOSITIVO_REVOCADO, DISPOSITIVO_AJENO, DISPOSITIVO_NO_REGISTRADO o DISPOSITIVO_REQUERIDO.\n- Errores de validación: 422 con `errors` por campo, en español.\n\nGenerada con `php artisan postman:exportar stageadmin` desde `storage/openapi/stageadmin-api.json`. Primero ejecutá **Autenticación → Login**: guarda el token en el entorno.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
@@ -6920,7 +6920,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_205",
+                    "name": "StageAdmin · Almacen · GuardarZona_207",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6966,7 +6966,7 @@
                     }
                 },
                 {
-                    "name": "StageAdmin · Almacen · GuardarZona_206",
+                    "name": "StageAdmin · Almacen · GuardarZona_208",
                     "request": {
                         "method": "PATCH",
                         "header": [
@@ -7347,6 +7347,86 @@
                             "query": []
                         },
                         "description": null
+                    }
+                },
+                {
+                    "name": "Mostrador · Clientes · Saldo a favor",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mostrador/clientes/:cliente/saldo-a-favor",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mostrador",
+                                "clientes",
+                                ":cliente",
+                                "saldo-a-favor"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cliente",
+                                    "value": "1",
+                                    "description": "The cliente ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null
+                    }
+                },
+                {
+                    "name": "Mostrador · Clientes · Saldo a favor · Devolucion",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/mostrador/clientes/:cliente/saldo-a-favor/devolucion",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mostrador",
+                                "clientes",
+                                ":cliente",
+                                "saldo-a-favor",
+                                "devolucion"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "cliente",
+                                    "value": "1",
+                                    "description": "The cliente ID"
+                                }
+                            ],
+                            "query": []
+                        },
+                        "description": null,
+                        "body": {
+                            "mode": "raw",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            },
+                            "raw": "{\n    \"importe\": 10.5,\n    \"motivo\": \"Motivo\",\n    \"sucursal_id\": 1\n}"
+                        }
                     }
                 },
                 {

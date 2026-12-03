@@ -17,6 +17,7 @@ use App\Models\Pago;
 use App\Models\TipoEmbalaje;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Pagos\Cupones;
+use App\Support\Pagos\SaldoFavor;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -92,6 +93,23 @@ class MostradorController extends Controller
         return response()->json(['data' => $this->clienteJson($cliente->fresh())], 201);
     }
 
+    /** Saldo a favor del cliente (cuenta corriente) y sus últimos movimientos. */
+    public function saldoFavor(Cliente $cliente): JsonResponse
+    {
+        return response()->json(['data' => SaldoFavor::resumen($cliente->id)]);
+    }
+
+    /** Devolver en efectivo el saldo a favor (todo o parte): sale de esta caja. */
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
+    public function devolverSaldo(Request $request, Cliente $cliente): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $d = $request->validate(['importe' => ['required', 'numeric', 'min:0.01', 'max:99999999'], 'motivo' => ['required', 'string', 'max:150']]);
+        $pago = app(SaldoFavor::class)->devolver($cliente, (float) $d['importe'], $d['motivo'], $request->user(), $sucursal->id);
+
+        return response()->json(['data' => ['devuelto' => -(float) $pago->importe, 'saldo_a_favor' => SaldoFavor::disponible($cliente->id)]], 201);
+    }
+
     /** Destinatarios frecuentes del cliente, con sus direcciones. */
     public function destinatarios(Cliente $cliente): JsonResponse
     {
@@ -138,7 +156,7 @@ class MostradorController extends Controller
     #[BodyParameter('modalidad_pago', type: '\'PREPAGO\'|\'COLLECT\'|\'COD\'|\'CREDITO\'', description: 'PREPAGO: se cobra ahora. COD: flete ahora + monto contra entrega al destinatario. COLLECT: se cobra al entregar. CREDITO: a cuenta corriente.', required: true)]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
-    #[BodyParameter('cobro', type: 'array{medio?: string, recibido?: float|null, referencia?: string|null, cupon?: string|null}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cupón; lo que no cubre, con el medio.')]
+    #[BodyParameter('cobro', type: 'array{medio?: string, recibido?: float|null, referencia?: string|null, cupon?: string|null, saldo_favor?: bool}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cupón; `saldo_favor`: usa el saldo a favor del cliente; lo que no cubren, con el medio.')]
     #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
     public function admitir(Request $request): JsonResponse
     {
@@ -170,6 +188,9 @@ class MostradorController extends Controller
             ] : null,
             /** Lo que pagó el cupón (ADM-24). */
             'cupon' => $resultado['pago_cupon'] ? ['importe' => (float) $resultado['pago_cupon']->importe] : null,
+            /** Lo que pagó el saldo a favor del cliente. */
+            'saldo_favor' => ($resultado['pago_saldo'] ?? null) ? ['importe' => (float) $resultado['pago_saldo']->importe,
+                'queda' => SaldoFavor::disponible((int) $resultado['guia']->cliente_id)] : null,
             'etiqueta_url' => route('tenant.shipments.label', $guia),
             // ADM-13: estado al momento de responder (con el driver simulado y cola sync ya viene EMITIDA).
             'factura' => $resultado['factura'] ? $this->facturaResumen($resultado['factura']->fresh()) : null,
@@ -396,6 +417,7 @@ class MostradorController extends Controller
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
                 'cobro.referencia' => ['nullable', 'string', 'max:80'],
                 'cobro.cupon' => ['nullable', 'string', 'max:20'],
+                'cobro.saldo_favor' => ['sometimes', 'boolean'],
             ] : []),
         ], ['destinatario.direccion.required_without' => 'Indicá la dirección de entrega o la sucursal donde retira.'],
             ['servicio_id' => 'servicio', 'ciudad_destino_id' => 'ciudad de destino']);
@@ -484,7 +506,7 @@ class MostradorController extends Controller
     {
         return Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->whereNull('arqueo_id')
             ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')
-            ->whereIn('concepto', ['FLETE', 'COD', 'ALMACENAJE', 'VENTA_CUPON'])->whereIn('medio', ['EFECTIVO', 'QR']);
+            ->whereIn('concepto', ['FLETE', 'COD', 'ALMACENAJE', 'VENTA_CUPON', 'DEVOLUCION'])->whereIn('medio', ['EFECTIVO', 'QR']);
     }
 
     private function totales($pagos): array
@@ -511,6 +533,8 @@ class MostradorController extends Controller
             'razon_social' => $c->razon_social, 'documento' => $c->tipo_persona === 'CORPORATIVO' ? $c->nit : $c->nro_documento,
             'celular' => $c->celular, 'estado' => $c->estado, 'modalidad_pago' => $c->modalidad_pago,
             'puede_enviar' => ! in_array($c->estado, ['BLOQUEADO', 'RECHAZADO', 'INACTIVO'], true),
+            /** Lo que tiene a favor en su cuenta corriente (se usa como pago o se devuelve en efectivo). */
+            'saldo_a_favor' => SaldoFavor::disponible($c->id),
         ];
     }
 }

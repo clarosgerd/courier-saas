@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Pago;
 use App\Support\Clientes\CreditoCliente;
 use App\Support\Pagos\CobrosQr;
+use App\Support\Pagos\SaldoFavor;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -85,6 +86,12 @@ class CuentaController extends CliController
         }
 
         return redirect()->away($f->erp_url_pdf);
+    }
+
+    /** Saldo a favor (lo que la empresa le debe, p. ej. por una guía dividida que pagó de más): se usa al pagar un envío. */
+    public function saldoFavor(Request $request): JsonResponse
+    {
+        return response()->json(['data' => SaldoFavor::resumen($this->cliente($request)->id)]);
     }
 
     /** Estado de cuenta (solo clientes a crédito). */

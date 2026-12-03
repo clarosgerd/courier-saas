@@ -29622,7 +29622,7 @@
                                     },
                                     "pago": {
                                         "type": "object",
-                                        "description": "`cupon` (con QR o MENSAJERO): paga con un cup\u00f3n; lo que no cubre, con el medio elegido.",
+                                        "description": "`cupon` y `saldo_favor` (con QR o MENSAJERO): pagan con un cup\u00f3n y con el saldo a favor; lo que no cubren, con el medio elegido.",
                                         "properties": {
                                             "medio": {
                                                 "type": "string",
@@ -29638,6 +29638,9 @@
                                                     "string",
                                                     "null"
                                                 ]
+                                            },
+                                            "saldo_favor": {
+                                                "type": "boolean"
                                             }
                                         },
                                         "required": [
@@ -29714,6 +29717,9 @@
                                                             "type": "number",
                                                             "description": "Lo pagado con cup\u00f3n y lo que queda por pagar con el medio elegido."
                                                         },
+                                                        "pagado_saldo_favor": {
+                                                            "type": "number"
+                                                        },
                                                         "por_pagar": {
                                                             "type": "number"
                                                         },
@@ -29730,6 +29736,7 @@
                                                         "medio_pago",
                                                         "total_piezas",
                                                         "pagado_cupon",
+                                                        "pagado_saldo_favor",
                                                         "por_pagar",
                                                         "imprime_mensajero"
                                                     ]
@@ -77098,6 +77105,77 @@
                 }
             }
         },
+        "/cli/saldo-a-favor": {
+            "get": {
+                "operationId": "tenant.cli.saldo-a-favor",
+                "summary": "Saldo a favor (lo que la empresa le debe, p. ej. por una gu\u00eda dividida que pag\u00f3 de m\u00e1s): se usa al pagar un env\u00edo",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "saldo_a_favor": {
+                                                    "type": "number"
+                                                },
+                                                "movimientos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "tipo",
+                                                            "importe",
+                                                            "descripcion",
+                                                            "guia"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "saldo_a_favor",
+                                                "movimientos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/cli/estado-cuenta/qr": {
             "post": {
                 "operationId": "tenant.cli.estado-cuenta.qr.nuevo",
@@ -89664,7 +89742,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_617",
+                "operationId": "stageAdmin.almacen.guardarZona_620",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -89789,7 +89867,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_618",
+                "operationId": "stageAdmin.almacen.guardarZona_621",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -93466,6 +93544,10 @@
                                                     },
                                                     "puede_enviar": {
                                                         "type": "boolean"
+                                                    },
+                                                    "saldo_a_favor": {
+                                                        "type": "number",
+                                                        "description": "Lo que tiene a favor en su cuenta corriente (se usa como pago o se devuelve en efectivo)."
                                                     }
                                                 },
                                                 "required": [
@@ -93478,7 +93560,8 @@
                                                     "celular",
                                                     "estado",
                                                     "modalidad_pago",
-                                                    "puede_enviar"
+                                                    "puede_enviar",
+                                                    "saldo_a_favor"
                                                 ]
                                             }
                                         }
@@ -93611,6 +93694,10 @@
                                                 },
                                                 "puede_enviar": {
                                                     "type": "boolean"
+                                                },
+                                                "saldo_a_favor": {
+                                                    "type": "number",
+                                                    "description": "Lo que tiene a favor en su cuenta corriente (se usa como pago o se devuelve en efectivo)."
                                                 }
                                             },
                                             "required": [
@@ -93623,7 +93710,8 @@
                                                 "celular",
                                                 "estado",
                                                 "modalidad_pago",
-                                                "puede_enviar"
+                                                "puede_enviar",
+                                                "saldo_a_favor"
                                             ]
                                         }
                                     },
@@ -93729,6 +93817,181 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mostrador/clientes/{cliente}/saldo-a-favor": {
+            "get": {
+                "operationId": "tenant.mostrador.clientes.saldo-a-favor",
+                "summary": "Saldo a favor del cliente (cuenta corriente) y sus \u00faltimos movimientos",
+                "tags": [
+                    "ADM-20/21 Mostrador"
+                ],
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "description": "The cliente ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "saldo_a_favor": {
+                                                    "type": "number"
+                                                },
+                                                "movimientos": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "fecha": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo": {
+                                                                "type": "string"
+                                                            },
+                                                            "importe": {
+                                                                "type": "number"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "guia": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "fecha",
+                                                            "tipo",
+                                                            "importe",
+                                                            "descripcion",
+                                                            "guia"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "saldo_a_favor",
+                                                "movimientos"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mostrador/clientes/{cliente}/saldo-a-favor/devolucion": {
+            "post": {
+                "operationId": "tenant.mostrador.clientes.saldo-a-favor.devolucion",
+                "summary": "Devolver en efectivo el saldo a favor (todo o parte): sale de esta caja",
+                "tags": [
+                    "ADM-20/21 Mostrador"
+                ],
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "description": "The cliente ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "importe": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 99999999
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "sucursal_id": {
+                                        "type": "integer",
+                                        "description": "Sucursal (si el usuario tiene varias o ninguna)."
+                                    }
+                                },
+                                "required": [
+                                    "importe",
+                                    "motivo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "devuelto": {
+                                                    "type": "string"
+                                                },
+                                                "saldo_a_favor": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "devuelto",
+                                                "saldo_a_favor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -94346,7 +94609,7 @@
                                             "object",
                                             "null"
                                         ],
-                                        "description": "medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cup\u00f3n; lo que no cubre, con el medio.",
+                                        "description": "medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cup\u00f3n; `saldo_favor`: usa el saldo a favor del cliente; lo que no cubren, con el medio.",
                                         "properties": {
                                             "medio": {
                                                 "type": "string"
@@ -94368,6 +94631,9 @@
                                                     "string",
                                                     "null"
                                                 ]
+                                            },
+                                            "saldo_favor": {
+                                                "type": "boolean"
                                             }
                                         }
                                     },
@@ -94521,6 +94787,25 @@
                                                         "importe"
                                                     ]
                                                 },
+                                                "saldo_favor": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Lo que pag\u00f3 el saldo a favor del cliente.",
+                                                    "properties": {
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "queda": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "importe",
+                                                        "queda"
+                                                    ]
+                                                },
                                                 "etiqueta_url": {
                                                     "type": "string"
                                                 },
@@ -94568,6 +94853,7 @@
                                                 "guia",
                                                 "cobro",
                                                 "cupon",
+                                                "saldo_favor",
                                                 "etiqueta_url",
                                                 "factura"
                                             ]

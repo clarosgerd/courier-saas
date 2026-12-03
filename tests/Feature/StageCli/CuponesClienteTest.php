@@ -3,6 +3,7 @@
 namespace Tests\Feature\StageCli;
 
 use App\Models\Cliente;
+use App\Models\CuentaCorrienteMov;
 use App\Models\Factura;
 use App\Models\Guia;
 use Illuminate\Support\Facades\DB;
@@ -61,5 +62,16 @@ class CuponesClienteTest extends StageCliTestCase
         $this->assertSame(40.0, (float) $kantuta['usos_detalle'][0]['monto']);
         $this->assertArrayNotHasKey('precio_venta', $kantuta);
         $this->assertSame('AGOTADO', collect($mios)->firstWhere('codigo', 'SALDO-30')['estado']);
+
+        // Saldo a favor (p. ej. de una guía dividida que pagó de más): lo ve y paga parte del envío con él.
+        $this->tenant->run(fn () => CuentaCorrienteMov::create(['cliente_id' => Cliente::first()->id, 'tipo' => 'AJUSTE', 'importe' => -15,
+            'descripcion' => 'Saldo a favor por división de la guía 1', 'fecha' => now()]));
+        tenancy()->end();
+        $this->como($this->token)->getJson("{$c}/saldo-a-favor")->assertOk()->assertJsonPath('data.saldo_a_favor', 15);
+        $this->como($this->token)->postJson("{$c}/envios", $this->envio(['pago' => ['medio' => 'POR_COBRAR', 'saldo_favor' => true]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('pago.saldo_favor');
+        $this->como($this->token)->postJson("{$c}/envios", $this->envio(['pago' => ['medio' => 'QR', 'saldo_favor' => true]]))->assertCreated()
+            ->assertJsonPath('data.guia.pagado_saldo_favor', 15)->assertJsonPath('data.guia.por_pagar', 25)->assertJsonPath('data.qr.monto', 25);
+        $this->como($this->token)->getJson("{$c}/saldo-a-favor")->assertOk()->assertJsonPath('data.saldo_a_favor', 0);
     }
 }

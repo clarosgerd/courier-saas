@@ -12,6 +12,7 @@ use App\Support\Cli\PreGuiaCliente;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Pagos\CobrosQr;
 use App\Support\Pagos\Cupones;
+use App\Support\Pagos\SaldoFavor;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -89,7 +90,7 @@ class EnvioController extends CliController
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, declaracion: bool, items?: list<array{articulo: string, marca?: string, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'ELECTRONICO (con artículos), FRAGIL o GENERAL; `declaracion`: "Declaro que el contenido es veraz".')]
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Contra entrega: lo que se cobra al destinatario por la mercadería.')]
     #[BodyParameter('permite_cambios', type: 'bool', description: '"Permitir que el destinatario cambie fecha o lugar" (default sí; no aplica si va asegurado).')]
-    #[BodyParameter('pago', type: "array{medio: 'QR'|'MENSAJERO'|'POR_COBRAR'|'CREDITO', cupon?: string|null}", description: '`cupon` (con QR o MENSAJERO): paga con un cupón; lo que no cubre, con el medio elegido.', required: true)]
+    #[BodyParameter('pago', type: "array{medio: 'QR'|'MENSAJERO'|'POR_COBRAR'|'CREDITO', cupon?: string|null, saldo_favor?: bool}", description: '`cupon` y `saldo_favor` (con QR o MENSAJERO): pagan con un cupón y con el saldo a favor; lo que no cubren, con el medio elegido.', required: true)]
     #[BodyParameter('factura', type: 'array{nit_ci?: string, razon_social?: string}|null')]
     #[BodyParameter('imprime_mensajero', type: 'bool', description: '"No tengo impresora: el mensajero las imprime".')]
     public function crear(Request $request): JsonResponse
@@ -103,6 +104,10 @@ class EnvioController extends CliController
                 $guia = $this->preguias->confirmar($cliente, $usuario, $d);
                 if (! empty($d['pago']['cupon'])) {
                     app(Cupones::class)->aplicar($d['pago']['cupon'], $guia, null, $guia->sucursal_origen_id, $d['factura'] ?? null);
+                }
+                // Saldo a favor: paga lo que quedó (hasta lo que tenga); el resto, con el medio elegido.
+                if (! empty($d['pago']['saldo_favor'])) {
+                    app(SaldoFavor::class)->aplicar($guia, null, $guia->sucursal_origen_id);
                 }
 
                 return $guia;
@@ -256,6 +261,8 @@ class EnvioController extends CliController
             'pago' => ['required', 'array'],
             'pago.medio' => ['required', Rule::in(['QR', 'MENSAJERO', 'POR_COBRAR', 'CREDITO'])],
             'pago.cupon' => ['nullable', 'string', 'max:20'],
+            /** Usar el saldo a favor (con QR o MENSAJERO). */
+            'pago.saldo_favor' => ['sometimes', 'boolean'],
             'factura' => ['nullable', 'array'],
             'factura.nit_ci' => ['nullable', 'string', 'max:20'],
             'factura.razon_social' => ['nullable', 'string', 'max:200'],
@@ -283,6 +290,9 @@ class EnvioController extends CliController
                 }
             }
             LibretaCliente::validarHorario($v, 'entrega.direccion.');
+            if ($request->boolean('pago.saldo_favor') && ! in_array($request->input('pago.medio'), ['QR', 'MENSAJERO'], true)) {
+                $v->errors()->add('pago.saldo_favor', 'El saldo a favor se usa al pagar el envío (con QR o al mensajero), no por cobrar ni a crédito.');
+            }
             if ($request->filled('pago.cupon') && ! in_array($request->input('pago.medio'), ['QR', 'MENSAJERO'], true)) {
                 $v->errors()->add('pago.cupon', 'El cupón se usa al pagar el envío (con QR o al mensajero), no por cobrar ni a crédito.');
             }
@@ -309,6 +319,7 @@ class EnvioController extends CliController
                 'modalidad_pago' => $g->modalidad_pago, 'medio_pago' => $g->medio_pago_previsto, 'total_piezas' => (int) $g->total_piezas,
                 /** Lo pagado con cupón y lo que queda por pagar con el medio elegido. */
                 'pagado_cupon' => (float) DB::table('pago')->where('guia_id', $g->id)->where('medio', 'CUPON')->where('estado', 'CONFIRMADO')->sum('importe'),
+                'pagado_saldo_favor' => (float) DB::table('pago')->where('guia_id', $g->id)->where('medio', 'SALDO_FAVOR')->where('estado', 'CONFIRMADO')->sum('importe'),
                 'por_pagar' => $this->porPagar($g),
                 'imprime_mensajero' => (bool) $g->imprime_mensajero,
             ],
