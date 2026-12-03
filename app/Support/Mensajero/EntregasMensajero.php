@@ -14,6 +14,7 @@ use App\Support\Log\AlmacenLog;
 use App\Support\Log\PosicionesMensajero;
 use App\Support\Notificaciones\AvisoDosParadas;
 use App\Support\Pagos\CobrosQr;
+use App\Support\Pagos\Cupones;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -105,13 +106,13 @@ class EntregasMensajero
      *
      * @return array{concepto: string, medio: string, importe: float, cambio?: float, pago_id?: int, qr?: array}
      */
-    public function cobrar(Tarea $t, User $u, string $concepto, string $medio, ?float $recibido): array
+    public function cobrar(Tarea $t, User $u, string $concepto, string $medio, ?float $recibido, ?string $cupon = null): array
     {
         $this->exigirEntregable($t);
         $item = collect($this->tareas->porCobrar($t->guia))->firstWhere('concepto', $concepto)
             ?? throw ValidationException::withMessages(['concepto' => 'No hay nada pendiente de cobrar por ese concepto.']);
 
-        return $this->cobrarItem($t->guia, $u, $item, $medio, $recibido);
+        return $this->cobrarItem($t->guia, $u, $item, $medio, $recibido, $cupon);
     }
 
     /**
@@ -119,10 +120,22 @@ class EntregasMensajero
      *
      * @param  array{concepto: string, importe: float}  $item
      */
-    public function cobrarItem(Guia $g, User $u, array $item, string $medio, ?float $recibido): array
+    public function cobrarItem(Guia $g, User $u, array $item, string $medio, ?float $recibido, ?string $cupon = null): array
     {
         $concepto = $item['concepto'];
         $jornada = $this->jornada($u);
+        if ($medio === 'CUPON') {
+            // ADM-24: el cupón paga el flete (no el contra entrega); lo que no cubre se cobra con otro medio.
+            if ($concepto !== 'FLETE') {
+                throw ValidationException::withMessages(['medio' => 'El cupón paga el envío, no el valor contra entrega.']);
+            }
+            $pago = app(Cupones::class)->aplicar((string) $cupon ?: throw ValidationException::withMessages(['cupon' => 'Escribí o escaneá el código del cupón.']),
+                $g, $u, $jornada->sucursal_id);
+            $pago->update(['jornada_id' => $jornada->id]);
+
+            return ['concepto' => 'FLETE', 'medio' => 'CUPON', 'importe' => (float) $pago->importe, 'pago_id' => $pago->id,
+                'resta' => max(0.0, round($item['importe'] - (float) $pago->importe, 2))];
+        }
         if ($medio === 'EFECTIVO') {
             if ($recibido === null || $recibido + 0.001 < $item['importe']) {
                 throw ValidationException::withMessages(['recibido' => 'Lo recibido no alcanza: son Bs '.number_format($item['importe'], 2).'.']);

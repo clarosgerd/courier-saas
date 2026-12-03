@@ -4,7 +4,9 @@ namespace App\Support\Log;
 
 use App\Jobs\GenerateGuiaLabel;
 use App\Jobs\SendWhatsAppPlantilla;
+use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
+use App\Models\Pago;
 use App\Models\Pieza;
 use App\Models\User;
 use App\Support\Tarifas\TarifaResolver;
@@ -122,9 +124,11 @@ class Observaciones
             if ($obs) {
                 $this->resolver($obs, 'DIVIDIDA', $u, $motivo, $n->id);
             }
+            $cobros = $this->conciliar($g->fresh(), $n->fresh(), (float) $vista['antes']['total'], $u, "división de la guía {$g->numero}");
 
-            return $n;
+            return [$n, $cobros];
         });
+        [$nueva, $cobros] = $nueva;
         GenerateGuiaLabel::dispatch($g->fresh())->afterCommit();
         GenerateGuiaLabel::dispatch($nueva->fresh())->afterCommit();
         if ($celular = $g->remitente['telefono'] ?? $g->remitente['celular'] ?? null) {
@@ -134,7 +138,7 @@ class Observaciones
             }
         }
 
-        return ['original' => $g->fresh('piezas'), 'nueva' => $nueva->fresh('piezas'), 'diferencia' => $vista['diferencia']];
+        return ['original' => $g->fresh('piezas'), 'nueva' => $nueva->fresh('piezas'), 'diferencia' => $vista['diferencia'], 'cobros' => $cobros];
     }
 
     /** Reclasificar la guía completa: todas sus piezas pasan a otro tipo de envío. */
@@ -152,8 +156,9 @@ class Observaciones
             if ($obs) {
                 $this->resolver($obs, 'RECLASIFICADA', $u, $motivo);
             }
+            $cobros = $this->conciliar($g, null, $antes, $u, "reclasificación de la guía {$g->numero}");
 
-            return ['guia' => $g, 'diferencia' => round((float) $g->importe_total - $antes, 2)];
+            return ['guia' => $g, 'diferencia' => round((float) $g->importe_total - $antes, 2), 'cobros' => $cobros];
         });
     }
 
@@ -235,6 +240,75 @@ class Observaciones
         $c = $this->tarifas->resolve((clone $g)->setRelation('piezas', $piezas->values()));
 
         return round($c['flete'] + $c['recargos'] + ($conSeguro ? (float) $g->importe_seguro : 0), 2);
+    }
+
+    /**
+     * La plata después de dividir o reclasificar (el importe de la guía cambió):
+     *
+     * - A crédito: la cuenta corriente se ajusta (AJUSTE por la diferencia de la original y CARGO de
+     *   la nueva).
+     * - Ya pagada (prepago o el flete de un contra entrega): lo pagado de más en la original pasa a la
+     *   nueva (el pago se parte, sin tocar la caja ni la factura); lo que falte queda "por cobrar" y se
+     *   cobra al entregar (ventanilla o mensajero); lo que sobre queda como saldo a favor del cliente
+     *   en su cuenta corriente.
+     * - Por cobrar (COLLECT): cada guía se cobra al entregar con su importe nuevo.
+     *
+     * @return array{modalidad: string, a_cobrar: float, saldo_a_favor: float, traspasado: float}
+     */
+    private function conciliar(Guia $g, ?Guia $n, float $antes, User $u, string $motivo): array
+    {
+        $r = ['modalidad' => $g->modalidad_pago, 'a_cobrar' => 0.0, 'saldo_a_favor' => 0.0, 'traspasado' => 0.0];
+        $t1 = round((float) $g->importe_total, 2);
+        $t2 = round((float) ($n?->importe_total ?? 0), 2);
+        if ($g->modalidad_pago === 'CREDITO') {
+            if (abs($t1 - $antes) >= 0.01) {
+                CuentaCorrienteMov::create(['cliente_id' => $g->cliente_id, 'tipo' => 'AJUSTE', 'guia_id' => $g->id, 'importe' => round($t1 - $antes, 2),
+                    'descripcion' => mb_substr("Ajuste por {$motivo}", 0, 200), 'fecha' => now(), 'created_by' => $u->id]);
+            }
+            if ($n && $t2 > 0) {
+                CuentaCorrienteMov::create(['cliente_id' => $n->cliente_id, 'tipo' => 'CARGO', 'guia_id' => $n->id, 'importe' => $t2,
+                    'vence_en' => now()->addDays((int) ($g->cliente?->dias_credito ?? 0))->toDateString(),
+                    'descripcion' => "Guía {$n->numero} ({$motivo})", 'fecha' => now(), 'created_by' => $u->id]);
+            }
+
+            return $r;
+        }
+        if (! in_array($g->modalidad_pago, ['PREPAGO', 'COD'], true)) {
+            return $r;
+        }
+        $pagos = Pago::where('guia_id', $g->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->orderByDesc('id')->get();
+        $pagado = round((float) $pagos->sum('importe'), 2);
+        if ($pagado <= 0) {
+            return $r;
+        }
+        $exceso = round($pagado - $t1, 2);
+        // Lo pagado de más en la original pasa a la nueva partiendo los pagos (los últimos primero).
+        $traspasar = $n ? min(max($exceso, 0), $t2) : 0.0;
+        foreach ($pagos as $p) {
+            if ($traspasar <= 0) {
+                break;
+            }
+            $parte = min($traspasar, (float) $p->importe);
+            if ($parte >= (float) $p->importe - 0.001) {
+                $p->update(['guia_id' => $n->id, 'referencia_externa' => trim(($p->referencia_externa ?? '')." · traspaso del pago {$p->id} por {$motivo}", ' ·')]);
+            } else {
+                $p->update(['importe' => round((float) $p->importe - $parte, 2)]);
+                $copia = $p->replicate(['importe', 'guia_id']);
+                $copia->fill(['importe' => round($parte, 2), 'guia_id' => $n->id, 'referencia_externa' => trim(($p->referencia_externa ?? '')." · traspaso del pago {$p->id} por {$motivo}", ' ·')])->save();
+            }
+            $traspasar = round($traspasar - $parte, 2);
+            $r['traspasado'] = round($r['traspasado'] + $parte, 2);
+        }
+        $sobra = round($pagado - $t1 - $t2, 2);
+        if ($sobra > 0) {
+            CuentaCorrienteMov::create(['cliente_id' => $g->cliente_id, 'tipo' => 'AJUSTE', 'guia_id' => $g->id, 'importe' => -$sobra,
+                'descripcion' => mb_substr("Saldo a favor por {$motivo}", 0, 200), 'fecha' => now(), 'created_by' => $u->id]);
+            $r['saldo_a_favor'] = $sobra;
+        } else {
+            $r['a_cobrar'] = abs($sobra);
+        }
+
+        return $r;
     }
 
     private function recalcular(Guia $g, bool $conSeguro = true): void

@@ -93,12 +93,12 @@ class RecojosMensajero
     }
 
     /** MSG-10 en el recojo: cobrar el envío al contado. */
-    public function cobrar(Tarea $t, Guia $g, User $u, string $medio, ?float $recibido): array
+    public function cobrar(Tarea $t, Guia $g, User $u, string $medio, ?float $recibido, ?string $cupon = null): array
     {
         $this->exigirDelRecojo($t, $g);
         $item = $this->porCobrar($g)[0] ?? throw ValidationException::withMessages(['guia' => 'Esta guía no tiene nada para cobrar en el recojo.']);
 
-        return $this->entregas->cobrarItem($g, $u, $item, $medio, $recibido);
+        return $this->entregas->cobrarItem($g, $u, $item, $medio, $recibido, $cupon);
     }
 
     /**

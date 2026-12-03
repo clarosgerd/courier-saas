@@ -55,10 +55,12 @@ class EntregaController extends Controller
     {
         $t = $this->propia($request, $tarea);
         $d = $request->validate([
-            'concepto' => ['required', Rule::in(['FLETE', 'COD'])], 'medio' => ['required', Rule::in(['EFECTIVO', 'QR'])],
+            'concepto' => ['required', Rule::in(['FLETE', 'COD'])], 'medio' => ['required', Rule::in(['EFECTIVO', 'QR', 'CUPON'])],
             'recibido' => ['required_if:medio,EFECTIVO', 'nullable', 'numeric', 'min:0'],
+            /** Código del cupón (medio CUPON, solo el flete): lo que no cubre queda pendiente para otro medio. */
+            'cupon' => ['required_if:medio,CUPON', 'nullable', 'string', 'max:20'],
         ]);
-        $r = $this->entregas->cobrar($t, $request->user(), $d['concepto'], $d['medio'], isset($d['recibido']) ? (float) $d['recibido'] : null);
+        $r = $this->entregas->cobrar($t, $request->user(), $d['concepto'], $d['medio'], isset($d['recibido']) ? (float) $d['recibido'] : null, $d['cupon'] ?? null);
 
         return response()->json(['data' => $r + ['pendiente' => $this->tareas->porCobrar($t->guia->fresh())]], 201);
     }

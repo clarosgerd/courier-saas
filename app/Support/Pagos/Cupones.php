@@ -94,6 +94,44 @@ class Cupones
         });
     }
 
+    /**
+     * Venta en mostrador de un cupón prepagado (modo VENTA con precio de venta): el cobro (efectivo
+     * con su cambio o QR) entra a la caja del que vende (concepto VENTA_CUPON) y la venta se factura.
+     *
+     * @return array{cupon: object, pago: Pago, cambio: ?float}
+     */
+    public function vender(string $codigo, array $cobro, ?array $factura, User $u, int $sucursalId): array
+    {
+        $c = DB::table('cupon')->where('codigo', strtoupper(trim($codigo)))->first()
+            ?? throw ValidationException::withMessages(['codigo' => "El cupón {$codigo} no existe."]);
+        if ($c->modo_facturacion !== 'VENTA' || ! $c->precio_venta) {
+            throw ValidationException::withMessages(['codigo' => 'Solo se vende un cupón de modo "Vendido" con precio de venta.']);
+        }
+        if (self::estado($c) !== 'ACTIVO') {
+            throw ValidationException::withMessages(['codigo' => "El cupón {$c->codigo} no está activo."]);
+        }
+        if (Pago::where('cupon_id', $c->id)->where('concepto', 'VENTA_CUPON')->where('estado', 'CONFIRMADO')->exists()) {
+            throw ValidationException::withMessages(['codigo' => "El cupón {$c->codigo} ya se vendió."]);
+        }
+        $precio = round((float) $c->precio_venta, 2);
+        if ($cobro['medio'] === 'EFECTIVO' && (float) ($cobro['recibido'] ?? 0) + 0.001 < $precio) {
+            throw ValidationException::withMessages(['cobro.recibido' => 'Lo recibido no alcanza: son Bs '.number_format($precio, 2, ',', '.').'.']);
+        }
+        $pago = DB::transaction(function () use ($c, $cobro, $factura, $u, $sucursalId, $precio) {
+            $pago = Pago::create(['cliente_id' => $c->cliente_id, 'concepto' => 'VENTA_CUPON', 'medio' => $cobro['medio'], 'importe' => $precio,
+                'estado' => 'CONFIRMADO', 'cupon_id' => $c->id, 'referencia_externa' => $cobro['referencia'] ?? null,
+                'cobrado_por' => $u->id, 'sucursal_id' => $sucursalId, 'pagado_en' => now()]);
+            if (! $c->factura_id) {
+                $this->facturarVenta($c->id, $factura, $u);
+            }
+
+            return $pago;
+        });
+
+        return ['cupon' => $this->obtener($c->id), 'pago' => $pago,
+            'cambio' => $cobro['medio'] === 'EFECTIVO' ? round((float) $cobro['recibido'] - $precio, 2) : null];
+    }
+
     /** Factura de la venta de un cupón prepagado (modo VENTA con precio de venta). */
     public function facturarVenta(int $id, ?array $datos, User $u): object
     {
@@ -307,6 +345,10 @@ class Cupones
             'descripcion' => $c->descripcion,
             ...($detalle ? [
                 'precio_venta' => $c->precio_venta !== null ? (float) $c->precio_venta : null, 'factura_id' => $c->factura_id,
+                /** Venta en mostrador (cobro en caja): cuándo, por qué medio y quién. */
+                'venta' => ($v = DB::table('pago')->leftJoin('users', 'users.id', '=', 'pago.cobrado_por')->where('pago.cupon_id', $c->id)
+                    ->where('pago.concepto', 'VENTA_CUPON')->where('pago.estado', 'CONFIRMADO')->first(['pago.medio', 'pago.importe', 'pago.pagado_en', 'users.name']))
+                    ? ['medio' => $v->medio, 'importe' => (float) $v->importe, 'vendido_en' => substr((string) $v->pagado_en, 0, 16), 'vendido_por' => $v->name] : null,
                 'motivo_anulacion' => $c->motivo_anulacion,
                 /** Para el gráfico de uso en el tiempo. */
                 'uso_por_dia' => DB::table('cupon_uso')->where('cupon_id', $c->id)->whereNull('anulado_en')

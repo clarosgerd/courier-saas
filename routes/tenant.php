@@ -778,6 +778,7 @@ Route::middleware([
             Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
             Route::post('/cotizar', [StageAdminMostrador::class, 'cotizar'])->name('cotizar');
             Route::post('/admisiones', [StageAdminMostrador::class, 'admitir'])->name('admitir');
+            Route::post('/cupones/venta', [StageAdminMostrador::class, 'venderCupon'])->name('cupones.venta');
             Route::get('/caja', [StageAdminMostrador::class, 'caja'])->name('caja');
             Route::post('/caja/cerrar', [StageAdminMostrador::class, 'cerrarCaja'])->name('caja.cerrar');
             Route::get('/retiros', [StageAdminMostrador::class, 'retiros'])->name('retiros');

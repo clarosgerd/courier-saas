@@ -34139,7 +34139,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_204",
+                "operationId": "stageAdmin.almacen.guardarZona_205",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -34264,7 +34264,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_205",
+                "operationId": "stageAdmin.almacen.guardarZona_206",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -36219,6 +36219,144 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mostrador/cupones/venta": {
+            "post": {
+                "operationId": "tenant.mostrador.cupones.venta",
+                "summary": "ADM-24: vender un cup\u00f3n prepagado (modo \"Vendido\" con precio de venta). El cobro, en efectivo\n(con el cambio) o QR, entra a esta caja y la venta se factura",
+                "tags": [
+                    "ADM-20/21 Mostrador"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "cobro": {
+                                        "type": "object",
+                                        "properties": {
+                                            "medio": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR"
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 80
+                                            }
+                                        },
+                                        "required": [
+                                            "medio"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    },
+                                    "sucursal_id": {
+                                        "type": "integer",
+                                        "description": "Sucursal (si el usuario tiene varias o ninguna)."
+                                    }
+                                },
+                                "required": [
+                                    "codigo",
+                                    "cobro"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cupon": {
+                                                    "type": "string"
+                                                },
+                                                "cobro": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "cambio": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "cambio"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "cupon",
+                                                "cobro"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -40178,6 +40316,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -40283,6 +40448,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -40748,6 +40914,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -40853,6 +41046,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -41041,6 +41235,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -41146,6 +41367,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -41344,6 +41566,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -41449,6 +41698,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -41641,6 +41891,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -41746,6 +42023,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"

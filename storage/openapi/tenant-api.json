@@ -24076,6 +24076,14 @@
                                                     "null"
                                                 ],
                                                 "maxLength": 100
+                                            },
+                                            "cupon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Cup\u00f3n (ADM-24) para el flete del paquete; lo que no cubre, con el medio.",
+                                                "maxLength": 20
                                             }
                                         }
                                     },
@@ -45148,7 +45156,8 @@
                                         "type": "string",
                                         "enum": [
                                             "EFECTIVO",
-                                            "QR"
+                                            "QR",
+                                            "CUPON"
                                         ]
                                     },
                                     "recibido": {
@@ -45157,6 +45166,14 @@
                                             "null"
                                         ],
                                         "minimum": 0
+                                    },
+                                    "cupon": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "C\u00f3digo del cup\u00f3n (medio CUPON, solo el flete): lo que no cubre queda pendiente para otro medio.",
+                                        "maxLength": 20
                                     }
                                 },
                                 "required": [
@@ -67387,7 +67404,7 @@
         "/mensajero/tareas/{tarea}/recojo/guias/{guia}/cobros": {
             "post": {
                 "operationId": "tenant.mensajero.recojo.cobrar",
-                "summary": "Cobrar al contado en el recojo: efectivo (`recibido` \u2192 cambio) o QR",
+                "summary": "Cobrar al contado en el recojo: efectivo (`recibido` \u2192 cambio), QR o cup\u00f3n",
                 "tags": [
                     "MSG-12/14 Recojos y etiquetas"
                 ],
@@ -67420,7 +67437,8 @@
                                         "type": "string",
                                         "enum": [
                                             "EFECTIVO",
-                                            "QR"
+                                            "QR",
+                                            "CUPON"
                                         ]
                                     },
                                     "recibido": {
@@ -67429,6 +67447,14 @@
                                             "null"
                                         ],
                                         "minimum": 0
+                                    },
+                                    "cupon": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "C\u00f3digo del cup\u00f3n (medio CUPON): lo que no cubre se cobra despu\u00e9s con efectivo o QR.",
+                                        "maxLength": 20
                                     }
                                 },
                                 "required": [
@@ -71354,6 +71380,33 @@
                                                                 "importe",
                                                                 "cambio",
                                                                 "pago_id"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "concepto": {
+                                                                    "type": "string",
+                                                                    "const": "FLETE"
+                                                                },
+                                                                "medio": {
+                                                                    "type": "string",
+                                                                    "const": "CUPON"
+                                                                },
+                                                                "importe": {
+                                                                    "type": "number"
+                                                                },
+                                                                "pago_id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "resta": {}
+                                                            },
+                                                            "required": [
+                                                                "concepto",
+                                                                "medio",
+                                                                "importe",
+                                                                "pago_id",
+                                                                "resta"
                                                             ]
                                                         }
                                                     ]
@@ -77270,6 +77323,29 @@
                                                                 "peso_max_kg",
                                                                 "monto_minimo",
                                                                 "usos_max_por_cliente"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "medio": {
+                                                                    "type": "string"
+                                                                },
+                                                                "importe": {
+                                                                    "type": "number"
+                                                                },
+                                                                "vendido_en": {
+                                                                    "type": "string"
+                                                                },
+                                                                "vendido_por": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "medio",
+                                                                "importe",
+                                                                "vendido_en",
+                                                                "vendido_por"
                                                             ]
                                                         },
                                                         {
@@ -85343,6 +85419,60 @@
                                                     "type": "number",
                                                     "description": "Positivo: a cobrar al cliente; negativo: a devolver."
                                                 },
+                                                "cobros": {
+                                                    "description": "Qu\u00e9 pas\u00f3 con la plata: traspasado a la nueva, a cobrar al entregar o saldo a favor (cuenta corriente).",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modalidad": {
+                                                                    "type": "string"
+                                                                },
+                                                                "a_cobrar": {
+                                                                    "type": "number"
+                                                                },
+                                                                "saldo_a_favor": {
+                                                                    "type": "number"
+                                                                },
+                                                                "traspasado": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modalidad",
+                                                                "a_cobrar",
+                                                                "saldo_a_favor",
+                                                                "traspasado"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modalidad": {
+                                                                    "type": "string"
+                                                                },
+                                                                "a_cobrar": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                },
+                                                                "saldo_a_favor": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                },
+                                                                "traspasado": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modalidad",
+                                                                "a_cobrar",
+                                                                "saldo_a_favor",
+                                                                "traspasado"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
                                                 "observacion": {
                                                     "type": "object",
                                                     "properties": {
@@ -85453,6 +85583,7 @@
                                                 "original",
                                                 "nueva",
                                                 "diferencia",
+                                                "cobros",
                                                 "observacion"
                                             ]
                                         }
@@ -85541,6 +85672,59 @@
                                                 },
                                                 "diferencia": {
                                                     "type": "number"
+                                                },
+                                                "cobros": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modalidad": {
+                                                                    "type": "string"
+                                                                },
+                                                                "a_cobrar": {
+                                                                    "type": "number"
+                                                                },
+                                                                "saldo_a_favor": {
+                                                                    "type": "number"
+                                                                },
+                                                                "traspasado": {
+                                                                    "type": "number"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modalidad",
+                                                                "a_cobrar",
+                                                                "saldo_a_favor",
+                                                                "traspasado"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "modalidad": {
+                                                                    "type": "string"
+                                                                },
+                                                                "a_cobrar": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                },
+                                                                "saldo_a_favor": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                },
+                                                                "traspasado": {
+                                                                    "type": "number",
+                                                                    "const": 0
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "modalidad",
+                                                                "a_cobrar",
+                                                                "saldo_a_favor",
+                                                                "traspasado"
+                                                            ]
+                                                        }
+                                                    ]
                                                 },
                                                 "observacion": {
                                                     "type": "object",
@@ -85651,6 +85835,7 @@
                                             "required": [
                                                 "guia",
                                                 "diferencia",
+                                                "cobros",
                                                 "observacion"
                                             ]
                                         }
@@ -89479,7 +89664,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_616",
+                "operationId": "stageAdmin.almacen.guardarZona_617",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -89604,7 +89789,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_617",
+                "operationId": "stageAdmin.almacen.guardarZona_618",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -94394,6 +94579,144 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/mostrador/cupones/venta": {
+            "post": {
+                "operationId": "tenant.mostrador.cupones.venta",
+                "summary": "ADM-24: vender un cup\u00f3n prepagado (modo \"Vendido\" con precio de venta). El cobro, en efectivo\n(con el cambio) o QR, entra a esta caja y la venta se factura",
+                "tags": [
+                    "ADM-20/21 Mostrador"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "codigo": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "cobro": {
+                                        "type": "object",
+                                        "properties": {
+                                            "medio": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "EFECTIVO",
+                                                    "QR"
+                                                ]
+                                            },
+                                            "recibido": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "referencia": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 80
+                                            }
+                                        },
+                                        "required": [
+                                            "medio"
+                                        ]
+                                    },
+                                    "factura": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "nit_ci": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 20
+                                            },
+                                            "razon_social": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 200
+                                            }
+                                        }
+                                    },
+                                    "sucursal_id": {
+                                        "type": "integer",
+                                        "description": "Sucursal (si el usuario tiene varias o ninguna)."
+                                    }
+                                },
+                                "required": [
+                                    "codigo",
+                                    "cobro"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cupon": {
+                                                    "type": "string"
+                                                },
+                                                "cobro": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "cambio": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "cambio"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "cupon",
+                                                "cobro"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -103700,6 +104023,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -103805,6 +104155,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -104270,6 +104621,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -104375,6 +104753,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -104563,6 +104942,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -104668,6 +105074,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -104866,6 +105273,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -104971,6 +105405,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"
@@ -105163,6 +105598,33 @@
                                                 "factura_id": {
                                                     "type": "string"
                                                 },
+                                                "venta": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Venta en mostrador (cobro en caja): cu\u00e1ndo, por qu\u00e9 medio y qui\u00e9n.",
+                                                    "properties": {
+                                                        "medio": {
+                                                            "type": "string"
+                                                        },
+                                                        "importe": {
+                                                            "type": "number"
+                                                        },
+                                                        "vendido_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "vendido_por": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "medio",
+                                                        "importe",
+                                                        "vendido_en",
+                                                        "vendido_por"
+                                                    ]
+                                                },
                                                 "motivo_anulacion": {
                                                     "type": "string"
                                                 },
@@ -105268,6 +105730,7 @@
                                                 "descripcion",
                                                 "precio_venta",
                                                 "factura_id",
+                                                "venta",
                                                 "motivo_anulacion",
                                                 "uso_por_dia",
                                                 "usos_detalle"

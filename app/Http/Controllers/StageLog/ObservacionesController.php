@@ -86,6 +86,8 @@ class ObservacionesController extends Controller
             'importe_total' => (float) $g->importe_total, 'etiqueta_url' => route('tenant.shipments.label', $g)];
 
         return response()->json(['data' => ['original' => $guia($r['original']), 'nueva' => $guia($r['nueva']), 'diferencia' => $r['diferencia'],
+            /** Qué pasó con la plata: traspasado a la nueva, a cobrar al entregar o saldo a favor (cuenta corriente). */
+            'cobros' => $r['cobros'],
             'observacion' => $this->obs->json($this->obs->obtener($o->id))]], 201);
     }
 
@@ -97,6 +99,7 @@ class ObservacionesController extends Controller
         $r = $this->obs->reclasificar(Guia::findOrFail($o->guia_id), $d['tipo_envio'], $d['motivo'], $request->user(), $o);
 
         return response()->json(['data' => ['guia' => ['numero' => $r['guia']->numero, 'importe_total' => (float) $r['guia']->importe_total], 'diferencia' => $r['diferencia'],
+            'cobros' => $r['cobros'],
             'observacion' => $this->obs->json($this->obs->obtener($o->id))]]);
     }
 

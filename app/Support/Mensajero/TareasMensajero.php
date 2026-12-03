@@ -2,6 +2,7 @@
 
 namespace App\Support\Mensajero;
 
+use App\Actions\Mostrador\EntregarEnVentanillaAction;
 use App\Models\Guia;
 use App\Models\Ruta;
 use App\Models\Tarea;
@@ -142,6 +143,9 @@ class TareasMensajero
     {
         $pagado = fn (string $concepto) => (float) DB::table('pago')->where('guia_id', $g->id)->where('concepto', $concepto)->where('estado', 'CONFIRMADO')->sum('importe');
         $items = [];
+        if (in_array($g->modalidad_pago, ['PREPAGO', 'COD'], true) && ($m = EntregarEnVentanillaAction::diferenciaPrepago($g)) > 0) {
+            $items[] = ['concepto' => 'FLETE', 'nombre' => 'Diferencia del envío', 'importe' => $m];
+        }
         if ($g->modalidad_pago === 'COLLECT' && ($m = round((float) $g->importe_total - $pagado('FLETE'), 2)) > 0) {
             $items[] = ['concepto' => 'FLETE', 'nombre' => 'Envío por cobrar', 'importe' => $m];
         }

@@ -50,12 +50,14 @@ class RecojoController extends Controller
         return response()->json(['data' => $r + ['por_cobrar' => $this->recojos->porCobrar($g->fresh())]]);
     }
 
-    /** Cobrar al contado en el recojo: efectivo (`recibido` → cambio) o QR. */
+    /** Cobrar al contado en el recojo: efectivo (`recibido` → cambio), QR o cupón. */
     public function cobrar(Request $request, int $tarea, string $guia): JsonResponse
     {
         [$t, $g] = [$this->propia($request, $tarea), Guia::findOrFail($guia)];
-        $d = $request->validate(['medio' => ['required', Rule::in(['EFECTIVO', 'QR'])], 'recibido' => ['required_if:medio,EFECTIVO', 'nullable', 'numeric', 'min:0']]);
-        $r = $this->recojos->cobrar($t, $g, $request->user(), $d['medio'], isset($d['recibido']) ? (float) $d['recibido'] : null);
+        $d = $request->validate(['medio' => ['required', Rule::in(['EFECTIVO', 'QR', 'CUPON'])], 'recibido' => ['required_if:medio,EFECTIVO', 'nullable', 'numeric', 'min:0'],
+            /** Código del cupón (medio CUPON): lo que no cubre se cobra después con efectivo o QR. */
+            'cupon' => ['required_if:medio,CUPON', 'nullable', 'string', 'max:20']]);
+        $r = $this->recojos->cobrar($t, $g, $request->user(), $d['medio'], isset($d['recibido']) ? (float) $d['recibido'] : null, $d['cupon'] ?? null);
 
         return response()->json(['data' => $r + ['por_cobrar' => $this->recojos->porCobrar($g->fresh())]], 201);
     }

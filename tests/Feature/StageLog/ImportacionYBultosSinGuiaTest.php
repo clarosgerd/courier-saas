@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\StageLog;
 
+use App\Actions\Mostrador\EntregarEnVentanillaAction;
 use App\Models\Branch;
 use App\Models\Ciudad;
 use App\Models\Excepcion;
+use App\Models\Factura;
 use App\Models\Guia;
+use App\Models\Pago;
 use App\Models\Pieza;
 use App\Models\RangoNumeracion;
 use App\Models\Servicio;
@@ -51,14 +54,15 @@ class ImportacionYBultosSinGuiaTest extends StageAdminTestCase
         // Plantilla y el Excel de Sucre: dos filas bien (una con número de talonario) y una con errores.
         $this->como($t)->get("{$base}/importaciones/plantilla")->assertOk()->assertDownload('plantilla-manifiesto.xlsx');
         $titulos = ['Nº guía (talonario)', 'CI o NIT remitente *', 'Remitente *', 'Celular remitente', 'Destinatario *', 'Celular destinatario *',
-            'Dirección', 'Ciudad destino *', 'Servicio', 'Piezas *', 'Peso total (kg) *', 'Tipo de envío', 'Categoría', 'Modalidad de pago'];
+            'Dirección', 'Ciudad destino *', 'Servicio', 'Piezas *', 'Peso total (kg) *', 'Tipo de envío', 'Categoría', 'Modalidad de pago',
+            'Cobrado en origen (Bs)', 'Medio de cobro'];
         $ruta = tempnam(sys_get_temp_dir(), 'imp').'.xlsx';
         $w = new Writer;
         $w->openToFile($ruta);
         foreach ([$titulos,
-            ['', '4455667', 'Rosa Quispe', '72223333', 'Hugo Rojas', '76665555', 'Calle 2', 'LPB', 'STD', 2, 3, 'CAJA_TERRESTRE', '', 'PREPAGO'],
+            ['', '4455667', 'Rosa Quispe', '72223333', 'Hugo Rojas', '76665555', 'Calle 2', 'LPB', 'STD', 2, 3, 'CAJA_TERRESTRE', '', 'PREPAGO', '30', 'EFECTIVO'],
             ['500', '4455667', 'Rosa Quispe', '72223333', 'Ana Paz', '71110000', '', 'La Paz', '', 1, 1.5, '', '', ''],
-            ['', '9988776', 'Luis Mena', '', 'Carla Vaca', 'abc', 'Av. 6', 'XXX', '', 1, 2, '', '', ''],
+            ['', '9988776', 'Luis Mena', '', 'Carla Vaca', 'abc', 'Av. 6', 'XXX', '', 1, 2, '', '', '', '20', ''],
         ] as $fila) {
             $w->addRow(Row::fromValues($fila));
         }
@@ -67,12 +71,12 @@ class ImportacionYBultosSinGuiaTest extends StageAdminTestCase
             ['Accept' => 'application/json'])->assertCreated()
             ->assertJsonPath('data.estado', 'CON_ERRORES')->assertJsonPath('data.filas_validas', 2)->assertJsonPath('data.filas_error', 1)
             ->assertJsonPath('data.resumen', '2 guías válidas, 1 con número de talonario')
-            ->assertJsonPath('data.filas.2.errores', ['Celular del destinatario inválido', 'Ciudad destino desconocida: XXX'])->json('data');
+            ->assertJsonPath('data.filas.2.errores', ['Celular del destinatario inválido', 'Ciudad destino desconocida: XXX', 'Falta el medio de cobro (EFECTIVO o QR)'])->json('data');
         // Edición en línea de la fila con errores.
-        $this->como($t)->patchJson("{$base}/importaciones/{$imp['id']}/filas/4", ['datos' => ['destinatario_celular' => '70001111', 'ciudad_destino' => 'LPB']])
+        $this->como($t)->patchJson("{$base}/importaciones/{$imp['id']}/filas/4", ['datos' => ['destinatario_celular' => '70001111', 'ciudad_destino' => 'LPB', 'medio_cobro' => 'QR']])
             ->assertOk()->assertJsonPath('data.estado', 'VALIDADO')->assertJsonPath('data.filas.2.estado', 'VALIDA');
         $creadas = $this->como($t)->postJson("{$base}/importaciones/{$imp['id']}/confirmar")->assertOk()
-            ->assertJsonPath('data.estado', 'CONFIRMADO')->assertJsonPath('data.guias_creadas', 3)->assertJsonCount(3, 'data.creadas')
+            ->assertJsonPath('data.estado', 'CONFIRMADO')->assertJsonPath('data.guias_creadas', 3)->assertJsonPath('data.cobrado_en_origen', 50)->assertJsonCount(3, 'data.creadas')
             ->assertJsonPath('data.creadas.1.numero', 500)->assertJsonPath('data.creadas.1.canal', 'TALONARIO')
             ->assertJsonPath('data.creadas.0.canal', 'IMPORTACION')->json('data.creadas');
         $this->como($t)->postJson("{$base}/importaciones/{$imp['id']}/confirmar")->assertUnprocessable();
@@ -82,6 +86,11 @@ class ImportacionYBultosSinGuiaTest extends StageAdminTestCase
             $g = Guia::find($creadas[0]['id']);
             $this->assertSame(['REC', $f['sre'], 2], [$g->estado, $g->sucursal_origen_id, $g->piezas()->count()]);
             $this->assertSame(1.5, (float) $g->piezas()->first()->peso_kg);
+            // Lo cobrado en origen: pagos del flete facturados; la de 20 (de 30) deja 10 por cobrar al entregar.
+            $this->assertSame(30.0, (float) Pago::where('guia_id', $g->id)->sum('importe'));
+            $tercera = Guia::find($creadas[2]['id']);
+            $this->assertSame(['FLETE' => 10.0], app(EntregarEnVentanillaAction::class)->pendienteDeCobro($tercera));
+            $this->assertSame(2, Factura::count());
         });
         tenancy()->end();
 

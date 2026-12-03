@@ -37,9 +37,27 @@ class EntregarEnVentanillaAction
     public const ESTADOS_DISPONIBLE = ['ALD', 'CUS'];
 
     /** Lo que hay que cobrar al entregar: [concepto => importe], sin lo ya cobrado. */
+    /**
+     * Lo que le falta pagar a una guía prepagada que ya tuvo algún pago o salió de una división (la
+     * diferencia de tarifa queda por cobrar al entregar). Una prepagada sin pagos no: se cobra en
+     * origen.
+     */
+    public static function diferenciaPrepago(Guia $guia): float
+    {
+        $pagado = (float) Pago::where('guia_id', $guia->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->sum('importe');
+        if ($pagado <= 0 && ! $guia->dividida_de_id) {
+            return 0.0;
+        }
+
+        return max(0.0, round((float) $guia->importe_total - $pagado, 2));
+    }
+
     public function pendienteDeCobro(Guia $guia): array
     {
         $pendiente = [];
+        if (in_array($guia->modalidad_pago, ['PREPAGO', 'COD'], true) && ($resto = self::diferenciaPrepago($guia)) > 0) {
+            $pendiente['FLETE'] = $resto;
+        }
         if ($guia->modalidad_pago === 'COLLECT' && (float) $guia->importe_total > 0) {
             // Menos lo ya pagado del flete (p. ej. con un cupón).
             $pagado = (float) Pago::where('guia_id', $guia->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->sum('importe');

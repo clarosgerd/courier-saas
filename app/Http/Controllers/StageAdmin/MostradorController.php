@@ -16,6 +16,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\TipoEmbalaje;
 use App\Support\Envios\ReglasTransporte;
+use App\Support\Pagos\Cupones;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -173,6 +174,30 @@ class MostradorController extends Controller
             // ADM-13: estado al momento de responder (con el driver simulado y cola sync ya viene EMITIDA).
             'factura' => $resultado['factura'] ? $this->facturaResumen($resultado['factura']->fresh()) : null,
         ];
+    }
+
+    /**
+     * ADM-24: vender un cupón prepagado (modo "Vendido" con precio de venta). El cobro, en efectivo
+     * (con el cambio) o QR, entra a esta caja y la venta se factura.
+     */
+    #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
+    public function venderCupon(Request $request): JsonResponse
+    {
+        $sucursal = $this->sucursal($request);
+        $d = $request->validate([
+            'codigo' => ['required', 'string', 'max:20'],
+            'cobro' => ['required', 'array'], 'cobro.medio' => ['required', Rule::in(['EFECTIVO', 'QR'])],
+            'cobro.recibido' => ['required_if:cobro.medio,EFECTIVO', 'nullable', 'numeric', 'min:0'],
+            'cobro.referencia' => ['required_if:cobro.medio,QR', 'nullable', 'string', 'max:80'],
+            'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+        ]);
+        $cupones = app(Cupones::class);
+        $r = $cupones->vender($d['codigo'], $d['cobro'], $d['factura'] ?? null, $request->user(), $sucursal->id);
+
+        return response()->json(['data' => [
+            'cupon' => $cupones->json($r['cupon'], true),
+            'cobro' => ['medio' => $r['pago']->medio, 'importe' => (float) $r['pago']->importe, 'cambio' => $r['cambio']],
+        ]], 201);
     }
 
     // ---- Caja del día ----------------------------------------------------------------------
@@ -459,7 +484,7 @@ class MostradorController extends Controller
     {
         return Pago::where('cobrado_por', $userId)->whereNull('jornada_id')->whereNull('arqueo_id')
             ->where('sucursal_id', $sucursal->id)->where('estado', 'CONFIRMADO')
-            ->whereIn('concepto', ['FLETE', 'COD', 'ALMACENAJE'])->whereIn('medio', ['EFECTIVO', 'QR']);
+            ->whereIn('concepto', ['FLETE', 'COD', 'ALMACENAJE', 'VENTA_CUPON'])->whereIn('medio', ['EFECTIVO', 'QR']);
     }
 
     private function totales($pagos): array

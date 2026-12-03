@@ -3,10 +3,12 @@
 namespace App\Support\Log;
 
 use App\Actions\CreateGuiaAction;
+use App\Actions\Facturacion\FacturarCobroAction;
 use App\Models\Branch;
 use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Guia;
+use App\Models\Pago;
 use App\Models\RangoNumeracion;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -31,6 +33,9 @@ use OpenSpout\Writer\XLSX\Writer;
  * 3. "Crear guías": las filas válidas quedan en "Recogido" en la sucursal de origen (canal
  *    IMPORTACION, o TALONARIO si traen el número de una guía de talonario de esa sucursal). El
  *    remitente se busca por carnet o NIT; si no existe, se da de alta.
+ * 4. Lo que la sucursal ya cobró (columnas "Cobrado en origen" y "Medio de cobro", solo PREPAGO): un
+ *    pago del flete por lo cobrado (hasta el total de la guía), facturado, en la caja de quien
+ *    confirma en esa sucursal; si cobró menos, el resto queda por cobrar.
  */
 class ImportacionManifiestos
 {
@@ -52,6 +57,8 @@ class ImportacionManifiestos
         'tipo_envio' => ['Tipo de envío', false],
         'categoria' => ['Categoría', false],
         'modalidad_pago' => ['Modalidad de pago', false],
+        'cobrado_bs' => ['Cobrado en origen (Bs)', false],
+        'medio_cobro' => ['Medio de cobro', false],
     ];
 
     public function __construct(private CreateGuiaAction $guias) {}
@@ -66,7 +73,7 @@ class ImportacionManifiestos
         $w->openToFile($ruta);
         $w->getCurrentSheet()->setName('Manifiesto');
         $w->addRow(Row::fromValuesWithStyle(array_map(fn ($c) => $c[0].($c[1] ? ' *' : ''), self::COLUMNAS), $negrita));
-        $w->addRow(Row::fromValues(['', '4455667', 'Rosa Quispe', '72223333', 'Hugo Rojas', '76665555', 'Calle 2, Miraflores', 'LPB', 'STD', 1, 2.5, 'CAJA_TERRESTRE', 'NORMAL', 'PREPAGO']));
+        $w->addRow(Row::fromValues(['', '4455667', 'Rosa Quispe', '72223333', 'Hugo Rojas', '76665555', 'Calle 2, Miraflores', 'LPB', 'STD', 1, 2.5, 'CAJA_TERRESTRE', 'NORMAL', 'PREPAGO', 30, 'EFECTIVO']));
         $w->addNewSheetAndMakeItCurrent()->setName('Códigos');
         $w->addRow(Row::fromValuesWithStyle(['Qué', 'Código', 'Nombre'], $negrita));
         foreach (Ciudad::whereIn('id', Branch::where('activa', true)->whereNotNull('ciudad_id')->select('ciudad_id'))->orderBy('nombre')->get() as $c) {
@@ -83,6 +90,9 @@ class ImportacionManifiestos
         }
         foreach (['PREPAGO' => 'Pagado en origen', 'COLLECT' => 'Paga el destinatario'] as $c => $n) {
             $w->addRow(Row::fromValues(['Modalidad de pago', $c, $n]));
+        }
+        foreach (['EFECTIVO' => 'Efectivo', 'QR' => 'QR (con el comprobante)'] as $c => $n) {
+            $w->addRow(Row::fromValues(['Medio de cobro', $c, $n]));
         }
         $w->close();
 
@@ -186,6 +196,7 @@ class ImportacionManifiestos
                     'piezas' => array_fill(0, $n, $pieza),
                 ]);
                 DB::table('importacion_fila')->where('importacion_id', $imp->id)->where('nro_fila', $f->nro_fila)->update(['estado' => 'CREADA', 'guia_id' => $g->id]);
+                $this->cobroEnOrigen($g, $d, $cliente, $s, $u, $imp->id, (int) $f->nro_fila);
 
                 return $g;
             });
@@ -196,6 +207,21 @@ class ImportacionManifiestos
             'estado' => DB::raw("CASE WHEN filas_error = 0 THEN 'CONFIRMADO' ELSE estado END")]);
 
         return $creadas;
+    }
+
+    /** Lo cobrado en origen: pago del flete (hasta el total de la guía) y su factura. */
+    private function cobroEnOrigen(Guia $g, array $d, Cliente $cliente, Branch $s, User $u, int $impId, int $fila): void
+    {
+        $cobrado = round((float) str_replace(',', '.', trim((string) ($d['cobrado_bs'] ?? '')) ?: '0'), 2);
+        $importe = min($cobrado, round((float) $g->importe_total, 2));
+        if ($importe <= 0) {
+            return;
+        }
+        Pago::create(['cliente_id' => $cliente->id, 'guia_id' => $g->id, 'concepto' => 'FLETE', 'medio' => Str::upper($d['medio_cobro']), 'importe' => $importe,
+            'estado' => 'CONFIRMADO', 'referencia_externa' => "Importación {$impId}, fila {$fila}", 'cobrado_por' => $u->id,
+            'sucursal_id' => $s->id, 'pagado_en' => now()]);
+        app(FacturarCobroAction::class)->facturar($g, $importe, null, ['cliente_id' => $cliente->id,
+            'nit_ci' => $cliente->nit ?: $cliente->nro_documento, 'razon_social' => $cliente->razon_social ?: $cliente->nombre], $u, $s->id);
     }
 
     public function anular(object $imp): void
@@ -222,11 +248,16 @@ class ImportacionManifiestos
         $filas = DB::table('importacion_fila as f')->leftJoin('guia as g', 'g.id', '=', 'f.guia_id')->where('f.importacion_id', $imp->id)->orderBy('f.nro_fila')
             ->get(['f.*', 'g.numero as guia_numero']);
         $validas = $filas->where('estado', 'VALIDA');
+        $guias = $filas->pluck('guia_id')->filter();
+        $cobrado = $guias->isEmpty() ? 0.0 : (float) DB::table('pago')->whereIn('guia_id', $guias)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')
+            ->where('referencia_externa', 'like', "Importación {$imp->id},%")->sum('importe');
 
         return $this->resumen($imp) + [
             'sucursal' => Branch::whereKey($imp->sucursal_id)->value('abreviatura'),
             /** "3 guías válidas, 2 con número de talonario". */
             'resumen' => $validas->count().' guías válidas, '.$validas->filter(fn ($f) => trim((string) (json_decode($f->datos, true)['numero_guia'] ?? '')) !== '')->count().' con número de talonario',
+            /** Lo cobrado en origen que quedó registrado (en la caja de quien confirmó). */
+            'cobrado_en_origen' => round($cobrado, 2),
             'filas' => $filas->map(fn ($f) => ['nro_fila' => (int) $f->nro_fila, 'estado' => $f->estado, 'datos' => json_decode($f->datos, true),
                 'errores' => json_decode($f->errores, true), 'guia' => $f->guia_id ? ['id' => $f->guia_id, 'numero' => (int) $f->guia_numero,
                     'etiqueta_url' => route('tenant.shipments.label', $f->guia_id)] : null])->values(),
@@ -276,6 +307,13 @@ class ImportacionManifiestos
         }
         if ($v('modalidad_pago') !== '' && ! in_array(Str::upper($v('modalidad_pago')), ['PREPAGO', 'COLLECT'], true)) {
             $e[] = 'Modalidad de pago inválida (PREPAGO o COLLECT)';
+        }
+        if (($cob = $v('cobrado_bs')) !== '') {
+            $e = [...$e, ...array_filter([
+                ! is_numeric(str_replace(',', '.', $cob)) || (float) str_replace(',', '.', $cob) < 0 ? 'Importe cobrado inválido' : null,
+                Str::upper($v('modalidad_pago') ?: 'PREPAGO') !== 'PREPAGO' ? 'Solo se registra lo cobrado en origen de un envío PREPAGO' : null,
+                (float) str_replace(',', '.', $cob) > 0 && ! in_array(Str::upper($v('medio_cobro')), ['EFECTIVO', 'QR'], true) ? 'Falta el medio de cobro (EFECTIVO o QR)' : null,
+            ])];
         }
         if (($n = $v('numero_guia')) !== '') {
             $t = ctype_digit($n) ? RangoNumeracion::where('tipo', 'GUIA')->where('talonario', true)->where('desde', '<=', (int) $n)->where('hasta', '>=', (int) $n)->first() : null;
