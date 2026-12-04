@@ -16,6 +16,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\TipoEmbalaje;
 use App\Support\Envios\ReglasTransporte;
+use App\Support\Facturacion\NotasCredito;
 use App\Support\Pagos\Cupones;
 use App\Support\Pagos\SaldoFavor;
 use App\Support\ParametrosEmpresa;
@@ -105,9 +106,11 @@ class MostradorController extends Controller
     {
         $sucursal = $this->sucursal($request);
         $d = $request->validate(['importe' => ['required', 'numeric', 'min:0.01', 'max:99999999'], 'motivo' => ['required', 'string', 'max:150']]);
-        $pago = app(SaldoFavor::class)->devolver($cliente, (float) $d['importe'], $d['motivo'], $request->user(), $sucursal->id);
+        $r = app(SaldoFavor::class)->devolver($cliente, (float) $d['importe'], $d['motivo'], $request->user(), $sucursal->id);
 
-        return response()->json(['data' => ['devuelto' => -(float) $pago->importe, 'saldo_a_favor' => SaldoFavor::disponible($cliente->id)]], 201);
+        return response()->json(['data' => ['devuelto' => -(float) $r['pago']->importe, 'saldo_a_favor' => SaldoFavor::disponible($cliente->id),
+            /** Notas de crédito contra la factura de la guía que generó el saldo (vacío si no hay factura de origen). */
+            'notas_credito' => $r['notas']->map(fn ($n) => NotasCredito::json($n->fresh()))->values()]], 201);
     }
 
     /** Destinatarios frecuentes del cliente, con sus direcciones. */

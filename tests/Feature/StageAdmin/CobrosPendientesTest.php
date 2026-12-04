@@ -19,6 +19,7 @@ use App\Models\Servicio;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
 use App\Models\User;
+use App\Support\Facturacion\NotasCredito;
 use App\Support\Mensajero\EntregasMensajero;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -60,6 +61,10 @@ class CobrosPendientesTest extends StageAdminTestCase
                 Pago::create(['cliente_id' => $cliente->id, 'guia_id' => $g->id, 'concepto' => 'FLETE', 'medio' => 'EFECTIVO', 'importe' => $m, 'estado' => 'CONFIRMADO',
                     'sucursal_id' => $scz->id, 'pagado_en' => now()]);
             }
+            // Lo que pagó por esa guía se facturó (la nota de crédito de una devolución va contra esta factura).
+            $factura = Factura::create(['cliente_id' => $cliente->id, 'nit_ci' => '5544332', 'razon_social' => 'Tienda Kantuta', 'tipo' => 'INDIVIDUAL',
+                'importe_total' => 100, 'estado' => 'EMITIDA', 'erp_numero' => 'SIM-900']);
+            DB::table('factura_guia')->insert(['factura_id' => $factura->id, 'guia_id' => $g->id, 'importe' => 100]);
             // Prepagada de 40 pagada justo.
             $g2 = $guia('PREPAGO', 2);
             Pago::create(['cliente_id' => $cliente->id, 'guia_id' => $g2->id, 'concepto' => 'FLETE', 'medio' => 'QR', 'importe' => 40, 'estado' => 'CONFIRMADO',
@@ -68,7 +73,7 @@ class CobrosPendientesTest extends StageAdminTestCase
             Jornada::create(['user_id' => $moto, 'sucursal_id' => $scz->id, 'fecha' => '2026-12-03', 'inicio' => now(), 'estado' => 'ABIERTA']);
             $piezas = fn (Guia $x) => Pieza::where('guia_id', $x->id)->orderBy('nro_pieza')->pluck('codigo')->all();
 
-            return ['cliente' => $cliente->id, 'g' => $g->id, 'g2' => $g2->id, 'collect' => $collect->id, 'p' => $piezas($g), 'p2' => $piezas($g2)];
+            return ['factura' => $factura->id, 'cliente' => $cliente->id, 'g' => $g->id, 'g2' => $g2->id, 'collect' => $collect->id, 'p' => $piezas($g), 'p2' => $piezas($g2)];
         });
         tenancy()->end();
 
@@ -145,7 +150,13 @@ class CobrosPendientesTest extends StageAdminTestCase
         $this->como($tc)->postJson("{$m}/clientes/{$f['cliente']}/saldo-a-favor/devolucion", ['importe' => 20, 'motivo' => 'Lo pide en efectivo'])
             ->assertUnprocessable()->assertJsonValidationErrors('importe');
         $this->como($tc)->postJson("{$m}/clientes/{$f['cliente']}/saldo-a-favor/devolucion", ['importe' => 10, 'motivo' => 'Lo pide en efectivo'])
-            ->assertCreated()->assertJsonPath('data.devuelto', 10)->assertJsonPath('data.saldo_a_favor', 5);
+            ->assertCreated()->assertJsonPath('data.devuelto', 10)->assertJsonPath('data.saldo_a_favor', 5)
+            // Nota de crédito contra la factura de la guía que generó el saldo, emitida como la factura.
+            ->assertJsonCount(1, 'data.notas_credito')->assertJsonPath('data.notas_credito.0.importe', 10)
+            ->assertJsonPath('data.notas_credito.0.tipo', 'NOTA_CREDITO')->assertJsonPath('data.notas_credito.0.factura_origen.id', $f['factura'])
+            ->assertJsonPath('data.notas_credito.0.estado', 'EMITIDA');
+        $this->tenant->run(fn () => $this->assertSame(90.0, app(NotasCredito::class)->disponible(Factura::find($f['factura']))));
+        tenancy()->end();
         // Caja: 100 (venta del cupón) + 20 (envío) - 10 (devolución).
         $this->como($tc)->getJson("{$m}/caja")->assertOk()->assertJsonPath('data.efectivo', 110);
         $this->tenant->run(fn () => $this->assertSame(0, Factura::whereHas('guias', fn ($q) => $q->whereIn('guia.id', Pago::where('medio', 'SALDO_FAVOR')->pluck('guia_id')))

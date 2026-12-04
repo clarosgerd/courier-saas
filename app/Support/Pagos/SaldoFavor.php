@@ -4,9 +4,12 @@ namespace App\Support\Pagos;
 
 use App\Models\Cliente;
 use App\Models\CuentaCorrienteMov;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Facturacion\NotasCredito;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -62,8 +65,13 @@ class SaldoFavor
         });
     }
 
-    /** Devolver en efectivo (todo o parte) desde la caja del mostrador. */
-    public function devolver(Cliente $c, float $importe, string $motivo, User $u, int $sucursalId): Pago
+    /**
+     * Devolver en efectivo (todo o parte) desde la caja del mostrador. Lleva su nota de crédito contra
+     * la factura de la guía que generó el saldo (si la hay).
+     *
+     * @return array{pago: Pago, notas: Collection<int, Factura>}
+     */
+    public function devolver(Cliente $c, float $importe, string $motivo, User $u, int $sucursalId): array
     {
         return DB::transaction(function () use ($c, $importe, $motivo, $u, $sucursalId) {
             DB::table('cliente')->where('id', $c->id)->lockForUpdate()->first();
@@ -74,10 +82,11 @@ class SaldoFavor
             }
             $pago = Pago::create(['cliente_id' => $c->id, 'concepto' => 'DEVOLUCION', 'medio' => 'EFECTIVO', 'importe' => -$importe, 'estado' => 'CONFIRMADO',
                 'facturable' => false, 'cobrado_por' => $u->id, 'sucursal_id' => $sucursalId, 'pagado_en' => now()]);
-            CuentaCorrienteMov::create(['cliente_id' => $c->id, 'tipo' => 'CARGO', 'pago_id' => $pago->id, 'importe' => $importe,
+            $notas = app(NotasCredito::class)->porDevolucion($c, $importe, $motivo, $u, $sucursalId);
+            CuentaCorrienteMov::create(['cliente_id' => $c->id, 'tipo' => 'CARGO', 'pago_id' => $pago->id, 'factura_id' => $notas->first()?->id, 'importe' => $importe,
                 'descripcion' => mb_substr("Devolución en efectivo del saldo a favor: {$motivo}", 0, 200), 'fecha' => now(), 'created_by' => $u->id]);
 
-            return $pago;
+            return ['pago' => $pago, 'notas' => $notas];
         });
     }
 }
