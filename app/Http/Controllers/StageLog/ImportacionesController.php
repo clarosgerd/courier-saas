@@ -22,7 +22,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * talonario") y "Crear guías": quedan en "Recogido" en la sucursal de origen, con sus etiquetas; el
  * despacho se arma en LOG-09 ("Armar manifiestos automáticos"). Historial por sucursal.
  *
- * La foto con lectura automática queda para más adelante: por ahora solo Excel (o CSV).
+ * Origen foto: la hoja escrita a mano o impresa se lee automáticamente; cada fila trae su confianza de
+ * lectura y la casilla obligatoria "Revisé esta fila" (sin revisar no se crea la guía), con la imagen al
+ * lado de la tabla.
  */
 #[Group('LOG-20 Importación de manifiestos', weight: 20)]
 class ImportacionesController extends Controller
@@ -58,18 +60,52 @@ class ImportacionesController extends Controller
         return response()->json(['data' => $this->imp->json($i)], 201);
     }
 
+    /** Paso 1 con foto (multipart `foto`, JPG o PNG): se lee la hoja y cada fila queda para revisar. */
+    public function storeFoto(Request $request): JsonResponse
+    {
+        $d = $request->validate(['sucursal_id' => ['required', 'integer', 'exists:branches,id'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192']]);
+        $this->exigirPermisoEnSucursal($request, 'importacion.manifiestos', (int) $d['sucursal_id']);
+        $foto = $request->file('foto');
+        $ruta = $foto->store('importaciones/fotos', 'local');
+        $i = $this->imp->cargarFoto((int) $d['sucursal_id'], (string) file_get_contents($foto->getRealPath()), (string) $foto->getMimeType(), $ruta, $request->user());
+
+        return response()->json(['data' => $this->imp->json($i)], 201);
+    }
+
+    /** La foto de la hoja (para verla al lado de la tabla). */
+    public function foto(Request $request, int $importacion)
+    {
+        $i = $this->obtener($request, $importacion);
+        if ($i->origen !== 'FOTO' || ! Storage::disk('local')->exists($i->archivo_url)) {
+            abort(response()->json(['message' => 'Esta importación no tiene foto.', 'codigo' => 'NO_EXISTE'], 404));
+        }
+
+        return Storage::disk('local')->response($i->archivo_url);
+    }
+
     /** Las filas con su estado y errores. */
     public function show(Request $request, int $importacion): JsonResponse
     {
         return response()->json(['data' => $this->imp->json($this->obtener($request, $importacion))]);
     }
 
-    /** Edición en línea: las celdas corregidas de una fila (claves de la plantilla); vuelve a validar. */
+    /**
+     * Edición en línea: las celdas corregidas de una fila (`datos`, claves de la plantilla) y, si vino de
+     * una foto, `revisada` ("Revisé esta fila"); vuelve a validar.
+     */
     public function corregir(Request $request, int $importacion, int $fila): JsonResponse
     {
-        $d = $request->validate(['datos' => ['required', 'array']]);
+        $d = $request->validate(['datos' => ['required_without:revisada', 'array'], 'revisada' => ['sometimes', 'boolean']]);
+        $i = $this->obtener($request, $importacion);
+        if (isset($d['datos'])) {
+            $i = $this->imp->corregir($i, $fila, $d['datos']);
+        }
+        if (array_key_exists('revisada', $d)) {
+            $i = $this->imp->revisar($i, $fila, (bool) $d['revisada'], $request->user());
+        }
 
-        return response()->json(['data' => $this->imp->json($this->imp->corregir($this->obtener($request, $importacion), $fila, $d['datos']))]);
+        return response()->json(['data' => $this->imp->json($i)]);
     }
 
     /** "Validar de nuevo". */

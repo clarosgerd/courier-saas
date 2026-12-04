@@ -68,6 +68,13 @@ return [
         'driver' => env('QR_DRIVER', 'simulado'),
     ],
 
+    // LOG-20: lectura del manifiesto por foto con Claude (visión). Sin clave, solo Excel.
+    'lectura_manifiestos' => [
+        'driver' => env('LECTURA_MANIFIESTOS_DRIVER', 'claude'),
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'modelo' => env('LECTURA_MANIFIESTOS_MODELO', 'claude-opus-5-5'),
+    ],
+
     // MSG-13: SMS al remitente de una guía asistida ('log' hasta contratar un proveedor).
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'),

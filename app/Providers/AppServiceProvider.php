@@ -6,6 +6,9 @@ use App\Http\Middleware\InitializeTenancyForLivewireUpdate;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorErpbo;
 use App\Support\Facturacion\FacturadorSimulado;
+use App\Support\Log\LectorManifiesto;
+use App\Support\Log\LectorManifiestoClaude;
+use App\Support\Log\LectorManifiestoNoConfigurado;
 use App\Support\Pagos\PasarelaQr;
 use App\Support\Pagos\PasarelaQrSimulada;
 use App\Support\Rutas\OptimizadorHeuristico;
@@ -56,6 +59,10 @@ class AppServiceProvider extends ServiceProvider
                 baseUrl: (string) config('services.whatsapp.meta.base_url'),
             );
         });
+
+        // LOG-20 -- lectura del manifiesto por foto (Claude); sin clave, responde que no está configurada.
+        $this->app->bind(LectorManifiesto::class, fn () => config('services.lectura_manifiestos.driver') === 'claude' && config('services.lectura_manifiestos.api_key')
+            ? new LectorManifiestoClaude : new LectorManifiestoNoConfigurado);
 
         // MSG-13 -- SMS (driver 'log' hasta contratar un proveedor).
         $this->app->bind(SmsSender::class, fn () => new LogSmsSender);

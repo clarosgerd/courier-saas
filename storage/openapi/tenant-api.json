@@ -90287,7 +90287,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_625",
+                "operationId": "stageAdmin.almacen.guardarZona_627",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -90412,7 +90412,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_626",
+                "operationId": "stageAdmin.almacen.guardarZona_628",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -96432,6 +96432,113 @@
                 }
             }
         },
+        "/log/importaciones/foto": {
+            "post": {
+                "operationId": "tenant.log.importaciones.store-foto",
+                "summary": "Paso 1 con foto (multipart `foto`, JPG o PNG): se lee la hoja y cada fila queda para revisar",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sucursal_id": {
+                                        "type": "integer"
+                                    },
+                                    "foto": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "sucursal_id",
+                                    "foto"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/importaciones/{importacion}/foto": {
+            "get": {
+                "operationId": "tenant.log.importaciones.foto",
+                "summary": "La foto de la hoja (para verla al lado de la tabla)",
+                "tags": [
+                    "LOG-20 Importaci\u00f3n de manifiestos"
+                ],
+                "parameters": [
+                    {
+                        "name": "importacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/importaciones/{importacion}": {
             "get": {
                 "operationId": "tenant.log.importaciones.show",
@@ -96478,7 +96585,7 @@
         "/log/importaciones/{importacion}/filas/{fila}": {
             "patch": {
                 "operationId": "tenant.log.importaciones.filas.update",
-                "summary": "Edici\u00f3n en l\u00ednea: las celdas corregidas de una fila (claves de la plantilla); vuelve a validar",
+                "summary": "Edici\u00f3n en l\u00ednea: las celdas corregidas de una fila (`datos`, claves de la plantilla) y, si vino de\nuna foto, `revisada` (\"Revis\u00e9 esta fila\"); vuelve a validar",
                 "tags": [
                     "LOG-20 Importaci\u00f3n de manifiestos"
                 ],
@@ -96501,7 +96608,6 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -96511,13 +96617,12 @@
                                         "type": "array",
                                         "items": {
                                             "type": "string"
-                                        },
-                                        "minItems": 1
+                                        }
+                                    },
+                                    "revisada": {
+                                        "type": "boolean"
                                     }
-                                },
-                                "required": [
-                                    "datos"
-                                ]
+                                }
                             }
                         }
                     }

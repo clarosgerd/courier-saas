@@ -477,6 +477,8 @@ Route::middleware([
             Route::get('/importaciones', [LogImportaciones::class, 'index'])->name('importaciones.index');
             Route::get('/importaciones/plantilla', [LogImportaciones::class, 'plantilla'])->name('importaciones.plantilla');
             Route::post('/importaciones', [LogImportaciones::class, 'store'])->name('importaciones.store');
+            Route::post('/importaciones/foto', [LogImportaciones::class, 'storeFoto'])->name('importaciones.store-foto');
+            Route::get('/importaciones/{importacion}/foto', [LogImportaciones::class, 'foto'])->whereNumber('importacion')->name('importaciones.foto');
             Route::get('/importaciones/{importacion}', [LogImportaciones::class, 'show'])->whereNumber('importacion')->name('importaciones.show');
             Route::patch('/importaciones/{importacion}/filas/{fila}', [LogImportaciones::class, 'corregir'])->whereNumber(['importacion', 'fila'])->name('importaciones.filas.update');
             Route::post('/importaciones/{importacion}/validar', [LogImportaciones::class, 'validar'])->whereNumber('importacion')->name('importaciones.validar');

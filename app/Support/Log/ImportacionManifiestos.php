@@ -122,6 +122,46 @@ class ImportacionManifiestos
         return $this->validar($this->obtener($id));
     }
 
+    /**
+     * Paso 1 con foto: la lectura (LectorManifiesto) da las filas con su confianza; cada fila exige la
+     * revisión de una persona ("Revisé esta fila") antes de crear la guía.
+     */
+    public function cargarFoto(int $sucursalId, string $contenido, string $mime, string $archivoUrl, User $u): object
+    {
+        $filas = app(LectorManifiesto::class)->leer($contenido, $mime);
+        if (! $filas) {
+            throw ValidationException::withMessages(['foto' => 'No se encontraron envíos en la foto.']);
+        }
+        if (count($filas) > self::MAX_FILAS) {
+            throw ValidationException::withMessages(['foto' => 'Una importación admite hasta '.self::MAX_FILAS.' filas.']);
+        }
+        $id = DB::transaction(function () use ($sucursalId, $filas, $archivoUrl, $u) {
+            $id = DB::table('importacion_manifiesto')->insertGetId(['sucursal_id' => $sucursalId, 'origen' => 'FOTO', 'archivo_url' => $archivoUrl,
+                'creado_por' => $u->id, 'created_at' => now()->format('Y-m-d H:i:s')]);
+            foreach (array_values($filas) as $i => $f) {
+                $datos = array_fill_keys(array_keys(self::COLUMNAS), '');
+                DB::table('importacion_fila')->insert(['importacion_id' => $id, 'nro_fila' => $i + 1,
+                    'datos' => json_encode([...$datos, ...array_intersect_key($f['datos'], $datos)], JSON_UNESCAPED_UNICODE), 'confianza_ocr' => $f['confianza']]);
+            }
+
+            return $id;
+        });
+
+        return $this->validar($this->obtener($id));
+    }
+
+    /** "Revisé esta fila" (foto): marca o desmarca la revisión de una persona y vuelve a validar. */
+    public function revisar(object $imp, int $nro, bool $revisada, User $u): object
+    {
+        $this->exigirEditable($imp);
+        DB::table('importacion_fila')->where('importacion_id', $imp->id)->where('nro_fila', $nro)->exists()
+            ?: throw ValidationException::withMessages(['fila' => "No existe la fila {$nro}."]);
+        DB::table('importacion_fila')->where('importacion_id', $imp->id)->where('nro_fila', $nro)->where('estado', '<>', 'CREADA')
+            ->update(['revisada_por' => $revisada ? $u->id : null]);
+
+        return $this->validar($imp);
+    }
+
     public function obtener(int $id): object
     {
         return DB::table('importacion_manifiesto')->find($id) ?? abort(response()->json(['message' => 'No existe esa importación.', 'codigo' => 'NO_EXISTE'], 404));
@@ -151,6 +191,9 @@ class ImportacionManifiestos
         $numeros = $filas->map(fn ($f) => trim((string) (json_decode($f->datos, true)['numero_guia'] ?? '')))->filter()->countBy();
         foreach ($filas as $f) {
             $errores = $this->errores(json_decode($f->datos, true), $ctx, $numeros);
+            if ($imp->origen === 'FOTO' && ! $f->revisada_por) {
+                $errores[] = 'Fila leída de una foto: falta la revisión de una persona';
+            }
             DB::table('importacion_fila')->where('importacion_id', $imp->id)->where('nro_fila', $f->nro_fila)
                 ->update(['errores' => json_encode($errores, JSON_UNESCAPED_UNICODE), 'estado' => $errores ? 'ERROR' : 'VALIDA']);
         }
@@ -258,7 +301,11 @@ class ImportacionManifiestos
             'resumen' => $validas->count().' guías válidas, '.$validas->filter(fn ($f) => trim((string) (json_decode($f->datos, true)['numero_guia'] ?? '')) !== '')->count().' con número de talonario',
             /** Lo cobrado en origen que quedó registrado (en la caja de quien confirmó). */
             'cobrado_en_origen' => round($cobrado, 2),
+            /** Foto: la imagen para mostrar al lado de la tabla. */
+            'foto_url' => $imp->origen === 'FOTO' ? route('tenant.log.importaciones.foto', $imp->id) : null,
             'filas' => $filas->map(fn ($f) => ['nro_fila' => (int) $f->nro_fila, 'estado' => $f->estado, 'datos' => json_decode($f->datos, true),
+                /** Foto: confianza de la lectura (0 a 1) y si una persona ya la revisó. */
+                'confianza' => $f->confianza_ocr !== null ? (float) $f->confianza_ocr : null, 'revisada' => $f->revisada_por !== null,
                 'errores' => json_decode($f->errores, true), 'guia' => $f->guia_id ? ['id' => $f->guia_id, 'numero' => (int) $f->guia_numero,
                     'etiqueta_url' => route('tenant.shipments.label', $f->guia_id)] : null])->values(),
         ];
