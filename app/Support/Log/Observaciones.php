@@ -166,7 +166,13 @@ class Observaciones
     public function cerrar(object $obs, string $resolucion, string $motivo, User $u): object
     {
         $obs->estado === 'ABIERTA' ?: throw ValidationException::withMessages(['observacion' => 'La observación ya está resuelta.']);
+        if ($resolucion === 'RETENIDA') {
+            $this->exigirRetenible(Guia::findOrFail($obs->guia_id));
+        }
         DB::transaction(function () use ($obs, $resolucion, $motivo, $u) {
+            if ($resolucion === 'RETENIDA') {
+                Guia::whereKey($obs->guia_id)->update(['retenida_en' => now()->format('Y-m-d H:i:s'), 'retenida_motivo' => mb_substr($motivo, 0, 300), 'retenida_por' => $u->id]);
+            }
             if ($resolucion === 'DEVUELTA') {
                 $g = Guia::findOrFail($obs->guia_id);
                 $this->exigirEnOrigen($g);
@@ -181,6 +187,48 @@ class Observaciones
         });
 
         return $this->obtener($obs->id);
+    }
+
+    /** "Liberar": la guía retenida vuelve a poder viajar (con motivo; queda en su historial). */
+    public function liberar(Guia $g, string $motivo, User $u): Guia
+    {
+        $g->retenida_en ?: throw ValidationException::withMessages(['guia' => "La guía {$g->numero} no está retenida."]);
+        DB::transaction(function () use ($g, $motivo, $u) {
+            activity()->performedOn($g)->causedBy($u)->withProperties(['retenida_en' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16),
+                'retenida_motivo' => $g->retenida_motivo, 'motivo' => $motivo])->log('Guía liberada (envío observado retenido)');
+            $g->update(['retenida_en' => null, 'retenida_motivo' => null, 'retenida_por' => null]);
+        });
+
+        return $g->fresh();
+    }
+
+    /** Las guías retenidas (de la sucursal de origen), con cuánto hace y la observación que las retuvo. */
+    public function retenidas(?int $sucursalId): Collection
+    {
+        return Guia::whereNotNull('retenida_en')->when($sucursalId, fn ($q) => $q->where('sucursal_origen_id', $sucursalId))->orderBy('retenida_en')->limit(300)->get()
+            ->map(fn (Guia $g) => [
+                'guia' => ['id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado], 'motivo' => $g->retenida_motivo,
+                'retenida_en' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16),
+                'dias' => (int) floor((strtotime(now()->format('Y-m-d H:i:s')) - strtotime(substr((string) $g->getRawOriginal('retenida_en'), 0, 19))) / 86400),
+                'retenida_por' => DB::table('users')->where('id', $g->retenida_por)->value('name'),
+                'observacion_id' => DB::table('observacion_envio')->where('guia_id', $g->id)->where('resolucion', 'RETENIDA')->latest('id')->value('id'),
+            ]);
+    }
+
+    /** Solo se retiene en origen y con las piezas sueltas (no dentro de un contenedor ni de un manifiesto que viaja). */
+    private function exigirRetenible(Guia $g): void
+    {
+        $this->exigirEnOrigen($g);
+        $metida = DB::table('pieza')->where('guia_id', $g->id)->whereNotNull('contenedor_id')
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('contenedor')->whereColumn('contenedor.id', 'pieza.contenedor_id')->whereIn('contenedor.estado', ['ABIERTO', 'CERRADO']))
+            ->value('contenedor_id');
+        $manifestada = DB::table('manifiesto_item as mi')->join('pieza', 'pieza.id', '=', 'mi.pieza_id')->join('manifiesto as m', 'm.id', '=', 'mi.manifiesto_id')
+            ->where('pieza.guia_id', $g->id)->where('mi.estado', '<>', 'SOBRANTE')->whereIn('m.estado', Despachos::MANIFIESTO_ACTIVO)->value('m.numero');
+        if ($metida || $manifestada) {
+            throw ValidationException::withMessages(['resolucion' => $metida
+                ? 'Sacá las piezas del contenedor '.DB::table('contenedor')->where('id', $metida)->value('codigo').' antes de retener la guía.'
+                : "Sacá las piezas del manifiesto {$manifestada} antes de retener la guía."]);
+        }
     }
 
     public function json(object $o, bool $detalle = false): array

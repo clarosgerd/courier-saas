@@ -91,6 +91,7 @@ class Minidespachos
         in_array($m->estado, ['EN_PREPARACION', 'LISTO'], true) && ! $m->recibido_en
             ?: throw ValidationException::withMessages(['minidespacho' => 'El minidespacho ya lo recibió el mensajero.']);
         $pieza = Pieza::leida(trim($codigo))->first();
+        Pieza::exigirNoRetenida($pieza?->guia_id);
         $esDeRuta = $pieza && $this->esperadasRuta($m->ruta_id)->contains('id', $pieza->id);
         $ya = $pieza && DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->where('pieza_id', $pieza->id)->exists();
         $otra = $pieza && ! $esDeRuta ? DB::table('tarea')->join('ruta', 'ruta.id', '=', 'tarea.ruta_id')->join('users', 'users.id', '=', 'ruta.user_id')

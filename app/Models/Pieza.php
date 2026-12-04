@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -102,6 +103,16 @@ class Pieza extends Model
      * La pieza de un código leído: su código del sistema o el del sticker del kit que tiene pegado
      * (MSG-22). `Pieza::leida($codigo)->first()`.
      */
+    /** LOG-17: una guía retenida (envío observado) no se consolida, manifiesta, carga ni entrega. */
+    public static function exigirNoRetenida(?string $guiaId): void
+    {
+        $g = $guiaId ? DB::table('guia')->where('id', $guiaId)->whereNotNull('retenida_en')->first(['numero', 'retenida_motivo']) : null;
+        if ($g) {
+            $mensaje = "La guía {$g->numero} está retenida (envío observado: {$g->retenida_motivo}): libérala en LOG-17 antes de moverla.";
+            abort(response()->json(['message' => $mensaje, 'codigo' => 'GUIA_RETENIDA', 'errors' => ['codigo' => [$mensaje]]], 422));
+        }
+    }
+
     public function scopeLeida($query, string $codigo)
     {
         $c = trim($codigo);
@@ -112,6 +123,7 @@ class Pieza extends Model
     /** LOG-22: con el número escrito a mano no se consolida ni se manifiesta (422 con enlace a la bandeja). */
     public function exigirEtiqueta(): void
     {
+        self::exigirNoRetenida($this->guia_id);
         if ($this->etiqueta_estado === 'MANUAL') {
             throw ValidationException::withMessages(['codigo' => "La pieza {$this->codigo} tiene el número escrito a mano: pega su sticker antes de consolidarla (LOG-22 Regularización de etiquetas)."]);
         }

@@ -493,7 +493,9 @@ Route::middleware([
             // LOG-17 Envíos observados y división de guías
             Route::get('/observaciones', [LogObservaciones::class, 'index'])->name('observaciones.index');
             Route::post('/observaciones', [LogObservaciones::class, 'store'])->name('observaciones.store');
+            Route::get('/observaciones/retenidas', [LogObservaciones::class, 'retenidas'])->name('observaciones.retenidas');
             Route::get('/observaciones/{observacion}', [LogObservaciones::class, 'show'])->whereNumber('observacion')->name('observaciones.show');
+            Route::post('/observaciones/{observacion}/liberar', [LogObservaciones::class, 'liberar'])->whereNumber('observacion')->name('observaciones.liberar');
             Route::get('/observaciones/{observacion}/foto', [LogObservaciones::class, 'foto'])->whereNumber('observacion')->name('observaciones.foto');
             Route::get('/observaciones/{observacion}/nota-voz', [LogObservaciones::class, 'notaVoz'])->whereNumber('observacion')->name('observaciones.nota-voz');
             Route::post('/observaciones/{observacion}/division/vista', [LogObservaciones::class, 'vistaDivision'])->whereNumber('observacion')->name('observaciones.division.vista');

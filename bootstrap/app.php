@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\EnsureRole;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,4 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(function (QueryException $e, Request $request) {
+            if (($e->errorInfo[0] ?? null) === 'P0001' && preg_match('/ERROR:\s+(.+?)(\n|CONTEXT|\(SQL)/s', $e->getMessage(), $m)
+                && ($request->is('api/*') || $request->expectsJson())) {
+                return response()->json(['message' => trim($m[1]), 'codigo' => 'REGLA_DE_NEGOCIO', 'errors' => ['regla' => [trim($m[1])]]], 422);
+            }
+
+            return null;
+        });
     })->create();

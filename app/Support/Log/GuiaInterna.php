@@ -107,9 +107,13 @@ class GuiaInterna
                 'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
                 'estado_nombre' => DB::table('estado_tracking')->where('codigo', $g->estado)->value('nombre_interno'),
                 'servicio' => $g->servicio?->nombre,
+                /** LOG-17: retenida por un envío observado (no viaja hasta liberarla). */
+                'retencion' => $g->retenida_en ? ['desde' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16), 'motivo' => $g->retenida_motivo,
+                    'por' => DB::table('users')->where('id', $g->retenida_por)->value('name')] : null,
                 'chips' => array_values(array_filter([
                     $g->asegurado ? 'ASEGURADO' : null, $g->modalidad_pago === 'COD' ? 'COD' : null, $g->modalidad_pago === 'COLLECT' ? 'COLLECT' : null,
                     $cambios->isNotEmpty() ? 'CAMBIO DEL DESTINATARIO' : null,
+                    $g->retenida_en ? 'RETENIDA' : null,
                 ])),
                 'fecha_estimada' => $g->fecha_estimada?->toDateString(),
             ],

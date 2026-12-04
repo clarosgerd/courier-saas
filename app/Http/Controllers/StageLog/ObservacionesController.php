@@ -111,6 +111,25 @@ class ObservacionesController extends Controller
         return response()->json(['data' => $this->obs->json($this->obs->cerrar($this->obs->obtener($observacion), $d['resolucion'], $d['motivo'], $request->user()), true)]);
     }
 
+    /** Guías retenidas (de una sucursal de origen): no viajan hasta liberarlas. */
+    #[QueryParameter('sucursal_id', type: 'int', description: 'Sucursal de origen de la guía.')]
+    public function retenidas(Request $request): JsonResponse
+    {
+        $f = $request->validate(['sucursal_id' => ['nullable', 'integer']]);
+
+        return response()->json(['data' => $this->obs->retenidas($f['sucursal_id'] ?? null)]);
+    }
+
+    /** "Liberar" la guía que se retuvo con esta observación: vuelve a poder consolidarse y despacharse. */
+    public function liberar(Request $request, int $observacion): JsonResponse
+    {
+        $d = $request->validate(['motivo' => ['required', 'string', 'max:300']]);
+        $o = $this->obs->obtener($observacion);
+        $g = $this->obs->liberar(Guia::findOrFail($o->guia_id), $d['motivo'], $request->user());
+
+        return response()->json(['data' => ['guia' => ['id' => $g->id, 'numero' => $g->numero, 'retenida' => false], 'observacion' => $this->obs->json($this->obs->obtener($o->id))]]);
+    }
+
     private function validarDivision(Request $request, bool $conMotivo): array
     {
         return $request->validate(['piezas' => ['required', 'array', 'min:1'], 'piezas.*' => ['uuid'], 'tipo_envio' => ['nullable', 'string', Rule::exists('tipo_envio', 'codigo')],

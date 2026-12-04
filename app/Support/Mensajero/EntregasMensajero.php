@@ -261,6 +261,7 @@ class EntregasMensajero
         if ($t->tipo !== 'ENTREGA' || ! in_array($t->estado, TareasMensajero::ACTIVA, true)) {
             throw ValidationException::withMessages(['tarea' => 'Esta parada ya no está pendiente de entrega.']);
         }
+        Pieza::exigirNoRetenida($t->guia_id);
     }
 
     /** Hora real del celular (sin conexión) o ahora; en hora de pared UTC, como el resto de la app. */

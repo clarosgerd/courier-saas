@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Guia;
 use App\Models\IntentoEntrega;
 use App\Models\Pago;
+use App\Models\Pieza;
 use App\Models\User;
 use App\Support\Air\AlmacenajeAereo;
 use App\Support\Log\DevolucionesCustodia;
@@ -87,6 +88,7 @@ class EntregarEnVentanillaAction
         if ((int) $guia->sucursal_retiro_id !== $sucursal->id) {
             throw ValidationException::withMessages(['guia' => 'Esta guía no se retira en esta sucursal.']);
         }
+        Pieza::exigirNoRetenida($guia->id);
         if (! in_array($guia->estado, self::ESTADOS_DISPONIBLE, true)) {
             throw ValidationException::withMessages(['guia' => "La guía todavía no está disponible para retiro (estado {$guia->estado})."]);
         }

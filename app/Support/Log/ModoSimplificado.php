@@ -136,7 +136,7 @@ class ModoSimplificado
     public function pendientesDeSucursal(int $s): Collection
     {
         return Pieza::with('guia')
-            ->whereHas('guia', fn ($q) => $q->where('sucursal_origen_id', $s)->whereNotIn('estado', ['ANU', 'ENT']))
+            ->whereHas('guia', fn ($q) => $q->where('sucursal_origen_id', $s)->whereNotIn('estado', ['ANU', 'ENT'])->whereNull('retenida_en'))
             ->whereIn('estado', ['REC', 'ALO'])
             ->where(fn ($q) => $q->whereNull('contenedor_id')->orWhereHas('contenedorActual', fn ($c) => $c->whereNotIn('estado', ['ABIERTO', 'CERRADO', 'DESPACHADO'])))
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('manifiesto_item as mi')->join('manifiesto as m', 'm.id', '=', 'mi.manifiesto_id')
