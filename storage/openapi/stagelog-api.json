@@ -23396,6 +23396,15 @@
                                                                     },
                                                                     {}
                                                                 ]
+                                                            },
+                                                            "bultos": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string",
+                                                                        "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                                    },
+                                                                    {}
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
@@ -23415,7 +23424,8 @@
                                                             "volumen_m3",
                                                             "ocupacion",
                                                             "recepcion",
-                                                            "preparado_en"
+                                                            "preparado_en",
+                                                            "bultos"
                                                         ],
                                                         "additionalProperties": {}
                                                     },
@@ -23733,6 +23743,100 @@
                 }
             }
         },
+        "/log/minidespachos/{minidespacho}/conteo": {
+            "post": {
+                "operationId": "tenant.log.minidespachos.conteo",
+                "summary": "\"Entrego N bultos\": conteo al entregar el minidespacho al mensajero (antes de que lo reciba)",
+                "tags": [
+                    "LOG-18 Minidespachos de reparto"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contado": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    }
+                                },
+                                "required": [
+                                    "contado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "momento": {
+                                                    "type": "string",
+                                                    "const": "SALIDA"
+                                                },
+                                                "esperado": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "contado": {
+                                                    "type": "integer"
+                                                },
+                                                "diferencia": {
+                                                    "type": "integer"
+                                                },
+                                                "recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "momento",
+                                                "esperado",
+                                                "contado",
+                                                "diferencia",
+                                                "recepcion_fisica_hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/minidespachos/{minidespacho}/pdf": {
             "get": {
                 "operationId": "tenant.log.minidespachos.pdf",
@@ -23776,7 +23880,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_157",
+                "operationId": "stageAdmin.almacen.guardarZona_159",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -23901,7 +24005,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_158",
+                "operationId": "stageAdmin.almacen.guardarZona_160",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -24245,6 +24349,15 @@
                                                             },
                                                             {}
                                                         ]
+                                                    },
+                                                    "bultos": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                            },
+                                                            {}
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
@@ -24264,7 +24377,8 @@
                                                     "volumen_m3",
                                                     "ocupacion",
                                                     "recepcion",
-                                                    "preparado_en"
+                                                    "preparado_en",
+                                                    "bultos"
                                                 ],
                                                 "additionalProperties": {}
                                             }
@@ -24486,6 +24600,15 @@
                                                         {}
                                                     ]
                                                 },
+                                                "bultos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -24562,6 +24685,7 @@
                                                 "ocupacion",
                                                 "recepcion",
                                                 "preparado_en",
+                                                "bultos",
                                                 "items"
                                             ],
                                             "additionalProperties": {}
@@ -24573,6 +24697,100 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/log/descargas/{minidespacho}/conteo": {
+            "post": {
+                "operationId": "tenant.log.descargas.conteo",
+                "summary": "\"Recibo N bultos\": conteo en la playa antes de recibir (obligatorio para \"Recibir todo\" en una sucursal simplificada)",
+                "tags": [
+                    "LOG-19 Recepci\u00f3n de mensajeros"
+                ],
+                "parameters": [
+                    {
+                        "name": "minidespacho",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contado": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000
+                                    }
+                                },
+                                "required": [
+                                    "contado"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "momento": {
+                                                    "type": "string",
+                                                    "const": "LLEGADA"
+                                                },
+                                                "esperado": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "contado": {
+                                                    "type": "integer"
+                                                },
+                                                "diferencia": {
+                                                    "type": "integer"
+                                                },
+                                                "recepcion_fisica_hasta": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "momento",
+                                                "esperado",
+                                                "contado",
+                                                "diferencia",
+                                                "recepcion_fisica_hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -24781,6 +24999,15 @@
                                                         {}
                                                     ]
                                                 },
+                                                "bultos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -24857,6 +25084,7 @@
                                                 "ocupacion",
                                                 "recepcion",
                                                 "preparado_en",
+                                                "bultos",
                                                 "items"
                                             ],
                                             "additionalProperties": {}
@@ -25292,6 +25520,15 @@
                                                         {}
                                                     ]
                                                 },
+                                                "bultos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -25368,6 +25605,7 @@
                                                 "ocupacion",
                                                 "recepcion",
                                                 "preparado_en",
+                                                "bultos",
                                                 "items"
                                             ],
                                             "additionalProperties": {}
@@ -25590,6 +25828,15 @@
                                                         {}
                                                     ]
                                                 },
+                                                "bultos": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "description": "Conteo de bultos: esperado y lo contado al entregar y al recibir."
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -25666,6 +25913,7 @@
                                                 "ocupacion",
                                                 "recepcion",
                                                 "preparado_en",
+                                                "bultos",
                                                 "items"
                                             ],
                                             "additionalProperties": {}

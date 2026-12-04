@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageLog;
 use App\Http\Controllers\Controller;
 use App\Models\Ruta;
 use App\Support\Log\Minidespachos;
+use App\Support\Log\ModoSimplificado;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -75,6 +76,14 @@ class MinidespachosController extends Controller
     public function listo(Request $request, int $minidespacho): JsonResponse
     {
         return response()->json(['data' => $this->detalle($this->md->listo($this->md->obtener($minidespacho, 'REPARTO'), $request->user()))]);
+    }
+
+    /** "Entrego N bultos": conteo al entregar el minidespacho al mensajero (antes de que lo reciba). */
+    public function conteo(Request $request, int $minidespacho, ModoSimplificado $simple): JsonResponse
+    {
+        $d = $request->validate(['contado' => ['required', 'integer', 'min:0', 'max:100000']]);
+
+        return response()->json(['data' => $simple->contarMinidespacho($this->md->obtener($minidespacho, 'REPARTO'), 'SALIDA', (int) $d['contado'], $request->user())]);
     }
 
     /** "Imprimir minidespacho" (carta): cabecera, paradas con sus piezas y cobros, totales y firmas. */

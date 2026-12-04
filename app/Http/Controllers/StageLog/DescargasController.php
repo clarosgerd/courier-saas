@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageLog;
 
 use App\Http\Controllers\Controller;
 use App\Support\Log\Minidespachos;
+use App\Support\Log\ModoSimplificado;
 use App\Support\Log\Observaciones;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -38,6 +39,14 @@ class DescargasController extends Controller
     public function show(int $minidespacho): JsonResponse
     {
         return response()->json(['data' => $this->md->json($this->md->obtener($minidespacho, 'RECOLECCION'), true)]);
+    }
+
+    /** "Recibo N bultos": conteo en la playa antes de recibir (obligatorio para "Recibir todo" en una sucursal simplificada). */
+    public function conteo(Request $request, int $minidespacho, ModoSimplificado $simple): JsonResponse
+    {
+        $d = $request->validate(['contado' => ['required', 'integer', 'min:0', 'max:100000']]);
+
+        return response()->json(['data' => $simple->contarMinidespacho($this->md->obtener($minidespacho, 'RECOLECCION'), 'LLEGADA', (int) $d['contado'], $request->user())]);
     }
 
     /** Teórica: "Recibir todo". */

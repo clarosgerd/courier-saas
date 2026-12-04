@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mensajero;
 
 use App\Http\Controllers\Controller;
+use App\Support\Log\ModoSimplificado;
 use App\Support\Mensajero\CargaVehiculo;
 use App\Support\Mensajero\TareasMensajero;
 use Dedoc\Scramble\Attributes\Group;
@@ -29,6 +30,15 @@ class CargaController extends Controller
     public function show(Request $request): JsonResponse
     {
         return response()->json(['data' => $this->carga->estado($this->carga->minidespacho($this->ruta($request), $request->user()))]);
+    }
+
+    /** "Recibo N bultos": conteo al recibir el minidespacho (obligatorio antes de recibir sin leer en una sucursal simplificada). */
+    public function conteo(Request $request, ModoSimplificado $simple): JsonResponse
+    {
+        $d = $request->validate(['contado' => ['required', 'integer', 'min:0', 'max:100000']]);
+        $m = $this->carga->minidespacho($this->ruta($request), $request->user());
+
+        return response()->json(['data' => $simple->contarMinidespacho($m, 'LLEGADA', (int) $d['contado'], $request->user()) + ['carga' => $this->estado($request)]]);
     }
 
     /** Teórica: "Recibir todo" (carga sin leer). */

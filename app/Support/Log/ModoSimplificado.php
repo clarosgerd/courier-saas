@@ -187,6 +187,72 @@ class ModoSimplificado
             'recepcion_fisica_hasta' => self::fisicaHasta($sucursal)];
     }
 
+    // ---- Conteo de bultos de un minidespacho --------------------------------------------------
+
+    public function conteoMinidespacho(object $m, string $momento): ?object
+    {
+        return DB::table('conteo_bultos')->where('traspaso', 'MINIDESPACHO')->where('referencia_id', $m->id)->where('momento', $momento)->first();
+    }
+
+    /** Esperado y lo contado al entregar (SALIDA) y al recibir (LLEGADA), para el JSON del minidespacho. */
+    public function bultosMinidespacho(object $m): array
+    {
+        $c = fn (string $momento) => ($x = $this->conteoMinidespacho($m, $momento)) ? ['contado' => (int) $x->contado, 'diferencia' => (int) $x->diferencia] : null;
+
+        return ['esperado' => DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->count(), 'salida' => $c('SALIDA'), 'llegada' => $c('LLEGADA'),
+            /** Sucursal simplificada: hay que contar al recibir antes de "Recibir todo". */
+            'conteo_obligatorio' => self::simplificada((int) $m->sucursal_id)];
+    }
+
+    /**
+     * Conteo de bultos de un minidespacho: reparto, la oficina al entregarlo (SALIDA) y el mensajero al
+     * recibirlo (LLEGADA); recolección, el mensajero al entregarlo (SALIDA) y la oficina en la playa
+     * (LLEGADA). Antes de recibirlo; la diferencia es una excepción de la sucursal.
+     *
+     * @return array{momento: string, esperado: int, contado: int, diferencia: int, recepcion_fisica_hasta: ?string}
+     */
+    public function contarMinidespacho(object $m, string $momento, int $contado, User $u): array
+    {
+        if (in_array($m->estado, ['RECIBIDO', 'CON_DIFERENCIAS', 'ANULADO'], true) || ($m->modo_recepcion && $momento === 'LLEGADA')) {
+            throw ValidationException::withMessages(['contado' => 'El conteo se hace antes de recibir el minidespacho.']);
+        }
+        if ($this->conteoMinidespacho($m, $momento)) {
+            throw ValidationException::withMessages(['contado' => 'Los bultos de este minidespacho ya se contaron.']);
+        }
+        $esperado = DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->count();
+        $codigo = Minidespachos::codigo($m);
+        DB::transaction(function () use ($m, $momento, $contado, $u, $esperado, $codigo) {
+            DB::table('conteo_bultos')->insert(['traspaso' => 'MINIDESPACHO', 'referencia_id' => $m->id, 'momento' => $momento, 'sucursal_id' => $m->sucursal_id,
+                'esperado' => $esperado, 'contado' => $contado, 'contado_por' => $u->id, 'contado_en' => now()->format('Y-m-d H:i:s')]);
+            if ($contado !== $esperado) {
+                Excepcion::create(['tipo' => 'CONTEO_DIFERENCIA', 'severidad' => 'ALTA', 'sucursal_id' => $m->sucursal_id,
+                    'detalle' => "Minidespacho {$codigo} (".mb_strtolower($m->tipo).'), '.($momento === 'SALIDA' ? 'entrega' : 'recepción')
+                        .": se esperaban {$esperado} bultos y se contaron {$contado}."]);
+                $this->evaluarEscalamiento((int) $m->sucursal_id);
+            }
+        });
+
+        return ['momento' => $momento, 'esperado' => $esperado, 'contado' => $contado, 'diferencia' => $contado - $esperado,
+            'recepcion_fisica_hasta' => self::fisicaHasta((int) $m->sucursal_id)];
+    }
+
+    /**
+     * Antes de recibir sin leer pieza por pieza (teórica o por muestra): en una sucursal simplificada,
+     * el conteo de llegada; con recepción física obligatoria (escalamiento), solo la física — esto
+     * último vale para la sucursal que recibe (LOG-19), no para el mensajero.
+     */
+    public function exigirAntesDeRecibir(object $m, bool $laSucursalRecibe): void
+    {
+        if ($laSucursalRecibe && ($hasta = self::fisicaHasta((int) $m->sucursal_id))) {
+            $mensaje = 'Por diferencias recientes, esta sucursal debe recibir uno a uno hasta el '.date('d/m/Y', strtotime($hasta)).'.';
+            abort(response()->json(['message' => $mensaje, 'codigo' => 'RECEPCION_FISICA_OBLIGATORIA', 'errors' => ['minidespacho' => [$mensaje]]], 422));
+        }
+        if (self::simplificada((int) $m->sucursal_id) && ! $this->conteoMinidespacho($m, 'LLEGADA')) {
+            abort(response()->json(['message' => 'Contá los bultos que recibís ("Recibo N bultos") antes de recibir el minidespacho.',
+                'codigo' => 'FALTA_CONTEO', 'errors' => ['minidespacho' => ['Falta el conteo de bultos.']]], 422));
+        }
+    }
+
     // ---- Muestra aleatoria --------------------------------------------------------------------
 
     /** Elige la muestra entre las piezas que se quedan en esta sucursal (10 %, mínimo 3). */

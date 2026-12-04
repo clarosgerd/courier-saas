@@ -277,6 +277,7 @@ Route::middleware([
             Route::get('/carga', [MsgCarga::class, 'show'])->name('carga.show');
             Route::post('/carga/lecturas', [MsgCarga::class, 'leer'])->middleware('idempotent')->name('carga.lecturas');
             Route::post('/carga/salir', [MsgCarga::class, 'salir'])->middleware('idempotent')->name('carga.salir');
+            Route::post('/carga/conteo', [MsgCarga::class, 'conteo'])->middleware('idempotent')->name('carga.conteo');
             Route::post('/carga/recibir-todo', [MsgCarga::class, 'recibirTodo'])->middleware('idempotent')->name('carga.recibir-todo');
             Route::post('/carga/muestra', [MsgCarga::class, 'muestra'])->middleware('idempotent')->name('carga.muestra');
             // MSG-08/09 Entrega y prueba, MSG-10 Cobro, MSG-11 Entrega fallida
@@ -506,10 +507,12 @@ Route::middleware([
             Route::post('/minidespachos/{minidespacho}/lecturas', [LogMinidespachos::class, 'leer'])->whereNumber('minidespacho')->name('minidespachos.lecturas');
             Route::post('/minidespachos/{minidespacho}/quitar', [LogMinidespachos::class, 'quitar'])->whereNumber('minidespacho')->name('minidespachos.quitar');
             Route::post('/minidespachos/{minidespacho}/listo', [LogMinidespachos::class, 'listo'])->whereNumber('minidespacho')->name('minidespachos.listo');
+            Route::post('/minidespachos/{minidespacho}/conteo', [LogMinidespachos::class, 'conteo'])->whereNumber('minidespacho')->name('minidespachos.conteo');
             Route::get('/minidespachos/{minidespacho}/pdf', [LogMinidespachos::class, 'pdf'])->whereNumber('minidespacho')->name('minidespachos.pdf');
             // LOG-19 Recepción de mensajeros (playa de descarga)
             Route::get('/descargas', [LogDescargas::class, 'index'])->name('descargas.index');
             Route::get('/descargas/{minidespacho}', [LogDescargas::class, 'show'])->whereNumber('minidespacho')->name('descargas.show');
+            Route::post('/descargas/{minidespacho}/conteo', [LogDescargas::class, 'conteo'])->whereNumber('minidespacho')->name('descargas.conteo');
             Route::post('/descargas/{minidespacho}/recibir-todo', [LogDescargas::class, 'recibirTodo'])->whereNumber('minidespacho')->name('descargas.recibir-todo');
             Route::post('/descargas/{minidespacho}/lecturas', [LogDescargas::class, 'leer'])->whereNumber('minidespacho')->name('descargas.lecturas');
             Route::get('/descargas/{minidespacho}/buscar', [LogDescargas::class, 'buscar'])->whereNumber('minidespacho')->name('descargas.buscar');

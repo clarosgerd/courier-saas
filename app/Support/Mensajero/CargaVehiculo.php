@@ -10,6 +10,7 @@ use App\Models\Tarea;
 use App\Models\User;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Minidespachos;
+use App\Support\Log\ModoSimplificado;
 use App\Support\Notificaciones\AvisoDosParadas;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,8 @@ class CargaVehiculo
                 'orden' => $orden[$guiaId] ?? null, 'guia' => $g->first()->numero, 'destinatario' => json_decode($g->first()->destinatario, true)['nombre'] ?? null,
                 'piezas' => $g->map(fn ($p) => ['id' => $p->pieza_id, 'codigo' => $p->codigo])->values()->all(),
             ])->sortBy('orden')->values()->all(),
+            /** Conteo de bultos ("Recibo N bultos"): obligatorio antes de recibir sin leer en una sucursal simplificada. */
+            'bultos' => app(ModoSimplificado::class)->bultosMinidespacho($m),
             'puede_salir' => ! $m->salio_en,
             'salio_en' => $m->salio_en ? substr((string) $m->salio_en, 0, 16) : null,
         ];
@@ -94,6 +97,7 @@ class CargaVehiculo
     public function recibirTodo(object $m, User $u): void
     {
         $this->exigirSinRecibir($m);
+        app(ModoSimplificado::class)->exigirAntesDeRecibir($m, false);
         DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->where('estado', 'INCLUIDO')->update(['estado' => 'RECIBIDO_TEORICO']);
         DB::table('minidespacho')->where('id', $m->id)->update(['estado' => 'RECIBIDO', 'modo_recepcion' => 'TEORICA', 'recibido_por' => $u->id, 'recibido_en' => now()->format('Y-m-d H:i:s')]);
     }
@@ -102,6 +106,7 @@ class CargaVehiculo
     public function muestra(object $m, int $pct): int
     {
         $this->exigirSinRecibir($m);
+        app(ModoSimplificado::class)->exigirAntesDeRecibir($m, false);
         $total = DB::table('minidespacho_item')->where('minidespacho_id', $m->id)->count();
         $n = max(1, (int) ceil($total * $pct / 100));
         DB::transaction(function () use ($m, $n, $pct) {

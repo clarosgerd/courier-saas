@@ -147,6 +147,7 @@ class Minidespachos
     public function recibirTodo(object $m, User $u): object
     {
         $this->exigirPorRecibir($m);
+        app(ModoSimplificado::class)->exigirAntesDeRecibir($m, true);
         DB::transaction(function () use ($m, $u) {
             foreach ($this->piezas($m, ['INCLUIDO']) as $p) {
                 $this->almacen->evento($p, $this->almacen->estadoEnAlmacen($p->guia, $m->sucursal_id), $m->sucursal_id, $u, 'Recibida del mensajero (minidespacho '.self::codigo($m).')');
@@ -264,6 +265,8 @@ class Minidespachos
                 'recibido_por' => $m->recibido_por ? DB::table('users')->where('id', $m->recibido_por)->value('name') : null,
                 'leidas' => $items->whereNotNull('leido_en')->count(), 'faltantes' => $items->where('estado', 'FALTANTE')->count()],
             'preparado_en' => $m->preparado_en ? substr((string) $m->preparado_en, 0, 16) : null,
+            /** Conteo de bultos: esperado y lo contado al entregar y al recibir. */
+            'bultos' => app(ModoSimplificado::class)->bultosMinidespacho($m),
             ...($m->tipo === 'RECOLECCION' ? ['resumen' => [
                 'recogidas' => $items->where('pieza_estado', 'REC')->count(), 'devueltas' => $items->where('pieza_estado', '<>', 'REC')->count(),
                 'observadas' => $items->filter(fn ($i) => $i->observacion !== null || $i->observada)->count(),
