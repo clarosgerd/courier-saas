@@ -24,6 +24,9 @@
             "name": "WEB Sitio p\u00fablico"
         },
         {
+            "name": "DST Destinatario"
+        },
+        {
             "name": "CLI-01/02 Ingreso y registro"
         },
         {
@@ -5541,6 +5544,1504 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            }
+        },
+        "/destinatario/{token}": {
+            "get": {
+                "operationId": "tenant.destinatario.show",
+                "summary": "DST-02 Seguimiento del destinatario",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "numero": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "recipient_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "remitente": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "piezas": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "fecha_estimada": {
+                                                    "type": "string"
+                                                },
+                                                "fecha_elegida": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "\u00daltimo cambio de fecha aplicado (la fecha y franja que eligi\u00f3 el destinatario).",
+                                                    "properties": {
+                                                        "fecha": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "franja": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "fecha",
+                                                        "franja"
+                                                    ]
+                                                },
+                                                "asegurado": {
+                                                    "type": "boolean"
+                                                },
+                                                "monto_a_pagar": {
+                                                    "type": "number",
+                                                    "description": "Lo que se paga al recibir (env\u00edo por cobrar o contra entrega), en Bs."
+                                                },
+                                                "puede_pedir_cambios": {
+                                                    "type": "boolean"
+                                                },
+                                                "motivo_cambios_cerrados": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Por qu\u00e9 no (p. ej. \"Tu paquete ya est\u00e1 en camino; habla con tu mensajero\").",
+                                                    "enum": [
+                                                        "Tu entrega ya est\u00e1 en la ruta de un mensajero. Pod\u00e9s dejar instrucciones o hablar con tu mensajero.",
+                                                        "El remitente no permite cambios en este env\u00edo.",
+                                                        "Tu paquete ya est\u00e1 en camino; habla con tu mensajero.",
+                                                        "Este env\u00edo ya no admite cambios.",
+                                                        null
+                                                    ]
+                                                },
+                                                "permite_cambio_fecha": {
+                                                    "type": [
+                                                        "string",
+                                                        "boolean"
+                                                    ]
+                                                },
+                                                "permite_cambio_lugar": {
+                                                    "type": [
+                                                        "string",
+                                                        "boolean"
+                                                    ]
+                                                },
+                                                "permite_autorizado": {
+                                                    "type": "boolean",
+                                                    "description": "Falso en env\u00edos asegurados: \"Solo t\u00fa puedes recibir este env\u00edo\"."
+                                                },
+                                                "max_dias_reprogramar": {
+                                                    "type": "string"
+                                                },
+                                                "fechas_disponibles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "franjas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "MANANA",
+                                                                    "TARDE"
+                                                                ]
+                                                            },
+                                                            "horario": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "08:00\u201313:00",
+                                                                    "14:00\u201319:00"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "horario"
+                                                        ]
+                                                    }
+                                                },
+                                                "verificado": {
+                                                    "type": "boolean",
+                                                    "description": "Ya confirm\u00f3 con el c\u00f3digo: puede cambiar el lugar o la persona sin pedir otro."
+                                                },
+                                                "verificacion_pide_ci": {
+                                                    "type": "boolean",
+                                                    "description": "En env\u00edos asegurados la verificaci\u00f3n pide tambi\u00e9n los 3 \u00faltimos d\u00edgitos del CI."
+                                                },
+                                                "cambio_pendiente": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "APLICADA, PENDIENTE_PAGO (falta pagar el recargo), PENDIENTE_APROBACION (lo autoriza el remitente), RECHAZADA o VENCIDA."
+                                                        },
+                                                        "recargo": {
+                                                            "type": "number"
+                                                        },
+                                                        "canal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "tipo",
+                                                        "estado",
+                                                        "recargo",
+                                                        "canal"
+                                                    ]
+                                                },
+                                                "puede_calificar": {
+                                                    "type": "boolean"
+                                                },
+                                                "calificacion": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "estrellas": {
+                                                            "type": "string"
+                                                        },
+                                                        "etiquetas": {
+                                                            "type": "string"
+                                                        },
+                                                        "comentario": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "estrellas",
+                                                        "etiquetas",
+                                                        "comentario"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "estado": {
+                                                                "type": "string"
+                                                            },
+                                                            "ocurrido_en": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "estado",
+                                                            "ocurrido_en"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "numero",
+                                                "estado",
+                                                "recipient_name",
+                                                "remitente",
+                                                "piezas",
+                                                "fecha_estimada",
+                                                "fecha_elegida",
+                                                "asegurado",
+                                                "monto_a_pagar",
+                                                "puede_pedir_cambios",
+                                                "motivo_cambios_cerrados",
+                                                "permite_cambio_fecha",
+                                                "permite_cambio_lugar",
+                                                "permite_autorizado",
+                                                "max_dias_reprogramar",
+                                                "fechas_disponibles",
+                                                "franjas",
+                                                "verificado",
+                                                "verificacion_pide_ci",
+                                                "cambio_pendiente",
+                                                "puede_calificar",
+                                                "calificacion",
+                                                "events"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/sucursales": {
+            "get": {
+                "operationId": "tenant.destinatario.sucursales",
+                "summary": "DST-05 Sucursales donde retirar (ciudad de destino)",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "dias_para_retirar": {
+                                                    "type": "integer",
+                                                    "description": "\"Tienes N d\u00edas para retirarlo; luego queda en custodia\"."
+                                                }
+                                            },
+                                            "required": [
+                                                "sucursales",
+                                                "dias_para_retirar"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/verificacion": {
+            "post": {
+                "operationId": "tenant.destinatario.verificacion",
+                "summary": "DST-03 Pedir el c\u00f3digo de verificaci\u00f3n (llega por WhatsApp al celular del enlace)",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "solicitud": {
+                                                    "type": "string"
+                                                },
+                                                "celular": {
+                                                    "type": "string"
+                                                },
+                                                "vence_en_segundos": {
+                                                    "type": "integer",
+                                                    "const": 300
+                                                },
+                                                "reenviar_en_segundos": {
+                                                    "type": "integer",
+                                                    "const": 45
+                                                },
+                                                "pide_ci": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "solicitud",
+                                                "celular",
+                                                "vence_en_segundos",
+                                                "reenviar_en_segundos",
+                                                "pide_ci"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/verificacion/confirmar": {
+            "post": {
+                "operationId": "tenant.destinatario.verificacion.confirmar",
+                "summary": "DST-03 Confirmar el c\u00f3digo (y el CI en env\u00edos asegurados). Vale 30 minutos",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "solicitud": {
+                                        "type": "string",
+                                        "maxLength": 36
+                                    },
+                                    "codigo": {
+                                        "type": "string",
+                                        "pattern": "^\\d{6}$"
+                                    },
+                                    "ci_ultimos": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "\u00daltimos 3 d\u00edgitos del CI (solo env\u00edos asegurados).",
+                                        "pattern": "^\\d{3}$"
+                                    }
+                                },
+                                "required": [
+                                    "solicitud",
+                                    "codigo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "verificado": {
+                                                    "type": "boolean"
+                                                },
+                                                "verificado_hasta": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "verificado",
+                                                "verificado_hasta"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/cambios": {
+            "post": {
+                "operationId": "tenant.destinatario.cambios",
+                "description": "Devuelve el resumen \"antes \u2192 ahora\" (DST-07), el estado y, si hay recargo, el QR para pagarlo.",
+                "summary": "DST-04/05/06 Pedir un cambio de la entrega",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo": {
+                                        "type": "string",
+                                        "description": "FECHA, DIRECCION, RETIRO_SUCURSAL, AUTORIZADO o INSTRUCCION.",
+                                        "enum": [
+                                            "FECHA",
+                                            "DIRECCION",
+                                            "RETIRO_SUCURSAL",
+                                            "AUTORIZADO",
+                                            "INSTRUCCION"
+                                        ]
+                                    },
+                                    "nueva_fecha": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date",
+                                        "description": "FECHA (una de `fechas_disponibles`)"
+                                    },
+                                    "franja": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "MANANA (08\u201313) o TARDE (14\u201319).",
+                                        "enum": [
+                                            "MANANA",
+                                            "TARDE",
+                                            null
+                                        ]
+                                    },
+                                    "calle": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "DIRECCION (misma ciudad)",
+                                        "maxLength": 150
+                                    },
+                                    "numero": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "referencia": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "zona_barrio": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
+                                    },
+                                    "sucursal_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "RETIRO_SUCURSAL"
+                                    },
+                                    "nombre": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "AUTORIZADO",
+                                        "maxLength": 150
+                                    },
+                                    "documento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "relacion": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "FAMILIAR, VECINO, PORTERO, COMPANERO_TRABAJO u OTRO.",
+                                        "enum": [
+                                            "FAMILIAR",
+                                            "VECINO",
+                                            "PORTERO",
+                                            "COMPANERO_TRABAJO",
+                                            "OTRO",
+                                            null
+                                        ]
+                                    },
+                                    "celular": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20
+                                    },
+                                    "instrucciones": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "INSTRUCCION (y nota de voz opcional en DIRECCION)",
+                                        "maxLength": 200
+                                    },
+                                    "audio_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "canal": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "WEB",
+                                            "WHATSAPP",
+                                            null
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tipo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "tipo": {
+                                                    "type": "string"
+                                                },
+                                                "estado": {
+                                                    "type": "string",
+                                                    "description": "APLICADA, PENDIENTE_PAGO (falta pagar el recargo), PENDIENTE_APROBACION (lo autoriza el remitente), RECHAZADA o VENCIDA."
+                                                },
+                                                "recargo": {
+                                                    "type": "number"
+                                                },
+                                                "canal": {
+                                                    "type": "string"
+                                                },
+                                                "antes": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "fecha": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "fecha"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "lugar": {}
+                                                            },
+                                                            "required": [
+                                                                "lugar"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "persona": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "persona"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "instrucciones": {
+                                                                    "type": "null"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "instrucciones"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "ahora": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "instrucciones": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "audio": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "instrucciones",
+                                                        "audio"
+                                                    ]
+                                                },
+                                                "mensaje": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Le pedimos autorizaci\u00f3n al remitente; te avisaremos.",
+                                                        "Pag\u00e1 el recargo con el QR para confirmar el cambio.",
+                                                        "Listo, te confirmamos tambi\u00e9n por WhatsApp."
+                                                    ]
+                                                },
+                                                "pago": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "tipo",
+                                                "estado",
+                                                "recargo",
+                                                "canal",
+                                                "antes",
+                                                "ahora",
+                                                "mensaje",
+                                                "pago"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/cambios/{cambio}/pago": {
+            "get": {
+                "operationId": "tenant.destinatario.cambios.pago",
+                "summary": "DST-07 Estado del pago del recargo (\"Esperando pago\u2026\" \u2192 \"Pago recibido\")",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cambio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cambio": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "APLICADA, PENDIENTE_PAGO (falta pagar el recargo), PENDIENTE_APROBACION (lo autoriza el remitente), RECHAZADA o VENCIDA."
+                                                        },
+                                                        "recargo": {
+                                                            "type": "number"
+                                                        },
+                                                        "canal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "tipo",
+                                                        "estado",
+                                                        "recargo",
+                                                        "canal"
+                                                    ]
+                                                },
+                                                "pago": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "cambio",
+                                                "pago"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "operationId": "tenant.destinatario.cambios.pago.nuevo",
+                "summary": "DST-07 Generar otro QR (el anterior venci\u00f3)",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cambio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cambio": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "APLICADA, PENDIENTE_PAGO (falta pagar el recargo), PENDIENTE_APROBACION (lo autoriza el remitente), RECHAZADA o VENCIDA."
+                                                        },
+                                                        "recargo": {
+                                                            "type": "number"
+                                                        },
+                                                        "canal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "tipo",
+                                                        "estado",
+                                                        "recargo",
+                                                        "canal"
+                                                    ]
+                                                },
+                                                "pago": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "cambio",
+                                                "pago"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/cambios/{cambio}/pago/simular": {
+            "post": {
+                "operationId": "tenant.destinatario.cambios.pago.simular",
+                "summary": "Solo con el proveedor simulado (desarrollo y pruebas): da por pagado el QR del recargo",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cambio",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "cambio": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "tipo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "APLICADA, PENDIENTE_PAGO (falta pagar el recargo), PENDIENTE_APROBACION (lo autoriza el remitente), RECHAZADA o VENCIDA."
+                                                        },
+                                                        "recargo": {
+                                                            "type": "number"
+                                                        },
+                                                        "canal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "tipo",
+                                                        "estado",
+                                                        "recargo",
+                                                        "canal"
+                                                    ]
+                                                },
+                                                "pago": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "codigo": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string",
+                                                            "description": "ESPERANDO (\"Esperando pago\u2026\"), PAGADO, VENCIDO (\"El QR venci\u00f3. Generar otro\") o ANULADO."
+                                                        },
+                                                        "monto": {
+                                                            "type": "number"
+                                                        },
+                                                        "qr": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "vence_en": {
+                                                            "type": "string"
+                                                        },
+                                                        "segundos_restantes": {
+                                                            "description": "Para la cuenta regresiva."
+                                                        },
+                                                        "pagado_en": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "codigo",
+                                                        "estado",
+                                                        "monto",
+                                                        "qr",
+                                                        "vence_en",
+                                                        "segundos_restantes",
+                                                        "pagado_en"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "cambio",
+                                                "pago"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/destinatario/{token}/calificacion": {
+            "post": {
+                "operationId": "tenant.destinatario.calificacion",
+                "description": "Con 1 o 2 estrellas responde `sugerir_reclamo: true`.",
+                "summary": "DST-08 Calificar la entrega (una vez, despu\u00e9s de recibir)",
+                "tags": [
+                    "DST Destinatario"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "estrellas": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                    },
+                                    "etiquetas": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "description": "Chips: PUNTUAL, AMABLE, BUEN_ESTADO / LLEGO_TARDE, PAQUETE_DANADO, NO_AVISARON.",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "PUNTUAL",
+                                                "AMABLE",
+                                                "BUEN_ESTADO",
+                                                "LLEGO_TARDE",
+                                                "PAQUETE_DANADO",
+                                                "NO_AVISARON"
+                                            ]
+                                        },
+                                        "maxItems": 6
+                                    },
+                                    "comentario": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "estrellas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "estrellas": {
+                                                    "type": "string"
+                                                },
+                                                "etiquetas": {
+                                                    "type": "string"
+                                                },
+                                                "comentario": {
+                                                    "type": "string"
+                                                },
+                                                "sugerir_reclamo": {
+                                                    "type": "boolean",
+                                                    "description": "Con 1 o 2 estrellas la app ofrece \"\u00bfQuieres hacer un reclamo?\" (StageWEB, contacto con asunto RECLAMO)."
+                                                }
+                                            },
+                                            "required": [
+                                                "estrellas",
+                                                "etiquetas",
+                                                "comentario",
+                                                "sugerir_reclamo"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
             }
         },
         "/log/torre": {
@@ -90287,7 +91788,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_627",
+                "operationId": "stageAdmin.almacen.guardarZona_634",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -90412,7 +91913,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_628",
+                "operationId": "stageAdmin.almacen.guardarZona_635",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -114315,269 +115816,6 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
-            }
-        },
-        "/destinatario/{token}": {
-            "get": {
-                "operationId": "tenant.destinatario.show",
-                "tags": [
-                    "Destinatario"
-                ],
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "numero": {
-                                                    "type": "string"
-                                                },
-                                                "estado": {
-                                                    "type": "string"
-                                                },
-                                                "recipient_name": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "fecha_estimada": {
-                                                    "type": "string"
-                                                },
-                                                "puede_pedir_cambios": {
-                                                    "type": "boolean"
-                                                },
-                                                "permite_cambio_fecha": {
-                                                    "type": [
-                                                        "string",
-                                                        "boolean"
-                                                    ]
-                                                },
-                                                "max_dias_reprogramar": {
-                                                    "type": "string"
-                                                },
-                                                "events": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "estado": {
-                                                                "type": "string"
-                                                            },
-                                                            "ocurrido_en": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "estado",
-                                                            "ocurrido_en"
-                                                        ]
-                                                    }
-                                                }
-                                            },
-                                            "required": [
-                                                "numero",
-                                                "estado",
-                                                "recipient_name",
-                                                "fecha_estimada",
-                                                "puede_pedir_cambios",
-                                                "permite_cambio_fecha",
-                                                "max_dias_reprogramar",
-                                                "events"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Este enlace no es v\u00e1lido o ya venci\u00f3."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": []
-            }
-        },
-        "/destinatario/{token}/cambios": {
-            "post": {
-                "operationId": "tenant.destinatario.cambios",
-                "tags": [
-                    "Destinatario"
-                ],
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "tipo": {
-                                        "type": "string",
-                                        "enum": [
-                                            "FECHA",
-                                            "INSTRUCCION"
-                                        ]
-                                    },
-                                    "nueva_fecha": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "instrucciones": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "audio_url": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "canal": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "WEB",
-                                            "WHATSAPP",
-                                            null
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "tipo"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/SolicitudCambioEntrega"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Este enlace no es v\u00e1lido o ya venci\u00f3."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                },
-                "security": []
             }
         },
         "/shipments": {

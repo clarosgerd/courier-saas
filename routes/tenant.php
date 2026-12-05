@@ -225,7 +225,14 @@ Route::middleware([
 
     Route::middleware('throttle:30,1')->prefix('destinatario')->name('destinatario.')->group(function () {
         Route::get('/{token}', [DestinatarioController::class, 'show'])->name('show');
+        Route::get('/{token}/sucursales', [DestinatarioController::class, 'sucursales'])->name('sucursales');
+        Route::post('/{token}/verificacion', [DestinatarioController::class, 'pedirCodigo'])->middleware('throttle:6,1,destinatario-codigo')->name('verificacion');
+        Route::post('/{token}/verificacion/confirmar', [DestinatarioController::class, 'verificar'])->name('verificacion.confirmar');
         Route::post('/{token}/cambios', [DestinatarioController::class, 'store'])->name('cambios');
+        Route::get('/{token}/cambios/{cambio}/pago', [DestinatarioController::class, 'pago'])->whereNumber('cambio')->name('cambios.pago');
+        Route::post('/{token}/cambios/{cambio}/pago', [DestinatarioController::class, 'nuevoQr'])->whereNumber('cambio')->name('cambios.pago.nuevo');
+        Route::post('/{token}/cambios/{cambio}/pago/simular', [DestinatarioController::class, 'simularPago'])->whereNumber('cambio')->name('cambios.pago.simular');
+        Route::post('/{token}/calificacion', [DestinatarioController::class, 'calificar'])->name('calificacion');
     });
 
     // StageCLI · CLI-01/02: ingreso y registro del cliente con código por WhatsApp (público).
