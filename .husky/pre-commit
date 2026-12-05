@@ -4,7 +4,10 @@
 HERD_PHP="$HOME/.config/herd/bin/php84.bat"
 if [ -f "$HERD_PHP" ]; then
     "$HERD_PHP" vendor/bin/pint --test
-else
+elif [ -f vendor/bin/pint ]; then
     vendor/bin/pint --test
+else
+    # Entorno Docker de docs/guia-desarrolladores.md: vendor/ vive en el contenedor.
+    docker exec stagecargo-api vendor/bin/pint --test
 fi
 npm run lint

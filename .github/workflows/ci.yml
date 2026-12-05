@@ -1,10 +1,12 @@
 name: CI
 
+# Flujo de ramas: feat/* y fix/* salen de dev y vuelven a dev por PR; dev pasa a main por PR
+# (main = lo que se despliega). Ver docs/guia-desarrolladores.md, sección 5.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 jobs:
   lint-and-test:
@@ -81,3 +83,15 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
         run: php artisan test
+
+      # Control de cambios de la API: si alguien cambió rutas, requests o respuestas sin regenerar
+      # los contratos que usa el frontend (storage/openapi), el PR no pasa.
+      - name: Contratos OpenAPI al día
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: central_db_testing
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
+        run: php artisan api:contratos --verificar

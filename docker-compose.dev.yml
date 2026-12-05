@@ -1,0 +1,95 @@
+# API de StageCARGO en local para el equipo de frontend (ver docs/guia-desarrolladores.md).
+#
+#   docker compose -f docker-compose.dev.yml up -d --build      # levantar (la primera vez construye la imagen)
+#   docker compose -f docker-compose.dev.yml exec api composer instalar-local   # primera vez: dependencias, base y datos de ejemplo
+#   docker compose -f docker-compose.dev.yml down               # bajar (los datos quedan)
+#   docker compose -f docker-compose.dev.yml down -v            # bajar y borrar la base
+#
+# Cada empresa vive en su subdominio: con APP_URL=http://localtest.me:8000, la empresa de ejemplo
+# responde en http://empresa-demo.localtest.me:8000/api (*.localtest.me apunta a 127.0.0.1 sin tocar
+# el archivo hosts). Puerto distinto: APP_PORT=8010 y APP_URL=http://localtest.me:8010.
+x-api: &api
+  build:
+    context: .
+    dockerfile: docker/dev/Dockerfile
+  image: stagecargo-api-dev
+  volumes:
+    - .:/app
+    # vendor/ en un volumen de Docker: montado desde Windows o macOS es muy lento (composer install
+    # tardaba más de 5 minutos solo en descomprimir). No queda en tu máquina: el hook de pre-commit
+    # corre Pint dentro del contenedor.
+    - stagecargo-vendor:/app/vendor
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+  environment: &env
+    COMPOSER_PROCESS_TIMEOUT: 0
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_URL: ${APP_URL:-http://localtest.me:8000}
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    DB_DATABASE: central_db
+    DB_USERNAME: postgres
+    DB_PASSWORD: postgres
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ""
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_DRIVER: database
+    BROADCAST_CONNECTION: log
+    WHATSAPP_DRIVER: log
+    SMS_DRIVER: log
+    FACTURACION_DRIVER: simulado
+    STAGEADMIN_EXIGIR_DISPOSITIVO: "true"
+
+services:
+  api:
+    <<: *api
+    container_name: stagecargo-api
+    # Espera a que `composer instalar-local` deje las dependencias (la primera vez).
+    # Servidor de PHP directo (no `artisan serve`: no le pasa las variables de entorno de Docker al
+    # proceso que atiende), con 4 procesos para atender pedidos en paralelo.
+    command: ["sh", "-c", "until [ -f vendor/autoload.php ]; do echo 'Esperando composer instalar-local'; sleep 5; done; cd public && PHP_CLI_SERVER_WORKERS=4 php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"]
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+  cola:
+    <<: *api
+    container_name: stagecargo-cola
+    command: ["sh", "-c", "until [ -f vendor/autoload.php ] && [ -f .env ]; do sleep 5; done; php artisan queue:work --sleep=1 --tries=3"]
+    restart: unless-stopped
+
+  db:
+    image: postgis/postgis:17-3.5
+    container_name: stagecargo-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: central_db
+      TZ: America/La_Paz
+      PGTZ: America/La_Paz
+    command: ["postgres", "-c", "timezone=America/La_Paz"]
+    ports:
+      - "${DB_PORT_LOCAL:-5434}:5432"
+    volumes:
+      - stagecargo-db:/var/lib/postgresql/data
+      - ./docker/dev/postgres-init.sql:/docker-entrypoint-initdb.d/10-extensiones.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d central_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: stagecargo-redis
+
+volumes:
+  stagecargo-db:
+  stagecargo-vendor:
