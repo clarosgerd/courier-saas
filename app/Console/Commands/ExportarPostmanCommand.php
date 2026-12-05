@@ -175,7 +175,9 @@ class ExportarPostmanCommand extends Command
             return self::FAILURE;
         }
         $conf = self::APIS[$this->api];
-        $ruta = base_path($this->option('contrato') ?: "storage/openapi/{$this->api}-api.json");
+        // `--contrato` puede venir relativo al proyecto o absoluto (así lo pasa `api:contratos`).
+        $contrato = $this->option('contrato') ?: "storage/openapi/{$this->api}-api.json";
+        $ruta = preg_match('#^([A-Za-z]:)?[\\\\/]#', $contrato) ? $contrato : base_path($contrato);
         if (! is_file($ruta)) {
             $this->error("No existe {$ruta}: corré primero `composer openapi:export`.");
 

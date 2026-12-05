@@ -11,7 +11,12 @@ class Calificacion extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['guia_id', 'tarea_id', 'user_id', 'estrellas', 'comentario', 'origen'];
+    protected $fillable = ['guia_id', 'tarea_id', 'user_id', 'estrellas', 'comentario', 'origen', 'etiquetas'];
+
+    protected function casts(): array
+    {
+        return ['estrellas' => 'integer', 'etiquetas' => 'array'];
+    }
 
     public function guia(): BelongsTo
     {

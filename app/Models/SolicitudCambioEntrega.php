@@ -23,7 +23,7 @@ class SolicitudCambioEntrega extends Model
 
     protected $fillable = [
         'guia_id', 'tipo', 'canal', 'nueva_fecha', 'nueva_franja', 'nueva_direccion_id', 'sucursal_retiro_id',
-        'autorizado_nombre', 'autorizado_doc', 'autorizado_relacion', 'instrucciones', 'audio_url',
+        'autorizado_nombre', 'autorizado_doc', 'autorizado_relacion', 'autorizado_celular', 'instrucciones', 'audio_url',
         'valores_anteriores', 'verificado_otp', 'recargo', 'pago_id', 'estado', 'resuelto_por',
         'resuelto_en', 'motivo_rechazo', 'solicitado_en',
     ];

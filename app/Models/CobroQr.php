@@ -31,6 +31,7 @@ class CobroQr extends Model
     protected $fillable = [
         'codigo', 'cliente_id', 'guia_id', 'concepto', 'monto', 'estado', 'proveedor', 'referencia_proveedor',
         'qr', 'vence_en', 'pagado_en', 'pago_id', 'cliente_usuario_id', 'cobrado_por', 'jornada_id', 'carga_masiva_id',
+        'solicitud_cambio_id',
     ];
 
     protected function casts(): array
@@ -51,5 +52,11 @@ class CobroQr extends Model
     public function pago(): BelongsTo
     {
         return $this->belongsTo(Pago::class);
+    }
+
+    /** Concepto CAMBIO: el recargo de un cambio de lugar que paga el destinatario (DST-07). */
+    public function solicitudCambio(): BelongsTo
+    {
+        return $this->belongsTo(SolicitudCambioEntrega::class, 'solicitud_cambio_id');
     }
 }

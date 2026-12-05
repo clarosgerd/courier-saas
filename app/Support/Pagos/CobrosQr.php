@@ -12,7 +12,10 @@ use App\Models\CuentaCorrienteMov;
 use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
+use App\Models\SolicitudCambioEntrega;
 use App\Support\Cli\CargaMasivaCliente;
+use App\Support\Log\CambiosDestinatario;
+use App\Support\Notificaciones\NotificadorGuia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -54,6 +57,27 @@ class CobrosQr
         });
     }
 
+    /**
+     * DST-07: QR del recargo de un cambio de lugar. Lo paga el destinatario (no es cliente): el QR queda
+     * atado a la solicitud y, al pagarse, el cambio se aplica solo.
+     */
+    public function emitirCambio(SolicitudCambioEntrega $cambio): CobroQr
+    {
+        return DB::transaction(function () use ($cambio) {
+            CobroQr::where('solicitud_cambio_id', $cambio->id)->where('estado', 'ESPERANDO')->update(['estado' => 'ANULADO']);
+
+            $cobro = new CobroQr([
+                'codigo' => (string) Str::uuid(), 'cliente_id' => null, 'guia_id' => $cambio->guia_id, 'concepto' => 'CAMBIO',
+                'solicitud_cambio_id' => $cambio->id, 'monto' => round((float) $cambio->recargo, 2), 'estado' => 'ESPERANDO',
+                'proveedor' => $this->pasarela->nombre(), 'vence_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'), 'qr' => '',
+            ]);
+            ['qr' => $cobro->qr, 'referencia' => $cobro->referencia_proveedor] = $this->pasarela->generar($cobro);
+            $cobro->save();
+
+            return $cobro;
+        });
+    }
+
     /** Estado al día: pregunta al proveedor si sigue esperando y lo vence si pasaron los 10 minutos. */
     public function actualizar(CobroQr $cobro): CobroQr
     {
@@ -81,6 +105,9 @@ class CobrosQr
             // StageCLI · carga masiva: un QR por todas sus guías → un pago por guía y una sola factura agrupada.
             if ($cobro->concepto === 'CARGA') {
                 return $this->confirmarCarga($cobro, $referencia);
+            }
+            if ($cobro->concepto === 'CAMBIO') {
+                return $this->confirmarCambio($cobro, $referencia);
             }
             $guia = $cobro->guia;
             // StageMESSENGER: el cobrado en la entrega (envío por cobrar o contra entrega) entra a la jornada del mensajero.
@@ -116,6 +143,35 @@ class CobrosQr
 
             return $cobro->fresh();
         });
+    }
+
+    /**
+     * DST-07: recargo pagado → pago (CAMBIO_ENTREGA, QR) y factura a nombre del destinatario; la solicitud pasa a
+     * APLICADA (si seguía esperando el pago) y se lleva a la guía.
+     */
+    private function confirmarCambio(CobroQr $cobro, string $referencia): CobroQr
+    {
+        $guia = $cobro->guia;
+        $pago = Pago::create([
+            'cliente_id' => null, 'guia_id' => $guia->id, 'concepto' => 'CAMBIO_ENTREGA', 'medio' => 'QR', 'importe' => $cobro->monto,
+            'estado' => 'CONFIRMADO', 'referencia_externa' => $referencia, 'sucursal_id' => $guia->sucursal_destino_id, 'pagado_en' => now(),
+        ]);
+        $cobro->update(['estado' => 'PAGADO', 'pagado_en' => now()->format('Y-m-d H:i:s'), 'pago_id' => $pago->id, 'referencia_proveedor' => $referencia]);
+
+        $cambio = SolicitudCambioEntrega::lockForUpdate()->findOrFail($cobro->solicitud_cambio_id);
+        $cambio->update(['pago_id' => $pago->id]);
+        if ($cambio->estado === 'PENDIENTE_PAGO') {
+            $cambio->update(['estado' => 'APLICADA', 'resuelto_en' => now()->format('Y-m-d H:i:s')]);
+            app(CambiosDestinatario::class)->aplicar($cambio->fresh());
+            DB::afterCommit(fn () => (new NotificadorGuia)->notificar($guia->fresh(), 'CAMBIO_CONFIRMADO'));
+        }
+
+        $d = $guia->destinatario ?? [];
+        $this->facturacion->facturar($guia, (float) $cobro->monto, null, [
+            'nit_ci' => $d['documento'] ?? null, 'razon_social' => $d['nombre'] ?? null,
+        ], null, $guia->sucursal_destino_id);
+
+        return $cobro->fresh();
     }
 
     private function confirmarCarga(CobroQr $cobro, string $referencia): CobroQr
