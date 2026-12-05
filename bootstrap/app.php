@@ -7,6 +7,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Stancl\Tenancy\Exceptions\TenantCouldNotBeIdentifiedOnDomainException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,4 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+        // Subdominio de una empresa que no existe: 404 (no 500).
+        $exceptions->render(fn (TenantCouldNotBeIdentifiedOnDomainException $e, Request $request) => $request->is('api/*') || $request->expectsJson()
+            ? response()->json(['message' => 'No existe una empresa en este dominio.', 'codigo' => 'EMPRESA_NO_EXISTE'], 404)
+            : response('No existe una empresa en este dominio.', 404));
     })->create();

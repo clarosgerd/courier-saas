@@ -24,12 +24,16 @@ return [
      *
      * Only relevant if you're using the domain or subdomain identification middleware.
      */
-    'central_domains' => [
+    // El dominio de la plataforma sale de APP_URL (el mismo que usa routes/web.php): en desarrollo
+    // courier-saas.test, en producción el dominio real. admin.{dominio} es StageBACK -- nunca un tenant.
+    // TENANCY_DOMINIOS_CENTRALES agrega otros, separados por coma (p. ej. www.midominio.com).
+    'central_domains' => array_values(array_unique(array_filter([
         '127.0.0.1',
         'localhost',
-        'courier-saas.test',
-        'admin.courier-saas.test', // StageBACK (routes/web.php) -- nunca es un tenant
-    ],
+        parse_url((string) env('APP_URL', 'http://courier-saas.test'), PHP_URL_HOST),
+        'admin.'.parse_url((string) env('APP_URL', 'http://courier-saas.test'), PHP_URL_HOST),
+        ...array_map('trim', explode(',', (string) env('TENANCY_DOMINIOS_CENTRALES', ''))),
+    ]))),
 
     /**
      * Tenancy bootstrappers are executed when tenancy is initialized.
