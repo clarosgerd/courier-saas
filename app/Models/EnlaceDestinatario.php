@@ -14,11 +14,11 @@ class EnlaceDestinatario extends Model
 
     protected $attributes = ['usos' => 0, 'revocado' => false];
 
-    protected $fillable = ['guia_id', 'token_hash', 'celular', 'expira_en', 'usos', 'ultimo_uso', 'revocado'];
+    protected $fillable = ['guia_id', 'token_hash', 'celular', 'expira_en', 'usos', 'ultimo_uso', 'revocado', 'verificado_hasta'];
 
     protected function casts(): array
     {
-        return ['expira_en' => 'datetime', 'ultimo_uso' => 'datetime', 'revocado' => 'boolean'];
+        return ['expira_en' => 'datetime', 'ultimo_uso' => 'datetime', 'revocado' => 'boolean', 'verificado_hasta' => 'datetime'];
     }
 
     public function guia(): BelongsTo
@@ -43,6 +43,14 @@ class EnlaceDestinatario extends Model
         ]);
 
         return [$enlace, $token];
+    }
+
+    /** DST-03: el destinatario confirmó con el código (hora de pared, como el resto de la app). */
+    public function verificado(): bool
+    {
+        $hasta = $this->getRawOriginal('verificado_hasta');
+
+        return $hasta !== null && substr((string) $hasta, 0, 19) > now()->format('Y-m-d H:i:s');
     }
 
     /** Cada resolución exitosa cuenta como un uso -- `usos`/`ultimo_uso` existían desde la fase 8 sin que nada los escribiera. */

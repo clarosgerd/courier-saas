@@ -174,6 +174,22 @@ class TarifaResolver
         return round((float) $fila->km, 2);
     }
 
+    /**
+     * DST-05: lo que cuesta de más llevar la guía a otra zona de reparto (p. ej. una zona extendida):
+     * la diferencia de recargos entre la zona nueva y la actual, con el flete ya cobrado. Nunca negativo.
+     */
+    public function recargoPorCambioDeZona(Guia $guia, int $zonaNuevaId): float
+    {
+        $piezas = $guia->piezas()->get();
+        $flete = (float) $guia->importe_flete;
+        [$actual] = $this->calcularRecargos($guia, $piezas, $flete);
+        $nueva = clone $guia;
+        $nueva->zona_entrega_id = $zonaNuevaId;
+        [$conZonaNueva] = $this->calcularRecargos($nueva, $piezas, $flete);
+
+        return max(0.0, round($conZonaNueva - $actual, 2));
+    }
+
     /** @return array{0: float, 1: list<array{concepto: string, importe: float}>} */
     private function calcularRecargos(Guia $guia, Collection $piezas, float $flete): array
     {
