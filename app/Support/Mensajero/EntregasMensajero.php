@@ -210,6 +210,12 @@ class EntregasMensajero
             }
         }
 
+        // Otra persona: nombre, CI y relación (se valida antes del match: el analizador de PHP Tools
+        // de VS Code no entiende un `throw` dentro de un ternario en una rama de `match`).
+        if (! in_array($d['receptor'], ['DESTINATARIO', 'AUTORIZADO'], true) && (empty($d['nombre']) || empty($d['documento']) || empty($d['relacion']))) {
+            throw ValidationException::withMessages(['nombre' => 'Otra persona: nombre, CI y relación son obligatorios.']);
+        }
+
         return match ($d['receptor']) {
             'DESTINATARIO' => ['tipo' => 'DESTINATARIO', 'nombre' => $g->destinatario['nombre'] ?? 'Destinatario', 'documento' => $d['documento'] ?? ($g->destinatario['documento'] ?? null), 'relacion' => null],
             'AUTORIZADO' => (function () use ($g) {
@@ -218,9 +224,7 @@ class EntregasMensajero
 
                 return ['tipo' => 'AUTORIZADO', 'nombre' => $a->autorizado_nombre, 'documento' => $a->autorizado_doc, 'relacion' => $a->autorizado_relacion];
             })(),
-            default => empty($d['nombre']) || empty($d['documento']) || empty($d['relacion'])
-                ? throw ValidationException::withMessages(['nombre' => 'Otra persona: nombre, CI y relación son obligatorios.'])
-                : ['tipo' => 'OTRO', 'nombre' => $d['nombre'], 'documento' => $d['documento'], 'relacion' => $d['relacion']],
+            default => ['tipo' => 'OTRO', 'nombre' => $d['nombre'], 'documento' => $d['documento'], 'relacion' => $d['relacion']],
         };
     }
 
