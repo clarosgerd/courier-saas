@@ -66,6 +66,9 @@
             "name": "LOG-03 Recojos y asignaci\u00f3n"
         },
         {
+            "name": "Feriados"
+        },
+        {
             "name": "Zonas de reparto"
         },
         {
@@ -8647,7 +8650,7 @@
                                                         "type": "number"
                                                     },
                                                     "fecha_estimada": {
-                                                        "type": "null"
+                                                        "type": "string"
                                                     }
                                                 },
                                                 "required": [
@@ -17474,6 +17477,404 @@
                 }
             }
         },
+        "/admin/feriados": {
+            "get": {
+                "operationId": "tenant.admin.feriados.index",
+                "summary": "Los feriados de un a\u00f1o (por defecto, el actual), por fecha",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "departamento",
+                        "in": "query",
+                        "description": "Solo los nacionales y los de ese departamento.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "fecha": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "departamento": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "null = nacional."
+                                                    },
+                                                    "importado": {
+                                                        "type": "boolean",
+                                                        "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "fecha",
+                                                    "nombre",
+                                                    "departamento",
+                                                    "importado"
+                                                ]
+                                            }
+                                        },
+                                        "departamentos": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "departamentos"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.feriados.store",
+                "tags": [
+                    "Feriados"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "description": "YYYY-MM-DD.",
+                                        "examples": [
+                                            "2026-12-24"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "examples": [
+                                            "Nochebuena"
+                                        ]
+                                    },
+                                    "departamento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "null: nacional. Si no, un departamento de las ciudades (ej. \"Santa Cruz\")."
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "departamento": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = nacional."
+                                                },
+                                                "importado": {
+                                                    "type": "boolean",
+                                                    "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "fecha",
+                                                "nombre",
+                                                "departamento",
+                                                "importado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/feriados/importar": {
+            "post": {
+                "operationId": "tenant.admin.feriados.importar",
+                "summary": "Importar los feriados de Bolivia de un a\u00f1o. Responde cu\u00e1ntos agreg\u00f3 y cu\u00e1ntos ya estaban",
+                "tags": [
+                    "Feriados"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "anio": {
+                                        "type": "integer",
+                                        "minimum": 2000,
+                                        "maximum": 2100
+                                    }
+                                },
+                                "required": [
+                                    "anio"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "anio": {
+                                                    "type": "integer"
+                                                },
+                                                "agregados": {
+                                                    "type": "integer"
+                                                },
+                                                "ya_estaban": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "anio",
+                                                "agregados",
+                                                "ya_estaban"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/feriados/{feriado}": {
+            "patch": {
+                "operationId": "tenant.admin.feriados.update",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "feriado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "description": "YYYY-MM-DD.",
+                                        "examples": [
+                                            "2026-12-24"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "examples": [
+                                            "Nochebuena"
+                                        ]
+                                    },
+                                    "departamento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "null: nacional."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "departamento": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = nacional."
+                                                },
+                                                "importado": {
+                                                    "type": "boolean",
+                                                    "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "fecha",
+                                                "nombre",
+                                                "departamento",
+                                                "importado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.admin.feriados.destroy",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "feriado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Feriado eliminado."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/recojos": {
             "get": {
                 "operationId": "tenant.log.recojos.index",
@@ -22318,7 +22719,7 @@
                                                                         "Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.",
                                                                         "Identidad de marca: logos, colores, tipograf\u00eda e historia; publicar y restaurar.",
                                                                         "Sitio web (StageWEB): dominio, portada, banners, p\u00e1ginas, preguntas, contacto y redes.",
-                                                                        "Empresa, sucursales, almacenes, zonas, numeraci\u00f3n, plantillas y cat\u00e1logos.",
+                                                                        "Empresa, sucursales, almacenes, zonas, feriados, numeraci\u00f3n, plantillas y cat\u00e1logos.",
                                                                         "Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).",
                                                                         "Veh\u00edculos, asignaci\u00f3n, inspecciones, mantenimientos y documentos.",
                                                                         "Servicios, tarifarios y recargos.",
@@ -26452,7 +26853,7 @@
                                                                 "minimum": 0
                                                             },
                                                             "fecha_estimada": {
-                                                                "type": "null",
+                                                                "type": "string",
                                                                 "description": "YYYY-MM-DD (\"Llega el jueves 21\"); null si el servicio no tiene plazo comprometido."
                                                             },
                                                             "zona_extendida": {
@@ -72722,7 +73123,7 @@
                                                     ]
                                                 },
                                                 "fecha_estimada": {
-                                                    "type": "null"
+                                                    "type": "string"
                                                 },
                                                 "total": {
                                                     "type": "number"
@@ -91788,7 +92189,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_634",
+                "operationId": "stageAdmin.almacen.guardarZona_639",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -91913,7 +92314,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_635",
+                "operationId": "stageAdmin.almacen.guardarZona_640",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],

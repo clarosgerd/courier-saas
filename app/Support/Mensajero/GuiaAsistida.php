@@ -13,12 +13,11 @@ use App\Models\RangoNumeracion;
 use App\Models\Servicio;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\ModoSimplificado;
 use App\Support\Notificaciones\NotificadorGuia;
 use App\Support\Pagos\Cupones;
-use App\Support\ParametrosEmpresa;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -79,7 +78,7 @@ class GuiaAsistida
             : Ciudad::whereKey($d['ciudad_destino_id'])->value('nombre');
 
         return [
-            'destino' => $destino, 'servicio' => $servicio?->nombre, 'fecha_estimada' => $this->fechaEstimada($servicio),
+            'destino' => $destino, 'servicio' => $servicio?->nombre, 'fecha_estimada' => app(Calendario::class)->fechaEstimada($servicio, empty($d['retira_en_sucursal_id']) ? ($d['ciudad_destino_id'] ?? null) : Branch::whereKey($d['retira_en_sucursal_id'])->value('ciudad_id')),
             'total' => (float) $c['total'], 'desglose' => collect($c)->only(['flete', 'recargos', 'seguro', 'peso_tarifable_kg'])->all(),
             'tiene_tarifa' => (bool) $c['tiene_tarifa'], 'excede_peso' => $c['excede_peso'],
             'texto_conformidad' => 'Estoy de acuerdo con los datos y el precio',
@@ -171,18 +170,5 @@ class GuiaAsistida
         }
 
         return $t;
-    }
-
-    private function fechaEstimada(?Servicio $s): ?string
-    {
-        if (! $s?->horas_compromiso) {
-            return null;
-        }
-        $ahora = Carbon::parse(now()->setTimezone('America/La_Paz')->format('Y-m-d H:i:s'));
-        $corte = (string) ParametrosEmpresa::valor('operacion', 'hora_corte_recojos');
-        $desde = $ahora->format('H:i') > $corte ? $ahora->copy()->addDay()->setTime(8, 0) : $ahora;
-        $llega = $desde->copy()->addHours((int) $s->horas_compromiso);
-
-        return ($llega->isSunday() ? $llega->addDay() : $llega)->toDateString();
     }
 }

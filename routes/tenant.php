@@ -55,6 +55,7 @@ use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositi
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
+use App\Http\Controllers\StageAdmin\FeriadoController as StageAdminFeriado;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
 use App\Http\Controllers\StageAdmin\HorarioEspecialController as StageAdminHorarioEspecial;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
@@ -898,6 +899,12 @@ Route::middleware([
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
 
             // Zonas de reparto (polígonos GeoJSON; direcciones y guías toman su zona por trigger).
+            // Feriados (nacionales o departamentales): los saltan los cálculos de días hábiles.
+            Route::get('/feriados', [StageAdminFeriado::class, 'index'])->name('feriados.index');
+            Route::post('/feriados', [StageAdminFeriado::class, 'store'])->name('feriados.store');
+            Route::post('/feriados/importar', [StageAdminFeriado::class, 'importar'])->name('feriados.importar');
+            Route::patch('/feriados/{feriado}', [StageAdminFeriado::class, 'update'])->whereNumber('feriado')->name('feriados.update');
+            Route::delete('/feriados/{feriado}', [StageAdminFeriado::class, 'destroy'])->whereNumber('feriado')->name('feriados.destroy');
             Route::get('/zonas', [StageAdminZonaReparto::class, 'index'])->name('zonas.index');
             Route::get('/zonas/ubicar', [StageAdminZonaReparto::class, 'ubicar'])->name('zonas.ubicar');
             Route::post('/zonas', [StageAdminZonaReparto::class, 'store'])->name('zonas.store');
