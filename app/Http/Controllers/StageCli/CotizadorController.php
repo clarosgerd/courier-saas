@@ -10,15 +10,14 @@ use App\Models\Recargo;
 use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
 use App\Models\ZonaReparto;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Envios\ReglasTransporte;
-use App\Support\ParametrosEmpresa;
 use App\Support\Tarifas\CotizadorEnvio;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -120,7 +119,7 @@ class CotizadorController extends CliController
                 'peso_tarifable_kg' => $c['peso_tarifable_kg'],
                 'cantidad_piezas' => $c['cantidad_piezas'],
                 /** YYYY-MM-DD ("Llega el jueves 21"); null si el servicio no tiene plazo comprometido. */
-                'fecha_estimada' => $this->fechaEstimada($s),
+                'fecha_estimada' => app(Calendario::class)->fechaEstimada($s, $ciudadDestino),
                 'zona_extendida' => (bool) $zona?->es_extendida,
             ];
         })->sortBy(fn ($t) => [$t['disponible'] ? 0 : 1, $t['total'] ?? PHP_INT_MAX])->values();
@@ -204,19 +203,6 @@ class CotizadorController extends CliController
         }
 
         return $resultado;
-    }
-
-    private function fechaEstimada(Servicio $s): ?string
-    {
-        if (! $s->horas_compromiso) {
-            return null;
-        }
-        $ahora = Carbon::parse(now()->format('Y-m-d H:i:s'));
-        $corte = (string) ParametrosEmpresa::valor('operacion', 'hora_corte_recojos');
-        $desde = $ahora->format('H:i') > $corte ? $ahora->copy()->addDay()->setTime(8, 0) : $ahora;
-        $llega = $desde->copy()->addHours((int) $s->horas_compromiso);
-
-        return ($llega->isSunday() ? $llega->addDay() : $llega)->toDateString();
     }
 
     private function ciudad(int $id): ?array

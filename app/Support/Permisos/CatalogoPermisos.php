@@ -100,9 +100,9 @@ class CatalogoPermisos
         'mensajes.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.', 'rutas' => ['tenant.admin.mensajes.*']],
         'marca.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Identidad de marca: logos, colores, tipografía e historia; publicar y restaurar.', 'rutas' => ['tenant.admin.marca.*']],
         'sitio.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Sitio web (StageWEB): dominio, portada, banners, páginas, preguntas, contacto y redes.', 'rutas' => ['tenant.admin.sitio.*']],
-        'empresa.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Empresa, sucursales, almacenes, zonas, numeración, plantillas y catálogos.', 'rutas' => [
+        'empresa.configurar' => ['modulo' => 'ADMIN', 'descripcion' => 'Empresa, sucursales, almacenes, zonas, feriados, numeración, plantillas y catálogos.', 'rutas' => [
             'tenant.admin.empresa.*', 'tenant.admin.sucursales.*', 'tenant.admin.almacenes.*', 'tenant.admin.ubicaciones.*',
-            'tenant.admin.zonas.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos', 'tenant.admin.puesta-en-marcha.*',
+            'tenant.admin.zonas.*', 'tenant.admin.feriados.*', 'tenant.admin.numeracion.*', 'tenant.admin.plantillas.*', 'tenant.admin.catalogos', 'tenant.admin.puesta-en-marcha.*',
         ]],
         'usuario.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).', 'rutas' => [
             'tenant.admin.usuarios.*', 'tenant.admin.personal.*', 'tenant.admin.roles.*', 'tenant.admin.permisos', 'tenant.admin.dispositivos.*',

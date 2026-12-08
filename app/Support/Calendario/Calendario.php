@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Support\Calendario;
+
+use App\Models\Ciudad;
+use App\Models\Servicio;
+use App\Support\ParametrosEmpresa;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Días hábiles de la empresa: no son hábiles los domingos ni los feriados (nacionales, o del
+ * departamento de la ciudad que se indique). Hora de Bolivia.
+ */
+class Calendario
+{
+    public const ZONA = 'America/La_Paz';
+
+    /** @var array<string, array<string, true>> feriados ya leídos, por departamento ('' = solo nacionales) */
+    private array $cache = [];
+
+    public function esHabil(Carbon|string $dia, ?int $ciudadId = null): bool
+    {
+        $dia = $dia instanceof Carbon ? $dia : Carbon::parse($dia);
+
+        return ! $dia->isSunday() && ! $this->esFeriado($dia, $ciudadId);
+    }
+
+    public function esFeriado(Carbon|string $dia, ?int $ciudadId = null): bool
+    {
+        $fecha = ($dia instanceof Carbon ? $dia : Carbon::parse($dia))->toDateString();
+
+        return isset($this->feriados($this->departamento($ciudadId))[$fecha]);
+    }
+
+    /** El mismo día si es hábil; si no, el próximo hábil. */
+    public function proximoHabil(Carbon $dia, ?int $ciudadId = null): Carbon
+    {
+        $dia = $dia->copy();
+        for ($i = 0; $i < 60 && ! $this->esHabil($dia, $ciudadId); $i++) {
+            $dia->addDay();
+        }
+
+        return $dia;
+    }
+
+    /**
+     * Fecha estimada de llegada de un servicio con horas de compromiso: desde ahora (o desde mañana a
+     * las 8:00 si ya pasó la hora de corte de recojos), más las horas; si cae en un día no hábil de la
+     * ciudad de destino, el próximo hábil.
+     */
+    public function fechaEstimada(?Servicio $s, ?int $ciudadDestinoId = null): ?string
+    {
+        if (! $s?->horas_compromiso) {
+            return null;
+        }
+        $ahora = Carbon::parse(now()->setTimezone(self::ZONA)->format('Y-m-d H:i:s'));
+        $corte = (string) ParametrosEmpresa::valor('operacion', 'hora_corte_recojos');
+        $desde = $ahora->format('H:i') > $corte ? $ahora->copy()->addDay()->setTime(8, 0) : $ahora;
+
+        return $this->proximoHabil($desde->copy()->addHours((int) $s->horas_compromiso), $ciudadDestinoId)->toDateString();
+    }
+
+    private function departamento(?int $ciudadId): string
+    {
+        return $ciudadId ? (string) Ciudad::whereKey($ciudadId)->value('departamento') : '';
+    }
+
+    /** @return array<string, true> */
+    private function feriados(string $departamento): array
+    {
+        return $this->cache[$departamento] ??= DB::table('feriado')
+            ->where(fn ($q) => $q->whereNull('departamento')->when($departamento !== '', fn ($w) => $w->orWhere('departamento', $departamento)))
+            ->pluck('fecha')->mapWithKeys(fn ($f) => [substr((string) $f, 0, 10) => true])->all();
+    }
+}

@@ -7,10 +7,9 @@ use App\Models\Ciudad;
 use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
 use App\Support\Box\CotizadorBox;
+use App\Support\Calendario\Calendario;
 use App\Support\Envios\ReglasTransporte;
-use App\Support\ParametrosEmpresa;
 use App\Support\Tarifas\CotizadorEnvio;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -158,7 +157,7 @@ class SitioPublico
 
             return ['servicio' => collect($sj)->only(['id', 'codigo', 'nombre', 'horas_compromiso'])->all(), 'disponible' => $motivo === null, 'motivo' => $motivo,
                 'aviso' => $motivo === 'EXCEDE_PESO' ? $c['excede_peso'] : null, 'total' => $motivo === null ? $c['total'] : null,
-                'peso_tarifable_kg' => $c['peso_tarifable_kg'], 'fecha_estimada' => $this->fechaEstimada($s)];
+                'peso_tarifable_kg' => $c['peso_tarifable_kg'], 'fecha_estimada' => app(Calendario::class)->fechaEstimada($s, (int) $d['destino']['ciudad_id'])];
         })->sortBy(fn ($t) => [$t['disponible'] ? 0 : 1, $t['total'] ?? PHP_INT_MAX])->values()->all();
     }
 
@@ -207,18 +206,5 @@ class SitioPublico
     {
         return DB::table('pagina_web')->where('publicada', true)->where($donde, true)->orderBy('orden')->get(['slug', 'titulo'])
             ->map(fn ($p) => ['slug' => $p->slug, 'titulo' => $p->titulo])->values()->all();
-    }
-
-    private function fechaEstimada(Servicio $s): ?string
-    {
-        if (! $s->horas_compromiso) {
-            return null;
-        }
-        $ahora = Carbon::parse(now()->format('Y-m-d H:i:s'));
-        $corte = (string) ParametrosEmpresa::valor('operacion', 'hora_corte_recojos');
-        $desde = $ahora->format('H:i') > $corte ? $ahora->copy()->addDay()->setTime(8, 0) : $ahora;
-        $llega = $desde->copy()->addHours((int) $s->horas_compromiso);
-
-        return ($llega->isSunday() ? $llega->addDay() : $llega)->toDateString();
     }
 }
