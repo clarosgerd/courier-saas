@@ -73,7 +73,7 @@ class DevolucionController extends CliController
         $cliente = $this->cliente($request);
         $usuario = $this->clienteUsuario($request);
         $retorno = $this->devoluciones->crear($cliente, $usuario, $original, $d);
-        $qr = $retorno->medio_pago_previsto === 'QR' ? $cobros->emitir($cliente, $retorno, 'GUIA', (float) $retorno->importe_total, $usuario) : null;
+        $qr = $retorno->medio_pago_previsto === 'QR' ? $cobros->emitirSiSePuede($cliente, $retorno, 'GUIA', (float) $retorno->importe_total, $usuario) : null;
         $recojo = $retorno->solicitudesRecojo()->latest('solicitud_recojo.id')->first();
 
         return response()->json(['data' => [

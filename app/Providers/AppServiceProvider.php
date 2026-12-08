@@ -9,8 +9,12 @@ use App\Support\Facturacion\FacturadorSimulado;
 use App\Support\Log\LectorManifiesto;
 use App\Support\Log\LectorManifiestoClaude;
 use App\Support\Log\LectorManifiestoNoConfigurado;
+use App\Support\Pagos\ConfigPasarelaQr;
 use App\Support\Pagos\PasarelaQr;
+use App\Support\Pagos\PasarelaQrNoConfigurada;
 use App\Support\Pagos\PasarelaQrSimulada;
+use App\Support\Pagos\PasarelaQrSip;
+use App\Support\Pagos\Sip\SipCliente;
 use App\Support\Rutas\OptimizadorHeuristico;
 use App\Support\Rutas\OptimizadorRutas;
 use App\Support\Sms\LogSmsSender;
@@ -24,6 +28,7 @@ use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -40,9 +45,21 @@ class AppServiceProvider extends ServiceProvider
         // StageLOG · LOG-04: optimizador de rutas propio (cambiable por VROOM/OSRM o Google).
         $this->app->bind(OptimizadorRutas::class, OptimizadorHeuristico::class);
 
-        // StageCLI: cobros por QR. Hasta elegir proveedor (banco o pasarela), el simulado.
-        $this->app->bind(PasarelaQr::class, fn () => match (config('services.qr.driver')) {
-            default => new PasarelaQrSimulada,
+        // Cobros por QR: `sip` (SIP de MC4) con las credenciales de la empresa; sin ellas no se emite
+        // ningún QR. `simulado` en desarrollo y pruebas.
+        $this->app->bind(PasarelaQr::class, function () {
+            if (config('services.qr.driver') !== 'sip') {
+                return new PasarelaQrSimulada;
+            }
+            $c = ConfigPasarelaQr::de(tenant());
+            if (($c['proveedor'] ?? null) !== 'SIP') {
+                return new PasarelaQrNoConfigurada;
+            }
+
+            return new PasarelaQrSip(
+                new SipCliente(Arr::only($c, ['username', 'password', 'apikey', 'apikey_servicio']), (string) tenant()->getTenantKey()),
+                route('tenant.webhooks.qr.sip', ['token' => $c['callback_token']]),
+            );
         });
 
         // Autogestión del destinatario (fase 8) -- 'log' por defecto hasta

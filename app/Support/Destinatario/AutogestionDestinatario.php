@@ -212,7 +212,7 @@ class AutogestionDestinatario
         if (in_array($tipo, ['DIRECCION', 'RETIRO_SUCURSAL'], true)) {
             $viejos = SolicitudCambioEntrega::where('guia_id', $g->id)->whereIn('tipo', ['DIRECCION', 'RETIRO_SUCURSAL'])->where('estado', 'PENDIENTE_PAGO')->pluck('id');
             SolicitudCambioEntrega::whereIn('id', $viejos)->update(['estado' => 'VENCIDA']);
-            CobroQr::whereIn('solicitud_cambio_id', $viejos)->where('estado', 'ESPERANDO')->update(['estado' => 'ANULADO']);
+            $this->cobros->anular(CobroQr::whereIn('solicitud_cambio_id', $viejos));
         }
 
         $cambio = $this->registrar->handle($g, $datos, $canal);

@@ -42,6 +42,7 @@ use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\SipQrWebhookController;
 use App\Http\Controllers\StageAdmin\ActivoController as StageAdminActivo;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
@@ -63,6 +64,7 @@ use App\Http\Controllers\StageAdmin\MarcaController as StageAdminMarca;
 use App\Http\Controllers\StageAdmin\MensajeController as StageAdminMensaje;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
+use App\Http\Controllers\StageAdmin\PasarelaQrController as StageAdminPasarelaQr;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\PuestaEnMarchaController as StageAdminPuestaEnMarcha;
@@ -250,6 +252,8 @@ Route::middleware([
     Route::middleware('throttle:60,1')->prefix('webhooks')->name('webhooks.')->group(function () {
         Route::post('/shopify/{webhookToken}', [StoreWebhookController::class, 'shopify'])->name('shopify');
         Route::post('/woocommerce/{webhookToken}', [StoreWebhookController::class, 'woocommerce'])->name('woocommerce');
+        // Aviso de pago de SIP (MC4): el token de la URL es de la empresa (ConfigPasarelaQr).
+        Route::post('/qr/sip/{token}', SipQrWebhookController::class)->name('qr.sip');
     });
 
     // Con contraseña temporal solo /me, /password y /logout (EnsurePasswordCambiadaApi).
@@ -927,6 +931,9 @@ Route::middleware([
             Route::get('/empresa/integraciones', [StageAdminEmpresa::class, 'integraciones'])->name('empresa.integraciones');
             Route::post('/empresa/integraciones/{integracion}/probar', [StageAdminEmpresa::class, 'probarIntegracion'])
                 ->whereIn('integracion', array_keys(ProbadorIntegraciones::INTEGRACIONES))->name('empresa.integraciones.probar');
+            Route::get('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'show'])->name('empresa.integraciones.qr.show');
+            Route::put('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'update'])->name('empresa.integraciones.qr.update');
+            Route::delete('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'destroy'])->name('empresa.integraciones.qr.destroy');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');

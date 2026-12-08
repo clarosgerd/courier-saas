@@ -4,6 +4,9 @@ namespace App\Support\Integraciones;
 
 use App\Models\Parametro;
 use App\Models\User;
+use App\Support\Pagos\ConfigPasarelaQr;
+use App\Support\Pagos\Sip\SipCliente;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -64,7 +67,7 @@ class ProbadorIntegraciones
     {
         return match ($codigo) {
             'facturacion' => config('services.facturacion.driver') === 'erpbo' ? filled(tenant()?->sin_credentials) : true,
-            'qr' => filled(tenant()?->qr_gateway_config),
+            'qr' => config('services.qr.driver') === 'sip' ? ConfigPasarelaQr::de(tenant()) !== null : true,
             'whatsapp' => config('services.whatsapp.driver') === 'meta' && filled(config('services.whatsapp.meta.token')),
             'mapas' => true,
         };
@@ -86,11 +89,17 @@ class ProbadorIntegraciones
     /** @return array{0: string, 1: string} */
     private function qr(): array
     {
-        if (blank(tenant()?->qr_gateway_config)) {
-            return ['NO_CONFIGURADA', 'No hay pasarela de cobro QR configurada. Los cobros QR se registran con la referencia que da el cliente.'];
+        if (config('services.qr.driver') !== 'sip') {
+            return ['SIMULADO', 'Cobros QR simulados: los QR no cobran de verdad (en desarrollo se marcan pagados a mano).'];
         }
+        $c = ConfigPasarelaQr::de(tenant());
+        if (($c['proveedor'] ?? null) !== 'SIP') {
+            return ['NO_CONFIGURADA', 'Faltan las credenciales de SIP (MC4) de la empresa: sin ellas no se emiten QR.'];
+        }
+        // Pedir un token nuevo prueba usuario, contraseña y API key sin generar ningún QR.
+        (new SipCliente(Arr::only($c, ['username', 'password', 'apikey', 'apikey_servicio']), (string) tenant()->getTenantKey()))->token(renovar: true);
 
-        return ['ERROR', 'Hay datos de pasarela cargados, pero la integración con el proveedor QR todavía no está implementada (falta definir el proveedor).'];
+        return ['OK', "SIP (MC4) aceptó las credenciales del usuario {$c['username']}."];
     }
 
     /** Consulta real a Meta: datos del número de la plataforma (nombre verificado y calidad). @return array{0: string, 1: string} */
