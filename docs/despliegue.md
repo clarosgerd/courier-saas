@@ -162,6 +162,9 @@ WHATSAPP_META_PHONE_NUMBER_ID=...
 WHATSAPP_META_APP_SECRET=...
 WHATSAPP_META_VERIFY_TOKEN=...
 FACTURACION_DRIVER=simulado             # erpbo cuando esté la integración
+QR_DRIVER=sip                           # simulado = QR de prueba (no cobran)
+SIP_AUTH_URL=https://sip.mc4.com.bo:8443/autenticacion/v1/
+SIP_API_URL=https://sip.mc4.com.bo:8443/api/v1/
 SMS_DRIVER=log
 ANTHROPIC_API_KEY=                      # vacío: la importación de manifiestos solo por Excel
 STAGEADMIN_EXIGIR_DISPOSITIVO=true
@@ -379,6 +382,13 @@ de poco uso.
   las plantillas, entre ellas `plantilla_guia_dividida` y la del evento `GUIA_ASISTIDA`.
 - **ERPbo**: `FACTURACION_DRIVER=simulado` hasta que esté la integración (las facturas y notas de
   crédito quedan con número `SIM-…`).
+- **Cobro con QR (SIP de MC4)**: con `QR_DRIVER=sip`, cada empresa carga sus credenciales de SIP
+  en StageADMIN → Integraciones → Cobro con QR (`PUT /api/admin/empresa/integraciones/qr`: usuario,
+  contraseña, API key de autenticación y del servicio; opcional el usuario y contraseña del aviso de
+  pago que configuró en MC4). Cobra en su propia cuenta. Los avisos llegan solos a
+  `https://{empresa}.stagecargo.com/api/webhooks/qr/sip/{token}` (la URL va en cada QR). Sin
+  credenciales la empresa no emite QR (los envíos se crean igual, sin QR). "Probar conexión" pide un
+  token a SIP. Para ambiente de pruebas de MC4, cambiar `SIP_AUTH_URL`/`SIP_API_URL`.
 - **Lectura de manifiestos por foto**: `ANTHROPIC_API_KEY` para activarla; cada foto consume
   tokens de la API de Anthropic.
 - **SMS**: `SMS_DRIVER=log` hasta contratar un proveedor (los SMS quedan en el log y en

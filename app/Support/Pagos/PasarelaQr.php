@@ -5,8 +5,8 @@ namespace App\Support\Pagos;
 use App\Models\CobroQr;
 
 /**
- * Proveedor de cobros por QR (banco o pasarela). Todavía no está elegido: mientras tanto corre el
- * driver `simulado` (`QR_DRIVER`), igual que la facturación con ERPbo.
+ * Proveedor de cobros por QR (`QR_DRIVER`): `simulado` en desarrollo y pruebas, `sip` (SIP de MC4)
+ * con las credenciales de cada empresa (`ConfigPasarelaQr`).
  */
 interface PasarelaQr
 {
@@ -17,6 +17,8 @@ interface PasarelaQr
      * Pide el QR al proveedor.
      *
      * @return array{qr: string, referencia: string|null} `qr`: el contenido a dibujar (o una imagen en data URI)
+     *
+     * @throws QrNoDisponible sin configuración o si el proveedor no responde
      */
     public function generar(CobroQr $cobro): array;
 
@@ -25,4 +27,7 @@ interface PasarelaQr
      * todavía no.
      */
     public function consultar(CobroQr $cobro): ?string;
+
+    /** El QR ya no se puede pagar (venció o se reemplazó por otro). Un error del proveedor no corta nada. */
+    public function inhabilitar(CobroQr $cobro): void;
 }

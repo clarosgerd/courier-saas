@@ -9,6 +9,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Support\Cli\EnviosCliente;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Pagos\CobrosQr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -140,7 +141,7 @@ class MisEnviosController extends CliController
             }
             $g->update(['estado' => 'ANU', 'anulada_motivo' => $d['motivo']]);
             $this->sacarDelRecojo($g);
-            CobroQr::where('guia_id', $g->id)->where('estado', 'ESPERANDO')->update(['estado' => 'ANULADO']);
+            app(CobrosQr::class)->anular(CobroQr::where('guia_id', $g->id));
             $cargo = CuentaCorrienteMov::where('guia_id', $g->id)->where('tipo', 'CARGO')->sum('importe');
             if ($cargo > 0) {
                 CuentaCorrienteMov::create(['cliente_id' => $g->cliente_id, 'tipo' => 'AJUSTE', 'guia_id' => $g->id, 'importe' => -$cargo,

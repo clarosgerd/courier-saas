@@ -24,4 +24,6 @@ class PasarelaQrSimulada implements PasarelaQr
     {
         return null;
     }
+
+    public function inhabilitar(CobroQr $cobro): void {}
 }

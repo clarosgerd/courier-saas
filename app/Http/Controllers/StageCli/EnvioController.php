@@ -121,7 +121,7 @@ class EnvioController extends CliController
         }
 
         $resto = $this->porPagar($guia);
-        $qr = $guia->medio_pago_previsto === 'QR' && $resto > 0 ? $this->cobros->emitir($cliente, $guia, 'GUIA', $resto, $usuario) : null;
+        $qr = $guia->medio_pago_previsto === 'QR' && $resto > 0 ? $this->cobros->emitirSiSePuede($cliente, $guia, 'GUIA', $resto, $usuario) : null;
 
         return response()->json(['data' => $this->confirmacion($guia->fresh(), $qr)], 201);
     }

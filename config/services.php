@@ -63,9 +63,16 @@ return [
         'exigir_por_defecto' => (bool) env('STAGEADMIN_EXIGIR_DISPOSITIVO', true),
     ],
 
-    // StageCLI: cobros por QR. Proveedor todavía sin elegir: `simulado` mientras tanto.
+    // Cobros por QR: `simulado` (desarrollo y pruebas) o `sip` (SIP de MC4). Las credenciales son
+    // de cada empresa (StageADMIN → Integraciones → Cobro con QR); acá solo lo común a todas.
     'qr' => [
         'driver' => env('QR_DRIVER', 'simulado'),
+        'sip' => [
+            'auth_url' => env('SIP_AUTH_URL', 'https://sip.mc4.com.bo:8443/autenticacion/v1/'),
+            'api_url' => env('SIP_API_URL', 'https://sip.mc4.com.bo:8443/api/v1/'),
+            'verify_ssl' => (bool) env('SIP_VERIFY_SSL', true),
+            'timeout' => (int) env('SIP_TIMEOUT', 20),
+        ],
     ],
 
     // LOG-20: lectura del manifiesto por foto con Claude (visión). Sin clave, solo Excel.
