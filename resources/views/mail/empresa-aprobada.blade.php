@@ -1,7 +1,7 @@
 <x-mail::message>
 # ¡{{ $solicitud->nombre_empresa }} ya está activa!
 
-Hola, {{ $solicitud->contacto_nombre }}. Aprobamos tu solicitud: tu empresa ya tiene su sitio y su panel.
+Hola, {{ $solicitud->contacto_nombre }}. Aprobamos tu solicitud: tu empresa ya tiene su sitio y su panel de administración (StageADMIN).
 
 - **Sitio público:** [{{ $dominio }}]({{ $sitioUrl }})
 - **Usuario:** {{ $solicitud->email }}
@@ -10,7 +10,7 @@ Hola, {{ $solicitud->contacto_nombre }}. Aprobamos tu solicitud: tu empresa ya t
 La primera vez que ingreses te vamos a pedir que elijas una contraseña propia.
 
 <x-mail::button :url="$loginUrl">
-Ingresar al panel
+Ingresar a StageADMIN
 </x-mail::button>
 
 Tu empresa arranca en **período de prueba**.

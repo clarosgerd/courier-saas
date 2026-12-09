@@ -179,7 +179,7 @@ class Show extends Component
         return view('livewire.stage-back.empresas.show', [
             'dominio' => $dominio,
             'sitioUrl' => UrlEmpresa::para($dominio),
-            'panelUrl' => UrlEmpresa::para($dominio, '/login'),
+            'panelUrl' => UrlEmpresa::para($dominio, '/admin'),
             'administradores' => $this->administradores(),
             'uso' => $this->uso(),
             'solicitud' => SolicitudEmpresa::with('revisor')->where('tenant_id', $this->tenant->id)->latest()->first(),

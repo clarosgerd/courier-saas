@@ -406,8 +406,10 @@ php artisan queue:monitor redis:default                 # cola sin atascos
 tail -f storage/logs/laravel.log                        # errores
 ```
 
-Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una empresa, entrar a
-`https://{empresa}.stagecargo.com` y hacer `POST /api/login` con su administrador.
+Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una empresa y entrar a
+`https://{empresa}.stagecargo.com/admin` (StageADMIN) con su administrador y la contraseña temporal
+del correo de alta: la app pide cambiarla en el primer ingreso. Las direcciones del panel anterior
+(`/login`, `/password`, `/panel`) redirigen a `/admin`.
 
 ## 16. Errores frecuentes
 
@@ -418,6 +420,7 @@ Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una 
 | La empresa nueva responde 404 | Falta el registro DNS comodín o el certificado | Pasos 2 y 7 |
 | El dominio de la plataforma se trata como empresa | `APP_URL` no coincide con el dominio | Corregir `APP_URL` y `php artisan config:cache` |
 | Las etiquetas o los WhatsApp no salen | La cola está caída | `sudo supervisorctl status`, ver `storage/logs/cola.log` |
+| `/admin` responde "StageADMIN no está compilado" (503) | Falta el build del front | `npm ci --prefix frontend/stageadmin && npm run stageadmin:build` |
 | Subir una foto da 413 | Límite de Nginx o PHP | `client_max_body_size` y `post_max_size` (pasos 3 y 8) |
 | Cambié el `.env` y no se nota | Configuración en caché | `php artisan config:cache` y `php artisan queue:restart` |
 | `/docs/...` responde 403 | Normal en producción: la documentación de la API solo se abre en local | Usar `storage/openapi/*.json` y `docs/postman/` |

@@ -21,7 +21,7 @@ class EmpresaAprobada extends Mailable
     public function __construct(public SolicitudEmpresa $solicitud, public string $dominio, public string $passwordTemporal)
     {
         $this->sitioUrl = UrlEmpresa::para($dominio);
-        $this->loginUrl = UrlEmpresa::para($dominio, '/login');
+        $this->loginUrl = UrlEmpresa::para($dominio, '/admin');
     }
 
     public function envelope(): Envelope

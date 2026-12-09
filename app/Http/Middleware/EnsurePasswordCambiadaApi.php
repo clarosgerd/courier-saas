@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * API de la empresa: con la contraseña temporal (usuario invitado o con acceso restablecido) no se
- * opera nada hasta cambiarla -- mismo criterio que `EnsurePasswordCambiada` del panel web. Quedan
+ * opera nada hasta cambiarla (StageADMIN la pide en su pantalla de cambio obligatorio). Quedan
  * libres `/me` (para que la app vea la marca), `/password` (para cambiarla) y `/logout`.
  */
 class EnsurePasswordCambiadaApi

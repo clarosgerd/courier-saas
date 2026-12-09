@@ -69,7 +69,7 @@ class SolicitudesIndexTest extends TestCase
         $this->assertTrue($componente->get('aprobada')['correo_enviado']);
         Mail::assertSent(EmpresaAprobada::class, fn (EmpresaAprobada $m) => $m->hasTo('test-solicitud-aprobar@ejemplo.com')
             && $m->passwordTemporal === $password
-            && $m->loginUrl === 'http://test-solicitud-aprobar.courier-saas.test/login');
+            && $m->loginUrl === 'http://test-solicitud-aprobar.courier-saas.test/admin');
 
         tenancy()->initialize($tenant);
         $admin = User::where('email', 'test-solicitud-aprobar@ejemplo.com')->firstOrFail();
