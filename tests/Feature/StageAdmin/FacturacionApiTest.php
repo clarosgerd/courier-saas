@@ -99,6 +99,11 @@ class FacturacionApiTest extends StageAdminTestCase
             ->assertJsonPath('data.estado', 'ANULADA')->assertJsonPath('data.motivo_anulacion', 'Error en el monto');
         $this->como($tCaja)->postJson("{$f}/{$caida}/anular", ['motivo' => 'otra vez'])->assertUnprocessable();
         $this->como($tCaja)->getJson("{$f}/{$caida}/pdf")->assertNotFound();
+        $this->como($tCaja)->getJson("{$f}/{$caida}")->assertOk()->assertJsonPath('data.url_pdf', null);
+        // El detalle trae la URL del PDF de ERPbo para que el panel la abra directo.
+        $this->tenant->run(fn () => Factura::whereKey($caida)->update(['erp_url_pdf' => 'https://erp.test/f/1.pdf']));
+        tenancy()->end();
+        $this->como($tCaja)->getJson("{$f}/{$caida}")->assertOk()->assertJsonPath('data.url_pdf', 'https://erp.test/f/1.pdf');
 
         $this->como($tOpe)->getJson($f)->assertForbidden();
     }

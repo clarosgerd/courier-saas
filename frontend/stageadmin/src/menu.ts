@@ -37,17 +37,17 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
       { ruta: '/tarifarios', titulo: 'Tarifarios', icono: 'table_view', permiso: 'tarifa.editar', adm: 'ADM-08', listo: true },
       { ruta: '/recargos', titulo: 'Recargos', icono: 'add_card', permiso: 'tarifa.editar', adm: 'ADM-09', listo: true },
       { ruta: '/clientes', titulo: 'Clientes', icono: 'groups', permiso: 'cliente.gestionar', adm: 'ADM-10', listo: true },
-      { ruta: '/cupones', titulo: 'Cupones', icono: 'confirmation_number', permiso: 'cupones.gestionar', adm: 'ADM-24' },
+      { ruta: '/cupones', titulo: 'Cupones', icono: 'confirmation_number', permiso: 'cupones.gestionar', adm: 'ADM-24', listo: true },
     ],
   },
   {
     titulo: 'Caja y cobros',
     entradas: [
       { ruta: '/mostrador', titulo: 'Atención en oficina', icono: 'support_agent', permiso: 'mostrador.atender', adm: 'ADM-20/21' },
-      { ruta: '/caja', titulo: 'Caja y arqueos', icono: 'point_of_sale', permiso: 'caja.gestionar', adm: 'ADM-11' },
-      { ruta: '/cuentas-corrientes', titulo: 'Cuentas corrientes', icono: 'account_balance_wallet', permiso: 'cuenta_corriente.gestionar', adm: 'ADM-12' },
-      { ruta: '/facturas', titulo: 'Facturación ERPbo', icono: 'receipt_long', permiso: 'factura.gestionar', adm: 'ADM-13' },
-      { ruta: '/liquidaciones', titulo: 'Liquidaciones COD', icono: 'payments', permiso: 'liquidacion.gestionar', adm: 'ADM-14' },
+      { ruta: '/caja', titulo: 'Caja y arqueos', icono: 'point_of_sale', permiso: 'caja.gestionar', adm: 'ADM-11', listo: true },
+      { ruta: '/cuentas-corrientes', titulo: 'Cuentas corrientes', icono: 'account_balance_wallet', permiso: 'cuenta_corriente.gestionar', adm: 'ADM-12', listo: true },
+      { ruta: '/facturas', titulo: 'Facturación ERPbo', icono: 'receipt_long', permiso: 'factura.gestionar', adm: 'ADM-13', listo: true },
+      { ruta: '/liquidaciones', titulo: 'Liquidaciones COD', icono: 'payments', permiso: 'liquidacion.gestionar', adm: 'ADM-14', listo: true },
     ],
   },
   {

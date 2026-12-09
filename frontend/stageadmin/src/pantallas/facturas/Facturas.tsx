@@ -1,0 +1,243 @@
+import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { api, datos } from '@/api/cliente';
+import { useSucursales } from '@/api/catalogos';
+import { useGuardar } from '@/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
+import { Grilla, Selector } from '@/ui/campos';
+import { DialogoTexto } from '@/ui/Dialogos';
+import { bs, diaCorto } from '@/ui/formato';
+import { Kpi } from '@/ui/Kpi';
+import { Modal } from '@/ui/Modal';
+import { Paginador } from '@/ui/Paginador';
+import { Encabezado } from '@/ui/Shell';
+import { Insignia, Tabla } from '@/ui/Tabla';
+import { ESTADO_FACTURA } from '../cuentas/CuentasCorrientes';
+
+type Factura = {
+  id: number;
+  tipo: 'INDIVIDUAL' | 'AGRUPADA' | 'NOTA_DEBITO' | 'NOTA_CREDITO';
+  guias: (string | number)[];
+  cliente: { id: number; codigo: string | null; nombre: string } | null;
+  sucursal: { id: number; abreviatura: string } | null;
+  nit_ci: string | null;
+  razon_social: string | null;
+  importe: number;
+  estado: keyof typeof ESTADO_FACTURA;
+  numero: string | null;
+  cuf: string | null;
+  tiene_pdf: boolean;
+  intentos: number;
+  ultimo_error: string | null;
+  emitida_en: string | null;
+  anulada_en: string | null;
+  motivo_anulacion: string | null;
+  fecha: string | null;
+};
+type Meta = { current_page: number; last_page: number; total: number; facturador: string; en_cola: number; con_error: number; rechazadas: number; erp_con_problemas: boolean };
+const TIPO: Record<string, string> = { INDIVIDUAL: 'Por envío', AGRUPADA: 'Corte mensual', NOTA_DEBITO: 'Nota de débito', NOTA_CREDITO: 'Nota de crédito' };
+
+/** ADM-13 Facturación ERPbo: seguimiento de las facturas electrónicas (cola, rechazos, anulación). */
+export function Facturas() {
+  const sucursales = useSucursales();
+  const [filtro, setFiltro] = useState({ q: '', estado: '', sucursal_id: '', desde: '', hasta: '' });
+  const [page, setPage] = useState(1);
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const q = useQuery({
+    queryKey: ['facturas', { ...filtro, page }],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const query = { ...Object.fromEntries(Object.entries(filtro).filter(([, v]) => v)), page };
+      return (await datos(api.GET('/facturas', { params: { query: query as never } }))) as unknown as { data: Factura[]; meta: Meta };
+    },
+  });
+  const set = (k: keyof typeof filtro) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setFiltro({ ...filtro, [k]: e.target.value });
+    setPage(1);
+  };
+  const m = q.data?.meta;
+
+  return (
+    <>
+      <Encabezado titulo="Facturación ERPbo" subtitulo={`Facturas electrónicas que se generan al cobrar y se envían en cola${m ? ` a ${m.facturador}` : ''}.`} />
+      {m?.erp_con_problemas && (
+        <div className="mb-5">
+          <Aviso tono="alerta">ERPbo no está respondiendo. Las facturas se encolan y se van a enviar solas cuando vuelva.</Aviso>
+        </div>
+      )}
+      {m && (
+        <div className="mb-5 grid gap-4 sm:grid-cols-3">
+          <Kpi icono="schedule_send" etiqueta="En cola" valor={String(m.en_cola)} />
+          <Kpi icono="sync_problem" etiqueta="Con error de envío" valor={String(m.con_error)} tono={m.con_error ? 'naranja' : 'verde'} />
+          <Kpi icono="block" etiqueta="Rechazadas" valor={String(m.rechazadas)} tono={m.rechazadas ? 'rojo' : 'verde'} detalle={m.rechazadas ? 'Corregí el NIT y reintentá' : undefined} />
+        </div>
+      )}
+      <Panel>
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_10rem_9rem_10rem_10rem]">
+          <Campo etiqueta="Buscar" placeholder="NIT, razón social o número" value={filtro.q} onChange={set('q')} />
+          <Selector etiqueta="Estado" value={filtro.estado} vacio="Todos" onChange={set('estado')} opciones={Object.entries(ESTADO_FACTURA).map(([valor, [, texto]]) => ({ valor, texto }))} />
+          <Selector etiqueta="Sucursal" value={filtro.sucursal_id} vacio="Todas" onChange={set('sucursal_id')} opciones={(sucursales.data ?? []).map((s) => ({ valor: s.id, texto: s.abreviatura }))} />
+          <Campo etiqueta="Desde" type="date" value={filtro.desde} onChange={set('desde')} />
+          <Campo etiqueta="Hasta" type="date" value={filtro.hasta} onChange={set('hasta')} />
+        </div>
+        {q.isPending && <Cargando />}
+        {q.isError && <Aviso>{q.error.message}</Aviso>}
+        {q.data && (
+          <>
+            <Tabla
+              filas={q.data.data}
+              clave={(f) => f.id}
+              onFila={(f) => setAbierta(f.id)}
+              vacio="No hay facturas con esos filtros."
+              columnas={[
+                {
+                  titulo: 'Factura',
+                  celda: (f) => (
+                    <div>
+                      <b>{f.numero ?? `#${f.id}`}</b>
+                      <small className="block text-tenue">{[TIPO[f.tipo], f.fecha && diaCorto(f.fecha), f.sucursal?.abreviatura].filter(Boolean).join(' · ')}</small>
+                    </div>
+                  ),
+                },
+                {
+                  titulo: 'Cliente',
+                  celda: (f) => (
+                    <div>
+                      {f.razon_social ?? '—'}
+                      <small className="block text-tenue">NIT/CI {f.nit_ci ?? '—'}</small>
+                    </div>
+                  ),
+                },
+                { titulo: 'Guías', celda: (f) => <span className="text-sm">{f.guias.length > 2 ? `${f.guias.slice(0, 2).join(', ')} +${f.guias.length - 2}` : f.guias.join(', ') || '—'}</span> },
+                { titulo: 'Importe', className: 'text-right', celda: (f) => bs(f.importe) },
+                {
+                  titulo: 'Estado',
+                  celda: (f) => (
+                    <div className="flex flex-wrap items-center gap-1" title={f.ultimo_error ?? undefined}>
+                      <Insignia tono={ESTADO_FACTURA[f.estado]?.[0] ?? 'gris'}>{ESTADO_FACTURA[f.estado]?.[1] ?? f.estado}</Insignia>
+                      {f.estado === 'PENDIENTE' && f.ultimo_error && <Icono nombre="error" className="text-base text-peligro" />}
+                    </div>
+                  ),
+                },
+              ]}
+            />
+            <Paginador meta={q.data.meta} pagina={page} onPagina={setPage} nombre="facturas" />
+          </>
+        )}
+      </Panel>
+      {abierta && <FichaFactura id={abierta} onCerrar={() => setAbierta(null)} />}
+    </>
+  );
+}
+
+function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
+  const [anulando, setAnulando] = useState(false);
+  const q = useQuery({
+    queryKey: ['facturas', 'ficha', id],
+    queryFn: async () => (await datos(api.GET('/facturas/{factura}', { params: { path: { factura: id } as never } }))).data as unknown as Factura & { url_pdf: string | null; erp_respuesta: unknown },
+  });
+  const f = q.data;
+  const [datosFact, setDatosFact] = useState<{ nit_ci: string; razon_social: string } | null>(null);
+  const valores = datosFact ?? { nit_ci: f?.nit_ci ?? '', razon_social: f?.razon_social ?? '' };
+  const invalidar = [['facturas']];
+  const corregir = useGuardar(() => datos(api.PATCH('/facturas/{factura}', { params: { path: { factura: id } as never }, body: valores as never })), { invalidar, exito: 'Datos corregidos', alTerminar: () => setDatosFact(null) });
+  const reintentar = useGuardar(() => datos(api.POST('/facturas/{factura}/reintentar', { params: { path: { factura: id } as never } })), { invalidar, exito: 'Factura enviada de nuevo a la cola' });
+  const anular = useGuardar((motivo: string) => datos(api.POST('/facturas/{factura}/anular', { params: { path: { factura: id } as never }, body: { motivo } as never })), {
+    invalidar,
+    exito: 'Factura anulada en ERPbo',
+    alTerminar: () => setAnulando(false),
+  });
+  const editable = f && (f.estado === 'PENDIENTE' || f.estado === 'RECHAZADA');
+
+  return (
+    <Modal abierto lateral titulo={f ? `Factura ${f.numero ?? `#${f.id}`}` : 'Factura'} onCerrar={onCerrar}>
+      {q.isPending && <Cargando />}
+      {q.isError && <Aviso>{q.error.message}</Aviso>}
+      {f && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Insignia tono={ESTADO_FACTURA[f.estado]?.[0] ?? 'gris'}>{ESTADO_FACTURA[f.estado]?.[1] ?? f.estado}</Insignia>
+            <span className="text-sm text-tenue">
+              {TIPO[f.tipo]} · {bs(f.importe)}
+            </span>
+            {f.url_pdf && (
+              <a href={f.url_pdf} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-marca-texto hover:underline">
+                <Icono nombre="picture_as_pdf" /> Ver PDF
+              </a>
+            )}
+          </div>
+          {f.ultimo_error && <Aviso tono={f.estado === 'RECHAZADA' ? 'peligro' : 'alerta'}>{f.ultimo_error}</Aviso>}
+          {f.estado === 'ANULADA' && f.motivo_anulacion && <Aviso tono="info">Anulada: {f.motivo_anulacion}</Aviso>}
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-tenue">Cliente</dt>
+              <dd>{f.cliente?.nombre ?? 'Sin cliente registrado'}</dd>
+            </div>
+            <div>
+              <dt className="text-tenue">Guías</dt>
+              <dd>{f.guias.join(', ') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-tenue">Emitida</dt>
+              <dd>{f.emitida_en ? new Date(f.emitida_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/La_Paz' }) : '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-tenue">Intentos de envío</dt>
+              <dd>{f.intentos}</dd>
+            </div>
+            {f.cuf && (
+              <div className="col-span-2">
+                <dt className="text-tenue">CUF</dt>
+                <dd className="font-mono text-xs break-all">{f.cuf}</dd>
+              </div>
+            )}
+          </dl>
+          <Panel titulo="Datos de facturación" subtitulo={editable ? 'Se pueden corregir mientras la factura no se emitió.' : undefined}>
+            <Grilla>
+              <Campo etiqueta="NIT / CI" value={valores.nit_ci} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, nit_ci: e.target.value })} error={corregir.errores.nit_ci} />
+              <Campo etiqueta="Razón social" value={valores.razon_social} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, razon_social: e.target.value })} error={corregir.errores.razon_social} />
+            </Grilla>
+            {editable && (
+              <div className="mt-3 flex justify-end gap-2">
+                <Boton variante="secundario" cargando={corregir.isPending} disabled={!datosFact} onClick={() => corregir.mutate(undefined)}>
+                  Guardar corrección
+                </Boton>
+                <Boton icono="send" cargando={reintentar.isPending} onClick={() => reintentar.mutate(undefined)}>
+                  Reintentar envío
+                </Boton>
+              </div>
+            )}
+          </Panel>
+          {f.estado === 'EMITIDA' && (
+            <div className="flex justify-end">
+              <Boton variante="peligro" icono="cancel" onClick={() => setAnulando(true)}>
+                Anular factura
+              </Boton>
+            </div>
+          )}
+          {f.erp_respuesta != null && (
+            <details className="rounded-marca border border-borde p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">Respuesta de ERPbo</summary>
+              <pre className="mt-2 max-h-72 overflow-auto rounded-marca bg-fondo p-3 text-xs">{JSON.stringify(f.erp_respuesta, null, 2)}</pre>
+            </details>
+          )}
+          {anulando && (
+            <DialogoTexto
+              titulo={`Anular la factura ${f.numero ?? ''}`}
+              etiqueta="Motivo"
+              textoBoton="Anular en ERPbo"
+              obligatorio
+              peligro
+              cargando={anular.isPending}
+              error={anular.errores.motivo ?? anular.errores.factura}
+              onAceptar={(motivo) => anular.mutate(motivo)}
+              onCerrar={() => setAnulando(false)}
+            >
+              <p className="text-sm text-tenue">La anulación se envía a ERPbo; si la acepta, la factura queda anulada.</p>
+            </DialogoTexto>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
