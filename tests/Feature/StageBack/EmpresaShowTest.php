@@ -121,7 +121,7 @@ class EmpresaShowTest extends TestCase
         ]);
 
         Livewire::test(Show::class, ['tenant' => $tenant])
-            ->assertSee('http://test-show-accesos.courier-saas.test/login')
+            ->assertSee('http://test-show-accesos.courier-saas.test/admin')
             ->assertSee('ana@accesos.test')
             ->assertSee('con contraseña temporal')
             ->assertSee('Registro público')
@@ -159,7 +159,7 @@ class EmpresaShowTest extends TestCase
 
         Mail::assertSent(AccesoRestablecido::class, fn (AccesoRestablecido $m) => $m->hasTo('beto@regenerar.test')
             && $m->passwordTemporal === $nueva
-            && $m->loginUrl === 'http://test-show-regenerar.courier-saas.test/login');
+            && $m->loginUrl === 'http://test-show-regenerar.courier-saas.test/admin');
 
         $log = Activity::forSubject($tenant)->where('event', 'password_regenerada')->firstOrFail();
         $this->assertStringContainsString('beto@regenerar.test', $log->description);

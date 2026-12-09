@@ -20,6 +20,7 @@ class ServicioReglas
             'exige_doc_entrega' => false, 'permite_ventana_entrega' => true, 'permite_cambio_fecha' => true,
             'permite_cambio_lugar' => true, 'cambio_lugar_requiere_aprobacion' => false, 'permite_autorizado' => true,
             'max_dias_reprogramar' => 5, 'visible_cliente' => true, 'activo' => true, 'peso_max_pieza_kg' => null,
+            'requiere_habilitacion' => false, 'habilitacion' => 'MANUAL',
         ];
     }
 

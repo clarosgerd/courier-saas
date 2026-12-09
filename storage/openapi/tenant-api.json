@@ -66,6 +66,9 @@
             "name": "LOG-03 Recojos y asignaci\u00f3n"
         },
         {
+            "name": "Feriados"
+        },
+        {
             "name": "Zonas de reparto"
         },
         {
@@ -6406,7 +6409,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -6562,7 +6566,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -6703,7 +6708,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -6849,7 +6855,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -8647,7 +8654,7 @@
                                                         "type": "number"
                                                     },
                                                     "fecha_estimada": {
-                                                        "type": "null"
+                                                        "type": "string"
                                                     }
                                                 },
                                                 "required": [
@@ -11109,6 +11116,199 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/empresa/integraciones/qr": {
+            "get": {
+                "operationId": "tenant.admin.empresa.integraciones.qr.show",
+                "tags": [
+                    "ADM-02 Empresa y par\u00e1metros"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "driver": {
+                                                    "type": "string",
+                                                    "description": "`simulado` (QR de prueba, desarrollo) o `sip` (cobros reales)."
+                                                },
+                                                "callback_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Direcci\u00f3n del aviso de pago (se manda sola en cada QR; sirve para revisarla con MC4)."
+                                                }
+                                            },
+                                            "required": [
+                                                "driver",
+                                                "callback_url"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "tenant.admin.empresa.integraciones.qr.update",
+                "tags": [
+                    "ADM-02 Empresa y par\u00e1metros"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "proveedor": {
+                                        "type": "string",
+                                        "description": "Hoy solo SIP (MC4).",
+                                        "examples": [
+                                            "SIP"
+                                        ]
+                                    },
+                                    "username": {
+                                        "type": "string",
+                                        "description": "Usuario de SIP.",
+                                        "examples": [
+                                            "courier_demo"
+                                        ]
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "description": "Contrase\u00f1a de SIP. Obligatoria la primera vez; si no viene se conserva."
+                                    },
+                                    "apikey": {
+                                        "type": "string",
+                                        "description": "API key de autenticaci\u00f3n (para pedir el token). Obligatoria la primera vez."
+                                    },
+                                    "apikey_servicio": {
+                                        "type": "string",
+                                        "description": "API key del servicio (para generar y consultar QR). Obligatoria la primera vez."
+                                    },
+                                    "callback_usuario": {
+                                        "type": "string",
+                                        "description": "Usuario del Basic Auth que SIP manda al avisar un pago (el configurado en MC4). Opcional."
+                                    },
+                                    "callback_password": {
+                                        "type": "string",
+                                        "description": "Contrase\u00f1a de ese Basic Auth."
+                                    }
+                                },
+                                "required": [
+                                    "proveedor",
+                                    "username"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "driver": {
+                                                    "type": "string",
+                                                    "description": "`simulado` (QR de prueba, desarrollo) o `sip` (cobros reales)."
+                                                },
+                                                "callback_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Direcci\u00f3n del aviso de pago (se manda sola en cada QR; sirve para revisarla con MC4)."
+                                                }
+                                            },
+                                            "required": [
+                                                "driver",
+                                                "callback_url"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.admin.empresa.integraciones.qr.destroy",
+                "tags": [
+                    "ADM-02 Empresa y par\u00e1metros"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "driver": {
+                                                    "type": "string",
+                                                    "description": "`simulado` (QR de prueba, desarrollo) o `sip` (cobros reales)."
+                                                },
+                                                "callback_url": {
+                                                    "type": "null",
+                                                    "description": "Direcci\u00f3n del aviso de pago (se manda sola en cada QR; sirve para revisarla con MC4)."
+                                                }
+                                            },
+                                            "required": [
+                                                "driver",
+                                                "callback_url"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -17474,6 +17674,404 @@
                 }
             }
         },
+        "/admin/feriados": {
+            "get": {
+                "operationId": "tenant.admin.feriados.index",
+                "summary": "Los feriados de un a\u00f1o (por defecto, el actual), por fecha",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "departamento",
+                        "in": "query",
+                        "description": "Solo los nacionales y los de ese departamento.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "fecha": {
+                                                        "type": "string"
+                                                    },
+                                                    "nombre": {
+                                                        "type": "string"
+                                                    },
+                                                    "departamento": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "null = nacional."
+                                                    },
+                                                    "importado": {
+                                                        "type": "boolean",
+                                                        "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "fecha",
+                                                    "nombre",
+                                                    "departamento",
+                                                    "importado"
+                                                ]
+                                            }
+                                        },
+                                        "departamentos": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "departamentos"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "tenant.admin.feriados.store",
+                "tags": [
+                    "Feriados"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "description": "YYYY-MM-DD.",
+                                        "examples": [
+                                            "2026-12-24"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "examples": [
+                                            "Nochebuena"
+                                        ]
+                                    },
+                                    "departamento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "null: nacional. Si no, un departamento de las ciudades (ej. \"Santa Cruz\")."
+                                    }
+                                },
+                                "required": [
+                                    "fecha",
+                                    "nombre"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "departamento": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = nacional."
+                                                },
+                                                "importado": {
+                                                    "type": "boolean",
+                                                    "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "fecha",
+                                                "nombre",
+                                                "departamento",
+                                                "importado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/feriados/importar": {
+            "post": {
+                "operationId": "tenant.admin.feriados.importar",
+                "summary": "Importar los feriados de Bolivia de un a\u00f1o. Responde cu\u00e1ntos agreg\u00f3 y cu\u00e1ntos ya estaban",
+                "tags": [
+                    "Feriados"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "anio": {
+                                        "type": "integer",
+                                        "minimum": 2000,
+                                        "maximum": 2100
+                                    }
+                                },
+                                "required": [
+                                    "anio"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "anio": {
+                                                    "type": "integer"
+                                                },
+                                                "agregados": {
+                                                    "type": "integer"
+                                                },
+                                                "ya_estaban": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "anio",
+                                                "agregados",
+                                                "ya_estaban"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/feriados/{feriado}": {
+            "patch": {
+                "operationId": "tenant.admin.feriados.update",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "feriado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha": {
+                                        "type": "string",
+                                        "description": "YYYY-MM-DD.",
+                                        "examples": [
+                                            "2026-12-24"
+                                        ]
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "examples": [
+                                            "Nochebuena"
+                                        ]
+                                    },
+                                    "departamento": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "null: nacional."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "departamento": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "null = nacional."
+                                                },
+                                                "importado": {
+                                                    "type": "boolean",
+                                                    "description": "Vino de \"Importar feriados del a\u00f1o\" (la empresa puede corregirlo)."
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "fecha",
+                                                "nombre",
+                                                "departamento",
+                                                "importado"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tenant.admin.feriados.destroy",
+                "tags": [
+                    "Feriados"
+                ],
+                "parameters": [
+                    {
+                        "name": "feriado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Feriado eliminado."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/log/recojos": {
             "get": {
                 "operationId": "tenant.log.recojos.index",
@@ -22318,7 +22916,7 @@
                                                                         "Mensajes de contacto y solicitudes corporativas del sitio: asignar, responder, cerrar.",
                                                                         "Identidad de marca: logos, colores, tipograf\u00eda e historia; publicar y restaurar.",
                                                                         "Sitio web (StageWEB): dominio, portada, banners, p\u00e1ginas, preguntas, contacto y redes.",
-                                                                        "Empresa, sucursales, almacenes, zonas, numeraci\u00f3n, plantillas y cat\u00e1logos.",
+                                                                        "Empresa, sucursales, almacenes, zonas, feriados, numeraci\u00f3n, plantillas y cat\u00e1logos.",
                                                                         "Usuarios, personal y dispositivos de mensajeros (los roles solo los edita un admin).",
                                                                         "Veh\u00edculos, asignaci\u00f3n, inspecciones, mantenimientos y documentos.",
                                                                         "Servicios, tarifarios y recargos.",
@@ -25901,7 +26499,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -25984,7 +26583,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -26452,7 +27052,7 @@
                                                                 "minimum": 0
                                                             },
                                                             "fecha_estimada": {
-                                                                "type": "null",
+                                                                "type": "string",
                                                                 "description": "YYYY-MM-DD (\"Llega el jueves 21\"); null si el servicio no tiene plazo comprometido."
                                                             },
                                                             "zona_extendida": {
@@ -31289,7 +31889,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -31572,7 +32173,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -31654,7 +32256,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -31820,7 +32423,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -69876,6 +70480,9 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "url_pdf": {
+                                                    "type": "string"
+                                                },
                                                 "erp_respuesta": {
                                                     "type": "string"
                                                 }
@@ -69899,6 +70506,7 @@
                                                 "anulada_en",
                                                 "motivo_anulacion",
                                                 "fecha",
+                                                "url_pdf",
                                                 "erp_respuesta"
                                             ]
                                         }
@@ -72722,7 +73330,7 @@
                                                     ]
                                                 },
                                                 "fecha_estimada": {
-                                                    "type": "null"
+                                                    "type": "string"
                                                 },
                                                 "total": {
                                                     "type": "number"
@@ -72987,7 +73595,8 @@
                                                                             "type": [
                                                                                 "string",
                                                                                 "null"
-                                                                            ]
+                                                                            ],
+                                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                                         },
                                                                         "vence_en": {
                                                                             "type": "string"
@@ -78711,7 +79320,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -78886,7 +79496,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -78958,7 +79569,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -83950,7 +84562,8 @@
                                                             "type": [
                                                                 "string",
                                                                 "null"
-                                                            ]
+                                                            ],
+                                                            "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                         },
                                                         "vence_en": {
                                                             "type": "string"
@@ -91788,7 +92401,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_634",
+                "operationId": "stageAdmin.almacen.guardarZona_644",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -91913,7 +92526,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_635",
+                "operationId": "stageAdmin.almacen.guardarZona_645",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -95661,6 +96274,179 @@
                 }
             }
         },
+        "/mostrador/catalogo": {
+            "get": {
+                "operationId": "tenant.mostrador.catalogo",
+                "summary": "Lo que necesita la pantalla del mostrador para armar el formulario, sin pedir permisos de\nadministraci\u00f3n: las sucursales donde el usuario puede atender (todas si no tiene ninguna\nasignada), las de retiro, los servicios activos, las ciudades y los tipos de embalaje",
+                "tags": [
+                    "ADM-20/21 Mostrador"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sucursales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "ciudad_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "ciudad": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "abreviatura",
+                                                            "ciudad_id",
+                                                            "ciudad"
+                                                        ]
+                                                    }
+                                                },
+                                                "sucursales_retiro": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "ciudad_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "ciudad": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "abreviatura",
+                                                            "ciudad_id",
+                                                            "ciudad"
+                                                        ]
+                                                    }
+                                                },
+                                                "servicios": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "ambito": {
+                                                                "type": "string"
+                                                            },
+                                                            "admite_seguro": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "peso_max_pieza_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nombre",
+                                                            "ambito",
+                                                            "admite_seguro",
+                                                            "peso_max_pieza_kg"
+                                                        ]
+                                                    }
+                                                },
+                                                "ciudades": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/Ciudad"
+                                                    }
+                                                },
+                                                "tipos_embalaje": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "descripcion": {
+                                                                "type": "string"
+                                                            },
+                                                            "requiere_dimensiones": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "peso_maximo_kg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "descripcion",
+                                                            "requiere_dimensiones",
+                                                            "peso_maximo_kg"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sucursales",
+                                                "sucursales_retiro",
+                                                "servicios",
+                                                "ciudades",
+                                                "tipos_embalaje"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/mostrador/clientes": {
             "get": {
                 "operationId": "tenant.mostrador.clientes.buscar",
@@ -97548,7 +98334,7 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
@@ -97580,6 +98366,24 @@
                                             "null"
                                         ],
                                         "maxLength": 500
+                                    },
+                                    "foto": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Foto de quien retira (multipart): se guarda y reemplaza a foto_url."
+                                    },
+                                    "firma": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Firma de quien retira (multipart, PNG del panel): se guarda y reemplaza a firma_url."
                                     },
                                     "observaciones": {
                                         "type": [
@@ -100046,7 +100850,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -100127,7 +100932,8 @@
                                                     "type": [
                                                         "string",
                                                         "null"
-                                                    ]
+                                                    ],
+                                                    "description": "Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,\u2026` que da el banco (SIP)."
                                                 },
                                                 "vence_en": {
                                                     "type": "string"
@@ -118180,6 +118986,135 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            }
+        },
+        "/webhooks/qr/sip/{token}": {
+            "post": {
+                "operationId": "tenant.webhooks.qr.sip",
+                "tags": [
+                    "SipQrWebhook"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "idQr": {
+                                        "type": "string"
+                                    },
+                                    "monto": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "codigo": {
+                                            "type": "string",
+                                            "const": "0000"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "Registro Exitoso"
+                                        }
+                                    },
+                                    "required": [
+                                        "codigo",
+                                        "mensaje"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "codigo": {
+                                            "type": "string",
+                                            "const": "9999"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "QR desconocido"
+                                        }
+                                    },
+                                    "required": [
+                                        "codigo",
+                                        "mensaje"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "codigo": {
+                                            "type": "string",
+                                            "const": "9999"
+                                        },
+                                        "mensaje": {
+                                            "type": "string",
+                                            "const": "No autorizado"
+                                        }
+                                    },
+                                    "required": [
+                                        "codigo",
+                                        "mensaje"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
             }
         },
         "/webhooks/shopify/{webhookToken}": {

@@ -47,6 +47,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/stageadmin/package-lock.json
 
       - name: Composer cache
         uses: actions/cache@v4
@@ -70,6 +73,14 @@ jobs:
 
       - name: Build assets
         run: npm run build
+
+      # StageADMIN en React: tipos al día con el contrato, lint, pruebas y build.
+      - run: npm ci --prefix frontend/stageadmin
+      - name: StageADMIN · tipos del contrato al día
+        run: npm run stageadmin:tipos && git diff --exit-code frontend/stageadmin/src/api/schema.d.ts
+      - run: npm run stageadmin:lint
+      - run: npm run stageadmin:test
+      - run: npm run stageadmin:build
 
       - name: Prepare .env
         run: cp .env.example .env && php artisan key:generate

@@ -17,7 +17,7 @@ Tu empresa ya no tiene el plan **{{ $anterior?->name }}** asignado. Te vamos a c
 Por ahora no se cobra nada: el uso de cada mes solo se mide.
 
 <x-mail::button :url="$loginUrl">
-Ingresar al panel
+Ingresar a StageADMIN
 </x-mail::button>
 
 Si tenés dudas, respondé este correo.

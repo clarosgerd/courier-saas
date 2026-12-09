@@ -13,6 +13,7 @@ use App\Models\Direccion;
 use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
 use App\Models\SolicitudCambioEntrega;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\CodigoAcceso;
 use App\Support\Pagos\CobrosQr;
 use App\Support\ParametrosEmpresa;
@@ -211,7 +212,7 @@ class AutogestionDestinatario
         if (in_array($tipo, ['DIRECCION', 'RETIRO_SUCURSAL'], true)) {
             $viejos = SolicitudCambioEntrega::where('guia_id', $g->id)->whereIn('tipo', ['DIRECCION', 'RETIRO_SUCURSAL'])->where('estado', 'PENDIENTE_PAGO')->pluck('id');
             SolicitudCambioEntrega::whereIn('id', $viejos)->update(['estado' => 'VENCIDA']);
-            CobroQr::whereIn('solicitud_cambio_id', $viejos)->where('estado', 'ESPERANDO')->update(['estado' => 'ANULADO']);
+            $this->cobros->anular(CobroQr::whereIn('solicitud_cambio_id', $viejos));
         }
 
         $cambio = $this->registrar->handle($g, $datos, $canal);
@@ -272,7 +273,7 @@ class AutogestionDestinatario
         ];
     }
 
-    /** Fechas a elegir: próximos días hábiles (sin domingos), desde mañana o pasado mañana según la hora de corte. */
+    /** Fechas a elegir: próximos días hábiles (sin domingos ni feriados de la ciudad de destino), desde mañana o pasado mañana según la hora de corte. */
     public function fechasDisponibles(Guia $g): array
     {
         $s = $g->servicio;
@@ -286,9 +287,10 @@ class AutogestionDestinatario
         $max = $s?->max_dias_reprogramar ?? 5;
         $limite = $ahora->copy()->startOfDay()->addDays($max + 2);
 
+        $calendario = app(Calendario::class);
         $fechas = [];
         while (count($fechas) < min(5, $max) && $dia->lte($limite)) {
-            if (! $dia->isSunday()) {
+            if ($calendario->esHabil($dia, $g->ciudad_destino_id)) {
                 $fechas[] = $dia->toDateString();
             }
             $dia->addDay();

@@ -1,5 +1,5 @@
 <x-mail::message>
-# Nuevo acceso al panel de {{ $empresa }}
+# Nuevo acceso a StageADMIN de {{ $empresa }}
 
 Generamos una contraseña temporal nueva para tu usuario. La anterior ya no funciona.
 
@@ -9,7 +9,7 @@ Generamos una contraseña temporal nueva para tu usuario. La anterior ya no func
 Al ingresar te vamos a pedir que elijas una contraseña propia.
 
 <x-mail::button :url="$loginUrl">
-Ingresar al panel
+Ingresar a StageADMIN
 </x-mail::button>
 
 Si no pediste este cambio, avisanos respondiendo este correo.

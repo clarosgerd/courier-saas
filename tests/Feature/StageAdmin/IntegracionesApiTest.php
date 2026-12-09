@@ -14,16 +14,16 @@ class IntegracionesApiTest extends StageAdminTestCase
         $this->usuario('caja@sa-int.test', 'cajero');
         $admin = $this->token('admin@sa-int.test');
         $i = "{$this->base}/admin/empresa/integraciones";
-        config(['services.whatsapp.driver' => 'log', 'services.facturacion.driver' => 'simulado']);
+        config(['services.whatsapp.driver' => 'log', 'services.facturacion.driver' => 'simulado', 'services.qr.driver' => 'simulado']);
 
         $this->como($admin)->getJson($i)->assertOk()->assertJsonCount(4, 'data')
             ->assertJsonPath('data.0.codigo', 'facturacion')->assertJsonPath('data.0.ultima_prueba', null)
-            ->assertJsonPath('data.1.configurada', false)  // qr
+            ->assertJsonPath('data.1.configurada', true)  // qr simulado
             ->assertJsonPath('data.2.configurada', false); // whatsapp en modo log
 
         // Sin proveedor real: simulado / no configurada (gris o amarillo, nunca un falso verde).
         $this->como($admin)->postJson("{$i}/facturacion/probar")->assertOk()->assertJsonPath('data.estado', 'SIMULADO');
-        $this->como($admin)->postJson("{$i}/qr/probar")->assertOk()->assertJsonPath('data.estado', 'NO_CONFIGURADA');
+        $this->como($admin)->postJson("{$i}/qr/probar")->assertOk()->assertJsonPath('data.estado', 'SIMULADO');
         $this->como($admin)->postJson("{$i}/whatsapp/probar")->assertOk()->assertJsonPath('data.estado', 'NO_CONFIGURADA');
         $this->como($admin)->postJson("{$i}/mapas/probar")->assertOk()->assertJsonPath('data.estado', 'OK')
             ->assertJsonPath('data.detalle', fn ($d) => str_contains($d, 'PostGIS') && str_contains($d, 'km en línea recta'));

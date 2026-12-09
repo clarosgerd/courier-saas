@@ -16,6 +16,7 @@ use App\Models\SolicitudCambioEntrega;
 use App\Support\Cli\CargaMasivaCliente;
 use App\Support\Log\CambiosDestinatario;
 use App\Support\Notificaciones\NotificadorGuia;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -30,27 +31,29 @@ class CobrosQr
 {
     public const VIGENCIA_MIN = 10;
 
-    public function __construct(
-        private PasarelaQr $pasarela,
-        private FacturarCobroAction $facturacion = new FacturarCobroAction,
-    ) {}
+    public function __construct(private FacturarCobroAction $facturacion = new FacturarCobroAction) {}
+
+    /** El proveedor depende de la configuración de la empresa: se resuelve en cada uso. */
+    private function pasarela(): PasarelaQr
+    {
+        return app(PasarelaQr::class);
+    }
 
     /** Un QR nuevo; anula el que estuviera esperando para lo mismo. */
     public function emitir(Cliente $cliente, ?Guia $guia, string $concepto, float $monto, ?ClienteUsuario $autor = null, ?int $cargaId = null): CobroQr
     {
         return DB::transaction(function () use ($cliente, $guia, $concepto, $monto, $autor, $cargaId) {
-            CobroQr::where('cliente_id', $cliente->id)->where('concepto', $concepto)->where('estado', 'ESPERANDO')
+            $this->anular(CobroQr::where('cliente_id', $cliente->id)->where('concepto', $concepto)
                 ->when($guia, fn ($q) => $q->where('guia_id', $guia->id), fn ($q) => $q->whereNull('guia_id'))
-                ->when($cargaId, fn ($q) => $q->where('carga_masiva_id', $cargaId))
-                ->update(['estado' => 'ANULADO']);
+                ->when($cargaId, fn ($q) => $q->where('carga_masiva_id', $cargaId)));
 
             $cobro = new CobroQr([
                 'codigo' => (string) Str::uuid(), 'cliente_id' => $cliente->id, 'guia_id' => $guia?->id, 'concepto' => $concepto,
-                'monto' => round($monto, 2), 'estado' => 'ESPERANDO', 'proveedor' => $this->pasarela->nombre(), 'carga_masiva_id' => $cargaId,
+                'monto' => round($monto, 2), 'estado' => 'ESPERANDO', 'proveedor' => $this->pasarela()->nombre(), 'carga_masiva_id' => $cargaId,
                 'vence_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'), 'cliente_usuario_id' => $autor?->id,
                 'qr' => '',
             ]);
-            ['qr' => $cobro->qr, 'referencia' => $cobro->referencia_proveedor] = $this->pasarela->generar($cobro);
+            ['qr' => $cobro->qr, 'referencia' => $cobro->referencia_proveedor] = $this->pasarela()->generar($cobro);
             $cobro->save();
 
             return $cobro;
@@ -64,18 +67,28 @@ class CobrosQr
     public function emitirCambio(SolicitudCambioEntrega $cambio): CobroQr
     {
         return DB::transaction(function () use ($cambio) {
-            CobroQr::where('solicitud_cambio_id', $cambio->id)->where('estado', 'ESPERANDO')->update(['estado' => 'ANULADO']);
+            $this->anular(CobroQr::where('solicitud_cambio_id', $cambio->id));
 
             $cobro = new CobroQr([
                 'codigo' => (string) Str::uuid(), 'cliente_id' => null, 'guia_id' => $cambio->guia_id, 'concepto' => 'CAMBIO',
                 'solicitud_cambio_id' => $cambio->id, 'monto' => round((float) $cambio->recargo, 2), 'estado' => 'ESPERANDO',
-                'proveedor' => $this->pasarela->nombre(), 'vence_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'), 'qr' => '',
+                'proveedor' => $this->pasarela()->nombre(), 'vence_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'), 'qr' => '',
             ]);
-            ['qr' => $cobro->qr, 'referencia' => $cobro->referencia_proveedor] = $this->pasarela->generar($cobro);
+            ['qr' => $cobro->qr, 'referencia' => $cobro->referencia_proveedor] = $this->pasarela()->generar($cobro);
             $cobro->save();
 
             return $cobro;
         });
+    }
+
+    /** Como `emitir`, pero si el QR no se pudo generar devuelve null (lo que lo acompaña ya se creó). */
+    public function emitirSiSePuede(Cliente $cliente, ?Guia $guia, string $concepto, float $monto, ?ClienteUsuario $autor = null): ?CobroQr
+    {
+        try {
+            return $this->emitir($cliente, $guia, $concepto, $monto, $autor);
+        } catch (QrNoDisponible) {
+            return null;
+        }
     }
 
     /** Estado al día: pregunta al proveedor si sigue esperando y lo vence si pasaron los 10 minutos. */
@@ -84,14 +97,31 @@ class CobrosQr
         if ($cobro->estado !== 'ESPERANDO') {
             return $cobro;
         }
-        if ($referencia = $this->pasarela->consultar($cobro)) {
+        if ($referencia = $this->pasarela()->consultar($cobro)) {
             return $this->confirmar($cobro, $referencia);
         }
         if (substr((string) $cobro->getRawOriginal('vence_en'), 0, 19) <= now()->format('Y-m-d H:i:s')) {
             $cobro->update(['estado' => 'VENCIDO']);
+            $this->pasarela()->inhabilitar($cobro);
         }
 
         return $cobro;
+    }
+
+    /**
+     * Anula los QR que seguían esperando (de la consulta dada) y los inhabilita en el proveedor
+     * después del commit, para que nadie pague uno reemplazado.
+     *
+     * @param  Builder<CobroQr>  $consulta
+     */
+    public function anular($consulta): void
+    {
+        $cobros = $consulta->where('estado', 'ESPERANDO')->lockForUpdate()->get();
+        if ($cobros->isEmpty()) {
+            return;
+        }
+        CobroQr::whereKey($cobros->modelKeys())->update(['estado' => 'ANULADO']);
+        DB::afterCommit(fn () => $cobros->each(fn (CobroQr $c) => $this->pasarela()->inhabilitar($c)));
     }
 
     /** El banco avisó que se pagó: registra el pago (y la factura, si es de una guía). */
@@ -216,6 +246,7 @@ class CobrosQr
             /** ESPERANDO ("Esperando pago…"), PAGADO, VENCIDO ("El QR venció. Generar otro") o ANULADO. */
             'estado' => $c->estado,
             'monto' => (float) $c->monto,
+            /** Lo que se dibuja: el texto del QR, o la imagen `data:image/png;base64,…` que da el banco (SIP). */
             'qr' => $c->estado === 'ESPERANDO' ? $c->qr : null,
             'vence_en' => $vence,
             /** Para la cuenta regresiva. */

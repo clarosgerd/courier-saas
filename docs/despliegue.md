@@ -107,6 +107,7 @@ cd stagecargo
 
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build      # HUSKY=0: los hooks de git son solo para desarrollo
+npm ci --prefix frontend/stageadmin && npm run stageadmin:build   # StageADMIN en React → public/stageadmin
 
 cp .env.example .env
 php artisan key:generate
@@ -162,6 +163,9 @@ WHATSAPP_META_PHONE_NUMBER_ID=...
 WHATSAPP_META_APP_SECRET=...
 WHATSAPP_META_VERIFY_TOKEN=...
 FACTURACION_DRIVER=simulado             # erpbo cuando esté la integración
+QR_DRIVER=sip                           # simulado = QR de prueba (no cobran)
+SIP_AUTH_URL=https://sip.mc4.com.bo:8443/autenticacion/v1/
+SIP_API_URL=https://sip.mc4.com.bo:8443/api/v1/
 SMS_DRIVER=log
 ANTHROPIC_API_KEY=                      # vacío: la importación de manifiestos solo por Excel
 STAGEADMIN_EXIGIR_DISPOSITIVO=true
@@ -361,6 +365,7 @@ php artisan down --retry=30
 git pull --ff-only
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build
+npm ci --prefix frontend/stageadmin && npm run stageadmin:build
 php artisan migrate --force
 php artisan tenants:migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
@@ -379,6 +384,13 @@ de poco uso.
   las plantillas, entre ellas `plantilla_guia_dividida` y la del evento `GUIA_ASISTIDA`.
 - **ERPbo**: `FACTURACION_DRIVER=simulado` hasta que esté la integración (las facturas y notas de
   crédito quedan con número `SIM-…`).
+- **Cobro con QR (SIP de MC4)**: con `QR_DRIVER=sip`, cada empresa carga sus credenciales de SIP
+  en StageADMIN → Integraciones → Cobro con QR (`PUT /api/admin/empresa/integraciones/qr`: usuario,
+  contraseña, API key de autenticación y del servicio; opcional el usuario y contraseña del aviso de
+  pago que configuró en MC4). Cobra en su propia cuenta. Los avisos llegan solos a
+  `https://{empresa}.stagecargo.com/api/webhooks/qr/sip/{token}` (la URL va en cada QR). Sin
+  credenciales la empresa no emite QR (los envíos se crean igual, sin QR). "Probar conexión" pide un
+  token a SIP. Para ambiente de pruebas de MC4, cambiar `SIP_AUTH_URL`/`SIP_API_URL`.
 - **Lectura de manifiestos por foto**: `ANTHROPIC_API_KEY` para activarla; cada foto consume
   tokens de la API de Anthropic.
 - **SMS**: `SMS_DRIVER=log` hasta contratar un proveedor (los SMS quedan en el log y en
@@ -394,8 +406,10 @@ php artisan queue:monitor redis:default                 # cola sin atascos
 tail -f storage/logs/laravel.log                        # errores
 ```
 
-Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una empresa, entrar a
-`https://{empresa}.stagecargo.com` y hacer `POST /api/login` con su administrador.
+Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una empresa y entrar a
+`https://{empresa}.stagecargo.com/admin` (StageADMIN) con su administrador y la contraseña temporal
+del correo de alta: la app pide cambiarla en el primer ingreso. Las direcciones del panel anterior
+(`/login`, `/password`, `/panel`) redirigen a `/admin`.
 
 ## 16. Errores frecuentes
 
@@ -406,6 +420,7 @@ Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una 
 | La empresa nueva responde 404 | Falta el registro DNS comodín o el certificado | Pasos 2 y 7 |
 | El dominio de la plataforma se trata como empresa | `APP_URL` no coincide con el dominio | Corregir `APP_URL` y `php artisan config:cache` |
 | Las etiquetas o los WhatsApp no salen | La cola está caída | `sudo supervisorctl status`, ver `storage/logs/cola.log` |
+| `/admin` responde "StageADMIN no está compilado" (503) | Falta el build del front | `npm ci --prefix frontend/stageadmin && npm run stageadmin:build` |
 | Subir una foto da 413 | Límite de Nginx o PHP | `client_max_body_size` y `post_max_size` (pasos 3 y 8) |
 | Cambié el `.env` y no se nota | Configuración en caché | `php artisan config:cache` y `php artisan queue:restart` |
 | `/docs/...` responde 403 | Normal en producción: la documentación de la API solo se abre en local | Usar `storage/openapi/*.json` y `docs/postman/` |

@@ -24,7 +24,7 @@ use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
-use App\Http\Controllers\Empresa\PanelController;
+use App\Http\Controllers\Empresa\StageAdminAppController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
@@ -42,6 +42,7 @@ use App\Http\Controllers\Mensajero\TareasController as MsgTareas;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\SipQrWebhookController;
 use App\Http\Controllers\StageAdmin\ActivoController as StageAdminActivo;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
@@ -55,6 +56,7 @@ use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositi
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
+use App\Http\Controllers\StageAdmin\FeriadoController as StageAdminFeriado;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
 use App\Http\Controllers\StageAdmin\HorarioEspecialController as StageAdminHorarioEspecial;
 use App\Http\Controllers\StageAdmin\LiquidacionCodController as StageAdminLiquidacionCod;
@@ -62,6 +64,7 @@ use App\Http\Controllers\StageAdmin\MarcaController as StageAdminMarca;
 use App\Http\Controllers\StageAdmin\MensajeController as StageAdminMensaje;
 use App\Http\Controllers\StageAdmin\MostradorController as StageAdminMostrador;
 use App\Http\Controllers\StageAdmin\NumeracionController as StageAdminNumeracion;
+use App\Http\Controllers\StageAdmin\PasarelaQrController as StageAdminPasarelaQr;
 use App\Http\Controllers\StageAdmin\PersonalController as StageAdminPersonal;
 use App\Http\Controllers\StageAdmin\PlantillaController as StageAdminPlantilla;
 use App\Http\Controllers\StageAdmin\PuestaEnMarchaController as StageAdminPuestaEnMarcha;
@@ -124,14 +127,10 @@ use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
 use App\Http\Middleware\EnsureDispositivoAprobado;
-use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\RejectSuspendedTenant;
-use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
-use App\Livewire\Empresa\Login as EmpresaLogin;
 use App\Support\Integraciones\ProbadorIntegraciones;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -157,22 +156,14 @@ Route::middleware([
     // StageWeb (F3) -- mini-sitio público de esta empresa, resuelto por su propio dominio.
     Route::get('/', [StageWebController::class, 'home'])->name('web.home');
 
-    // Panel web de la empresa -- guard `web` (sesión) contra los `users` de ESTA empresa.
-    Route::get('/login', EmpresaLogin::class)->middleware('guest:web')->name('empresa.login');
-    Route::post('/logout', function () {
-        Auth::guard('web')->logout();
-        request()->session()->invalidate();
-        request()->session()->regenerateToken();
+    // El panel Blade de la empresa se reemplazó por StageADMIN en React (/admin). Las direcciones
+    // viejas redirigen para que los correos ya enviados y los marcadores sigan funcionando.
+    Route::redirect('/login', '/admin')->name('empresa.login');
+    Route::redirect('/password', '/admin')->name('empresa.password');
+    Route::redirect('/panel', '/admin')->name('empresa.panel');
 
-        return redirect()->route('empresa.login');
-    })->middleware('auth:web')->name('empresa.logout');
-    Route::middleware('auth:web')->group(function () {
-        Route::get('/password', EmpresaCambiarPassword::class)->name('empresa.password');
-        Route::middleware(EnsurePasswordCambiada::class)->group(function () {
-            // Servicios y tarifarios (ADM-07/08) se gestionan por la API de StageADMIN (/api/admin/...).
-            Route::get('/panel', PanelController::class)->name('empresa.panel');
-        });
-    });
+    // StageADMIN en React: la app resuelve sus propias rutas (/admin, /admin/clientes, ...).
+    Route::get('/admin/{ruta?}', StageAdminAppController::class)->where('ruta', '.*')->name('empresa.stageadmin');
 
 });
 
@@ -249,6 +240,8 @@ Route::middleware([
     Route::middleware('throttle:60,1')->prefix('webhooks')->name('webhooks.')->group(function () {
         Route::post('/shopify/{webhookToken}', [StoreWebhookController::class, 'shopify'])->name('shopify');
         Route::post('/woocommerce/{webhookToken}', [StoreWebhookController::class, 'woocommerce'])->name('woocommerce');
+        // Aviso de pago de SIP (MC4): el token de la URL es de la empresa (ConfigPasarelaQr).
+        Route::post('/qr/sip/{token}', SipQrWebhookController::class)->name('qr.sip');
     });
 
     // Con contraseña temporal solo /me, /password y /logout (EnsurePasswordCambiadaApi).
@@ -788,6 +781,7 @@ Route::middleware([
 
         // StageADMIN · ADM-20/21 Mostrador: atención al público en la sucursal (no solo admin).
         Route::prefix('mostrador')->name('mostrador.')->group(function () {
+            Route::get('/catalogo', [StageAdminMostrador::class, 'catalogo'])->name('catalogo');
             Route::get('/clientes', [StageAdminMostrador::class, 'buscarClientes'])->name('clientes.buscar');
             Route::post('/clientes', [StageAdminMostrador::class, 'altaCliente'])->name('clientes.alta');
             Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
@@ -898,6 +892,12 @@ Route::middleware([
             Route::get('/tablero', StageAdminTablero::class)->name('tablero');
 
             // Zonas de reparto (polígonos GeoJSON; direcciones y guías toman su zona por trigger).
+            // Feriados (nacionales o departamentales): los saltan los cálculos de días hábiles.
+            Route::get('/feriados', [StageAdminFeriado::class, 'index'])->name('feriados.index');
+            Route::post('/feriados', [StageAdminFeriado::class, 'store'])->name('feriados.store');
+            Route::post('/feriados/importar', [StageAdminFeriado::class, 'importar'])->name('feriados.importar');
+            Route::patch('/feriados/{feriado}', [StageAdminFeriado::class, 'update'])->whereNumber('feriado')->name('feriados.update');
+            Route::delete('/feriados/{feriado}', [StageAdminFeriado::class, 'destroy'])->whereNumber('feriado')->name('feriados.destroy');
             Route::get('/zonas', [StageAdminZonaReparto::class, 'index'])->name('zonas.index');
             Route::get('/zonas/ubicar', [StageAdminZonaReparto::class, 'ubicar'])->name('zonas.ubicar');
             Route::post('/zonas', [StageAdminZonaReparto::class, 'store'])->name('zonas.store');
@@ -920,6 +920,9 @@ Route::middleware([
             Route::get('/empresa/integraciones', [StageAdminEmpresa::class, 'integraciones'])->name('empresa.integraciones');
             Route::post('/empresa/integraciones/{integracion}/probar', [StageAdminEmpresa::class, 'probarIntegracion'])
                 ->whereIn('integracion', array_keys(ProbadorIntegraciones::INTEGRACIONES))->name('empresa.integraciones.probar');
+            Route::get('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'show'])->name('empresa.integraciones.qr.show');
+            Route::put('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'update'])->name('empresa.integraciones.qr.update');
+            Route::delete('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'destroy'])->name('empresa.integraciones.qr.destroy');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');

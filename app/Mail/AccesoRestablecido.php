@@ -18,7 +18,7 @@ class AccesoRestablecido extends Mailable
     public function __construct(Tenant $tenant, public string $email, public string $passwordTemporal)
     {
         $this->empresa = $tenant->name ?? $tenant->id;
-        $this->loginUrl = UrlEmpresa::para($tenant->dominioPrincipal(), '/login');
+        $this->loginUrl = UrlEmpresa::para($tenant->dominioPrincipal(), '/admin');
     }
 
     public function envelope(): Envelope
