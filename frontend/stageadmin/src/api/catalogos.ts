@@ -35,3 +35,35 @@ export type Sucursal = SucursalBreve & {
   horario_hoy: string | null;
   usuarios_count: number;
 };
+
+export type RolBreve = { id: number; codigo: string; nombre: string; descripcion: string | null; es_sistema: boolean; editable: boolean; permisos: string[]; usuarios: number };
+
+/** Roles del personal (para asignar en Usuarios y editar en la matriz). */
+export function useRoles() {
+  return useQuery({
+    queryKey: ['roles'],
+    queryFn: async () => (await datos(api.GET('/admin/roles'))).data as unknown as RolBreve[],
+  });
+}
+
+export type PersonaBreve = { id: number; nombre: string; role: string; codigo_interno: string | null; estado_personal: string };
+
+/** Mensajeros activos, para asignarles vehículo o equipos (pide `usuario.gestionar`). */
+export function useMensajeros(habilitado = true) {
+  return useQuery({
+    queryKey: ['personal', 'mensajeros'],
+    enabled: habilitado,
+    queryFn: async () => (await datos(api.GET('/admin/personal', { params: { query: { role: 'mensajero' } as never } }))).data as unknown as PersonaBreve[],
+    select: (l) => l.filter((p) => p.estado_personal !== 'BAJA'),
+    staleTime: 60_000,
+  });
+}
+
+export type ZonaBreve = { id: number; codigo: string; nombre: string; sucursal: { id: number; abreviatura: string } };
+
+export function useZonasReparto() {
+  return useQuery({
+    queryKey: ['zonas-reparto'],
+    queryFn: async () => (await datos(api.GET('/admin/zonas'))).data as unknown as ZonaBreve[],
+  });
+}

@@ -78,3 +78,10 @@ export function useSesion(): Sesion {
   if (!s) throw new Error('useSesion fuera de SesionProvider');
   return s;
 }
+
+/** Admin: por rol principal o adicional. Solo un admin edita roles y da el rol admin. */
+export function useEsAdmin(): boolean {
+  const { perfil } = useSesion();
+  const p = perfil as unknown as { role?: string; roles?: string[] } | null;
+  return p?.role === 'admin' || !!p?.roles?.includes('admin');
+}

@@ -4,12 +4,16 @@ import { useSesion } from '@/auth/sesion';
 import { ENTRADAS } from '@/menu';
 import { CambiarPassword } from '@/pantallas/acceso/CambiarPassword';
 import { Ingreso } from '@/pantallas/acceso/Ingreso';
+import { Activos } from '@/pantallas/activos/Activos';
 import { Almacenes } from '@/pantallas/almacenes/Almacenes';
 import { EmpresaParametros } from '@/pantallas/empresa/Empresa';
 import { Feriados } from '@/pantallas/feriados/Feriados';
+import { Flota } from '@/pantallas/flota/Flota';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
+import { Personal } from '@/pantallas/personal/Personal';
 import { Sucursales } from '@/pantallas/sucursales/Sucursales';
 import { Tablero } from '@/pantallas/tablero/Tablero';
+import { UsuariosRoles } from '@/pantallas/usuarios/Usuarios';
 import { ZonasReparto } from '@/pantallas/zonas/ZonasReparto';
 import { Cargando, Vacio } from '@/ui/basicos';
 import { Shell } from '@/ui/Shell';
@@ -22,6 +26,10 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/almacenes': Almacenes,
   '/feriados': Feriados,
   '/numeracion': Numeracion,
+  '/usuarios': UsuariosRoles,
+  '/personal': Personal,
+  '/flota': Flota,
+  '/activos': Activos,
 };
 
 export function App() {
