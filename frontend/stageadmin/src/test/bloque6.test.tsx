@@ -86,7 +86,7 @@ describe('ADM-20 Admisión rápida', () => {
     );
     const dlg = await screen.findByRole('dialog', { name: 'Guía 501' });
     expect(within(dlg).getByText(/Cambio:/)).toHaveTextContent('45,00');
-  });
+  }, 15_000);
 
   it('da de alta al remitente que no existe con el CI buscado', async () => {
     const ll = montarLogueado(

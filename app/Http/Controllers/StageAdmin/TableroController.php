@@ -4,6 +4,8 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guia;
+use App\Models\Servicio;
+use App\Models\Tarifario;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\Builder;
@@ -69,6 +71,7 @@ class TableroController extends Controller
             ->whereIn('guia_id', $this->guias($f)->select('guia.id'))->avg('estrellas');
 
         return response()->json(['data' => [
+            'empresa' => $this->empresa(),
             'periodo' => ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString(), 'dias' => $dias,
                 'anterior' => ['desde' => $antDesde->toDateString(), 'hasta' => $antHasta->toDateString()]],
             'kpis' => [
@@ -89,6 +92,24 @@ class TableroController extends Controller
                 'cambios_destinatario' => $this->cambiosDestinatario($f, $desde, $hasta),
             ],
         ]]);
+    }
+
+    /**
+     * Estado de la empresa en la plataforma y lo mínimo para que el cotizador del sitio y de StageCLI
+     * dé precios: un servicio activo y visible para clientes y un tarifario vigente. No depende de
+     * los filtros del tablero.
+     */
+    private function empresa(): array
+    {
+        $servicios = Servicio::where('activo', true)->where('visible_cliente', true)->count();
+        $tarifarios = Tarifario::vigente()->count();
+
+        return [
+            /** `trial` (período de prueba), `active` o `suspended`. */
+            'estado' => (string) tenant('status'),
+            'plan' => tenant()->plan?->name,
+            'cotizador' => ['servicios_visibles' => $servicios, 'tarifarios_vigentes' => $tarifarios, 'listo' => $servicios > 0 && $tarifarios > 0],
+        ];
     }
 
     /** Guías con los filtros de sucursal, servicio y cliente. */
