@@ -34,7 +34,22 @@ export type Ficha = ClienteResumen & {
 type Seccion = 'datos' | 'credito' | 'usuarios' | 'recojo' | 'historial';
 type Accion = 'aprobar' | 'rechazar' | 'bloquear' | null;
 
-export function FichaCliente({ id, tipos, onCerrar, onCreado }: { id: number | null; tipos: TipoClienteCredito[]; onCerrar: () => void; onCreado: (id: number) => void }) {
+/** Datos con que se abre un alta nueva (los demás campos quedan con su valor por defecto). */
+export type AltaInicial = { tipo_persona?: 'NATURAL' | 'CORPORATIVO'; nombre?: string | null; razon_social?: string | null; nit?: string | null; email?: string | null; celular?: string | null };
+
+export function FichaCliente({
+  id,
+  inicial,
+  tipos,
+  onCerrar,
+  onCreado,
+}: {
+  id: number | null;
+  inicial?: AltaInicial;
+  tipos: TipoClienteCredito[];
+  onCerrar: () => void;
+  onCreado: (id: number) => void;
+}) {
   const [seccion, setSeccion] = useState<Seccion>('datos');
   const [accion, setAccion] = useState<Accion>(null);
   const q = useQuery({
@@ -52,7 +67,7 @@ export function FichaCliente({ id, tipos, onCerrar, onCreado }: { id: number | n
   return (
     <Modal abierto lateral ancho="max-w-3xl" titulo={id == null ? 'Nuevo cliente' : (c?.nombre ?? 'Cliente')} onCerrar={onCerrar}>
       {id == null ? (
-        <FormCliente tipos={tipos} onGuardado={onCreado} />
+        <FormCliente tipos={tipos} inicial={inicial} onGuardado={onCreado} />
       ) : q.isPending ? (
         <Cargando />
       ) : q.isError ? (
@@ -143,22 +158,22 @@ const DOCUMENTOS = [
 ];
 
 /** Datos del cliente (`partes = datos`), su crédito y tarifa (`comercial`), o todo junto al crearlo. */
-function FormCliente({ c, tipos, partes, onGuardado }: { c?: Ficha; tipos: TipoClienteCredito[]; partes?: 'datos' | 'comercial'; onGuardado?: (id: number) => void }) {
+function FormCliente({ c, inicial, tipos, partes, onGuardado }: { c?: Ficha; inicial?: AltaInicial; tipos: TipoClienteCredito[]; partes?: 'datos' | 'comercial'; onGuardado?: (id: number) => void }) {
   const { puede } = useSesion();
   const sucursales = useSucursales();
   const verTarifas = puede('tarifa.editar');
   const tarifarios = useTarifarios(verTarifas);
   const [f, setF] = useState({
-    tipo_persona: c?.tipo_persona ?? 'NATURAL',
-    nombre: c?.datos.nombre ?? '',
+    tipo_persona: c?.tipo_persona ?? inicial?.tipo_persona ?? 'NATURAL',
+    nombre: c?.datos.nombre ?? inicial?.nombre ?? '',
     codigo: c?.codigo ?? '',
     tipo_documento_codigo: c?.datos.tipo_documento_codigo ?? 'CI',
     nro_documento: c?.datos.nro_documento ?? '',
     complemento_doc: c?.datos.complemento_doc ?? '',
-    razon_social: c?.facturacion.razon_social ?? '',
-    nit: c?.facturacion.nit ?? '',
-    email: c?.datos.email ?? '',
-    celular: c?.datos.celular ?? '',
+    razon_social: c?.facturacion.razon_social ?? inicial?.razon_social ?? '',
+    nit: c?.facturacion.nit ?? inicial?.nit ?? '',
+    email: c?.datos.email ?? inicial?.email ?? '',
+    celular: c?.datos.celular ?? inicial?.celular ?? '',
     expedidor_conocido: c?.seguridad_aerea.expedidor_conocido ?? false,
     expedidor_conocido_vence: c?.seguridad_aerea.vence ?? '',
     sucursal_id: txt(c?.sucursal_id),

@@ -47,18 +47,27 @@ function textoSobre(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1f2933' : '#ffffff';
 }
 
-export function aplicarMarca(m: Marca | null, raiz: HTMLElement = document.documentElement): void {
-  if (!m) return;
+/** Las variables CSS de la marca (para aplicarlas a la app o a una vista previa). */
+export function variablesMarca(m: Pick<Marca, 'colores' | 'tipografia' | 'estilo_bordes'>): Record<string, string> {
+  const v: Record<string, string> = {};
   const p = m.colores.primario;
   if (p) {
-    raiz.style.setProperty('--brand-primary', p.hex);
-    raiz.style.setProperty('--brand-primary-text', p.para_textos);
-    raiz.style.setProperty('--brand-on-primary', textoSobre(p.hex));
+    v['--brand-primary'] = p.hex;
+    v['--brand-primary-text'] = p.para_textos;
+    v['--brand-on-primary'] = textoSobre(p.hex);
   }
-  if (m.colores.acento) raiz.style.setProperty('--brand-accent', m.colores.acento.hex);
-  raiz.style.setProperty('--brand-radius', RADIOS[m.estilo_bordes] ?? RADIOS.SUAVE);
+  if (m.colores.acento) v['--brand-accent'] = m.colores.acento.hex;
+  v['--brand-radius'] = RADIOS[m.estilo_bordes] ?? RADIOS.SUAVE;
   const fuente = FUENTES[m.tipografia];
-  if (fuente) raiz.style.setProperty('--brand-font', `'${fuente}', system-ui, sans-serif`);
+  if (fuente) v['--brand-font'] = `'${fuente}', system-ui, sans-serif`;
+  return v;
+}
+
+export const TIPOGRAFIAS = Object.entries(FUENTES).map(([valor, texto]) => ({ valor, texto }));
+
+export function aplicarMarca(m: Marca | null, raiz: HTMLElement = document.documentElement): void {
+  if (!m) return;
+  Object.entries(variablesMarca(m)).forEach(([k, v]) => raiz.style.setProperty(k, v));
   if (m.favicon_url) {
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {

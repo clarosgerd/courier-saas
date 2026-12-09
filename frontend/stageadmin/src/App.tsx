@@ -19,7 +19,10 @@ import { Mostrador } from '@/pantallas/mostrador/Mostrador';
 import { Bandeja } from '@/pantallas/excepciones/Bandeja';
 import { Reglas } from '@/pantallas/excepciones/Reglas';
 import { Plantillas } from '@/pantallas/plantillas/Plantillas';
+import { Marca } from '@/pantallas/marca/Marca';
+import { Mensajes } from '@/pantallas/mensajes/Mensajes';
 import { Reclamos } from '@/pantallas/reclamos/Reclamos';
+import { SitioWeb } from '@/pantallas/sitio/Sitio';
 import { Reportes } from '@/pantallas/reportes/Reportes';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
@@ -59,6 +62,9 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/excepciones': Reglas,
   '/bandeja-excepciones': Bandeja,
   '/reclamos': Reclamos,
+  '/mensajes': Mensajes,
+  '/marca': Marca,
+  '/sitio': SitioWeb,
   '/reportes': Reportes,
 };
 
