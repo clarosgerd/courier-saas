@@ -24,9 +24,10 @@ export function useCiudades() {
 }
 
 /** Sucursales para los selectores (todas, activas primero). */
-export function useSucursales() {
+export function useSucursales(habilitado = true) {
   return useQuery({
     queryKey: ['sucursales'],
+    enabled: habilitado,
     queryFn: async () => (await datos(api.GET('/admin/sucursales'))).data as unknown as Sucursal[],
   });
 }
@@ -48,9 +49,10 @@ export type Sucursal = SucursalBreve & {
 export type RolBreve = { id: number; codigo: string; nombre: string; descripcion: string | null; es_sistema: boolean; editable: boolean; permisos: string[]; usuarios: number };
 
 /** Roles del personal (para asignar en Usuarios y editar en la matriz). */
-export function useRoles() {
+export function useRoles(habilitado = true) {
   return useQuery({
     queryKey: ['roles'],
+    enabled: habilitado,
     queryFn: async () => (await datos(api.GET('/admin/roles'))).data as unknown as RolBreve[],
   });
 }
@@ -98,3 +100,33 @@ export function useTarifarios(habilitado = true) {
     queryFn: async () => (await datos(api.GET('/admin/tarifarios'))).data as unknown as TarifarioBreve[],
   });
 }
+
+export type UsuarioBreve = { id: number; name: string; role: string };
+
+/** Usuarios activos del personal (para asignar responsables; pide `usuario.gestionar`). */
+export function useUsuariosActivos(habilitado = true) {
+  return useQuery({
+    queryKey: ['usuarios', 'activos'],
+    enabled: habilitado,
+    queryFn: async () => (await datos(api.GET('/admin/usuarios', { params: { query: { activo: '1' } as never } }))).data as unknown as UsuarioBreve[],
+    staleTime: 60_000,
+  });
+}
+
+/** Estados de tracking (catálogo fijo del sistema). */
+export const ESTADOS_TRACKING: { codigo: string; nombre: string }[] = [
+  { codigo: 'REC', nombre: 'Recogido' },
+  { codigo: 'ALO', nombre: 'Almacén origen' },
+  { codigo: 'CON', nombre: 'Consolidado' },
+  { codigo: 'DES', nombre: 'Despachado' },
+  { codigo: 'VUE', nombre: 'En vuelo / troncal' },
+  { codigo: 'HUB', nombre: 'En hub' },
+  { codigo: 'ARR', nombre: 'Arribado a destino' },
+  { codigo: 'ALD', nombre: 'Almacén destino' },
+  { codigo: 'RUT', nombre: 'En ruta de entrega' },
+  { codigo: 'NEN', nombre: 'Intento fallido' },
+  { codigo: 'CUS', nombre: 'En custodia' },
+  { codigo: 'DEV', nombre: 'En devolución' },
+  { codigo: 'ENT', nombre: 'Entregado' },
+  { codigo: 'ANU', nombre: 'Anulado' },
+];

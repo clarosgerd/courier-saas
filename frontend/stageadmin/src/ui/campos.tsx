@@ -1,4 +1,4 @@
-import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 const base = 'block w-full rounded-marca border bg-superficie px-3 py-2 outline-none focus:ring-2 focus:ring-marca/30';
 
@@ -26,7 +26,7 @@ export function Selector({
   );
 }
 
-export function AreaTexto({ etiqueta, error, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { etiqueta: string; error?: string }) {
+export function AreaTexto({ etiqueta, error, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { etiqueta: string; error?: string; ref?: Ref<HTMLTextAreaElement> }) {
   const id = props.id ?? props.name;
   return (
     <label className="block space-y-1" htmlFor={id}>
