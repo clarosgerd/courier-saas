@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { api, datos } from '@/api/cliente';
+import { useSesion } from '@/auth/sesion';
 import { Aviso, Cargando, Panel, Vacio } from '@/ui/basicos';
 import { Barras, LineaComparada } from '@/ui/Graficos';
 import { bs, bsCorto, diaCorto, entero, hoy, pct, restarDias } from '@/ui/formato';
@@ -59,11 +61,18 @@ function Contenido({ d }: { d: Datos }) {
 
   return (
     <div className="space-y-6">
+      <AvisosEmpresa e={d.empresa} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icono="package_2" etiqueta="Envíos" valor={entero(kpis.envios.valor)} detalle={variacion(kpis.envios.variacion_pct)} tendencia={kpis.envios.variacion_pct} />
         <Kpi icono="payments" etiqueta="Ventas" tono="verde" valor={bsCorto(kpis.ventas.valor)} detalle={variacion(kpis.ventas.variacion_pct)} tendencia={kpis.ventas.variacion_pct} />
         <Kpi icono="schedule" etiqueta="Entrega a tiempo" tono="verde" valor={pct(kpis.entrega_a_tiempo_pct.valor)} detalle={`${entero(kpis.entrega_a_tiempo_pct.medidas)} entregas medidas`} />
-        <Kpi icono="star" etiqueta="Calificación" tono="naranja" valor={kpis.calificacion_promedio.valor == null ? '—' : kpis.calificacion_promedio.valor.toLocaleString('es-BO', { maximumFractionDigits: 1 })} detalle="promedio de los destinatarios" />
+        <Kpi
+          icono="star"
+          etiqueta="Calificación"
+          tono="naranja"
+          valor={kpis.calificacion_promedio.valor == null ? '—' : kpis.calificacion_promedio.valor.toLocaleString('es-BO', { maximumFractionDigits: 1 })}
+          detalle="promedio de los destinatarios"
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi icono="looks_one" etiqueta="Entrega al primer intento" valor={pct(kpis.entrega_primer_intento_pct.valor)} detalle={`${entero(kpis.entrega_primer_intento_pct.entregadas)} entregadas`} />
@@ -74,10 +83,7 @@ function Contenido({ d }: { d: Datos }) {
       <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
         <Panel titulo="Envíos por día" subtitulo={`${diaCorto(d.periodo.desde)} – ${diaCorto(d.periodo.hasta)}, comparado con el período anterior (punteado)`}>
           {serie.length ? (
-            <LineaComparada
-              puntos={serie.map((p) => ({ actual: p.envios, anterior: p.envios_periodo_anterior }))}
-              etiquetas={serie.filter((_, i) => i % paso === 0).map((p) => diaCorto(p.fecha))}
-            />
+            <LineaComparada puntos={serie.map((p) => ({ actual: p.envios, anterior: p.envios_periodo_anterior }))} etiquetas={serie.filter((_, i) => i % paso === 0).map((p) => diaCorto(p.fecha))} />
           ) : (
             <Vacio texto="Sin envíos en el período." />
           )}
@@ -124,6 +130,48 @@ function Contenido({ d }: { d: Datos }) {
         </Panel>
       </div>
       <p className="text-xs text-tenue">Costo por parada: {kpis.costo_por_parada.nota}</p>
+    </div>
+  );
+}
+
+/** Período de prueba y lo que falta para que el cotizador del sitio y de StageCLI dé precios. */
+function AvisosEmpresa({ e }: { e: Datos['empresa'] }) {
+  const { puede } = useSesion();
+  const { cotizador: c } = e;
+  const falta = [c.servicios_visibles === 0 && 'un servicio activo y visible para clientes', c.tarifarios_vigentes === 0 && 'un tarifario vigente con precios por ruta'].filter(Boolean);
+  if (e.estado !== 'trial' && c.listo) return null;
+  return (
+    <div className="space-y-3">
+      {e.estado === 'trial' && (
+        <Aviso tono="info">
+          Tu empresa está en <b>período de prueba</b>
+          {e.plan && (
+            <>
+              {' '}
+              con el plan <b>{e.plan}</b>
+            </>
+          )}
+          . El uso se mide pero no se cobra.
+        </Aviso>
+      )}
+      {!c.listo && (
+        <Aviso tono="alerta">
+          <b>Tu cotizador en línea todavía no muestra precios.</b> Falta {falta.join(' y ')}.
+          {puede('tarifa.editar') && (
+            <span className="ml-1">
+              Cargalos en{' '}
+              <Link to="/servicios" className="font-semibold underline">
+                Servicios
+              </Link>{' '}
+              y{' '}
+              <Link to="/tarifarios" className="font-semibold underline">
+                Tarifarios
+              </Link>
+              .
+            </span>
+          )}
+        </Aviso>
+      )}
     </div>
   );
 }

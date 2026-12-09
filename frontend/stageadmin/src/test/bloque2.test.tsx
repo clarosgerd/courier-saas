@@ -21,6 +21,12 @@ const empresa = {
 };
 
 describe('ADM-02 Empresa y parámetros', () => {
+  it('marca el período de prueba en el recuadro del plan', async () => {
+    montarLogueado('/empresa', { 'GET /api/admin/empresa': () => json({ data: { ...empresa, estado: 'trial' } }) });
+    const plan = (await screen.findByRole('heading', { name: 'Plan' })).closest('section')!;
+    expect(within(plan).getByText('Período de prueba')).toBeInTheDocument();
+  });
+
   it('guarda un grupo de parámetros y muestra el error del campo', async () => {
     let intentos = 0;
     const llamadas = montarLogueado('/empresa', {

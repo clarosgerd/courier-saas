@@ -4270,6 +4270,16 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            empresa: {
+                                /** @description `trial` (período de prueba), `active` o `suspended`. */
+                                estado: string;
+                                plan: string | null;
+                                cotizador: {
+                                    servicios_visibles: number;
+                                    tarifarios_vigentes: number;
+                                    listo: boolean;
+                                };
+                            };
                             periodo: {
                                 desde: string;
                                 hasta: string;
