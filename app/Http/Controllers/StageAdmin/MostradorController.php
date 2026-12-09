@@ -8,12 +8,14 @@ use App\Actions\Mostrador\EntregarEnVentanillaAction;
 use App\Http\Controllers\Controller;
 use App\Models\Arqueo;
 use App\Models\Branch;
+use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Contacto;
 use App\Models\EventoTracking;
 use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
+use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Facturacion\NotasCredito;
@@ -50,6 +52,35 @@ class MostradorController extends Controller
         private AdmitirEnvioAction $admision,
         private EntregarEnVentanillaAction $ventanilla,
     ) {}
+
+    // ---- Catálogo del mostrador -------------------------------------------------------------
+
+    /**
+     * Lo que necesita la pantalla del mostrador para armar el formulario, sin pedir permisos de
+     * administración: las sucursales donde el usuario puede atender (todas si no tiene ninguna
+     * asignada), las de retiro, los servicios activos, las ciudades y los tipos de embalaje.
+     */
+    public function catalogo(Request $request): JsonResponse
+    {
+        $suyas = $request->user()->sucursales()->pluck('branches.id');
+        $activas = Branch::where('activa', true)->with('ciudad:id,nombre')->orderBy('name')->get();
+        $sucursal = fn (Branch $b) => ['id' => $b->id, 'nombre' => $b->name, 'abreviatura' => $b->abreviatura,
+            'ciudad_id' => $b->ciudad_id, 'ciudad' => $b->ciudad?->nombre];
+
+        return response()->json(['data' => [
+            'sucursales' => $activas->filter(fn (Branch $b) => $suyas->isEmpty() || $suyas->contains($b->id))->map($sucursal)->values(),
+            'sucursales_retiro' => $activas->map($sucursal)->values(),
+            'servicios' => Servicio::where('activo', true)->orderBy('nombre')->get()->map(fn (Servicio $s) => [
+                'id' => $s->id, 'codigo' => $s->codigo, 'nombre' => $s->nombre, 'ambito' => $s->ambito,
+                'admite_seguro' => (bool) $s->admite_seguro, 'peso_max_pieza_kg' => $s->peso_max_pieza_kg !== null ? (float) $s->peso_max_pieza_kg : null,
+            ]),
+            'ciudades' => Ciudad::orderBy('nombre')->get(['id', 'nombre']),
+            'tipos_embalaje' => TipoEmbalaje::orderBy('descripcion')->get()->map(fn (TipoEmbalaje $t) => [
+                'codigo' => $t->codigo, 'descripcion' => $t->descripcion, 'requiere_dimensiones' => (bool) $t->requiere_dimensiones,
+                'peso_maximo_kg' => $t->peso_maximo_kg !== null ? (float) $t->peso_maximo_kg : null,
+            ]),
+        ]]);
+    }
 
     // ---- Remitente y destinatarios ---------------------------------------------------------
 
@@ -333,6 +364,10 @@ class MostradorController extends Controller
             'receptor_parentesco' => ['nullable', 'string', 'max:40'],
             'foto_url' => ['nullable', 'string', 'max:500'],
             'firma_url' => ['nullable', 'string', 'max:500'],
+            /** Foto de quien retira (multipart): se guarda y reemplaza a foto_url. */
+            'foto' => ['nullable', 'image', 'max:6144'],
+            /** Firma de quien retira (multipart, PNG del panel): se guarda y reemplaza a firma_url. */
+            'firma' => ['nullable', 'image', 'max:2048'],
             'observaciones' => ['nullable', 'string', 'max:500'],
             'piezas' => ['required', 'array', 'min:1'],
             'piezas.*' => ['string', 'max:30'],
@@ -347,6 +382,12 @@ class MostradorController extends Controller
             'enviar_constancia' => ['sometimes', 'boolean'],
         ], [], ['receptor_doc' => 'CI de quien retira', 'piezas' => 'piezas leídas']);
 
+        foreach (['foto' => 'foto_url', 'firma' => 'firma_url'] as $archivo => $campo) {
+            if ($request->hasFile($archivo)) {
+                $datos[$campo] = $request->file($archivo)->store("entregas/{$guia->id}", 'local');
+            }
+            unset($datos[$archivo]);
+        }
         $r = $this->ventanilla->entregar($guia->load('piezas'), $datos, $sucursal, $request->user());
 
         return response()->json(['data' => [

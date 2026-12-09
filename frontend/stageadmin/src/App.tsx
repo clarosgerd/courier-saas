@@ -15,6 +15,7 @@ import { Facturas } from '@/pantallas/facturas/Facturas';
 import { Feriados } from '@/pantallas/feriados/Feriados';
 import { Flota } from '@/pantallas/flota/Flota';
 import { Liquidaciones } from '@/pantallas/liquidaciones/Liquidaciones';
+import { Mostrador } from '@/pantallas/mostrador/Mostrador';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
 import { Recargos } from '@/pantallas/recargos/Recargos';
@@ -48,6 +49,7 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/cuentas-corrientes': CuentasCorrientes,
   '/facturas': Facturas,
   '/liquidaciones': Liquidaciones,
+  '/mostrador': Mostrador,
 };
 
 export function App() {

@@ -43,7 +43,7 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Caja y cobros',
     entradas: [
-      { ruta: '/mostrador', titulo: 'Atención en oficina', icono: 'support_agent', permiso: 'mostrador.atender', adm: 'ADM-20/21' },
+      { ruta: '/mostrador', titulo: 'Atención en oficina', icono: 'support_agent', permiso: 'mostrador.atender', adm: 'ADM-20/21', listo: true },
       { ruta: '/caja', titulo: 'Caja y arqueos', icono: 'point_of_sale', permiso: 'caja.gestionar', adm: 'ADM-11', listo: true },
       { ruta: '/cuentas-corrientes', titulo: 'Cuentas corrientes', icono: 'account_balance_wallet', permiso: 'cuenta_corriente.gestionar', adm: 'ADM-12', listo: true },
       { ruta: '/facturas', titulo: 'Facturación ERPbo', icono: 'receipt_long', permiso: 'factura.gestionar', adm: 'ADM-13', listo: true },

@@ -2292,7 +2292,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["stageAdmin.almacen.guardarZona_215"];
+        post: operations["stageAdmin.almacen.guardarZona_216"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2312,7 +2312,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["stageAdmin.almacen.guardarZona_216"];
+        patch: operations["stageAdmin.almacen.guardarZona_217"];
         trace?: never;
     };
     "/admin/zonas/{zona}/ubicaciones": {
@@ -2374,6 +2374,27 @@ export interface paths {
         };
         /** "Imprimir etiquetas": PDF con un QR por ubicación (el mismo lector de la app que lee las piezas) */
         get: operations["tenant.admin.ubicaciones.etiquetas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mostrador/catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que necesita la pantalla del mostrador para armar el formulario, sin pedir permisos de
+         *     administración: las sucursales donde el usuario puede atender (todas si no tiene ninguna
+         *     asignada), las de retiro, los servicios activos, las ciudades y los tipos de embalaje
+         */
+        get: operations["tenant.mostrador.catalogo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14289,7 +14310,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_215": {
+    "stageAdmin.almacen.guardarZona_216": {
         parameters: {
             query?: never;
             header?: never;
@@ -14336,7 +14357,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_216": {
+    "stageAdmin.almacen.guardarZona_217": {
         parameters: {
             query?: never;
             header?: never;
@@ -14606,6 +14627,58 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.mostrador.catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sucursales: {
+                                id: string;
+                                nombre: string;
+                                abreviatura: string;
+                                ciudad_id: string;
+                                ciudad: string;
+                            }[];
+                            sucursales_retiro: {
+                                id: string;
+                                nombre: string;
+                                abreviatura: string;
+                                ciudad_id: string;
+                                ciudad: string;
+                            }[];
+                            servicios: {
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                                ambito: string;
+                                admite_seguro: boolean;
+                                peso_max_pieza_kg: number | null;
+                            }[];
+                            ciudades: components["schemas"]["Ciudad"][];
+                            tipos_embalaje: {
+                                codigo: string;
+                                descripcion: string;
+                                requiere_dimensiones: boolean;
+                                peso_maximo_kg: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "tenant.mostrador.clientes.buscar": {
@@ -15235,12 +15308,22 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
+                "multipart/form-data": {
                     receptor_nombre: string;
                     receptor_doc: string;
                     receptor_parentesco?: string | null;
                     foto_url?: string | null;
                     firma_url?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Foto de quien retira (multipart): se guarda y reemplaza a foto_url.
+                     */
+                    foto?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Firma de quien retira (multipart, PNG del panel): se guarda y reemplaza a firma_url.
+                     */
+                    firma?: string | null;
                     observaciones?: string | null;
                     piezas: string[];
                     cobro?: {

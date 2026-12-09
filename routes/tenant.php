@@ -797,6 +797,7 @@ Route::middleware([
 
         // StageADMIN · ADM-20/21 Mostrador: atención al público en la sucursal (no solo admin).
         Route::prefix('mostrador')->name('mostrador.')->group(function () {
+            Route::get('/catalogo', [StageAdminMostrador::class, 'catalogo'])->name('catalogo');
             Route::get('/clientes', [StageAdminMostrador::class, 'buscarClientes'])->name('clientes.buscar');
             Route::post('/clientes', [StageAdminMostrador::class, 'altaCliente'])->name('clientes.alta');
             Route::get('/clientes/{cliente}/destinatarios', [StageAdminMostrador::class, 'destinatarios'])->whereNumber('cliente')->name('clientes.destinatarios');
