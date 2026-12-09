@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useSesion } from '@/auth/sesion';
 import { api, datos } from './cliente';
 
 export type Ciudad = { id: number; codigo: string; nombre: string; departamento: string };
@@ -30,6 +31,17 @@ export function useSucursales(habilitado = true) {
     enabled: habilitado,
     queryFn: async () => (await datos(api.GET('/admin/sucursales'))).data as unknown as Sucursal[],
   });
+}
+
+/**
+ * Sucursales para elegir en un formulario: todas las activas si puede configurar la empresa (la
+ * lista completa pide `empresa.configurar`); si no, las suyas (`/api/me`).
+ */
+export function useSucursalesParaElegir(): { id: number; abreviatura: string; nombre: string }[] {
+  const { perfil, puede } = useSesion();
+  const todas = useSucursales(puede('empresa.configurar'));
+  if (puede('empresa.configurar')) return (todas.data ?? []).filter((s) => s.activa);
+  return (perfil?.sucursales ?? []) as unknown as { id: number; abreviatura: string; nombre: string }[];
 }
 
 export type Sucursal = SucursalBreve & {

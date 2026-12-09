@@ -23,6 +23,8 @@ import { Marca } from '@/pantallas/marca/Marca';
 import { Mensajes } from '@/pantallas/mensajes/Mensajes';
 import { Reclamos } from '@/pantallas/reclamos/Reclamos';
 import { SitioWeb } from '@/pantallas/sitio/Sitio';
+import { Stickers } from '@/pantallas/stickers/Stickers';
+import { Talonarios } from '@/pantallas/talonarios/Talonarios';
 import { Reportes } from '@/pantallas/reportes/Reportes';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
@@ -65,6 +67,8 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/mensajes': Mensajes,
   '/marca': Marca,
   '/sitio': SitioWeb,
+  '/talonarios': Talonarios,
+  '/stickers': Stickers,
   '/reportes': Reportes,
 };
 
