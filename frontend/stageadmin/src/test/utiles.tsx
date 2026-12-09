@@ -31,6 +31,11 @@ export function apiFalsa(rutas: Record<string, Ruta>) {
     const req = entrada instanceof Request ? entrada : new Request(new URL(String(entrada), 'http://demo.test'), init);
     const url = new URL(req.url);
     const clave = `${req.method} ${url.pathname}`;
+    // Multipart (archivos): el cuerpo queda como objeto campo → valor (los archivos, como File).
+    if ((req.headers.get('content-type') ?? '').includes('multipart/form-data')) {
+      llamadas.push({ clave, url, cuerpo: Object.fromEntries((await req.clone().formData()).entries()) });
+      return rutas[clave]?.(req) ?? json({ message: `sin ruta ${clave}` }, 404);
+    }
     const texto = req.method === 'GET' ? '' : await req.clone().text();
     llamadas.push({ clave, url, cuerpo: texto ? JSON.parse(texto) : undefined });
     return rutas[clave]?.(req) ?? json({ message: `sin ruta ${clave}` }, 404);

@@ -11,7 +11,9 @@ use App\Models\Servicio;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Storage;
 
 /** StageADMIN · ADM-20 Mostrador (admisión, cobro, caja) y ADM-21 Entrega en ventanilla. */
 class MostradorApiTest extends StageAdminTestCase
@@ -40,6 +42,13 @@ class MostradorApiTest extends StageAdminTestCase
         tenancy()->end();
         $tOpe = $this->token('ope@sa-most.test');
         $m = "{$this->base}/mostrador";
+
+        // Catálogo del formulario sin permisos de administración: atiende solo en su sucursal, retira en cualquiera.
+        $this->como($tOpe)->getJson("{$m}/catalogo")->assertOk()
+            ->assertJsonCount(1, 'data.sucursales')->assertJsonPath('data.sucursales.0.abreviatura', 'SCZ')
+            ->assertJsonPath('data.sucursales.0.ciudad', 'Santa Cruz')
+            ->assertJsonCount(2, 'data.sucursales_retiro')
+            ->assertJsonPath('data.servicios.0.codigo', 'STD');
 
         // Remitente: no existe → alta en línea, activa al instante.
         $this->como($tOpe)->getJson("{$m}/clientes?documento=4455667")->assertOk()->assertJsonCount(0, 'data');
@@ -122,13 +131,18 @@ class MostradorApiTest extends StageAdminTestCase
         $this->como($tCaja)->postJson("{$m}/retiros/{$guiaId}/entregar", ['cobro' => ['medio' => 'EFECTIVO', 'recibido' => 20]] + $entrega)
             ->assertUnprocessable()->assertJsonValidationErrors('cobro.recibido');
 
-        $this->como($tCaja)->postJson("{$m}/retiros/{$guiaId}/entregar", $entrega)->assertOk()
+        // Foto y firma de quien retira, como archivos (el panel las toma con la cámara y el lienzo).
+        Storage::fake('local');
+        $this->como($tCaja)->postJson("{$m}/retiros/{$guiaId}/entregar", $entrega + [
+            'foto' => UploadedFile::fake()->image('receptor.jpg'), 'firma' => UploadedFile::fake()->image('firma.png'),
+        ])->assertOk()
             ->assertJsonPath('estado', null)
             ->assertJsonPath('data.estado', 'ENT')
             ->assertJsonPath('data.constancia.entregado_a', 'Pedro Mamani')
             ->assertJsonPath('data.cobros.0.concepto', 'FLETE')
             ->assertJsonPath('data.cambio', 0);
         Bus::assertDispatched(SendWhatsAppPlantilla::class, fn ($j) => $j->claveConfig === 'plantilla_constancia_entrega' && $j->celular === '76543210');
+        $this->assertCount(2, Storage::disk('local')->files("entregas/{$guiaId}"));
 
         $this->como($tCaja)->getJson("{$m}/caja")->assertOk()->assertJsonPath('data.efectivo', 50);
         // ADM-13: el "por cobrar" se facturó a quien pagó al retirar (datos del destinatario).
