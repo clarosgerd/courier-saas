@@ -108,7 +108,7 @@ class CatalogoPermisos
             'tenant.admin.usuarios.*', 'tenant.admin.personal.*', 'tenant.admin.roles.*', 'tenant.admin.permisos', 'tenant.admin.dispositivos.*',
         ]],
         'flota.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Vehículos, asignación, inspecciones, mantenimientos y documentos.', 'rutas' => ['tenant.admin.vehiculos.*']],
-        'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*', 'tenant.admin.tarifas-seguro.*']],
+        'tarifa.editar' => ['modulo' => 'ADMIN', 'descripcion' => 'Servicios, tarifarios y recargos.', 'rutas' => ['tenant.admin.servicios.*', 'tenant.admin.tarifarios.*', 'tenant.admin.recargos.*', 'tenant.admin.tarifas-seguro.*', 'tenant.admin.catalogos']],
         'comunicado.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Publicar comunicados a los mensajeros (de toda la empresa o de una sucursal).', 'rutas' => ['tenant.admin.comunicados.*']],
         'cliente.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Clientes: alta, aprobación, bloqueo, crédito, usuarios y ventanas.', 'rutas' => ['tenant.admin.clientes.*']],
         'reclamo.gestionar' => ['modulo' => 'ADMIN', 'descripcion' => 'Reclamos de clientes: revisar, aprobar, rechazar, pagar y responder.', 'rutas' => ['tenant.admin.reclamos.*', 'tenant.log.reclamos.*']],

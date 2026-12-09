@@ -33,10 +33,10 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Comercial',
     entradas: [
-      { ruta: '/servicios', titulo: 'Servicios', icono: 'package_2', permiso: 'tarifa.editar', adm: 'ADM-07' },
-      { ruta: '/tarifarios', titulo: 'Tarifarios', icono: 'table_view', permiso: 'tarifa.editar', adm: 'ADM-08' },
-      { ruta: '/recargos', titulo: 'Recargos', icono: 'add_card', permiso: 'tarifa.editar', adm: 'ADM-09' },
-      { ruta: '/clientes', titulo: 'Clientes', icono: 'groups', permiso: 'cliente.gestionar', adm: 'ADM-10' },
+      { ruta: '/servicios', titulo: 'Servicios', icono: 'package_2', permiso: 'tarifa.editar', adm: 'ADM-07', listo: true },
+      { ruta: '/tarifarios', titulo: 'Tarifarios', icono: 'table_view', permiso: 'tarifa.editar', adm: 'ADM-08', listo: true },
+      { ruta: '/recargos', titulo: 'Recargos', icono: 'add_card', permiso: 'tarifa.editar', adm: 'ADM-09', listo: true },
+      { ruta: '/clientes', titulo: 'Clientes', icono: 'groups', permiso: 'cliente.gestionar', adm: 'ADM-10', listo: true },
       { ruta: '/cupones', titulo: 'Cupones', icono: 'confirmation_number', permiso: 'cupones.gestionar', adm: 'ADM-24' },
     ],
   },
