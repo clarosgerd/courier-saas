@@ -1,0 +1,148 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { json, montarLogueado } from './utiles';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const permisos = ['caja.gestionar', 'cuenta_corriente.gestionar', 'factura.gestionar', 'liquidacion.gestionar', 'cupones.gestionar'];
+const sucursales = () => json({ data: [{ id: 3, abreviatura: 'LPZ', nombre: 'La Paz Central', tipo: 'OFICINA', activa: true }] });
+const llamada = (ll: { clave: string; cuerpo: unknown }[], clave: string) => ll.find((l) => l.clave === clave)?.cuerpo;
+
+describe('ADM-11 Caja y arqueos', () => {
+  const dia = {
+    sucursal: { id: 3, nombre: 'La Paz Central' },
+    fecha: '2026-12-09',
+    jornadas: [{ jornada_id: 8, mensajero: 'Juan Mamani', vehiculo: '1234ABC', estado_jornada: 'ABIERTA', esperado: 250, entregado: null, diferencia: null, arqueo: null }],
+    cierres_mostrador: [],
+    pagos_qr: [{ id: 40, referencia: 'QR-991', guia: '500', concepto: 'FLETE', importe: 35, hora: '2026-12-09T14:00:00Z', cobrado_por: 'Ana', estado: 'CONFIRMADO', conciliado: false, conciliado_por: null }],
+    pendientes_de_confirmar: 0,
+    totales: { efectivo_esperado: 250, efectivo_entregado: 0, diferencia: 0, qr: 35, qr_sin_conciliar: 1 },
+  };
+  const rutas = () => ({
+    'GET /api/admin/sucursales': sucursales,
+    'GET /api/caja/bandeja': () => json({ data: [] }),
+    'GET /api/caja/dia': () => json({ data: dia }),
+    'POST /api/caja/jornadas/8/arquear': () => json({ data: { id: 1 } }, 201),
+    'POST /api/caja/pagos/40/conciliar': () => json({ data: { id: 40, estado: 'RECHAZADO', conciliado: true } }),
+  });
+
+  it('arquea contando billetes: el total sale del conteo', async () => {
+    const ll = montarLogueado('/caja', rutas(), permisos);
+    await userEvent.click(await screen.findByRole('button', { name: 'Arquear' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Arquear a Juan Mamani' });
+    await userEvent.click(within(dlg).getByText('Contar por billete y moneda'));
+    await userEvent.type(within(dlg).getByLabelText('Bs 200'), '1');
+    await userEvent.type(within(dlg).getByLabelText('Bs 50'), '1');
+    expect(within(dlg).getByText('Cuadra')).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Registrar arqueo' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/caja/jornadas/8/arquear')).toEqual({ importe_entregado: 250, denominaciones: { '200': 1, '50': 1 }, observaciones: null }));
+  });
+
+  it('rechazar un pago QR pide el motivo', async () => {
+    const ll = montarLogueado('/caja', rutas(), permisos);
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
+    const dlg = await screen.findByRole('dialog');
+    const boton = within(dlg).getByRole('button', { name: 'Rechazar pago' });
+    expect(boton).toBeDisabled();
+    await userEvent.type(within(dlg).getByLabelText('Por qué no se acreditó *'), 'No llegó al banco');
+    await userEvent.click(boton);
+    await waitFor(() => expect(llamada(ll, 'POST /api/caja/pagos/40/conciliar')).toEqual({ resultado: 'RECHAZADO', observaciones: 'No llegó al banco' }));
+  });
+});
+
+describe('ADM-12 Cuentas corrientes', () => {
+  it('un descuento se manda como ajuste negativo', async () => {
+    const cuenta = { cliente: { id: 2, codigo: 'CLI-2', nombre: 'Tienda Kantuta', estado: 'ACTIVO' }, sucursal: null, modalidad_pago: 'CREDITO', limite_credito: 20000, dias_credito: 30, saldo: 300, vencido: 0, dias_mora: 0, ultimo_pago: null, disponible: 19700 };
+    const ll = montarLogueado(
+      '/cuentas-corrientes',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/cuentas-corrientes': () => json({ data: [cuenta], meta: { total_saldo: 300, total_vencido: 0, clientes_en_mora: 0 } }),
+        'GET /api/cuentas-corrientes/2': () => json({ data: { cliente: { id: 2, codigo: 'CLI-2', nombre: 'Tienda Kantuta', modalidad_pago: 'CREDITO', limite_credito: 20000, dias_credito: 30 }, saldo: 300, vencido: 0, dias_mora: 0, ultimo_pago: null, saldo_inicial: 0, movimientos: [] } }),
+        'POST /api/cuentas-corrientes/2/ajustes': () => json({ data: {} }, 201),
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByText('Tienda Kantuta'));
+    await userEvent.click(await screen.findByRole('button', { name: /Ajuste/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Ajuste manual' });
+    await userEvent.type(within(dlg).getByLabelText('Importe (Bs) *'), '50');
+    await userEvent.type(within(dlg).getByLabelText('Motivo *'), 'Descuento por demora');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Registrar ajuste' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/cuentas-corrientes/2/ajustes')).toEqual({ importe: -50, descripcion: 'Descuento por demora' }));
+  });
+});
+
+describe('ADM-13 Facturación', () => {
+  it('corrige el NIT de una rechazada y la reintenta', async () => {
+    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '123', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'NIT inexistente', emitida_en: null, anulada_en: null, motivo_anulacion: null, fecha: '2026-12-09T10:00:00Z' };
+    const ll = montarLogueado(
+      '/facturas',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/facturas': () => json({ data: [factura], meta: { current_page: 1, last_page: 1, total: 1, facturador: 'ERPbo', en_cola: 0, con_error: 0, rechazadas: 1, erp_con_problemas: false } }),
+        'GET /api/facturas/9': () => json({ data: { ...factura, url_pdf: null, erp_respuesta: { codigo: 'NIT_INVALIDO' } } }),
+        'PATCH /api/facturas/9': () => json({ data: { ...factura, nit_ci: '1023456027' } }),
+        'POST /api/facturas/9/reintentar': () => json({ data: { ...factura, estado: 'PENDIENTE' } }, 202),
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByText('#9'));
+    const panel = await screen.findByRole('dialog', { name: 'Factura #9' });
+    expect(await within(panel).findAllByText('NIT inexistente')).not.toHaveLength(0);
+    const nit = within(panel).getByLabelText('NIT / CI');
+    await userEvent.clear(nit);
+    await userEvent.type(nit, '1023456027');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Guardar corrección' }));
+    await waitFor(() => expect(llamada(ll, 'PATCH /api/facturas/9')).toEqual({ nit_ci: '1023456027', razon_social: 'Perez' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Reintentar envío' }));
+    await waitFor(() => expect(ll.some((l) => l.clave === 'POST /api/facturas/9/reintentar')).toBe(true));
+  });
+});
+
+describe('ADM-14 Liquidaciones COD', () => {
+  it('genera la liquidación de un remitente pendiente y la abre', async () => {
+    const detalle = { id: 15, cliente: { id: 2, codigo: 'CLI-2', nombre: 'Tienda Kantuta' }, sucursal: null, desde: '2026-12-01', hasta: '2026-12-09', guias: 2, total_cobrado: 400, comision: 12, neto: 388, estado: 'BORRADOR', created_at: null, detalle_guias: [], generada_por: 'Ana', aprobada_por: null, aprobada_en: null, pagada_por: null, pagada_en: null, medio_pago: null, comprobante: null, comprobante_url: null, observaciones: null };
+    const ll = montarLogueado(
+      '/liquidaciones',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/liquidaciones-cod/pendientes': () => json({ data: [{ cliente_id: 2, cliente: { id: 2, codigo: 'CLI-2', nombre: 'Tienda Kantuta' }, sucursal: null, guias: 2, total_cobrado: 400 }] }),
+        'POST /api/liquidaciones-cod': () => json({ data: detalle }, 201),
+        'GET /api/liquidaciones-cod': () => json({ data: [detalle], meta: { current_page: 1, last_page: 1, total: 1 } }),
+        'GET /api/liquidaciones-cod/15': () => json({ data: detalle }),
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Generar' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Liquidar a Tienda Kantuta' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Generar borrador' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/liquidaciones-cod')).toMatchObject({ cliente_id: 2, desde: expect.stringMatching(/-01$/) }));
+    expect(await screen.findByRole('dialog', { name: /Liquidación #15/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toBeInTheDocument();
+  });
+});
+
+describe('ADM-24 Cupones', () => {
+  it('un descuento por porcentaje manda porcentaje y no valor', async () => {
+    const ll = montarLogueado(
+      '/cupones',
+      {
+        'GET /api/admin/cupones': () => json({ data: [], meta: { activos: 0, monto_emitido: 0, monto_usado: 0, monto_usado_saldo: 0, saldo_pendiente: 0 } }),
+        'GET /api/admin/servicios': () => json({ data: [] }),
+        'POST /api/admin/cupones': () => json({ data: { id: 70, codigo: 'PROMO10' } }, 201),
+        'GET /api/admin/cupones/70': () => json({ message: 'x' }, 404),
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Nuevo cupón/ }));
+    const panel = await screen.findByRole('dialog', { name: 'Nuevo cupón' });
+    await userEvent.selectOptions(within(panel).getByLabelText('Tipo *'), 'DESCUENTO');
+    await userEvent.type(within(panel).getByLabelText(/^Código/), 'PROMO10');
+    await userEvent.selectOptions(within(panel).getByLabelText('Descuento en'), 'porcentaje');
+    await userEvent.type(within(panel).getByLabelText('Porcentaje *'), '10');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Crear cupón' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/admin/cupones')).toMatchObject({ tipo: 'DESCUENTO', codigo: 'PROMO10', valor: null, porcentaje: 10, envios_incluidos: null }));
+  });
+});

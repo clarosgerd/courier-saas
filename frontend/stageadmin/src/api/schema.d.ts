@@ -12038,6 +12038,7 @@ export interface operations {
                             anulada_en: string | null;
                             motivo_anulacion: string;
                             fecha: string | null;
+                            url_pdf: string;
                             erp_respuesta: string;
                         };
                     };

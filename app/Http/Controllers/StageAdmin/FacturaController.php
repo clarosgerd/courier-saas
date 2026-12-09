@@ -72,7 +72,8 @@ class FacturaController extends Controller
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
 
-        return response()->json(['data' => [...$this->json($factura), 'erp_respuesta' => $factura->erp_respuesta]]);
+        // La app abre el PDF directo (el GET /pdf redirige y con token Bearer no se puede seguir).
+        return response()->json(['data' => [...$this->json($factura), 'url_pdf' => $factura->erp_url_pdf, 'erp_respuesta' => $factura->erp_respuesta]]);
     }
 
     /** Corregir NIT/razón social de una factura que todavía no se emitió (rechazada o pendiente). */

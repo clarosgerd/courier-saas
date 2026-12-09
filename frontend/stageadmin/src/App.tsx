@@ -6,10 +6,15 @@ import { CambiarPassword } from '@/pantallas/acceso/CambiarPassword';
 import { Ingreso } from '@/pantallas/acceso/Ingreso';
 import { Activos } from '@/pantallas/activos/Activos';
 import { Almacenes } from '@/pantallas/almacenes/Almacenes';
+import { Caja } from '@/pantallas/caja/Caja';
 import { Clientes } from '@/pantallas/clientes/Clientes';
+import { CuentasCorrientes } from '@/pantallas/cuentas/CuentasCorrientes';
+import { Cupones } from '@/pantallas/cupones/Cupones';
 import { EmpresaParametros } from '@/pantallas/empresa/Empresa';
+import { Facturas } from '@/pantallas/facturas/Facturas';
 import { Feriados } from '@/pantallas/feriados/Feriados';
 import { Flota } from '@/pantallas/flota/Flota';
+import { Liquidaciones } from '@/pantallas/liquidaciones/Liquidaciones';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
 import { Recargos } from '@/pantallas/recargos/Recargos';
@@ -38,6 +43,11 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/tarifarios': Tarifarios,
   '/recargos': Recargos,
   '/clientes': Clientes,
+  '/cupones': Cupones,
+  '/caja': Caja,
+  '/cuentas-corrientes': CuentasCorrientes,
+  '/facturas': Facturas,
+  '/liquidaciones': Liquidaciones,
 };
 
 export function App() {
