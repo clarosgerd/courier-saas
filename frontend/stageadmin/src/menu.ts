@@ -13,10 +13,12 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Empresa',
     entradas: [
-      { ruta: '/empresa', titulo: 'Empresa y parámetros', icono: 'apartment', permiso: 'empresa.configurar', adm: 'ADM-02' },
-      { ruta: '/sucursales', titulo: 'Sucursales y hubs', icono: 'hub', permiso: 'empresa.configurar', adm: 'ADM-03' },
-      { ruta: '/almacenes', titulo: 'Almacenes y ubicaciones', icono: 'shelves', permiso: 'empresa.configurar', adm: 'ADM-19' },
-      { ruta: '/numeracion', titulo: 'Numeración de guías', icono: 'pin', permiso: 'empresa.configurar', adm: 'ADM-18' },
+      { ruta: '/empresa', titulo: 'Empresa y parámetros', icono: 'apartment', permiso: 'empresa.configurar', adm: 'ADM-02', listo: true },
+      { ruta: '/sucursales', titulo: 'Sucursales y hubs', icono: 'hub', permiso: 'empresa.configurar', adm: 'ADM-03', listo: true },
+      { ruta: '/zonas-reparto', titulo: 'Zonas de reparto', icono: 'map', permiso: 'empresa.configurar', adm: 'ADM-03', listo: true },
+      { ruta: '/almacenes', titulo: 'Almacenes y ubicaciones', icono: 'shelves', permiso: 'empresa.configurar', adm: 'ADM-19', listo: true },
+      { ruta: '/feriados', titulo: 'Feriados', icono: 'event_busy', permiso: 'empresa.configurar', adm: 'ADM-02', listo: true },
+      { ruta: '/numeracion', titulo: 'Numeración de guías', icono: 'pin', permiso: 'empresa.configurar', adm: 'ADM-18', listo: true },
     ],
   },
   {

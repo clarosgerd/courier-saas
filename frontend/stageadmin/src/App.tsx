@@ -1,10 +1,28 @@
+import type { ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useSesion } from '@/auth/sesion';
+import { ENTRADAS } from '@/menu';
 import { CambiarPassword } from '@/pantallas/acceso/CambiarPassword';
 import { Ingreso } from '@/pantallas/acceso/Ingreso';
+import { Almacenes } from '@/pantallas/almacenes/Almacenes';
+import { EmpresaParametros } from '@/pantallas/empresa/Empresa';
+import { Feriados } from '@/pantallas/feriados/Feriados';
+import { Numeracion } from '@/pantallas/numeracion/Numeracion';
+import { Sucursales } from '@/pantallas/sucursales/Sucursales';
 import { Tablero } from '@/pantallas/tablero/Tablero';
+import { ZonasReparto } from '@/pantallas/zonas/ZonasReparto';
 import { Cargando, Vacio } from '@/ui/basicos';
 import { Shell } from '@/ui/Shell';
+
+/** Pantalla de cada ruta del menú (las que todavía no existen no están acá). */
+const PANTALLAS: Record<string, ComponentType> = {
+  '/empresa': EmpresaParametros,
+  '/sucursales': Sucursales,
+  '/zonas-reparto': ZonasReparto,
+  '/almacenes': Almacenes,
+  '/feriados': Feriados,
+  '/numeracion': Numeracion,
+};
 
 export function App() {
   const { perfil, cargando, puede } = useSesion();
@@ -17,6 +35,10 @@ export function App() {
     <Routes>
       <Route element={<Shell />}>
         <Route index element={puede('tablero.ver') ? <Tablero /> : <Bienvenida />} />
+        {ENTRADAS.filter((e) => e.ruta !== '/' && PANTALLAS[e.ruta] && puede(e.permiso)).map((e) => {
+          const P = PANTALLAS[e.ruta];
+          return <Route key={e.ruta} path={`${e.ruta.slice(1)}/*`} element={<P />} />;
+        })}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
