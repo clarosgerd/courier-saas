@@ -4,14 +4,23 @@ import { api, datos } from './cliente';
 export type Ciudad = { id: number; codigo: string; nombre: string; departamento: string };
 export type SucursalBreve = { id: number; abreviatura: string; nombre: string; tipo: string; activa: boolean };
 
-/** Ciudades del catálogo (para elegir la de una sucursal). */
-export function useCiudades() {
+export type TipoCarga = { codigo: string; descripcion: string; restringida: boolean; prohibida_aerea: boolean };
+export type TipoCliente = { id: number; codigo: string; descripcion: string };
+export type Catalogos = { ambitos: string[]; metodos_tarifario: string[]; tipos_carga: TipoCarga[]; tipos_cliente: TipoCliente[]; ciudades: Ciudad[] };
+
+/** Catálogos de los formularios (ciudades, tipos de carga y de cliente). */
+export function useCatalogos() {
   return useQuery({
     queryKey: ['catalogos'],
-    queryFn: async () => (await datos(api.GET('/admin/catalogos'))).data as unknown as { ciudades: Ciudad[] },
+    queryFn: async () => (await datos(api.GET('/admin/catalogos'))).data as unknown as Catalogos,
     staleTime: 10 * 60_000,
-    select: (d) => d.ciudades,
   });
+}
+
+/** Ciudades del catálogo (para elegir la de una sucursal). */
+export function useCiudades() {
+  const q = useCatalogos();
+  return { ...q, data: q.data?.ciudades };
 }
 
 /** Sucursales para los selectores (todas, activas primero). */
@@ -65,5 +74,27 @@ export function useZonasReparto() {
   return useQuery({
     queryKey: ['zonas-reparto'],
     queryFn: async () => (await datos(api.GET('/admin/zonas'))).data as unknown as ZonaBreve[],
+  });
+}
+
+export type ServicioBreve = { id: number; codigo: string; nombre: string; ambito: string; activo: boolean };
+
+/** Servicios (para tarifarios y filtros). */
+export function useServicios(habilitado = true) {
+  return useQuery({
+    queryKey: ['servicios', {}],
+    enabled: habilitado,
+    queryFn: async () => (await datos(api.GET('/admin/servicios'))).data as unknown as ServicioBreve[],
+  });
+}
+
+export type TarifarioBreve = { id: number; nombre: string; servicio: { id: number; codigo: string; nombre: string } | null; activo: boolean; vigente: boolean };
+
+/** Tarifarios (para la tarifa especial de un cliente; pide `tarifa.editar`). */
+export function useTarifarios(habilitado = true) {
+  return useQuery({
+    queryKey: ['tarifarios', {}],
+    enabled: habilitado,
+    queryFn: async () => (await datos(api.GET('/admin/tarifarios'))).data as unknown as TarifarioBreve[],
   });
 }

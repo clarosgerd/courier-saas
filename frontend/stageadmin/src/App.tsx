@@ -6,13 +6,17 @@ import { CambiarPassword } from '@/pantallas/acceso/CambiarPassword';
 import { Ingreso } from '@/pantallas/acceso/Ingreso';
 import { Activos } from '@/pantallas/activos/Activos';
 import { Almacenes } from '@/pantallas/almacenes/Almacenes';
+import { Clientes } from '@/pantallas/clientes/Clientes';
 import { EmpresaParametros } from '@/pantallas/empresa/Empresa';
 import { Feriados } from '@/pantallas/feriados/Feriados';
 import { Flota } from '@/pantallas/flota/Flota';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
+import { Recargos } from '@/pantallas/recargos/Recargos';
+import { Servicios } from '@/pantallas/servicios/Servicios';
 import { Sucursales } from '@/pantallas/sucursales/Sucursales';
 import { Tablero } from '@/pantallas/tablero/Tablero';
+import { Tarifarios } from '@/pantallas/tarifarios/Tarifarios';
 import { UsuariosRoles } from '@/pantallas/usuarios/Usuarios';
 import { ZonasReparto } from '@/pantallas/zonas/ZonasReparto';
 import { Cargando, Vacio } from '@/ui/basicos';
@@ -30,6 +34,10 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/personal': Personal,
   '/flota': Flota,
   '/activos': Activos,
+  '/servicios': Servicios,
+  '/tarifarios': Tarifarios,
+  '/recargos': Recargos,
+  '/clientes': Clientes,
 };
 
 export function App() {

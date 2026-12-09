@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Icono } from './basicos';
 
 /** Diálogo modal (o panel lateral con `lateral`), con <dialog> nativo: Esc y foco resueltos. */
-export function Modal({ abierto, titulo, onCerrar, children, pie, lateral, ancho = 'max-w-lg' }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode; lateral?: boolean; ancho?: string }) {
+export function Modal({ abierto, titulo, onCerrar, children, pie, lateral, ancho }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode; lateral?: boolean; ancho?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -21,7 +21,7 @@ export function Modal({ abierto, titulo, onCerrar, children, pie, lateral, ancho
         onCerrar();
       }}
       aria-label={titulo}
-      className={`m-0 max-h-none bg-transparent p-0 backdrop:bg-tinta/40 ${lateral ? 'ml-auto h-full w-full max-w-xl' : `mx-auto mt-[8vh] w-full ${ancho}`}`}
+      className={`m-0 max-h-none bg-transparent p-0 backdrop:bg-tinta/40 ${lateral ? `ml-auto h-full w-full ${ancho ?? 'max-w-xl'}` : `mx-auto mt-[8vh] w-full ${ancho ?? 'max-w-lg'}`}`}
     >
       <div className={`flex flex-col bg-superficie shadow-xl ${lateral ? 'h-full' : 'max-h-[84vh] rounded-marca'}`}>
         <header className="flex items-center justify-between border-b border-borde px-5 py-4">

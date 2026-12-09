@@ -29,6 +29,8 @@ class ServiciosTarifariosApiTest extends StageAdminTestCase
             ->assertJsonPath('data.admite_seguro', true) // default de la tabla
             ->assertJsonPath('data.factor_volumetrico', 6000)
             ->assertJsonPath('data.ultimo_cambio.por', 'Admin')
+            ->assertJsonPath('data.requiere_habilitacion', false) // la app lo edita: tiene que volver
+            ->assertJsonPath('data.habilitacion', 'MANUAL')
             ->json('data');
 
         $this->como($admin)->postJson("{$this->base}/admin/servicios", [
@@ -46,7 +48,18 @@ class ServiciosTarifariosApiTest extends StageAdminTestCase
         $this->como($admin)->getJson("{$this->base}/admin/servicios?activo=0&q=express")->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $creado['id']);
 
+        $this->como($admin)->patchJson("{$this->base}/admin/servicios/{$creado['id']}", ['requiere_habilitacion' => true, 'habilitacion' => 'AUTOMATICA'])
+            ->assertOk()->assertJsonPath('data.requiere_habilitacion', true)->assertJsonPath('data.habilitacion', 'AUTOMATICA');
+
         $this->como($this->token('ope@sa-srv.test'))->getJson("{$this->base}/admin/servicios")->assertForbidden();
+
+        // Quien solo edita tarifas necesita los catálogos (ciudades de la matriz), no la configuración de la empresa.
+        $this->como($admin)->postJson("{$this->base}/admin/roles", ['codigo' => 'tarifista', 'nombre' => 'Tarifas', 'permisos' => ['tarifa.editar']])->assertCreated();
+        $this->usuario('tar@sa-srv.test', 'tarifista');
+        $tarifas = $this->token('tar@sa-srv.test');
+        $this->como($tarifas)->getJson("{$this->base}/admin/catalogos")->assertOk();
+        $this->como($tarifas)->getJson("{$this->base}/admin/servicios")->assertOk();
+        $this->como($tarifas)->getJson("{$this->base}/admin/sucursales")->assertForbidden();
     }
 
     public function test_tarifario_matriz_rutas_copiar_y_simular_y_distancia_por_tramos(): void
