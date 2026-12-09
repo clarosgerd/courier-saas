@@ -66,3 +66,27 @@ function mensajePorEstado(status: number): string {
   if (status >= 500) return 'Algo falló en el servidor. Probá de nuevo en un rato.';
   return 'No se pudo completar la operación.';
 }
+
+/** Subir un archivo (multipart) a la API; devuelve el JSON de la respuesta o lanza `ErrorApi`. */
+export async function subir<T = unknown>(ruta: string, campo: string, archivo: File): Promise<T> {
+  const fd = new FormData();
+  fd.append(campo, archivo);
+  const r = await globalThis.fetch(`${window.location.origin}/api${ruta}`, {
+    method: 'POST',
+    body: fd,
+    headers: { Accept: 'application/json', ...(token.leer() ? { Authorization: `Bearer ${token.leer()}` } : {}) },
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErrorApi(r.status, j.message ?? mensajePorEstado(r.status), j.errors ?? {}, j.codigo);
+  return j as T;
+}
+
+/** Descargar un archivo protegido (PDF, Excel) y abrirlo/bajarlo con su nombre. */
+export async function descargar(ruta: string, nombre: string): Promise<void> {
+  const r = await globalThis.fetch(`${window.location.origin}/api${ruta}`, { headers: token.leer() ? { Authorization: `Bearer ${token.leer()}` } : {} });
+  if (!r.ok) throw new ErrorApi(r.status, mensajePorEstado(r.status));
+  const url = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

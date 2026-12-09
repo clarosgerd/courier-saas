@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { SesionProvider } from './auth/sesion';
 import { MarcaProvider } from './marca/contexto';
+import { AvisosProvider } from './ui/aviso';
 import './estilos.css';
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } } });
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter basename="/admin">
         <MarcaProvider>
           <SesionProvider>
-            <App />
+            <AvisosProvider>
+              <App />
+            </AvisosProvider>
           </SesionProvider>
         </MarcaProvider>
       </BrowserRouter>
