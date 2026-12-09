@@ -69,8 +69,16 @@ function mensajePorEstado(status: number): string {
 
 /** Subir un archivo (multipart) a la API; devuelve el JSON de la respuesta o lanza `ErrorApi`. */
 export async function subir<T = unknown>(ruta: string, campo: string, archivo: File): Promise<T> {
+  return enviarFormulario<T>(ruta, { [campo]: archivo });
+}
+
+/** POST multipart con varios campos (los null/undefined no se mandan; los booleanos van como 1/0). */
+export async function enviarFormulario<T = unknown>(ruta: string, campos: Record<string, string | number | boolean | File | null | undefined>): Promise<T> {
   const fd = new FormData();
-  fd.append(campo, archivo);
+  Object.entries(campos).forEach(([k, v]) => {
+    if (v === null || v === undefined) return;
+    fd.append(k, v instanceof File ? v : typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+  });
   const r = await globalThis.fetch(`${window.location.origin}/api${ruta}`, {
     method: 'POST',
     body: fd,

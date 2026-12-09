@@ -24,10 +24,10 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Personas y flota',
     entradas: [
-      { ruta: '/usuarios', titulo: 'Usuarios y roles', icono: 'manage_accounts', permiso: 'usuario.gestionar', adm: 'ADM-04' },
-      { ruta: '/personal', titulo: 'Personal y mensajeros', icono: 'badge', permiso: 'usuario.gestionar', adm: 'ADM-05' },
-      { ruta: '/flota', titulo: 'Flota y asignación', icono: 'directions_car', permiso: 'flota.gestionar', adm: 'ADM-06' },
-      { ruta: '/activos', titulo: 'Activos', icono: 'devices', permiso: 'activos.gestionar', adm: 'ADM-28' },
+      { ruta: '/usuarios', titulo: 'Usuarios y roles', icono: 'manage_accounts', permiso: 'usuario.gestionar', adm: 'ADM-04', listo: true },
+      { ruta: '/personal', titulo: 'Personal y mensajeros', icono: 'badge', permiso: 'usuario.gestionar', adm: 'ADM-05', listo: true },
+      { ruta: '/flota', titulo: 'Flota y asignación', icono: 'directions_car', permiso: 'flota.gestionar', adm: 'ADM-06', listo: true },
+      { ruta: '/activos', titulo: 'Activos', icono: 'devices', permiso: 'activos.gestionar', adm: 'ADM-28', listo: true },
     ],
   },
   {
