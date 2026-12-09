@@ -74,7 +74,7 @@
                         Sitio público <span class="material-symbols-rounded icon text-[14px]">open_in_new</span>
                     </a>
                     <a href="{{ $panelUrl }}" target="_blank" class="inline-flex items-center gap-0.5 text-primary hover:underline">
-                        Panel <span class="material-symbols-rounded icon text-[14px]">open_in_new</span>
+                        StageADMIN <span class="material-symbols-rounded icon text-[14px]">open_in_new</span>
                     </a>
                 </div>
             </div>

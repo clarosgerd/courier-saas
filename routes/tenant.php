@@ -24,7 +24,6 @@ use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
-use App\Http\Controllers\Empresa\PanelController;
 use App\Http\Controllers\Empresa\StageAdminAppController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
@@ -128,14 +127,10 @@ use App\Http\Controllers\StageWebController;
 use App\Http\Controllers\StoreWebhookController;
 use App\Http\Middleware\EnsureClienteCli;
 use App\Http\Middleware\EnsureDispositivoAprobado;
-use App\Http\Middleware\EnsurePasswordCambiada;
 use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\RejectSuspendedTenant;
-use App\Livewire\Empresa\CambiarPassword as EmpresaCambiarPassword;
-use App\Livewire\Empresa\Login as EmpresaLogin;
 use App\Support\Integraciones\ProbadorIntegraciones;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -161,22 +156,11 @@ Route::middleware([
     // StageWeb (F3) -- mini-sitio público de esta empresa, resuelto por su propio dominio.
     Route::get('/', [StageWebController::class, 'home'])->name('web.home');
 
-    // Panel web de la empresa -- guard `web` (sesión) contra los `users` de ESTA empresa.
-    Route::get('/login', EmpresaLogin::class)->middleware('guest:web')->name('empresa.login');
-    Route::post('/logout', function () {
-        Auth::guard('web')->logout();
-        request()->session()->invalidate();
-        request()->session()->regenerateToken();
-
-        return redirect()->route('empresa.login');
-    })->middleware('auth:web')->name('empresa.logout');
-    Route::middleware('auth:web')->group(function () {
-        Route::get('/password', EmpresaCambiarPassword::class)->name('empresa.password');
-        Route::middleware(EnsurePasswordCambiada::class)->group(function () {
-            // Servicios y tarifarios (ADM-07/08) se gestionan por la API de StageADMIN (/api/admin/...).
-            Route::get('/panel', PanelController::class)->name('empresa.panel');
-        });
-    });
+    // El panel Blade de la empresa se reemplazó por StageADMIN en React (/admin). Las direcciones
+    // viejas redirigen para que los correos ya enviados y los marcadores sigan funcionando.
+    Route::redirect('/login', '/admin')->name('empresa.login');
+    Route::redirect('/password', '/admin')->name('empresa.password');
+    Route::redirect('/panel', '/admin')->name('empresa.panel');
 
     // StageADMIN en React: la app resuelve sus propias rutas (/admin, /admin/clientes, ...).
     Route::get('/admin/{ruta?}', StageAdminAppController::class)->where('ruta', '.*')->name('empresa.stageadmin');

@@ -158,6 +158,9 @@ local.
 El panel de la empresa vive en este repo: React 19 + TypeScript + Tailwind 4, con React Router y
 TanStack Query. Laravel lo sirve en `{empresa}/admin` (ej.
 `http://empresa-demo.courier-saas.test:8000/admin`) desde `public/stageadmin/` (no se versiona).
+Es el único panel web de la empresa: el panel Blade anterior se retiró y sus direcciones (`/login`,
+`/password`, `/panel`) redirigen a `/admin`. Los correos de alta, acceso restablecido y cambio de
+plan, el "Acceso del equipo" del sitio público y el enlace de StageBACK apuntan a `/admin`.
 
 ```bash
 npm ci --prefix frontend/stageadmin
@@ -171,6 +174,10 @@ npm run stageadmin:build   # compila a public/stageadmin
   contrato cambia, `stageadmin:tipos` y `tsc` marcan lo que hay que tocar. El CI verifica que
   `schema.d.ts` esté al día.
 - Login con token (`/api/login`); el menú se arma con `permisos` de `/api/me` (`src/menu.ts`).
+- Pantalla nueva: carpeta en `src/pantallas/<módulo>/`, entrada en `src/menu.ts` (ruta, permiso,
+  ficha ADM) y componente en `src/rutas.ts`. Una prueba verifica que cada entrada del menú tenga su
+  pantalla. Las pruebas de pantallas usan `montarLogueado` (`src/test/utiles.tsx`), que simula la
+  API con respuestas fijas y guarda las llamadas para revisar lo que se mandó.
 - Colores, tipografía y bordes salen de la marca publicada de la empresa (ADM-25) como variables
   CSS (`src/marca/`); los tokens fijos del sistema de diseño están en `src/estilos.css`.
 

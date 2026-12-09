@@ -49,32 +49,18 @@ export function Shell() {
             return (
               <div key={s.titulo}>
                 {!contraido && <p className="mb-1 px-2 text-[11px] font-semibold tracking-wider text-tenue uppercase">{s.titulo}</p>}
-                {visibles.map((e) =>
-                  e.listo ? (
-                    <NavLink
-                      key={e.ruta}
-                      to={e.ruta}
-                      end={e.ruta === '/'}
-                      title={e.titulo}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-marca px-2 py-2 text-sm ${isActive ? 'bg-marca/10 font-semibold text-marca-texto' : 'text-tinta hover:bg-fondo'}`
-                      }
-                    >
-                      <Icono nombre={e.icono} className="text-[21px]" />
-                      {!contraido && <span className="truncate">{e.titulo}</span>}
-                    </NavLink>
-                  ) : (
-                    <span key={e.ruta} title={`${e.titulo} · próximamente`} className="flex cursor-default items-center gap-3 rounded-marca px-2 py-2 text-sm text-tenue/60">
-                      <Icono nombre={e.icono} className="text-[21px]" />
-                      {!contraido && (
-                        <>
-                          <span className="truncate">{e.titulo}</span>
-                          <small className="ml-auto text-[10px] uppercase">pronto</small>
-                        </>
-                      )}
-                    </span>
-                  ),
-                )}
+                {visibles.map((e) => (
+                  <NavLink
+                    key={e.ruta}
+                    to={e.ruta}
+                    end={e.ruta === '/'}
+                    title={e.titulo}
+                    className={({ isActive }) => `flex items-center gap-3 rounded-marca px-2 py-2 text-sm ${isActive ? 'bg-marca/10 font-semibold text-marca-texto' : 'text-tinta hover:bg-fondo'}`}
+                  >
+                    <Icono nombre={e.icono} className="text-[21px]" />
+                    {!contraido && <span className="truncate">{e.titulo}</span>}
+                  </NavLink>
+                ))}
               </div>
             );
           })}
@@ -88,7 +74,12 @@ export function Shell() {
       <div className={`transition-all ${contraido ? 'pl-[76px]' : 'pl-[246px]'}`}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-borde bg-superficie/95 px-6 backdrop-blur">
           <span className="text-sm text-tenue">
-            StageADMIN {actual && <>/ <b className="text-tinta">{actual.titulo}</b></>}
+            StageADMIN{' '}
+            {actual && (
+              <>
+                / <b className="text-tinta">{actual.titulo}</b>
+              </>
+            )}
           </span>
           <div className="flex items-center gap-3">
             <span className="grid size-9 place-items-center rounded-full bg-marca text-sm font-semibold text-sobre-marca">{iniciales}</span>

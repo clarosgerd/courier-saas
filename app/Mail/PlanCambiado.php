@@ -19,7 +19,7 @@ class PlanCambiado extends Mailable
     public function __construct(Tenant $tenant, public ?Plan $anterior, public ?Plan $nuevo)
     {
         $this->empresa = $tenant->name ?? $tenant->id;
-        $this->loginUrl = UrlEmpresa::para($tenant->dominioPrincipal(), '/login');
+        $this->loginUrl = UrlEmpresa::para($tenant->dominioPrincipal(), '/admin');
     }
 
     public function envelope(): Envelope

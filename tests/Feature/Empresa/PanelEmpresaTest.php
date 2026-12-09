@@ -3,17 +3,17 @@
 namespace Tests\Feature\Empresa;
 
 use App\Actions\CrearEmpresaAction;
-use App\Livewire\Empresa\CambiarPassword;
-use App\Livewire\Empresa\Login;
 use App\Models\Tenant;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Livewire;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
-/** Login web + cambio obligatorio de la contraseña temporal + panel, en el dominio de la empresa. */
+/**
+ * El panel de la empresa es StageADMIN en React (/admin): el viejo panel Blade (/login, /password,
+ * /panel) ya no existe y sus direcciones llevan a la app. El primer ingreso con la contraseña
+ * temporal se resuelve por la API (la app muestra el cambio obligatorio).
+ */
 class PanelEmpresaTest extends TestCase
 {
     use CreatesTenants;
@@ -38,16 +38,8 @@ class PanelEmpresaTest extends TestCase
 
     protected function tearDown(): void
     {
-        Auth::guard('web')->logout();
         $this->cleanupTenants();
         parent::tearDown();
-    }
-
-    private function admin(): User
-    {
-        tenancy()->initialize($this->tenant);
-
-        return User::where('email', 'ana@panel.test')->firstOrFail();
     }
 
     public function test_no_hay_listado_web_publico_de_guias(): void
@@ -56,70 +48,36 @@ class PanelEmpresaTest extends TestCase
         $this->get(self::HOST.'/shipments')->assertNotFound();
     }
 
-    public function test_sin_sesion_el_panel_manda_al_login_de_la_empresa_no_al_de_stageback(): void
+    public function test_las_direcciones_del_panel_viejo_llevan_a_stageadmin(): void
     {
-        $this->get(self::HOST.'/panel')->assertRedirect(self::HOST.'/login');
-        tenancy()->end();
-        $this->get(self::HOST.'/login')->assertOk()->assertSee('Panel de la empresa')->assertSee('Courier Panel');
+        foreach (['/login', '/password', '/panel'] as $ruta) {
+            $this->get(self::HOST.$ruta)->assertRedirect(self::HOST.'/admin');
+        }
+        // Ya no hay login con sesión en el dominio de la empresa.
+        $this->post(self::HOST.'/logout')->assertNotFound();
     }
 
-    public function test_el_admin_entra_con_la_temporal_y_lo_obliga_a_cambiarla_antes_del_panel(): void
+    public function test_el_sitio_publico_enlaza_el_acceso_del_equipo_a_stageadmin(): void
     {
-        $admin = $this->admin();
-        $this->assertTrue($admin->debe_cambiar_password);
+        $this->get(self::HOST.'/')->assertOk()->assertSee(self::HOST.'/admin', false);
+    }
 
-        Livewire::test(Login::class)
-            ->set('email', 'ANA@panel.test')
-            ->set('password', $this->passwordTemporal)
-            ->call('login')
-            ->assertRedirect(route('empresa.password'));
+    public function test_el_admin_entra_con_la_temporal_y_la_api_lo_obliga_a_cambiarla(): void
+    {
+        $login = $this->postJson(self::HOST.'/api/login', ['email' => 'ANA@panel.test', 'password' => $this->passwordTemporal])
+            ->assertOk()->assertJsonPath('user.debe_cambiar_password', true);
+        $token = $login->json('token');
 
-        // Con la temporal, el panel no deja pasar.
-        $this->actingAs($admin, 'web');
-        tenancy()->end();
-        $this->get(self::HOST.'/panel')->assertRedirect(self::HOST.'/password');
+        // Con la temporal no opera: solo /me y /password.
+        $this->withToken($token)->getJson(self::HOST.'/api/admin/tablero')->assertForbidden();
+        $this->withToken($token)->getJson(self::HOST.'/api/me')->assertOk();
+
+        $this->withToken($token)->postJson(self::HOST.'/api/password', ['actual' => $this->passwordTemporal, 'nueva' => 'NuevaClave2026', 'nueva_confirmation' => 'NuevaClave2026'])
+            ->assertOk()->assertJsonPath('debe_cambiar_password', false);
 
         tenancy()->initialize($this->tenant);
-        Livewire::test(CambiarPassword::class)
-            ->set('actual', $this->passwordTemporal)
-            ->set('nueva', 'corta1')
-            ->set('nueva_confirmation', 'corta1')
-            ->call('guardar')
-            ->assertHasErrors('nueva')
-            ->set('nueva', 'NuevaClave2026')
-            ->set('nueva_confirmation', 'NuevaClave2026')
-            ->call('guardar')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('empresa.panel'));
-
-        $admin->refresh();
+        $admin = User::where('email', 'ana@panel.test')->firstOrFail();
         $this->assertFalse($admin->debe_cambiar_password);
         $this->assertTrue(Hash::check('NuevaClave2026', $admin->password));
-
-        tenancy()->end();
-        $this->get(self::HOST.'/panel')
-            ->assertOk()
-            ->assertSee('Courier Panel')
-            ->assertSee('Período de prueba')
-            ->assertSee('Servicios activos');
-    }
-
-    public function test_credenciales_malas_o_usuario_no_admin_no_entran(): void
-    {
-        $this->admin();
-        User::create(['name' => 'Mensajero', 'email' => 'moto@panel.test', 'password' => 'ClaveMoto2026', 'role' => 'mensajero']);
-
-        Livewire::test(Login::class)
-            ->set('email', 'ana@panel.test')->set('password', 'incorrecta')
-            ->call('login')
-            ->assertSet('error', 'Credenciales incorrectas.')
-            ->assertNoRedirect();
-
-        Livewire::test(Login::class)
-            ->set('email', 'moto@panel.test')->set('password', 'ClaveMoto2026')
-            ->call('login')
-            ->assertSet('error', 'Credenciales incorrectas.');
-
-        $this->assertFalse(Auth::guard('web')->check());
     }
 }

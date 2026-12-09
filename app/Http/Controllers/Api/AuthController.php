@@ -26,7 +26,8 @@ class AuthController extends Controller
             'dispositivo' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        // Sin distinguir mayúsculas ni espacios: "Ana@Empresa.bo " es el mismo usuario.
+        $user = User::whereRaw('lower(email) = ?', [mb_strtolower(trim($credentials['email']))])->first();
 
         // Los usuarios del portal StageCLI entran con código por WhatsApp (/cli/acceso), no acá.
         if (! $user || $user->role === 'cliente' || ! Hash::check($credentials['password'], $user->password)) {

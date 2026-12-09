@@ -19,10 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class, 'idempotent' => EnsureIdempotency::class]);
-        // Dos logins web con sesion: el panel de cada empresa (dominio del tenant) y StageBACK
-        // (admin.*). `auth` corre despues de InitializeTenancyByDomain, asi que se sabe en cual estamos.
-        $middleware->redirectGuestsTo(fn () => tenancy()->initialized ? route('empresa.login') : route('stageback.login'));
-        $middleware->redirectUsersTo(fn () => tenancy()->initialized ? route('empresa.panel') : route('stageback.empresas.index'));
+        // Login web con sesion solo queda StageBACK (admin.*). En el dominio de una empresa el ingreso
+        // es la app StageADMIN en React (/admin, token Bearer); `auth` corre despues de
+        // InitializeTenancyByDomain, asi que se sabe en cual estamos.
+        $middleware->redirectGuestsTo(fn () => tenancy()->initialized ? route('empresa.stageadmin') : route('stageback.login'));
+        $middleware->redirectUsersTo(fn () => tenancy()->initialized ? route('empresa.stageadmin') : route('stageback.empresas.index'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
