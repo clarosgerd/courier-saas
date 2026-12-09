@@ -71,8 +71,8 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Etiquetas',
     entradas: [
-      { ruta: '/talonarios', titulo: 'Talonarios y agencias', icono: 'menu_book', permiso: 'talonarios.gestionar', adm: 'ADM-26' },
-      { ruta: '/stickers', titulo: 'Stickers prenumerados', icono: 'label', permiso: 'stickers.gestionar', adm: 'ADM-27' },
+      { ruta: '/talonarios', titulo: 'Talonarios y agencias', icono: 'menu_book', permiso: 'talonarios.gestionar', adm: 'ADM-26', listo: true },
+      { ruta: '/stickers', titulo: 'Stickers prenumerados', icono: 'label', permiso: 'stickers.gestionar', adm: 'ADM-27', listo: true },
     ],
   },
 ];
