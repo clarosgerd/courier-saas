@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useSucursales, type TipoCliente } from '@/api/catalogos';
@@ -9,7 +10,7 @@ import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@/ui/Tabla';
 import { Pestanas } from '@/ui/Tabs';
 import { HorariosEspeciales, ServiciosPedidos } from './Bandejas';
-import { FichaCliente } from './FichaCliente';
+import { FichaCliente, type AltaInicial } from './FichaCliente';
 
 export type ClienteResumen = {
   id: number;
@@ -48,7 +49,9 @@ type Seccion = 'clientes' | 'altas' | 'servicios' | 'horarios';
 /** ADM-10 Clientes: cartera, solicitudes de alta, servicios pedidos y horarios especiales de recojo. */
 export function Clientes() {
   const [seccion, setSeccion] = useState<Seccion>('clientes');
-  const [abierto, setAbierto] = useState<number | 'nuevo' | null>(null);
+  // Alta precargada (p. ej. desde una solicitud corporativa de Mensajes de contacto).
+  const alta = (useLocation().state as { alta?: AltaInicial } | null)?.alta;
+  const [abierto, setAbierto] = useState<number | 'nuevo' | null>(alta ? 'nuevo' : null);
   const pendientes = useQuery({
     queryKey: ['clientes', { estado: 'PENDIENTE', page: 1 }],
     queryFn: () => cargar({ estado: 'PENDIENTE' }, 1),
@@ -83,7 +86,7 @@ export function Clientes() {
         {seccion === 'servicios' && <ServiciosPedidos />}
         {seccion === 'horarios' && <HorariosEspeciales />}
       </div>
-      {abierto && <FichaCliente id={abierto === 'nuevo' ? null : abierto} tipos={tipos} onCerrar={() => setAbierto(null)} onCreado={setAbierto} />}
+      {abierto && <FichaCliente id={abierto === 'nuevo' ? null : abierto} inicial={alta} tipos={tipos} onCerrar={() => setAbierto(null)} onCreado={setAbierto} />}
     </>
   );
 }

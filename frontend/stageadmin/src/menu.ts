@@ -58,14 +58,14 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
       { ruta: '/bandeja-excepciones', titulo: 'Bandeja de excepciones', icono: 'report', permiso: 'excepcion.gestionar', adm: 'LOG-02', listo: true },
       { ruta: '/reclamos', titulo: 'Reclamos', icono: 'support', permiso: 'reclamo.gestionar', adm: 'ADM-10', listo: true },
       { ruta: '/reportes', titulo: 'Reportes', icono: 'analytics', permiso: 'tablero.ver', adm: 'ADM-17', listo: true },
-      { ruta: '/mensajes', titulo: 'Mensajes de contacto', icono: 'mail', permiso: 'mensajes.gestionar', adm: 'ADM-23' },
+      { ruta: '/mensajes', titulo: 'Mensajes de contacto', icono: 'mail', permiso: 'mensajes.gestionar', adm: 'ADM-23', listo: true },
     ],
   },
   {
     titulo: 'Sitio y marca',
     entradas: [
-      { ruta: '/marca', titulo: 'Identidad de marca', icono: 'palette', permiso: 'marca.gestionar', adm: 'ADM-25' },
-      { ruta: '/sitio', titulo: 'Sitio web', icono: 'language', permiso: 'sitio.gestionar', adm: 'ADM-22' },
+      { ruta: '/marca', titulo: 'Identidad de marca', icono: 'palette', permiso: 'marca.gestionar', adm: 'ADM-25', listo: true },
+      { ruta: '/sitio', titulo: 'Sitio web', icono: 'language', permiso: 'sitio.gestionar', adm: 'ADM-22', listo: true },
     ],
   },
   {
