@@ -53,9 +53,11 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
   {
     titulo: 'Comunicación y control',
     entradas: [
-      { ruta: '/plantillas', titulo: 'WhatsApp y avisos', icono: 'forum', permiso: 'empresa.configurar', adm: 'ADM-15' },
-      { ruta: '/excepciones', titulo: 'Excepciones y SLA', icono: 'rule', permiso: 'excepcion.configurar', adm: 'ADM-16' },
-      { ruta: '/reportes', titulo: 'Reportes', icono: 'analytics', permiso: 'tablero.ver', adm: 'ADM-17' },
+      { ruta: '/plantillas', titulo: 'WhatsApp y avisos', icono: 'forum', permiso: 'empresa.configurar', adm: 'ADM-15', listo: true },
+      { ruta: '/excepciones', titulo: 'Excepciones y SLA', icono: 'rule', permiso: 'excepcion.configurar', adm: 'ADM-16', listo: true },
+      { ruta: '/bandeja-excepciones', titulo: 'Bandeja de excepciones', icono: 'report', permiso: 'excepcion.gestionar', adm: 'LOG-02', listo: true },
+      { ruta: '/reclamos', titulo: 'Reclamos', icono: 'support', permiso: 'reclamo.gestionar', adm: 'ADM-10', listo: true },
+      { ruta: '/reportes', titulo: 'Reportes', icono: 'analytics', permiso: 'tablero.ver', adm: 'ADM-17', listo: true },
       { ruta: '/mensajes', titulo: 'Mensajes de contacto', icono: 'mail', permiso: 'mensajes.gestionar', adm: 'ADM-23' },
     ],
   },

@@ -16,6 +16,11 @@ import { Feriados } from '@/pantallas/feriados/Feriados';
 import { Flota } from '@/pantallas/flota/Flota';
 import { Liquidaciones } from '@/pantallas/liquidaciones/Liquidaciones';
 import { Mostrador } from '@/pantallas/mostrador/Mostrador';
+import { Bandeja } from '@/pantallas/excepciones/Bandeja';
+import { Reglas } from '@/pantallas/excepciones/Reglas';
+import { Plantillas } from '@/pantallas/plantillas/Plantillas';
+import { Reclamos } from '@/pantallas/reclamos/Reclamos';
+import { Reportes } from '@/pantallas/reportes/Reportes';
 import { Numeracion } from '@/pantallas/numeracion/Numeracion';
 import { Personal } from '@/pantallas/personal/Personal';
 import { Recargos } from '@/pantallas/recargos/Recargos';
@@ -50,6 +55,11 @@ const PANTALLAS: Record<string, ComponentType> = {
   '/facturas': Facturas,
   '/liquidaciones': Liquidaciones,
   '/mostrador': Mostrador,
+  '/plantillas': Plantillas,
+  '/excepciones': Reglas,
+  '/bandeja-excepciones': Bandeja,
+  '/reclamos': Reclamos,
+  '/reportes': Reportes,
 };
 
 export function App() {
