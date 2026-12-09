@@ -4,6 +4,7 @@ namespace Tests\Feature\StageAdmin;
 
 use App\Actions\CreateGuiaAction;
 use App\Models\Servicio;
+use App\Models\Tarifario;
 use Illuminate\Support\Facades\DB;
 
 /** StageADMIN · ADM-01 Tablero gerencial: KPIs y gráficos con datos controlados. */
@@ -81,6 +82,15 @@ class TableroApiTest extends StageAdminTestCase
             ->assertJsonPath('data.kpis.envios.valor', 0)->assertJsonPath('data.kpis.entrega_a_tiempo_pct.valor', null);
         // Sin fechas: últimos 30 días.
         $this->como($admin)->getJson("{$this->base}/admin/tablero")->assertOk()->assertJsonPath('data.periodo.dias', 30);
+
+        // Estado de la empresa y si el cotizador puede dar precios (servicio visible + tarifario vigente).
+        $this->tenant->run(fn () => Tarifario::query()->update(['activo' => false]));
+        tenancy()->end();
+        $this->como($admin)->getJson($url)->assertOk()
+            ->assertJsonPath('data.empresa.estado', 'trial')
+            ->assertJsonPath('data.empresa.cotizador.servicios_visibles', 1)
+            ->assertJsonPath('data.empresa.cotizador.tarifarios_vigentes', 0)
+            ->assertJsonPath('data.empresa.cotizador.listo', false);
 
         $this->como($this->token('caja@sa-tab.test'))->getJson($url)->assertForbidden();
     }

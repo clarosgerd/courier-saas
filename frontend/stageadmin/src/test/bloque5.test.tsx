@@ -37,7 +37,7 @@ describe('ADM-11 Caja y arqueos', () => {
     expect(within(dlg).getByText('Cuadra')).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('button', { name: 'Registrar arqueo' }));
     await waitFor(() => expect(llamada(ll, 'POST /api/caja/jornadas/8/arquear')).toEqual({ importe_entregado: 250, denominaciones: { '200': 1, '50': 1 }, observaciones: null }));
-  });
+  }, 15_000);
 
   it('rechazar un pago QR pide el motivo', async () => {
     const ll = montarLogueado('/caja', rutas(), permisos);

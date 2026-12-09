@@ -100,7 +100,7 @@ function Datos({ e }: { e: Empresa }) {
       </Panel>
       <div className="space-y-5">
         <Logo e={e} />
-        <Panel titulo="Plan">
+        <Panel titulo="Plan" accion={e.estado === 'trial' ? <Insignia tono="amarillo">Período de prueba</Insignia> : undefined}>
           <p className="text-sm">
             {e.plan ? (
               <>
