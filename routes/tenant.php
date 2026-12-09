@@ -25,6 +25,7 @@ use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
 use App\Http\Controllers\Empresa\PanelController;
+use App\Http\Controllers\Empresa\StageAdminAppController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
@@ -176,6 +177,9 @@ Route::middleware([
             Route::get('/panel', PanelController::class)->name('empresa.panel');
         });
     });
+
+    // StageADMIN en React: la app resuelve sus propias rutas (/admin, /admin/clientes, ...).
+    Route::get('/admin/{ruta?}', StageAdminAppController::class)->where('ruta', '.*')->name('empresa.stageadmin');
 
 });
 

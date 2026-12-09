@@ -153,6 +153,27 @@ local.
 - **CORS**: la API acepta cualquier origen en `/api/*`, así que tu servidor de desarrollo
   (`localhost:5173`, etc.) puede llamarla directo.
 
+### StageADMIN en React (`frontend/stageadmin`)
+
+El panel de la empresa vive en este repo: React 19 + TypeScript + Tailwind 4, con React Router y
+TanStack Query. Laravel lo sirve en `{empresa}/admin` (ej.
+`http://empresa-demo.courier-saas.test:8000/admin`) desde `public/stageadmin/` (no se versiona).
+
+```bash
+npm ci --prefix frontend/stageadmin
+npm run stageadmin:dev     # http://localhost:5173/admin, con /api → empresa-demo (STAGEADMIN_API para otra)
+npm run stageadmin:tipos   # regenera src/api/schema.d.ts desde storage/openapi/stageadmin-api.json
+npm run stageadmin:test    # Vitest + Testing Library
+npm run stageadmin:build   # compila a public/stageadmin
+```
+
+- Las llamadas van por `api` (`src/api/cliente.ts`, openapi-fetch tipado con el contrato): si el
+  contrato cambia, `stageadmin:tipos` y `tsc` marcan lo que hay que tocar. El CI verifica que
+  `schema.d.ts` esté al día.
+- Login con token (`/api/login`); el menú se arma con `permisos` de `/api/me` (`src/menu.ts`).
+- Colores, tipografía y bordes salen de la marca publicada de la empresa (ADM-25) como variables
+  CSS (`src/marca/`); los tokens fijos del sistema de diseño están en `src/estilos.css`.
+
 ## 5. Ramas y cambios
 
 ### Flujo de ramas

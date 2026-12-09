@@ -107,6 +107,7 @@ cd stagecargo
 
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build      # HUSKY=0: los hooks de git son solo para desarrollo
+npm ci --prefix frontend/stageadmin && npm run stageadmin:build   # StageADMIN en React → public/stageadmin
 
 cp .env.example .env
 php artisan key:generate
@@ -364,6 +365,7 @@ php artisan down --retry=30
 git pull --ff-only
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build
+npm ci --prefix frontend/stageadmin && npm run stageadmin:build
 php artisan migrate --force
 php artisan tenants:migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
