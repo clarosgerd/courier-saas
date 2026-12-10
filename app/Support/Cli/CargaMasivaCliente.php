@@ -198,7 +198,7 @@ class CargaMasivaCliente
         if ($v('servicio') !== '' && ! $servicio) {
             $error('servicio', "El servicio \"{$v('servicio')}\" no está disponible para tu cuenta.");
         } elseif (! $servicio) {
-            $error('servicio', 'Indicá el servicio (en la fila o para toda la carga).');
+            $error('servicio', 'Indica el servicio (en la fila o para toda la carga).');
         }
         $embalaje = $v('embalaje') !== '' ? ($ctx['embalajes'][mb_strtoupper($v('embalaje'))] ?? null) : null;
         if ($v('embalaje') !== '' && ! $embalaje) {
@@ -278,7 +278,7 @@ class CargaMasivaCliente
                 }
             }
         } elseif (! $ctx['ciudad_origen']) {
-            $error('origen', 'La carga no tiene origen: elegí la dirección de recojo o la sucursal.');
+            $error('origen', 'La carga no tiene origen: elige la dirección de recojo o la sucursal.');
         }
 
         $fila->fill([

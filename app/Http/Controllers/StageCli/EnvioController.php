@@ -50,7 +50,7 @@ class EnvioController extends CliController
         $d = $request->validate(['direccion_id' => ['required', 'integer'], 'fecha' => ['sometimes', 'date_format:Y-m-d']]);
         $cliente = $this->cliente($request);
         $direccion = $libreta->consulta($cliente)->where('sirve_recojo', true)->find($d['direccion_id'])
-            ?? throw ValidationException::withMessages(['direccion_id' => 'Elegí una de tus direcciones de recojo.']);
+            ?? throw ValidationException::withMessages(['direccion_id' => 'Elige una de tus direcciones de recojo.']);
         $primera = $this->preguias->primeraFecha();
         $fecha = max($d['fecha'] ?? $primera['fecha'], $primera['fecha']);
 
@@ -276,7 +276,7 @@ class EnvioController extends CliController
         $v->after(function ($v) use ($request) {
             $e = (array) $request->input('entrega', []);
             if (count(array_filter([! empty($e['direccion_id']), ! empty($e['direccion']), ! empty($e['sucursal_id'])])) !== 1) {
-                $v->errors()->add('entrega', 'Indicá dónde se entrega: una dirección (de la libreta o nueva) o una sucursal.');
+                $v->errors()->add('entrega', 'Indica dónde se entrega: una dirección (de la libreta o nueva) o una sucursal.');
             }
             $vent = $e['ventana'] ?? null;
             if (is_array($vent) && isset($vent['desde'], $vent['hasta']) && strtotime("2000-01-01 {$vent['hasta']}") < strtotime("2000-01-01 {$vent['desde']}") + 3600) {

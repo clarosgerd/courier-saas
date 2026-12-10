@@ -113,14 +113,14 @@ class PreGuiaCliente
         if ($d['entrega_courier'] === 'RECOJO') {
             /** @var Direccion|null $dirRecojo */
             $dirRecojo = $this->libreta->consulta($cliente)->where('sirve_recojo', true)->find($d['recojo']['direccion_id'])
-                ?? throw ValidationException::withMessages(['recojo.direccion_id' => 'Elegí una de tus direcciones de recojo.']);
+                ?? throw ValidationException::withMessages(['recojo.direccion_id' => 'Elige una de tus direcciones de recojo.']);
             $recojo = $this->ventanaRecojo($cliente, $dirRecojo, $d['recojo']);
             $ciudadOrigen = (int) $dirRecojo->ciudad_id;
             $sucursalOrigen = Branch::where('ciudad_id', $ciudadOrigen)->where('activa', true)->orderByRaw("tipo = 'OFICINA' desc")->orderBy('id')->first();
             $direccionOrigenTexto = $this->texto($dirRecojo);
         } else {
             $sucursalOrigen = Branch::where('activa', true)->find($d['sucursal_origen_id'])
-                ?? throw ValidationException::withMessages(['sucursal_origen_id' => 'Elegí la sucursal donde lo vas a dejar.']);
+                ?? throw ValidationException::withMessages(['sucursal_origen_id' => 'Elige la sucursal donde lo vas a dejar.']);
             $ciudadOrigen = (int) $sucursalOrigen->ciudad_id;
             $direccionOrigenTexto = "Lo deja en sucursal {$sucursalOrigen->name}";
             $dirRecojo = null;
@@ -294,12 +294,12 @@ class PreGuiaCliente
         }
         if (! empty($r['programado'])) {
             $prog = $this->opcionesRecojo($cliente, $direccion, $fecha)['recojo_programado']
-                ?? throw ValidationException::withMessages(['recojo.programado' => 'No tenés recojo programado ese día en esa dirección.']);
+                ?? throw ValidationException::withMessages(['recojo.programado' => 'No tienes recojo programado ese día en esa dirección.']);
 
             return ['desde' => "{$fecha} {$prog['desde']}:00", 'hasta' => "{$fecha} {$prog['hasta']}:00", 'programado' => true];
         }
         if (empty($r['desde']) || empty($r['hasta'])) {
-            throw ValidationException::withMessages(['recojo.desde' => 'Elegí el horario del recojo.']);
+            throw ValidationException::withMessages(['recojo.desde' => 'Elige el horario del recojo.']);
         }
         $ofrecido = collect($this->opcionesRecojo($cliente, $direccion, $fecha)['horarios'])
             ->contains(fn ($h) => $h['desde'] <= $r['desde'] && $h['hasta'] >= $r['hasta']);
