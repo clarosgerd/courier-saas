@@ -12,6 +12,7 @@ import { bs, diaCorto } from '@comun/ui/formato';
 import { Paginador } from '@comun/ui/Paginador';
 import { Tabla } from '@comun/ui/Tabla';
 import { Detalle } from './Detalle';
+import { Devolucion } from './Devolucion';
 
 export type EnvioFila = paths['/cli/envios']['get']['responses']['200']['content']['application/json']['data'][number];
 
@@ -23,12 +24,13 @@ const FILTROS = [
   { valor: 'por_cobrar', texto: 'Por cobrar' },
 ] as const;
 
-/** `/envios` (lista) y `/envios/:guia` (detalle). */
+/** `/envios` (lista), `/envios/:guia` (detalle) y `/envios/:guia/devolucion`. */
 export function Envios() {
   return (
     <Routes>
       <Route index element={<Lista />} />
       <Route path=":guia" element={<Detalle />} />
+      <Route path=":guia/devolucion" element={<Devolucion />} />
     </Routes>
   );
 }

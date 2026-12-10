@@ -76,11 +76,15 @@ export function crearConexion<Paths extends object>({ claveToken, eventoSesionVe
   const api = createClient<Paths>({ baseUrl: `${window.location.origin}/api`, fetch: (r) => globalThis.fetch(r) });
   api.use(autenticacion);
 
-  /** POST multipart con varios campos (los null/undefined no se mandan; los booleanos van como 1/0). */
-  async function enviarFormulario<T = unknown>(ruta: string, campos: Record<string, string | number | boolean | File | null | undefined>): Promise<T> {
+  /**
+   * POST multipart con varios campos (los null/undefined no se mandan; los booleanos van como 1/0). Una
+   * lista de archivos va como `campo[]`; un campo anidado se pasa con la clave ya armada (`datos[banco]`).
+   */
+  async function enviarFormulario<T = unknown>(ruta: string, campos: Record<string, string | number | boolean | File | File[] | null | undefined>): Promise<T> {
     const fd = new FormData();
     Object.entries(campos).forEach(([k, v]) => {
       if (v === null || v === undefined) return;
+      if (Array.isArray(v)) return v.forEach((f) => fd.append(`${k}[]`, f));
       fd.append(k, v instanceof File ? v : typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
     });
     const r = await globalThis.fetch(`${window.location.origin}/api${ruta}`, { method: 'POST', body: fd, headers: cabeceras() });

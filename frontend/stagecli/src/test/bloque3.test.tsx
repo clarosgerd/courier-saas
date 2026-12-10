@@ -54,7 +54,11 @@ const detalle = (extra: Record<string, unknown> = {}, acciones: Record<string, b
     pagos: [],
     facturas: [],
     recojo: { id: '4', desde: '2026-12-10 09:00', hasta: '2026-12-10 12:00', estado: 'PUBLICADA' },
-    acciones: { anular: true, reimprimir: true, constancia: false, reclamar: false, devolver: false, pagar_qr: false, ...acciones },
+    es_retorno: false,
+    guia_original: null,
+    devolucion: null,
+    reclamos: [],
+    acciones: { anular: true, reimprimir: true, constancia: false, reclamar: false, devolver: false, enviar_enlace: false, pagar_qr: false, ...acciones },
     ...extra,
   },
 });

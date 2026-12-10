@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageCli;
 use App\Models\Guia;
 use App\Models\Reclamo;
 use App\Models\ReclamoDocumento;
+use App\Support\Cli\EnviosCliente;
 use App\Support\Reclamos\Reclamos;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -33,7 +34,7 @@ class ReclamosController extends CliController
         $lista = Reclamo::where('cliente_id', $this->cliente($request)->id)->when($f['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
             ->orderByDesc('numero')->limit(200)->get();
 
-        return response()->json(['data' => $lista->map(fn (Reclamo $r) => $this->reclamos->json($r))->values()]);
+        return response()->json(['data' => $lista->map(fn (Reclamo $r) => $this->json($r))->values()]);
     }
 
     #[BodyParameter('guia_id', type: 'string', description: 'La guía (de `GET /cli/envios`).', required: true)]
@@ -66,12 +67,12 @@ class ReclamosController extends CliController
 
         $reclamo = $this->reclamos->presentar($cliente, $this->clienteUsuario($request), $guia, $d, $request->file('fotos', []), $request->file('documentos', []));
 
-        return response()->json(['data' => $this->reclamos->json($reclamo, true)], 201);
+        return response()->json(['data' => $this->json($reclamo, true)], 201);
     }
 
     public function show(Request $request, int $reclamo): JsonResponse
     {
-        return response()->json(['data' => $this->reclamos->json($this->delCliente($request, $reclamo), true)]);
+        return response()->json(['data' => $this->json($this->delCliente($request, $reclamo), true)]);
     }
 
     /** Escribirle al courier (y adjuntar). */
@@ -87,7 +88,7 @@ class ReclamosController extends CliController
         ]);
         $this->reclamos->mensaje($r, 'CLIENTE', $request->user(), $d['texto'] ?? null, $request->file('adjuntos', []));
 
-        return response()->json(['data' => $this->reclamos->json($r->fresh(), true)], 201);
+        return response()->json(['data' => $this->json($r->fresh(), true)], 201);
     }
 
     /** Descargar un adjunto del reclamo. */
@@ -98,6 +99,19 @@ class ReclamosController extends CliController
         abort_unless(Storage::disk('local')->exists($doc->url), 404);
 
         return Storage::disk('local')->response($doc->url, $doc->nombre);
+    }
+
+    /** El reclamo como lo ve el cliente: las fechas en hora de Bolivia. */
+    private function json(Reclamo $r, bool $detalle = false): array
+    {
+        $j = $this->reclamos->json($r, $detalle);
+        $j['creado_en'] = EnviosCliente::local($j['creado_en']);
+        if ($detalle) {
+            $j['pagado_en'] = EnviosCliente::local($j['pagado_en']);
+            $j['timeline'] = collect($j['timeline'])->map(fn ($t) => ['fecha' => EnviosCliente::local($t['fecha'])] + $t)->values();
+        }
+
+        return $j;
     }
 
     private function delCliente(Request $request, int $id): Reclamo
