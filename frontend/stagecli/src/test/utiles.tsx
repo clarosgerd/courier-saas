@@ -40,14 +40,14 @@ export const inicioVacio = {
 
 /** API falsa: `rutas['METODO /api/...']`; las llamadas quedan en `llamadas` con su cuerpo JSON. */
 export function apiFalsa(rutas: Record<string, Ruta>) {
-  const llamadas: { clave: string; cuerpo: unknown; url: URL }[] = [];
+  const llamadas: { clave: string; cuerpo: unknown; url: URL; headers: Headers }[] = [];
   rutas['GET /api/web/inicio'] ??= () => json({ data: { marca: null } });
   vi.stubGlobal('fetch', async (entrada: RequestInfo, init?: RequestInit) => {
     const req = entrada instanceof Request ? entrada : new Request(new URL(String(entrada), 'http://demo.test'), init);
     const url = new URL(req.url);
     const clave = `${req.method} ${url.pathname}`;
     const texto = req.method === 'GET' ? '' : await req.clone().text();
-    llamadas.push({ clave, url, cuerpo: texto ? JSON.parse(texto) : undefined });
+    llamadas.push({ clave, url, headers: req.headers, cuerpo: texto ? JSON.parse(texto) : undefined });
     return rutas[clave]?.(req) ?? json({ message: `sin ruta ${clave}` }, 404);
   });
   return llamadas;

@@ -9,6 +9,8 @@ const api = process.env.STAGECLI_API ?? 'http://empresa-demo.courier-saas.test:8
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/stagecli/' : '/',
+  // Caché propia: las dos apps comparten frontend/node_modules y vitest las mezclaba.
+  cacheDir: '../node_modules/.vite-stagecli',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
