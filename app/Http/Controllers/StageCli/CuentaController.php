@@ -7,6 +7,7 @@ use App\Models\CobroQr;
 use App\Models\CuentaCorrienteMov;
 use App\Models\Factura;
 use App\Models\Pago;
+use App\Support\Cli\EnviosCliente;
 use App\Support\Clientes\CreditoCliente;
 use App\Support\Pagos\CobrosQr;
 use App\Support\Pagos\SaldoFavor;
@@ -41,7 +42,7 @@ class CuentaController extends CliController
         return response()->json([
             'data' => collect($pagina->items())->map(fn (Pago $p) => [
                 'id' => $p->id,
-                'fecha' => $p->pagado_en ? substr((string) $p->getRawOriginal('pagado_en'), 0, 16) : null,
+                'fecha' => EnviosCliente::local($p->getRawOriginal('pagado_en')),
                 'guia' => $p->guia ? ['id' => $p->guia->id, 'numero' => $p->guia->numero] : null,
                 /** FLETE (de una guía), COD (contra entrega) o ABONO_CC (pago de la cuenta corriente). */
                 'concepto' => $p->concepto,
@@ -66,7 +67,7 @@ class CuentaController extends CliController
                 'id' => $f->id,
                 /** Número de ERPbo (null hasta que se emite). */
                 'numero' => $f->erp_numero,
-                'fecha' => ($f->emitida_en ?? $f->created_at)?->format('Y-m-d'),
+                'fecha' => substr((string) EnviosCliente::local($f->getRawOriginal('emitida_en') ?? $f->getRawOriginal('created_at')), 0, 10) ?: null,
                 'tipo' => $f->tipo, 'periodo' => $f->periodo ? substr((string) $f->getRawOriginal('periodo'), 0, 7) : null,
                 'importe' => (float) $f->importe_total, 'guias' => (int) $f->guias_count,
                 /** PENDIENTE / ENVIADA (en proceso), EMITIDA, RECHAZADA. */
@@ -77,7 +78,10 @@ class CuentaController extends CliController
         ]);
     }
 
-    /** Descargar el PDF de la factura (el de ERPbo). */
+    /**
+     * Descargar el PDF de la factura (el de ERPbo): redirige a él. Pedido como JSON devuelve `{data: {url}}`,
+     * para que la app lo abra en otra pestaña (una redirección a otro dominio no se puede seguir con el token).
+     */
     public function facturaPdf(Request $request, int $factura): RedirectResponse|JsonResponse
     {
         $f = Factura::where('cliente_id', $this->cliente($request)->id)->findOrFail($factura);
@@ -85,7 +89,7 @@ class CuentaController extends CliController
             return response()->json(['message' => $f->estado === 'EMITIDA' ? 'La factura no tiene PDF disponible.' : 'La factura todavía no fue emitida.'], 404);
         }
 
-        return redirect()->away($f->erp_url_pdf);
+        return $request->expectsJson() ? response()->json(['data' => ['url' => $f->erp_url_pdf]]) : redirect()->away($f->erp_url_pdf);
     }
 
     /** Saldo a favor (lo que la empresa le debe, p. ej. por una guía dividida que pagó de más): se usa al pagar un envío. */

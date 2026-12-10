@@ -4,6 +4,7 @@ import { Enviar } from '@/pantallas/enviar/Enviar';
 import { Envios } from '@/pantallas/envios/Envios';
 import { Inicio } from '@/pantallas/inicio/Inicio';
 import { Libreta } from '@/pantallas/libreta/Libreta';
+import { Pagos } from '@/pantallas/pagos/Pagos';
 import { Recojos } from '@/pantallas/recojos/Recojos';
 
 /** Pantalla de cada entrada del menú (las que todavía no existen no se muestran). */
@@ -13,6 +14,7 @@ export const PANTALLAS: Record<string, ComponentType> = {
   '/cotizar': Cotizar,
   '/envios': Envios,
   '/recojos': Recojos,
+  '/pagos': Pagos,
   '/libreta': Libreta,
 };
 
