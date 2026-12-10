@@ -27,5 +27,7 @@ export default defineConfig(({ command }) => ({
       '/storage': { target: api, changeOrigin: true },
     },
   },
-  test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'], testTimeout: 15_000 },
+  // Sin la caché de módulos en disco de vitest (node_modules/.vitest-cache): la comparten las dos apps
+  // y a veces sirve un módulo viejo ("Invalid Chai property: toBeInTheDocument" en toda la suite).
+  test: { environment: 'jsdom', globals: true, fsModuleCache: false, setupFiles: ['./src/test/setup.ts'], testTimeout: 15_000 },
 }));

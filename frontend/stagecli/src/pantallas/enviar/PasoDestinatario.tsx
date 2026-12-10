@@ -6,6 +6,7 @@ import { FormDireccion } from '@/ui/FormDireccion';
 import { Campo, Cargando, Icono } from '@comun/ui/basicos';
 import { Selector } from '@comun/ui/campos';
 import { erroresDe, Opcion, type PropsPaso } from './comun';
+import { mismoId } from './borrador';
 
 /** CLI-06 · Paso 2: a quién va (de la libreta o nuevo) y dónde se entrega (domicilio o sucursal). */
 export function PasoDestinatario({ b, cambiar, errores }: PropsPaso) {
@@ -123,7 +124,7 @@ export function PasoDestinatario({ b, cambiar, errores }: PropsPaso) {
                   <Opcion
                     key={x.id}
                     nombre="entrega_direccion"
-                    elegida={e.modo === 'DIRECCION' && e.direccion_id === x.id}
+                    elegida={e.modo === 'DIRECCION' && mismoId(e.direccion_id, x.id)}
                     onElegir={() => cambiar({ entrega: { ...e, modo: 'DIRECCION', direccion_id: x.id } })}
                     icono="location_on"
                     titulo={x.alias || x.calle}

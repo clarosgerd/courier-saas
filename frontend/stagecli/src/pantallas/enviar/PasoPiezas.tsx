@@ -5,7 +5,7 @@ import { EditorPiezas } from '@/ui/Piezas';
 import { TarjetaServicio, type Cotizacion } from '@/ui/Tarifa';
 import { Aviso, Boton, Campo, Cargando, Icono } from '@comun/ui/basicos';
 import { AreaTexto, Interruptor, Selector } from '@comun/ui/campos';
-import { ARTICULO_VACIO, cuerpoCotizar, type Articulo } from './borrador';
+import { ARTICULO_VACIO, cuerpoCotizar, mismoId, type Articulo } from './borrador';
 import type { PropsPaso } from './comun';
 
 const SEGUROS = [
@@ -30,7 +30,7 @@ export function PasoPiezas({ b, cambiar, errores }: PropsPaso) {
     enabled: listas,
     placeholderData: (previo) => previo,
   });
-  const elegido = catalogos.data?.servicios.find((s) => s.id === b.servicio_id);
+  const elegido = catalogos.data?.servicios.find((s) => mismoId(s.id, b.servicio_id));
   const s = b.seguro;
   const v = b.ventana;
 
@@ -51,7 +51,7 @@ export function PasoPiezas({ b, cambiar, errores }: PropsPaso) {
         {servicios.data?.destino.cobertura === false && <Aviso>No llegamos a esa zona todavía.</Aviso>}
         <div className="grid gap-3 lg:grid-cols-2" role="radiogroup" aria-label="Servicio">
           {servicios.data?.servicios.map((o) => (
-            <TarjetaServicio key={o.servicio.id} opcion={o} elegido={b.servicio_id === o.servicio.id} onElegir={() => cambiar({ servicio_id: o.servicio.id })} />
+            <TarjetaServicio key={o.servicio.id} opcion={o} elegido={mismoId(b.servicio_id, o.servicio.id)} onElegir={() => cambiar({ servicio_id: o.servicio.id })} />
           ))}
         </div>
         {errores.servicio_id && <p className="text-xs text-peligro">{errores.servicio_id}</p>}

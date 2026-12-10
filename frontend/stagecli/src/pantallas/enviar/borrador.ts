@@ -150,3 +150,65 @@ export function pasoDelError(clave: string): number {
   if (/^(piezas|servicio_id|seguro|monto_cod|permite_cambios|entrega\.ventana)/.test(clave)) return 2;
   return 3;
 }
+
+/**
+ * Mismo id aunque uno venga como número (JSON de la API) y el otro como texto (formularios): los ids
+ * del contrato dicen `string` pero llegan como número.
+ */
+export const mismoId = (a: unknown, b: unknown) => a != null && a !== '' && String(a) === String(b);
+
+/** Respuesta de `POST /cli/envios/{guia}/duplicar`: lo necesario para precargar el asistente. */
+export type Duplicado = {
+  entrega_courier: 'RECOJO' | 'SUCURSAL';
+  recojo: { direccion_id: string | number } | null;
+  sucursal_origen_id: string | number | null;
+  destinatario: { contacto_id?: string | number; nombre?: string; celular?: string; documento?: string };
+  entrega: { sucursal_id?: string | number; direccion_id?: string | number } | [];
+  piezas: { tipo_embalaje?: string; peso_kg?: number; largo_cm?: number; ancho_cm?: number; alto_cm?: number; descripcion?: string }[];
+  servicio_id: string | number | null;
+  monto_cod: number | null;
+  pago: { medio: Borrador['pago']['medio'] };
+  factura: { nit_ci?: string; razon_social?: string } | null;
+};
+
+const str = (v: unknown) => (v == null ? '' : String(v));
+
+/** "Duplicar envío": el borrador con los datos de otra guía (el día y horario del recojo se eligen de nuevo). */
+export function borradorDuplicado(base: Borrador, d: Duplicado): Borrador {
+  const entrega = Array.isArray(d.entrega) ? {} : d.entrega;
+  const contacto = str(d.destinatario.contacto_id);
+  return {
+    ...base,
+    entrega_courier: d.entrega_courier,
+    recojo: { ...base.recojo, direccion_id: str(d.recojo?.direccion_id) },
+    sucursal_origen_id: str(d.sucursal_origen_id),
+    destinatario: {
+      ...base.destinatario,
+      contacto_id: contacto,
+      nombre: d.destinatario.nombre ?? '',
+      celular: d.destinatario.celular ?? '',
+      documento: d.destinatario.documento ?? '',
+      guardar: !contacto,
+    },
+    entrega: entrega.sucursal_id
+      ? { ...base.entrega, modo: 'SUCURSAL', sucursal_id: str(entrega.sucursal_id) }
+      : entrega.direccion_id && contacto
+        ? { ...base.entrega, modo: 'DIRECCION', direccion_id: str(entrega.direccion_id) }
+        : base.entrega,
+    piezas: d.piezas.length
+      ? d.piezas.map((p) => ({
+          tipo_embalaje: p.tipo_embalaje ?? '',
+          peso_kg: str(p.peso_kg),
+          largo_cm: str(p.largo_cm),
+          ancho_cm: str(p.ancho_cm),
+          alto_cm: str(p.alto_cm),
+          cantidad: '1',
+          descripcion: p.descripcion ?? '',
+        }))
+      : base.piezas,
+    servicio_id: str(d.servicio_id),
+    monto_cod: d.monto_cod ? String(d.monto_cod) : '',
+    pago: { ...base.pago, medio: d.pago.medio },
+    factura: d.factura?.nit_ci ? { nit_ci: d.factura.nit_ci, razon_social: d.factura.razon_social ?? '' } : base.factura,
+  };
+}

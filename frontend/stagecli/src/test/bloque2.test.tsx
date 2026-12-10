@@ -241,7 +241,7 @@ describe('CLI-05 a 09 · asistente de pre-guía', () => {
 
     expect(await screen.findByRole('heading', { name: 'Tu envío está listo' })).toBeInTheDocument();
     expect(screen.getByText('90116')).toBeInTheDocument();
-    expect(screen.getByText(/Pasamos a recogerlo el 10-dic de 08:00 a 13:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Pasamos a recogerlo el 10 dic de 08:00 a 13:00/)).toBeInTheDocument();
     expect(screen.getByText(/Esperando pago/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Simular pago/ })).toBeInTheDocument();
 

@@ -8,6 +8,7 @@ import { Aviso, Boton, Campo, Cargando } from '@comun/ui/basicos';
 import { AreaTexto, Selector } from '@comun/ui/campos';
 import { diaCorto } from '@comun/ui/formato';
 import { Opcion, type PropsPaso } from './comun';
+import { mismoId } from './borrador';
 
 type Horario = { codigo?: string; tipo: string; desde?: string; hasta?: string };
 const FRANJA: Record<string, string> = { MANANA: 'Mañana', TARDE: 'Tarde' };
@@ -17,7 +18,7 @@ export function PasoRecojo({ b, cambiar, errores }: PropsPaso) {
   const catalogos = useCatalogos();
   const [editarRemitente, setEditarRemitente] = useState(false);
   const recojo = b.entrega_courier === 'RECOJO';
-  const sucursal = catalogos.data?.sucursales.find((s) => s.id === b.sucursal_origen_id);
+  const sucursal = catalogos.data?.sucursales.find((s) => mismoId(s.id, b.sucursal_origen_id));
 
   return (
     <div className="space-y-5">
@@ -133,7 +134,7 @@ function Recojo({ b, cambiar, errores }: PropsPaso) {
             <Opcion
               key={d.id}
               nombre="recojo_direccion"
-              elegida={r.direccion_id === d.id}
+              elegida={mismoId(r.direccion_id, d.id)}
               onElegir={() => {
                 qc.removeQueries({ queryKey: ['recojo-opciones'] });
                 cambiar({ recojo: { ...r, direccion_id: d.id, fecha: '', horario: '', desde: '', hasta: '' } });
