@@ -1,13 +1,19 @@
-# Guía de demo v2 — StageCARGO (backend API)
+# Guía de demo v2 — StageCARGO
 
 Para el equipo técnico y de frontend. La demo recorre los flujos nuevos de la especificación v2
 contra la API real (multi-empresa, Postgres, cola), con datos de ejemplo cargados por comando.
-Todo el guion se ensayó de punta a punta contra `empresa-demo` el 04/12/2026.
+Los bloques A–G se ensayaron de punta a punta contra `empresa-demo` el 04/12/2026; el bloque H
+(StageADMIN en el navegador), el 09/12/2026.
 
-No hay pantallas: se muestra con **Postman** (colecciones en `docs/postman/`) y los **contratos
-OpenAPI** exportados (`storage/openapi/*.json`). Swagger en vivo (`/docs/<módulo>`) funciona, pero
-Scramble arma el contrato en cada carga y hoy tarda de 15 s (StageMESSENGER) a más de 4 min
-(StageADMIN): no usarlo en vivo, o abrirlo antes y dejarlo cargado.
+Dos formas de mostrarlo:
+
+- **StageADMIN**, el panel de la empresa en React, en `http://empresa-demo.courier-saas.test:8000/admin`
+  (bloque H). Es el único panel web de la empresa: `/login`, `/password` y `/panel` redirigen ahí.
+- **Postman** (colecciones en `docs/postman/`) y los **contratos OpenAPI** exportados
+  (`storage/openapi/*.json`) para lo que no tiene pantalla web: la app del mensajero, StageLOG y la
+  operación del mostrador móvil (bloques A–G). Swagger en vivo (`/docs/<módulo>`) funciona, pero
+  Scramble arma el contrato en cada carga y hoy tarda de 15 s (StageMESSENGER) a más de 4 min
+  (StageADMIN): no usarlo en vivo, o abrirlo antes y dejarlo cargado.
 
 ## 0. Antes de la demo
 
@@ -28,10 +34,18 @@ php -d upload_tmp_dir=C:/xampp/htdocs/courier-saas/storage/app/tmp-subidas ^
 
 # 3) Cola (etiquetas, WhatsApp, facturas), en otra terminal
 php artisan queue:work --sleep=1
+
+# 4) StageADMIN compilado (una vez, y después de cada cambio del front)
+npm ci --prefix frontend/stageadmin
+npm run stageadmin:build
 ```
 
 **Calentar**: el primer pedido tarda ~20 s (arranque en frío contra la base de la red); los
-siguientes, ~1 s. Hacer un `POST /api/login` antes de empezar.
+siguientes, ~1 s. Antes de empezar, abrir `http://empresa-demo.courier-saas.test:8000/admin` e
+ingresar con `admin@empresa-demo.test` (eso también hace el primer `POST /api/login`).
+
+El navegador tiene que resolver `empresa-demo.courier-saas.test` a esta máquina (entrada en el
+archivo `hosts`); con Postman alcanza con la base de abajo.
 
 En Postman: importar `docs/postman/StageLOG.postman_collection.json`, `StageMESSENGER`,
 `StageADMIN` y el entorno `*-local.postman_environment.json`; la base es
@@ -41,6 +55,7 @@ En Postman: importar `docs/postman/StageLOG.postman_collection.json`, `StageMESS
 
 | Usuario | Rol | Sucursal | Header `X-Dispositivo` |
 | --- | --- | --- | --- |
+| `admin@empresa-demo.test` | admin | todas | — (StageADMIN en `/admin`) |
 | `despachador@empresa-demo.test` | despachador | LPZ | — |
 | `diego@empresa-demo.test` | cajero | LPZ | — |
 | `patricia@empresa-demo.test` | operador | SCZ | — |
@@ -57,7 +72,7 @@ impresora Zebra asignada a Juan; almacén central LPZ con estantes A-01-1 a A-10
 **Ya usados en el ensayo** (para la demo usar otros): talonario 500 → usar **501**; cupón
 `PREPAGO-100` vendido → vender **`NAV26-0001`**; despacho 1 y guías 90100-90105.
 
-## 2. Guion (≈25 min)
+## 2. Guion (≈30 min)
 
 Cada bloque dice qué llamar y qué mostrar. Para enviar un POST con `Idempotency-Key`, cualquier
 valor único sirve (la app del celular lo usa para reintentar sin duplicar).
@@ -157,6 +172,30 @@ Login `despachador@…`.
 3. Bulto sin guía: `POST /log/bultos-sin-guia` (multipart, foto) → `SG-000001` retenido;
    `POST …/{id}/regularizar {guia}` lo libera.
 
+### H. StageADMIN en el navegador — ADM-01..28 · 6 min
+
+`http://empresa-demo.courier-saas.test:8000/admin`, ingresar con `admin@empresa-demo.test`. El
+menú se arma con los permisos del usuario: con `diego@…` (cajero) se ve solo lo suyo.
+
+1. **Tablero gerencial**: envíos, ventas, entregas a tiempo y gráficos de los últimos 30 días. Si
+   la empresa estuviera en período de prueba o sin tarifario vigente, lo avisa arriba.
+2. **Bandeja de excepciones**: la `CONTEO_DIFERENCIA` del bloque B (si se contó distinto) y las de
+   observaciones, con la ficha de la pieza y su historial.
+3. **Talonarios y agencias**: el talonario 500-549 de Sucre con la barra de usados (sube con la
+   guía 501 del bloque A); pestaña *Agencias y comisiones* con el 10 % de Potosí y el reporte del mes.
+4. **Cupones**: filtrar el lote `NAV26` y abrir `NAV26-0001`: la ficha muestra la venta del
+   bloque E (importe, medio y quién la hizo).
+5. **Atención en oficina → Admitir envío** (en vivo): arriba a la derecha elegir **LPZ · La Paz
+   Central** (la lista arranca en otra sucursal). Buscar a Marco Quispe por CI `6543210`,
+   destinatario nuevo a Santa Cruz, una pieza de 2 kg → *Calcular precio* da Bs 40 con el
+   tarifario; recibido Bs 100 → cambio Bs 60; *Cobrar e imprimir* crea la guía y suma el cobro en
+   la pestaña *Mi caja*.
+6. **Identidad de marca**: cambiar el color primario (avisa si el color no se lee sobre blanco) y
+   mirar la vista previa. **No publicar**: el cambio quedaría en todas las apps de la empresa
+   (si se guardó un borrador, no pasa nada hasta publicarlo).
+7. **Mensajes de contacto**: los que llegan del formulario del sitio; en una solicitud de cuenta
+   corporativa, *Dar de alta* abre el alta del cliente con los datos ya cargados (cerrar sin crear).
+
 ## 3. Para mostrar al equipo de frontend
 
 - **Contratos**: `storage/openapi/<módulo>-api.json` (se regeneran en cada cambio; los tests de
@@ -169,6 +208,9 @@ Login `despachador@…`.
 - **App del mensajero**: header `X-Dispositivo` obligatorio (celular aprobado) e
   `Idempotency-Key` en las acciones que se reintentan sin conexión.
 - **Horas**: las fechas de entrada van en hora de La Paz (`Y-m-d H:i`).
+- **StageADMIN** (`frontend/stageadmin`) es la referencia de cómo consumir la API desde React:
+  cliente tipado con el contrato (`npm run stageadmin:tipos`), permisos de `/api/me` para el menú y
+  errores 422 por campo en los formularios. Detalle en `docs/guia-desarrolladores.md`.
 
 ## 4. Problemas conocidos de esta máquina
 
@@ -178,3 +220,6 @@ Login `despachador@…`.
 | `/docs/<módulo>` tarda o da 500 | Scramble arma el contrato en vivo (>30 s) | Usar los contratos exportados o `max_execution_time=300` |
 | Primer pedido de ~20 s | Arranque en frío contra la base en la red | Calentar con un login antes |
 | Login de un usuario: "Tu usuario está bloqueado" | Se bloqueó desde ADM-04 | `php artisan demo:preparar` lo vuelve a activar |
+| `/admin` responde "StageADMIN no está compilado" | Falta el build del front | Paso 4 de la sección 0 |
+| `/admin` no carga en el navegador | El navegador no resuelve `empresa-demo.courier-saas.test` | Agregar la entrada al archivo `hosts` |
+| Descargar un Excel desde StageADMIN da error 500 a veces | Windows bloquea la carpeta temporal del Excel al borrarla (solo en esta máquina) | Reintentar la descarga |
