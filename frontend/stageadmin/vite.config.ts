@@ -9,6 +9,8 @@ const api = process.env.STAGEADMIN_API ?? 'http://empresa-demo.courier-saas.test
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/stageadmin/' : '/',
+  // Caché propia: las dos apps comparten frontend/node_modules y vitest las mezclaba.
+  cacheDir: '../node_modules/.vite-stageadmin',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
