@@ -19,9 +19,11 @@ import { cuando } from './Envios';
 
 type Contrato = paths['/cli/envios/{guia}']['get']['responses']['200']['content']['application/json']['data'];
 type PiezaDetalle = { codigo: string; estado: { codigo: string; nombre: string }; tipo_embalaje: string | null; peso_kg: number; descripcion: string | null };
-/** El contrato no infiere bien estos campos: `piezas` del detalle es la lista (no la cantidad), y la línea de tiempo y el remitente son objetos. */
-type DetalleEnvio = Omit<Contrato, 'piezas' | 'timeline' | 'remitente'> & {
+/** El contrato no infiere bien estos campos: `piezas` del detalle es la lista (no la cantidad); la línea de tiempo, el remitente y las guías enlazadas son objetos. */
+type DetalleEnvio = Omit<Contrato, 'piezas' | 'timeline' | 'remitente' | 'guia_original' | 'devolucion'> & {
   piezas: PiezaDetalle[];
+  guia_original: { id: string; numero: string } | null;
+  devolucion: { id: string; numero: string; estado: string } | null;
   timeline: { fecha: string; estado: string | null; titulo: string }[];
   remitente: { nombre?: string; telefono?: string; celular?: string } | null;
 };
@@ -135,6 +137,40 @@ function Envio({ id }: { id: string }) {
 
       {g.entregado_parcial && <Aviso tono="alerta">Entregado parcial: no todas las piezas están en el mismo estado. Revisa cada pieza abajo.</Aviso>}
       {g.con_incidencia && g.estado.codigo !== 'ENT' && <Aviso tono="alerta">Este envío tiene una incidencia. Te avisaremos cuando se resuelva.</Aviso>}
+
+      {g.es_retorno && g.guia_original && (
+        <Aviso tono="info">
+          Es la devolución de la guía{' '}
+          <Link to={`/envios/${g.guia_original.id}`} className="font-semibold underline">
+            {g.guia_original.numero}
+          </Link>
+          .
+        </Aviso>
+      )}
+      {g.devolucion && (
+        <Aviso tono="info">
+          Este envío tiene una devolución:{' '}
+          <Link to={`/envios/${g.devolucion.id}`} className="font-semibold underline">
+            guía {g.devolucion.numero}
+          </Link>
+          .
+        </Aviso>
+      )}
+      {g.reclamos.length > 0 && (
+        <Aviso tono="alerta">
+          {g.reclamos.length === 1 ? 'Tienes un reclamo sobre este envío: ' : 'Tienes reclamos sobre este envío: '}
+          {g.reclamos.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 && ', '}
+              <Link to={`/reclamos/${r.id}`} className="font-semibold underline">
+                N.º {r.numero}
+              </Link>{' '}
+              ({r.estado.toLowerCase()})
+            </span>
+          ))}
+          .
+        </Aviso>
+      )}
 
       {a.pagar_qr && <PagarQr id={g.id} />}
 
@@ -291,6 +327,17 @@ function Envio({ id }: { id: string }) {
               <a href={whatsapp} target="_blank" rel="noreferrer" className={clasesBoton('secundario')}>
                 <Icono nombre="share" className="text-lg" /> Compartir seguimiento
               </a>
+              {a.devolver && existe('/envios') && (
+                <Link to={`/envios/${g.id}/devolucion`} className={clasesBoton('secundario')}>
+                  <Icono nombre="assignment_return" className="text-lg" /> Crear devolución
+                </Link>
+              )}
+              {a.enviar_enlace && <EnviarEnlace id={g.id} />}
+              {a.reclamar && existe('/reclamos') && (
+                <Link to={`/reclamos/nuevo?guia=${g.id}`} className={clasesBoton('secundario')}>
+                  <Icono nombre="report" className="text-lg" /> Hacer un reclamo
+                </Link>
+              )}
               {a.anular && !g.pagos.length && (
                 <Boton variante="peligro" icono="block" onClick={() => setAnulando(true)}>
                   Anular envío
@@ -342,6 +389,27 @@ function PagarQr({ id }: { id: string }) {
         <PagoQr clave={['qr-guia', id]} inicial={inicial.data} consultar={consultar} regenerar={regenerar} onPagado={() => qc.invalidateQueries({ queryKey: ['envio', id] })} />
       )}
     </Panel>
+  );
+}
+
+/** CLI-17: mandarle de nuevo al que devuelve el seguimiento por WhatsApp. */
+function EnviarEnlace({ id }: { id: string }) {
+  const avisar = useAviso();
+  const [enviando, setEnviando] = useState(false);
+  const enviar = async () => {
+    setEnviando(true);
+    try {
+      avisar(((await datos(api.POST('/cli/envios/{guia}/enviar-enlace', { params: { path: { guia: id } } }))) as unknown as { message: string }).message);
+    } catch (e) {
+      avisar((e as Error).message, 'peligro');
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <Boton variante="secundario" icono="chat" cargando={enviando} onClick={enviar}>
+      Enviar enlace a quien devuelve
+    </Boton>
   );
 }
 

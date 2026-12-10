@@ -39,6 +39,10 @@ class ReclamosTest extends StageCliTestCase
         $this->como($this->token)->post($r, ['guia_id' => $asegurada, 'tipo' => 'DANO', 'descripcion' => 'x', 'fotos' => [$foto()]], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonValidationErrors('tipo');
 
+        // El detalle del envío lista sus reclamos.
+        $this->como($this->token)->getJson("{$this->base}/cli/envios/{$asegurada}")->assertJsonCount(1, 'data.reclamos')
+            ->assertJsonPath('data.reclamos.0.id', $id)->assertJsonPath('data.reclamos.0.estado', 'Recibido');
+
         // La empresa: lo revisa, le escribe, lo aprueba (hasta lo asegurado) y lo paga.
         $admin = $this->token('admin@cli-rec.test');
         $a = "{$this->base}/admin/reclamos";

@@ -83,7 +83,10 @@ class DevolucionesTest extends StageCliTestCase
         $this->assertSame('devolucion_enlace', end($this->whatsapps)['plantilla']);
         $this->assertSame('76543298', end($this->whatsapps)['celular']);
         $this->como($this->token)->postJson("{$e}/{$original}/enviar-enlace")->assertUnprocessable();
-        $this->como($this->token)->getJson("{$e}/{$retorno}")->assertOk()->assertJsonPath('data.acciones.devolver', false);
+        $this->como($this->token)->getJson("{$e}/{$retorno}")->assertOk()->assertJsonPath('data.acciones.devolver', false)
+            ->assertJsonPath('data.es_retorno', true)->assertJsonPath('data.guia_original.id', $original)->assertJsonPath('data.acciones.enviar_enlace', true);
+        // El original enlaza a su devolución.
+        $this->como($this->token)->getJson("{$e}/{$original}")->assertJsonPath('data.devolucion.id', $retorno)->assertJsonPath('data.es_retorno', false);
     }
 
     public function test_quien_paga_y_lo_lleva_a_sucursal(): void

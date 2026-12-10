@@ -3157,6 +3157,20 @@ export interface operations {
                                 hasta: string;
                                 estado: string;
                             } | null;
+                            /** @description CLI-17: si es una devolución, de qué guía; si no, su devolución (si tiene). */
+                            es_retorno: boolean;
+                            guia_original: {
+                                [key: string]: unknown;
+                            } | null;
+                            devolucion: {
+                                [key: string]: unknown;
+                            } | null;
+                            /** @description CLI-16: los reclamos de este envío. */
+                            reclamos: {
+                                id: string;
+                                numero: string;
+                                estado: string;
+                            }[];
                             acciones: {
                                 /** @description Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
                                 anular: boolean;
@@ -3166,6 +3180,8 @@ export interface operations {
                                 reclamar: boolean;
                                 /** @description CLI-17: crear la devolución de un envío entregado (una sola). */
                                 devolver: boolean;
+                                /** @description CLI-17: mandarle al que devuelve el seguimiento por WhatsApp. */
+                                enviar_enlace: boolean;
                                 pagar_qr: boolean;
                             };
                         };
@@ -3318,6 +3334,20 @@ export interface operations {
                                 hasta: string;
                                 estado: string;
                             } | null;
+                            /** @description CLI-17: si es una devolución, de qué guía; si no, su devolución (si tiene). */
+                            es_retorno: boolean;
+                            guia_original: {
+                                [key: string]: unknown;
+                            } | null;
+                            devolucion: {
+                                [key: string]: unknown;
+                            } | null;
+                            /** @description CLI-16: los reclamos de este envío. */
+                            reclamos: {
+                                id: string;
+                                numero: string;
+                                estado: string;
+                            }[];
                             acciones: {
                                 /** @description Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
                                 anular: boolean;
@@ -3327,6 +3357,8 @@ export interface operations {
                                 reclamar: boolean;
                                 /** @description CLI-17: crear la devolución de un envío entregado (una sola). */
                                 devolver: boolean;
+                                /** @description CLI-17: mandarle al que devuelve el seguimiento por WhatsApp. */
+                                enviar_enlace: boolean;
                                 pagar_qr: boolean;
                             };
                         };
@@ -5186,6 +5218,8 @@ export interface operations {
                             plazo_respuesta: string | null;
                             plazo_vencido: boolean;
                             creado_en: string | null;
+                            pagado_en: string | null;
+                            timeline: string[];
                         }[];
                     };
                 };
@@ -5269,18 +5303,7 @@ export interface operations {
                             resolucion: string;
                             datos_bancarios: string;
                             pagado_en: string | null;
-                            /** @description Línea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes. */
-                            timeline: {
-                                id: string;
-                                tipo: string;
-                                autor: string;
-                                texto: string;
-                                archivo: {
-                                    nombre: string;
-                                    mime: string;
-                                } | null;
-                                fecha: string;
-                            }[];
+                            timeline: string[];
                         };
                     };
                 };
@@ -5338,18 +5361,7 @@ export interface operations {
                             resolucion: string;
                             datos_bancarios: string;
                             pagado_en: string | null;
-                            /** @description Línea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes. */
-                            timeline: {
-                                id: string;
-                                tipo: string;
-                                autor: string;
-                                texto: string;
-                                archivo: {
-                                    nombre: string;
-                                    mime: string;
-                                } | null;
-                                fecha: string;
-                            }[];
+                            timeline: string[];
                         };
                     };
                 };
@@ -5417,18 +5429,7 @@ export interface operations {
                             resolucion: string;
                             datos_bancarios: string;
                             pagado_en: string | null;
-                            /** @description Línea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes. */
-                            timeline: {
-                                id: string;
-                                tipo: string;
-                                autor: string;
-                                texto: string;
-                                archivo: {
-                                    nombre: string;
-                                    mime: string;
-                                } | null;
-                                fecha: string;
-                            }[];
+                            timeline: string[];
                         };
                     };
                 };

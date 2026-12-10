@@ -49,7 +49,7 @@ class DevolucionCliente
             'original' => [
                 'id' => $original->id, 'numero' => $original->numero, 'servicio' => $original->servicio?->nombre,
                 'destinatario' => $original->destinatario['nombre'] ?? null, 'destino' => $original->ciudadDestino?->nombre,
-                'entregada_en' => $original->entregada_en ? substr((string) $original->getRawOriginal('entregada_en'), 0, 16) : null,
+                'entregada_en' => EnviosCliente::local($original->getRawOriginal('entregada_en')),
             ],
             'piezas' => $original->piezas->map(fn ($p) => [
                 'codigo' => $p->codigo, 'tipo_embalaje' => $p->tipo_embalaje, 'peso_kg' => (float) $p->peso_kg, 'descripcion' => $p->descripcion,

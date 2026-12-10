@@ -8,9 +8,11 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\IntentoEntrega;
 use App\Models\Pago;
+use App\Models\Reclamo;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
 use App\Support\Calendario\Calendario;
+use App\Support\Reclamos\Reclamos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -140,6 +142,14 @@ class EnviosCliente
             'facturas' => Factura::whereHas('guias', fn ($q) => $q->where('guia.id', $g->id))->orderBy('id')->get()
                 ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->erp_url_pdf])->values(),
             'recojo' => $recojo ? $this->recojoCorto($recojo) : null,
+            /** CLI-17: si es una devolución, de qué guía; si no, su devolución (si tiene). */
+            'es_retorno' => (bool) $g->es_retorno,
+            'guia_original' => $g->es_retorno && $g->guia_original_id ? Guia::whereKey($g->guia_original_id)->first(['id', 'numero'])?->only(['id', 'numero']) : null,
+            'devolucion' => $g->es_retorno ? null
+                : Guia::where('guia_original_id', $g->id)->where('es_retorno', true)->where('estado', '<>', 'ANU')->latest('created_at')->first(['id', 'numero', 'estado'])?->only(['id', 'numero', 'estado']),
+            /** CLI-16: los reclamos de este envío. */
+            'reclamos' => Reclamo::where('guia_id', $g->id)->orderByDesc('numero')->get(['id', 'numero', 'estado'])
+                ->map(fn (Reclamo $r) => ['id' => $r->id, 'numero' => $r->numero, 'estado' => Reclamos::ESTADOS[$r->estado] ?? $r->estado])->values(),
             'acciones' => [
                 /** Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
                 'anular' => in_array($g->estado, ['PRE', 'RAS'], true) && $pagos->isEmpty(),
@@ -150,6 +160,8 @@ class EnviosCliente
                 /** CLI-17: crear la devolución de un envío entregado (una sola). */
                 'devolver' => $g->estado === 'ENT' && ! $g->es_retorno
                     && ! Guia::where('guia_original_id', $g->id)->where('es_retorno', true)->where('estado', '<>', 'ANU')->exists(),
+                /** CLI-17: mandarle al que devuelve el seguimiento por WhatsApp. */
+                'enviar_enlace' => (bool) $g->es_retorno && ! in_array($g->estado, ['ANU', 'ENT'], true),
                 'pagar_qr' => $g->medio_pago_previsto === 'QR' && ! in_array($g->estado, ['ANU'], true)
                     && ! Pago::where('guia_id', $g->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->exists(),
             ],
