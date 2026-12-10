@@ -754,7 +754,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Descargar el PDF de la factura (el de ERPbo) */
+        /**
+         * Descargar el PDF de la factura (el de ERPbo): redirige a él. Pedido como JSON devuelve `{data: {url}}`,
+         *     para que la app lo abra en otra pestaña (una redirección a otro dominio no se puede seguir con el token)
+         */
         get: operations["tenant.cli.facturas.pdf"];
         put?: never;
         post?: never;
@@ -3097,7 +3100,7 @@ export interface operations {
                             /** @description "Entregado parcial" cuando las piezas no están todas en el mismo estado. */
                             entregado_parcial: boolean;
                             timeline: ({
-                                fecha: string;
+                                fecha: string | null;
                                 estado: string;
                                 titulo: string;
                                 detalle: null;
@@ -3139,7 +3142,7 @@ export interface operations {
                                 concepto: string;
                                 medio: string;
                                 importe: number;
-                                pagado_en: string;
+                                pagado_en: string | null;
                             }[];
                             facturas: {
                                 id: string;
@@ -3155,6 +3158,7 @@ export interface operations {
                                 estado: string;
                             } | null;
                             acciones: {
+                                /** @description Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
                                 anular: boolean;
                                 reimprimir: boolean;
                                 constancia: boolean;
@@ -3257,7 +3261,7 @@ export interface operations {
                             /** @description "Entregado parcial" cuando las piezas no están todas en el mismo estado. */
                             entregado_parcial: boolean;
                             timeline: ({
-                                fecha: string;
+                                fecha: string | null;
                                 estado: string;
                                 titulo: string;
                                 detalle: null;
@@ -3299,7 +3303,7 @@ export interface operations {
                                 concepto: string;
                                 medio: string;
                                 importe: number;
-                                pagado_en: string;
+                                pagado_en: string | null;
                             }[];
                             facturas: {
                                 id: string;
@@ -3315,6 +3319,7 @@ export interface operations {
                                 estado: string;
                             } | null;
                             acciones: {
+                                /** @description Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
                                 anular: boolean;
                                 reimprimir: boolean;
                                 constancia: boolean;
@@ -4842,6 +4847,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                        };
+                    };
+                };
+            };
             302: {
                 headers: {
                     Location: string;
@@ -5083,7 +5100,7 @@ export interface operations {
                             } | (string | {
                                 id: string;
                                 numero: string;
-                            } | number | boolean)[])[];
+                            } | number | boolean | null)[])[];
                         }[];
                     };
                 };

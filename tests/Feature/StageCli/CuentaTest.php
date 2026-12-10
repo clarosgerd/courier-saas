@@ -39,6 +39,8 @@ class CuentaTest extends StageCliTestCase
         $this->tenant->run(fn () => Factura::query()->update(['erp_url_pdf' => 'https://erp.example/f/1.pdf']));
         tenancy()->end();
         $this->como($this->token)->get("{$this->base}/cli/facturas/{$factura}/pdf")->assertRedirect('https://erp.example/f/1.pdf');
+        // La app lo pide como JSON y lo abre en otra pestaña.
+        $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertOk()->assertJsonPath('data.url', 'https://erp.example/f/1.pdf');
 
         // Sin crédito no hay estado de cuenta. Otro cliente no ve nada ajeno.
         $this->como($this->token)->getJson("{$this->base}/cli/estado-cuenta")->assertForbidden()->assertJsonPath('codigo', 'SIN_CREDITO');
