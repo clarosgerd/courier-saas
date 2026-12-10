@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorApi } from '@/api/cliente';
 import { useSesion } from '@/auth/sesion';
-import { useMarca } from '@/marca/contexto';
-import { Aviso, Boton, Campo } from '@/ui/basicos';
+import { useMarca } from '@comun/marca/contexto';
+import { Aviso, Boton, Campo } from '@comun/ui/basicos';
 
 /** Ingreso del personal de la empresa (correo y contraseña → token). */
 export function Ingreso() {

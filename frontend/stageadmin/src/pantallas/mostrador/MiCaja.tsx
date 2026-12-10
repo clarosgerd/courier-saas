@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { AreaTexto, Grilla, Interruptor, Selector } from '@/ui/campos';
-import { bs, entero } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { bs, entero } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
 import { ConteoEfectivo, sumaConteo, type Denominaciones } from '../caja/Conteo';
 import { Diferencia } from '../caja/Caja';
 import { MEDIOS } from './comun';

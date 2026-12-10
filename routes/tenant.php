@@ -24,7 +24,7 @@ use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
-use App\Http\Controllers\Empresa\StageAdminAppController;
+use App\Http\Controllers\Empresa\AppReactController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\Mensajero\AppMensajeroController;
@@ -162,8 +162,10 @@ Route::middleware([
     Route::redirect('/password', '/admin')->name('empresa.password');
     Route::redirect('/panel', '/admin')->name('empresa.panel');
 
-    // StageADMIN en React: la app resuelve sus propias rutas (/admin, /admin/clientes, ...).
-    Route::get('/admin/{ruta?}', StageAdminAppController::class)->where('ruta', '.*')->name('empresa.stageadmin');
+    // Apps React: resuelven sus propias rutas. StageADMIN (/admin, /admin/clientes, ...) para el
+    // personal de la empresa; StageCLI (/cliente, /cliente/ingreso, ...) para sus clientes.
+    Route::get('/admin/{ruta?}', [AppReactController::class, 'stageadmin'])->where('ruta', '.*')->name('empresa.stageadmin');
+    Route::get('/cliente/{ruta?}', [AppReactController::class, 'stagecli'])->where('ruta', '.*')->name('empresa.stagecli');
 
 });
 

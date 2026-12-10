@@ -17,7 +17,13 @@ function crearMapa(el: HTMLElement, centro: L.LatLngTuple = BOLIVIA, zoom = 5) {
   return mapa;
 }
 
-const icono = () => L.divIcon({ className: '', html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:var(--brand-primary);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></span>', iconSize: [18, 18], iconAnchor: [9, 9] });
+const icono = () =>
+  L.divIcon({
+    className: '',
+    html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:var(--brand-primary);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></span>',
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
 
 /** Un punto: click en el mapa lo mueve (ubicación de una sucursal). */
 export function MapaPunto({ lat, lng, onCambiar, alto = 'h-64' }: { lat: number | null; lng: number | null; onCambiar?: (lat: number, lng: number) => void; alto?: string }) {
@@ -73,7 +79,21 @@ export function anilloDe(area: unknown): [number, number][] {
  * Zonas de reparto: muestra los polígonos y, con `editando`, cada click agrega un vértice al
  * polígono que se está dibujando (`dibujo`, en [lng, lat] como GeoJSON).
  */
-export function MapaZonas({ zonas, dibujo, onDibujo, editando, onElegir, alto = 'h-[520px]' }: { zonas: Poligono[]; dibujo?: [number, number][]; onDibujo?: (anillo: [number, number][]) => void; editando?: boolean; onElegir?: (id: Poligono['id']) => void; alto?: string }) {
+export function MapaZonas({
+  zonas,
+  dibujo,
+  onDibujo,
+  editando,
+  onElegir,
+  alto = 'h-[520px]',
+}: {
+  zonas: Poligono[];
+  dibujo?: [number, number][];
+  onDibujo?: (anillo: [number, number][]) => void;
+  editando?: boolean;
+  onElegir?: (id: Poligono['id']) => void;
+  alto?: string;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const capa = useRef<L.LayerGroup | null>(null);
@@ -107,7 +127,11 @@ export function MapaZonas({ zonas, dibujo, onDibujo, editando, onElegir, alto = 
     zonas.forEach((z) => {
       if (z.anillo.length < 3) return;
       const pts = z.anillo.map(([x, y]) => [y, x] as L.LatLngTuple);
-      const p = L.polygon(pts, { color: z.resaltado ? '#f28c28' : getComputedStyle(document.documentElement).getPropertyValue('--brand-primary') || '#0f4c81', weight: z.resaltado ? 3 : 2, fillOpacity: 0.15 })
+      const p = L.polygon(pts, {
+        color: z.resaltado ? '#f28c28' : getComputedStyle(document.documentElement).getPropertyValue('--brand-primary') || '#0f4c81',
+        weight: z.resaltado ? 3 : 2,
+        fillOpacity: 0.15,
+      })
         .bindTooltip(z.nombre, { sticky: true })
         .on('click', (e) => {
           if (estado.current.editando) return;

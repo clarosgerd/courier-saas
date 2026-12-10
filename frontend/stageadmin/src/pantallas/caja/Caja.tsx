@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useSucursales } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { AreaTexto, Interruptor, Selector } from '@/ui/campos';
-import { DialogoTexto } from '@/ui/Dialogos';
-import { bs, hoy } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Interruptor, Selector } from '@comun/ui/campos';
+import { DialogoTexto } from '@comun/ui/Dialogos';
+import { bs, hoy } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
 import { ConteoEfectivo, sumaConteo, type Denominaciones } from './Conteo';
 
 export type Arqueo = {

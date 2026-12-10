@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { bs, diaCorto, hoy, pct } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { bs, diaCorto, hoy, pct } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { UltimoCambio, type Cambio } from '@/ui/UltimoCambio';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { UltimoCambio, type Cambio } from '@comun/ui/UltimoCambio';
 
 type Condicion = { largo_cm_mayor?: number; peso_kg_mayor?: number; dia_semana?: number[]; solo_cod?: boolean; zona_extendida?: boolean; sobre?: 'flete' | 'monto_cod' } | null;
 type Recargo = {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, datos, ErrorApi } from '@/api/cliente';
 import { useSesion, type Perfil } from '@/auth/sesion';
-import { Aviso, Boton, Campo } from '@/ui/basicos';
+import { Aviso, Boton, Campo } from '@comun/ui/basicos';
 
 /** Contraseña temporal (usuario invitado o restablecido): hay que cambiarla antes de seguir. */
 export function CambiarPassword() {

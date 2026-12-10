@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos, enviarFormulario } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel, Vacio } from '@/ui/basicos';
-import { AreaTexto, Grilla, Interruptor, Selector } from '@/ui/campos';
-import { bs } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel, Vacio } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { bs } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { cambioDe, MEDIOS } from './comun';
 import { Firma } from './Firma';
 

@@ -3,12 +3,12 @@ import { useLocation } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useSucursales, type TipoCliente } from '@/api/catalogos';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { Selector } from '@/ui/campos';
-import { bs, diaCorto, entero } from '@/ui/formato';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { Selector } from '@comun/ui/campos';
+import { bs, diaCorto, entero } from '@comun/ui/formato';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
 import { HorariosEspeciales, ServiciosPedidos } from './Bandejas';
 import { FichaCliente, type AltaInicial } from './FichaCliente';
 

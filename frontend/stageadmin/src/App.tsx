@@ -5,7 +5,7 @@ import { PANTALLAS } from '@/rutas';
 import { CambiarPassword } from '@/pantallas/acceso/CambiarPassword';
 import { Ingreso } from '@/pantallas/acceso/Ingreso';
 import { Tablero } from '@/pantallas/tablero/Tablero';
-import { Cargando, Vacio } from '@/ui/basicos';
+import { Cargando, Vacio } from '@comun/ui/basicos';
 import { Shell } from '@/ui/Shell';
 
 export function App() {

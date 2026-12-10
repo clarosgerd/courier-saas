@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api, datos } from '@/api/cliente';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Cargando, Panel, Vacio } from '@/ui/basicos';
-import { Barras, LineaComparada } from '@/ui/Graficos';
-import { bs, bsCorto, diaCorto, entero, hoy, pct, restarDias } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
+import { Aviso, Cargando, Panel, Vacio } from '@comun/ui/basicos';
+import { Barras, LineaComparada } from '@comun/ui/Graficos';
+import { bs, bsCorto, diaCorto, entero, hoy, pct, restarDias } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
 import { Encabezado } from '@/ui/Shell';
 
 const PERIODOS = [

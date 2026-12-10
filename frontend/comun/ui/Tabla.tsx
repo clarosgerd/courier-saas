@@ -4,7 +4,19 @@ import { Vacio } from './basicos';
 export type Columna<T> = { titulo: string; celda: (fila: T) => ReactNode; className?: string };
 
 /** Tabla simple con encabezado fijo; `onFila` hace clickeables las filas. */
-export function Tabla<T>({ filas, columnas, clave, onFila, vacio = 'No hay registros.' }: { filas: T[]; columnas: Columna<T>[]; clave: (f: T) => string | number; onFila?: (f: T) => void; vacio?: string }) {
+export function Tabla<T>({
+  filas,
+  columnas,
+  clave,
+  onFila,
+  vacio = 'No hay registros.',
+}: {
+  filas: T[];
+  columnas: Columna<T>[];
+  clave: (f: T) => string | number;
+  onFila?: (f: T) => void;
+  vacio?: string;
+}) {
   if (!filas.length) return <Vacio texto={vacio} />;
   return (
     <div className="overflow-x-auto">

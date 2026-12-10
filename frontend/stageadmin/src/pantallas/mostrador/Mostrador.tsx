@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Aviso, Cargando } from '@/ui/basicos';
-import { Selector } from '@/ui/campos';
-import { bs } from '@/ui/formato';
+import { Aviso, Cargando } from '@comun/ui/basicos';
+import { Selector } from '@comun/ui/campos';
+import { bs } from '@comun/ui/formato';
 import { Encabezado } from '@/ui/Shell';
-import { Pestanas } from '@/ui/Tabs';
+import { Pestanas } from '@comun/ui/Tabs';
 import { Admision } from './Admision';
 import { useCatalogoMostrador } from './comun';
 import { MiCaja, useCajaMostrador } from './MiCaja';

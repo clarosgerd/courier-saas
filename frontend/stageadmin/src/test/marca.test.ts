@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarMarca, type Marca } from '@/marca/marca';
+import { aplicarMarca, type Marca } from '@comun/marca/marca';
 
 describe('marca de la empresa', () => {
   it('aplica colores, radio y tipografía como variables CSS', () => {

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useSucursales } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { anilloDe, MapaZonas } from '@/ui/Mapa';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { anilloDe, MapaZonas } from '@comun/ui/Mapa';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia } from '@/ui/Tabla';
+import { Insignia } from '@comun/ui/Tabla';
 
 type Zona = { id: number; codigo: string; nombre: string; sucursal: { id: number; abreviatura: string; nombre: string }; es_extendida: boolean; activa: boolean; km2: number | null; direcciones: number; area: unknown };
 type Edicion = { id?: number; codigo: string; nombre: string; sucursal_id: string; es_extendida: boolean; activa: boolean; anillo: [number, number][] };

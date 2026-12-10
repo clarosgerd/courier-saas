@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useRoles, type RolBreve } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useEsAdmin } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { AreaTexto } from '@/ui/campos';
-import { Modal } from '@/ui/Modal';
-import { Insignia } from '@/ui/Tabla';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { AreaTexto } from '@comun/ui/campos';
+import { Modal } from '@comun/ui/Modal';
+import { Insignia } from '@comun/ui/Tabla';
 
 type Modulo = { modulo: string; nombre: string; permisos: { codigo: string; descripcion: string }[] };
 
