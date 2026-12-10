@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Campo } from '@/ui/basicos';
-import { bs } from '@/ui/formato';
+import { Campo } from '@comun/ui/basicos';
+import { bs } from '@comun/ui/formato';
 
 export const DENOMINACIONES = ['200', '100', '50', '20', '10', '5', '2', '1', '0.5', '0.2', '0.1'];
 export type Denominaciones = Record<string, number>;

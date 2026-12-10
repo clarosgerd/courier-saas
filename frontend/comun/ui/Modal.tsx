@@ -2,7 +2,23 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Icono } from './basicos';
 
 /** Diálogo modal (o panel lateral con `lateral`), con <dialog> nativo: Esc y foco resueltos. */
-export function Modal({ abierto, titulo, onCerrar, children, pie, lateral, ancho }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode; pie?: ReactNode; lateral?: boolean; ancho?: string }) {
+export function Modal({
+  abierto,
+  titulo,
+  onCerrar,
+  children,
+  pie,
+  lateral,
+  ancho,
+}: {
+  abierto: boolean;
+  titulo: string;
+  onCerrar: () => void;
+  children: ReactNode;
+  pie?: ReactNode;
+  lateral?: boolean;
+  ancho?: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;

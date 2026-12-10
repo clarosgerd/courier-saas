@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, datos, enviarFormulario, ErrorApi, subir } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { AreaTexto, Grilla, Interruptor, Selector } from '@/ui/campos';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
 
 type Sitio = {
   subdominio: string;

@@ -153,33 +153,53 @@ local.
 - **CORS**: la API acepta cualquier origen en `/api/*`, así que tu servidor de desarrollo
   (`localhost:5173`, etc.) puede llamarla directo.
 
-### StageADMIN en React (`frontend/stageadmin`)
+### Apps React (`frontend/`): StageADMIN y StageCLI
 
-El panel de la empresa vive en este repo: React 19 + TypeScript + Tailwind 4, con React Router y
-TanStack Query. Laravel lo sirve en `{empresa}/admin` (ej.
-`http://empresa-demo.courier-saas.test:8000/admin`) desde `public/stageadmin/` (no se versiona).
-Es el único panel web de la empresa: el panel Blade anterior se retiró y sus direcciones (`/login`,
-`/password`, `/panel`) redirigen a `/admin`. Los correos de alta, acceso restablecido y cambio de
-plan, el "Acceso del equipo" del sitio público y el enlace de StageBACK apuntan a `/admin`.
+Las dos apps web de la empresa viven en este repo, con React 19 + TypeScript + Tailwind 4, React
+Router y TanStack Query. `frontend/` es un workspace de npm (un solo `npm ci` y un solo
+`package-lock.json`) con tres carpetas:
+
+| Carpeta | Qué es | Dirección | Contrato |
+|---|---|---|---|
+| `frontend/stageadmin` | Panel de la empresa (personal) | `{empresa}/admin` | `stageadmin-api.json` |
+| `frontend/stagecli` | Portal del cliente | `{empresa}/cliente` | `stagecli-api.json` |
+| `frontend/comun` | Código común: UI (`ui/`), conexión a la API (`api/http.ts`, `useGuardar`), marca (`marca/`) y tokens del diseño (`tema.css`) | — | — |
+
+Laravel sirve cada app desde `public/stageadmin/` y `public/stagecli/` (no se versionan;
+`AppReactController`). StageADMIN es el único panel web de la empresa: el panel Blade anterior se
+retiró y sus direcciones (`/login`, `/password`, `/panel`) redirigen a `/admin`. El sitio público
+enlaza "Acceso del equipo" a `/admin` e "Ingresar" / "Crear cuenta" a `/cliente/ingreso` y
+`/cliente/registro`.
 
 ```bash
-npm ci --prefix frontend/stageadmin
+npm ci --prefix frontend
 npm run stageadmin:dev     # http://localhost:5173/admin, con /api → empresa-demo (STAGEADMIN_API para otra)
-npm run stageadmin:tipos   # regenera src/api/schema.d.ts desde storage/openapi/stageadmin-api.json
-npm run stageadmin:test    # Vitest + Testing Library
-npm run stageadmin:build   # compila a public/stageadmin
+npm run stagecli:dev       # http://localhost:5174/cliente (STAGECLI_API para otra empresa)
+npm run stageadmin:tipos   # regenera src/api/schema.d.ts desde el contrato (igual stagecli:tipos)
+npm run stageadmin:test    # Vitest + Testing Library (igual stagecli:test)
+npm run frontend:lint      # ESLint de las dos apps y de comun/ (lo corre el hook de commit)
+npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → public/stagecli)
 ```
 
-- Las llamadas van por `api` (`src/api/cliente.ts`, openapi-fetch tipado con el contrato): si el
-  contrato cambia, `stageadmin:tipos` y `tsc` marcan lo que hay que tocar. El CI verifica que
-  `schema.d.ts` esté al día.
-- Login con token (`/api/login`); el menú se arma con `permisos` de `/api/me` (`src/menu.ts`).
-- Pantalla nueva: carpeta en `src/pantallas/<módulo>/`, entrada en `src/menu.ts` (ruta, permiso,
-  ficha ADM) y componente en `src/rutas.ts`. Una prueba verifica que cada entrada del menú tenga su
-  pantalla. Las pruebas de pantallas usan `montarLogueado` (`src/test/utiles.tsx`), que simula la
-  API con respuestas fijas y guarda las llamadas para revisar lo que se mandó.
+- Cada app importa lo común con el alias `@comun/...` y lo suyo con `@/...`. Lo que sirve a las
+  dos va a `comun/`. Lo propio de cada app (layout, menú, sesión) queda en su carpeta. Al tocar
+  `comun/`, correr las pruebas de las dos apps.
+- Las llamadas van por `api` (`src/api/cliente.ts` de cada app, creado con `crearConexion` de
+  `comun/api/http.ts`, openapi-fetch tipado con el contrato): si el contrato cambia, `*:tipos` y
+  `tsc` marcan lo que hay que tocar. El CI verifica que los dos `schema.d.ts` estén al día. Cada
+  app guarda su token aparte (`stageadmin.token`, `stagecli.token`).
+- StageADMIN: login con correo y contraseña (`/api/login`); el menú se arma con `permisos` de
+  `/api/me`.
+- StageCLI: ingreso con un código por WhatsApp (`/api/cli/acceso/codigo` → `/api/cli/acceso`);
+  `/api/cli/me` dice si la cuenta está activa. Mientras está pendiente, rechazada o bloqueada, solo
+  ve su estado y el cotizador. En desarrollo el código se ve en `storage/logs/laravel.log`
+  (`WHATSAPP_DRIVER=log`).
+- Pantalla nueva: carpeta en `src/pantallas/<módulo>/`, entrada en `src/menu.ts` y componente en
+  `src/rutas.ts`. Una prueba verifica que el menú y las pantallas coincidan. Las pruebas de
+  pantallas usan `montarLogueado` (`src/test/utiles.tsx`), que simula la API con respuestas fijas
+  y guarda las llamadas para revisar lo que se mandó.
 - Colores, tipografía y bordes salen de la marca publicada de la empresa (ADM-25) como variables
-  CSS (`src/marca/`); los tokens fijos del sistema de diseño están en `src/estilos.css`.
+  CSS (`comun/marca/`); los tokens fijos del sistema de diseño están en `comun/tema.css`.
 
 ## 5. Ramas y cambios
 

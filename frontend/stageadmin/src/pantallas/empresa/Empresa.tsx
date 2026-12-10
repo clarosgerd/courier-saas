@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos, subir } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
-import { useAviso } from '@/ui/aviso';
+import { Insignia } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
+import { useAviso } from '@comun/ui/aviso';
 import { Integraciones } from './Integraciones';
 import { GRUPOS, type GrupoParametros } from './parametros';
 

@@ -36,7 +36,7 @@ php -d upload_tmp_dir=C:/xampp/htdocs/courier-saas/storage/app/tmp-subidas ^
 php artisan queue:work --sleep=1
 
 # 4) StageADMIN compilado (una vez, y después de cada cambio del front)
-npm ci --prefix frontend/stageadmin
+npm ci --prefix frontend
 npm run stageadmin:build
 ```
 

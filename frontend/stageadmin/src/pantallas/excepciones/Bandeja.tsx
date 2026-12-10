@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useUsuariosActivos } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Cargando, Panel, Vacio } from '@/ui/basicos';
-import { AreaTexto, Grilla, Selector } from '@/ui/campos';
-import { entero } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
-import { Paginador } from '@/ui/Paginador';
+import { Aviso, Boton, Campo, Cargando, Panel, Vacio } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
+import { entero } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
+import { Paginador } from '@comun/ui/Paginador';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { SEVERIDADES, Severidad } from './Reglas';
 
 export const TIPOS_EXCEPCION: Record<string, string> = {

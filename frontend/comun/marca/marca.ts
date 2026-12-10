@@ -65,7 +65,8 @@ export function variablesMarca(m: Pick<Marca, 'colores' | 'tipografia' | 'estilo
 
 export const TIPOGRAFIAS = Object.entries(FUENTES).map(([valor, texto]) => ({ valor, texto }));
 
-export function aplicarMarca(m: Marca | null, raiz: HTMLElement = document.documentElement): void {
+/** `app`: el nombre de la app para el título de la pestaña ("Kantuta Express · StageCLI"). */
+export function aplicarMarca(m: Marca | null, raiz: HTMLElement = document.documentElement, app = 'StageADMIN'): void {
   if (!m) return;
   Object.entries(variablesMarca(m)).forEach(([k, v]) => raiz.style.setProperty(k, v));
   if (m.favicon_url) {
@@ -77,5 +78,5 @@ export function aplicarMarca(m: Marca | null, raiz: HTMLElement = document.docum
     }
     link.href = m.favicon_url;
   }
-  if (m.nombre_comercial) document.title = `${m.nombre_comercial} · StageADMIN`;
+  if (m.nombre_comercial) document.title = `${m.nombre_comercial} · ${app}`;
 }

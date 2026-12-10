@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { useAviso } from '@/ui/aviso';
-import { ErrorApi } from './cliente';
+import { useAviso } from '../ui/aviso';
+import { ErrorApi } from './http';
 
 /**
  * Guardar algo y mostrar el resultado: los errores 422 quedan por campo (`errores.campo`) para los

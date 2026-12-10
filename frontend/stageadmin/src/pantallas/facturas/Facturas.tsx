@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useSucursales } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { Grilla, Selector } from '@/ui/campos';
-import { DialogoTexto } from '@/ui/Dialogos';
-import { bs, diaCorto } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
-import { Paginador } from '@/ui/Paginador';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla, Selector } from '@comun/ui/campos';
+import { DialogoTexto } from '@comun/ui/Dialogos';
+import { bs, diaCorto } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
+import { Paginador } from '@comun/ui/Paginador';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { ESTADO_FACTURA } from '../cuentas/CuentasCorrientes';
 
 type Factura = {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Aviso, Boton, Icono } from '@/ui/basicos';
+import { Aviso, Boton, Icono } from '@comun/ui/basicos';
 
 export type Fila = Record<string, number | null>;
 export type ColumnaFila = { campo: string; titulo: string; opcional?: boolean; ayuda?: string };

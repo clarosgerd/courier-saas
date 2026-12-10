@@ -5,20 +5,20 @@ const Contexto = createContext<Marca | null>(null);
 const Recargar = createContext<() => void>(() => {});
 
 /** Carga la marca publicada de la empresa y la aplica a toda la app; `recargar` la vuelve a traer. */
-export function MarcaProvider({ children }: { children: ReactNode }) {
+export function MarcaProvider({ app = 'StageADMIN', children }: { app?: string; children: ReactNode }) {
   const [marca, setMarca] = useState<Marca | null>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let vigente = true;
     cargarMarca().then((m) => {
       if (!vigente) return;
-      aplicarMarca(m);
+      aplicarMarca(m, document.documentElement, app);
       setMarca(m);
     });
     return () => {
       vigente = false;
     };
-  }, [version]);
+  }, [version, app]);
   const recargar = useCallback(() => setVersion((v) => v + 1), []);
   return (
     <Recargar.Provider value={recargar}>

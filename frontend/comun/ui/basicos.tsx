@@ -17,6 +17,10 @@ const VARIANTES: Record<Variante, string> = {
   peligro: 'bg-peligro text-white hover:brightness-95',
 };
 
+/** Las clases de un botón, para darle ese aspecto a un enlace (`<Link className={clasesBoton()}>`). */
+export const clasesBoton = (variante: Variante = 'primario') =>
+  `inline-flex items-center justify-center gap-2 rounded-marca px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${VARIANTES[variante]}`;
+
 export function Boton({
   variante = 'primario',
   icono,
@@ -26,23 +30,14 @@ export function Boton({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; icono?: string; cargando?: boolean }) {
   return (
-    <button
-      {...props}
-      disabled={props.disabled || cargando}
-      className={`inline-flex items-center justify-center gap-2 rounded-marca px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${VARIANTES[variante]} ${className}`}
-    >
+    <button {...props} disabled={props.disabled || cargando} className={`${clasesBoton(variante)} ${className}`}>
       {cargando ? <Icono nombre="progress_activity" className="animate-spin text-lg" /> : icono && <Icono nombre={icono} className="text-lg" />}
       {children}
     </button>
   );
 }
 
-export function Campo({
-  etiqueta,
-  error,
-  ayuda,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; error?: string; ayuda?: string }) {
+export function Campo({ etiqueta, error, ayuda, ...props }: InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; error?: string; ayuda?: string }) {
   const id = props.id ?? props.name;
   return (
     <label className="block space-y-1" htmlFor={id}>

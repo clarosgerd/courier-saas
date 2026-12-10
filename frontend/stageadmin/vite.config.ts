@@ -10,7 +10,12 @@ const api = process.env.STAGEADMIN_API ?? 'http://empresa-demo.courier-saas.test
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/stageadmin/' : '/',
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@comun': fileURLToPath(new URL('../comun', import.meta.url)),
+    },
+  },
   build: { outDir: '../../public/stageadmin', emptyOutDir: true },
   server: {
     port: 5173,

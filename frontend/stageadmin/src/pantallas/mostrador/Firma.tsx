@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Boton } from '@/ui/basicos';
+import { Boton } from '@comun/ui/basicos';
 
 /**
  * Lienzo para que firme quien retira (mouse, lápiz o dedo). Al soltar devuelve la firma como PNG;

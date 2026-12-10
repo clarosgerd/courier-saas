@@ -27,6 +27,12 @@
             class="inline-flex h-[42px] items-center gap-2 rounded-lg border border-[#bfd0dc] px-4 text-sm font-bold text-web-blue hover:bg-[#f2f7fa]">
             <span class="material-symbols-rounded icon text-[18px]">location_searching</span> Rastrear
         </a>
+        {{-- StageCLI: el portal del cliente (ingreso con código por WhatsApp). --}}
+        <a href="{{ route('empresa.stagecli', ['ruta' => 'ingreso']) }}" class="hidden text-sm font-semibold text-[#435c6f] hover:text-web-blue sm:inline">Ingresar</a>
+        <a href="{{ route('empresa.stagecli', ['ruta' => 'registro']) }}"
+            class="inline-flex h-[42px] items-center rounded-lg bg-web-blue px-4 text-sm font-bold text-white hover:brightness-95">
+            Crear cuenta
+        </a>
     </header>
 
     <main>

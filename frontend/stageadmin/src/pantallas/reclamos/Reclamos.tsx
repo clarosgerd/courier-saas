@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos, descargar, enviarFormulario } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { AreaTexto, Interruptor, Selector } from '@/ui/campos';
-import { bs, entero } from '@/ui/formato';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Interruptor, Selector } from '@comun/ui/campos';
+import { bs, entero } from '@comun/ui/formato';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 
 type Codigo = { codigo: string; nombre: string };
 type Reclamo = {

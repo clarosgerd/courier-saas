@@ -107,7 +107,7 @@ cd stagecargo
 
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build      # HUSKY=0: los hooks de git son solo para desarrollo
-npm ci --prefix frontend/stageadmin && npm run stageadmin:build   # StageADMIN en React → public/stageadmin
+npm ci --prefix frontend && npm run stageadmin:build && npm run stagecli:build   # apps React → public/stageadmin y public/stagecli
 
 cp .env.example .env
 php artisan key:generate
@@ -365,7 +365,7 @@ php artisan down --retry=30
 git pull --ff-only
 composer install --no-dev --optimize-autoloader
 HUSKY=0 npm ci && npm run build
-npm ci --prefix frontend/stageadmin && npm run stageadmin:build
+npm ci --prefix frontend && npm run stageadmin:build && npm run stagecli:build
 php artisan migrate --force
 php artisan tenants:migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
@@ -420,7 +420,8 @@ del correo de alta: la app pide cambiarla en el primer ingreso. Las direcciones 
 | La empresa nueva responde 404 | Falta el registro DNS comodín o el certificado | Pasos 2 y 7 |
 | El dominio de la plataforma se trata como empresa | `APP_URL` no coincide con el dominio | Corregir `APP_URL` y `php artisan config:cache` |
 | Las etiquetas o los WhatsApp no salen | La cola está caída | `sudo supervisorctl status`, ver `storage/logs/cola.log` |
-| `/admin` responde "StageADMIN no está compilado" (503) | Falta el build del front | `npm ci --prefix frontend/stageadmin && npm run stageadmin:build` |
+| `/admin` responde "StageADMIN no está compilado" (503) | Falta el build del front | `npm ci --prefix frontend && npm run stageadmin:build` |
+| `/cliente` responde "StageCLI no está compilado" (503) | Falta el build del portal del cliente | `npm ci --prefix frontend && npm run stagecli:build` |
 | Subir una foto da 413 | Límite de Nginx o PHP | `client_max_body_size` y `post_max_size` (pasos 3 y 8) |
 | Cambié el `.env` y no se nota | Configuración en caché | `php artisan config:cache` y `php artisan queue:restart` |
 | `/docs/...` responde 403 | Normal en producción: la documentación de la API solo se abre en local | Usar `storage/openapi/*.json` y `docs/postman/` |
