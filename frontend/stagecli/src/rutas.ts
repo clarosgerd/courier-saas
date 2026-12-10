@@ -1,13 +1,17 @@
 import type { ComponentType } from 'react';
 import { Cotizar } from '@/pantallas/cotizar/Cotizar';
 import { Enviar } from '@/pantallas/enviar/Enviar';
+import { Envios } from '@/pantallas/envios/Envios';
 import { Inicio } from '@/pantallas/inicio/Inicio';
+import { Recojos } from '@/pantallas/recojos/Recojos';
 
 /** Pantalla de cada entrada del menú (las que todavía no existen no se muestran). */
 export const PANTALLAS: Record<string, ComponentType> = {
   '/': Inicio,
   '/enviar': Enviar,
   '/cotizar': Cotizar,
+  '/envios': Envios,
+  '/recojos': Recojos,
 };
 
 /** Hay pantalla para esa ruta (para mostrar enlaces solo cuando llevan a algo). */

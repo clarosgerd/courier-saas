@@ -10,8 +10,8 @@ export const entero = (n: number | null | undefined) => (n == null ? '—' : n.t
 
 export const pct = (n: number | null | undefined, decimales = 1) => (n == null ? '—' : `${n.toLocaleString('es-BO', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })}%`);
 
-/** `2026-12-08` → `08 dic`. */
-export const diaCorto = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('es-BO', { day: '2-digit', month: 'short', timeZone: ZONA }).replace('.', '');
+/** `2026-12-08` → `08 dic` (según el navegador, es-BO da `08-dic` o `08 dic.`). */
+export const diaCorto = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('es-BO', { day: '2-digit', month: 'short', timeZone: ZONA }).replace('.', '').replace('-', ' ');
 
 /** Hoy en La Paz como `YYYY-MM-DD`. */
 export const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
