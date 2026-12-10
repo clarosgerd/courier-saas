@@ -95,7 +95,7 @@ class RecojosLog
         }
         DB::transaction(function () use ($r) {
             $this->tareaActiva($r)?->update(['estado' => 'CANCELADA', 'cerrada_en' => now()->format('Y-m-d H:i:s'), 'observaciones' => 'Devuelto a la bolsa']);
-            $r->update(['estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => self::ahoraLocal()]);
+            $r->update(['estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => now()]);
         });
     }
 
@@ -164,7 +164,7 @@ class RecojosLog
             $this->tareaActiva($r)?->update(['estado' => 'CANCELADA', 'cerrada_en' => now()->format('Y-m-d H:i:s'), 'observaciones' => 'Recojo reprogramado']);
             $r->update([
                 'ventana_desde' => $desde, 'ventana_hasta' => $hasta, 'fuera_ventana_autorizado_por' => $por->id,
-                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => self::ahoraLocal(),
+                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => now(),
             ]);
             RecojoHorarioEspecial::where('solicitud_id', $r->id)->where('estado', 'PENDIENTE')->update(['estado' => 'CANCELADO']);
 
@@ -222,7 +222,7 @@ class RecojosLog
                 'ventana_desde' => "{$d['fecha']} {$d['desde']}:00", 'ventana_hasta' => "{$d['fecha']} {$d['hasta']}:00",
                 'fuera_ventana_autorizado_por' => $por->id, 'piezas_estimadas' => $d['piezas_estimadas'] ?? null,
                 'observaciones' => $d['observaciones'] ?? null, 'origen' => 'CALLCENTER', 'created_by' => $por->id,
-                'guia_asistida' => (bool) ($d['guia_asistida'] ?? true), 'publicada_en' => self::ahoraLocal(),
+                'guia_asistida' => (bool) ($d['guia_asistida'] ?? true), 'publicada_en' => now(),
             ]);
         }));
     }
@@ -243,12 +243,6 @@ class RecojosLog
         $raw = $r->getRawOriginal('publicada_en');
 
         return $r->estado === 'PUBLICADA' && $raw ? max(0, (int) floor((now()->getTimestamp() - Carbon::parse($raw)->getTimestamp()) / 60)) : null;
-    }
-
-    /** Ahora en hora de La Paz (las columnas con zona de la solicitud se leen en esa hora). */
-    public static function ahoraLocal(): string
-    {
-        return now()->setTimezone('America/La_Paz')->format('Y-m-d H:i:s');
     }
 
     private function exigirActivo(SolicitudRecojo $r): void

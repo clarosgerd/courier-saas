@@ -35,7 +35,7 @@ class BolsaRecojos
         $hoy = now()->setTimezone('America/La_Paz')->toDateString();
         $filas = SolicitudRecojo::with(['cliente:id,nombre', 'guias:id,total_piezas'])
             ->whereIn('sucursal_id', $this->sucursales($u))->where('estado', 'PUBLICADA')
-            ->whereRaw("(ventana_desde AT TIME ZONE 'America/La_Paz')::date <= ?", [$hoy])
+            ->whereRaw("(ventana_desde AT TIME ZONE 'UTC')::date <= ?", [$hoy])
             ->orderBy('ventana_desde')->limit(200)->get();
         $puntos = DB::table('direccion')->whereIn('id', $filas->pluck('direccion_id'))
             ->selectRaw('id, calle, numero, zona_barrio, ST_Y(punto::geometry) as lat, ST_X(punto::geometry) as lng')->get()->keyBy('id');

@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Igual que PHP (`app.timezone`): sin esto la sesión toma la zona del servidor de base de datos
+            // y los dígitos que guarda la app cambian de significado. Las empresas heredan esta conexión.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [
