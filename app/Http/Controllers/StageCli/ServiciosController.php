@@ -77,7 +77,7 @@ class ServiciosController extends CliController
         }
         $vivo = ClienteServicio::where('cliente_id', $cu->cliente_id)->where('servicio_id', $servicio->id)->whereIn('estado', ['PENDIENTE', 'ACTIVO'])->first();
         if ($vivo) {
-            throw ValidationException::withMessages(['servicio_id' => $vivo->estado === 'ACTIVO' ? 'Ya tenés ese servicio habilitado.' : 'Ya lo pediste: está pendiente de aprobación.']);
+            throw ValidationException::withMessages(['servicio_id' => $vivo->estado === 'ACTIVO' ? 'Ya tienes ese servicio habilitado.' : 'Ya lo pediste: está pendiente de aprobación.']);
         }
 
         $automatica = $servicio->habilitacion === 'AUTOMATICA';

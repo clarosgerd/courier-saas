@@ -42,7 +42,7 @@ class IntegracionesController extends CliController
         $d = $request->validate(['nombre' => ['required', 'string', 'max:60']]);
         $cuenta = $this->cuentaApi($cliente);
         if ($cuenta->tokens()->count() >= 10) {
-            throw ValidationException::withMessages(['nombre' => 'Hasta 10 API keys: revocá alguna que no uses.']);
+            throw ValidationException::withMessages(['nombre' => 'Hasta 10 API keys: revoca alguna que no uses.']);
         }
 
         $nuevo = $cuenta->createToken('apikey:'.$d['nombre']);
@@ -83,7 +83,7 @@ class IntegracionesController extends CliController
         $cliente = $this->exigirAdmin($request);
         $url = $this->cuentaApi($cliente, crear: false)?->webhook_url;
         if (! $url) {
-            throw ValidationException::withMessages(['url' => 'Primero configurá la URL del webhook.']);
+            throw ValidationException::withMessages(['url' => 'Primero configura la URL del webhook.']);
         }
         try {
             $r = Http::timeout(10)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])

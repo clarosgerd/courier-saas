@@ -186,7 +186,7 @@ class CargaMasivaController extends CliController
                 : ($fecha >= $primera['fecha'] && ! empty($d['recojo']['desde']) && ! empty($d['recojo']['hasta'])
                     && collect($preguias->opcionesRecojo($cliente, $direccion, $fecha)['horarios'])->contains(fn ($h) => $h['desde'] <= $d['recojo']['desde'] && $h['hasta'] >= $d['recojo']['hasta']));
             if (! $ofrecido) {
-                throw ValidationException::withMessages(['recojo' => 'Elegí un horario de recojo disponible.']);
+                throw ValidationException::withMessages(['recojo' => 'Elige un horario de recojo disponible.']);
             }
             $d['recojo']['fecha'] = $fecha;
         }
@@ -304,7 +304,7 @@ class CargaMasivaController extends CliController
         $q = $libreta->consulta($cliente)->where('sirve_recojo', true);
         $direccion = ! empty($d['direccion_recojo_id']) ? $q->find($d['direccion_recojo_id']) : $q->orderByDesc('predeterminada')->orderBy('id')->first();
         if (! $direccion) {
-            throw ValidationException::withMessages(['direccion_recojo_id' => 'Elegí una de tus direcciones de recojo o la sucursal donde vas a dejar los envíos.']);
+            throw ValidationException::withMessages(['direccion_recojo_id' => 'Elige una de tus direcciones de recojo o la sucursal donde vas a dejar los envíos.']);
         }
 
         return [$direccion, null];

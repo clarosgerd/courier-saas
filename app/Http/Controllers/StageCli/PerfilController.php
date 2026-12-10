@@ -90,10 +90,10 @@ class PerfilController extends CliController
             throw ValidationException::withMessages(['celular' => 'Ese celular ya es de otro usuario de tu cuenta.']);
         }
         if ($this->codigos->bloqueadoHasta($d['celular'])) {
-            abort(response()->json(['message' => 'Demasiados intentos. Probá más tarde.', 'codigo' => 'OTP_BLOQUEADO'], 429));
+            abort(response()->json(['message' => 'Demasiados intentos. Prueba más tarde.', 'codigo' => 'OTP_BLOQUEADO'], 429));
         }
         if ($espera = $this->codigos->esperaReenvio($d['celular'])) {
-            abort(response()->json(['message' => "Esperá {$espera} segundos para pedir otro código.", 'codigo' => 'REENVIO_PRONTO', 'reenviar_en' => $espera], 429));
+            abort(response()->json(['message' => "Espera {$espera} segundos para pedir otro código.", 'codigo' => 'REENVIO_PRONTO', 'reenviar_en' => $espera], 429));
         }
         $otp = $this->codigos->emitir('CELULAR', $d['celular'], $cu->id, ['celular' => $d['celular']]);
 
@@ -109,10 +109,10 @@ class PerfilController extends CliController
         $d = $request->validate(['solicitud' => ['required', 'string', 'max:64'], 'codigo' => ['required', 'string', 'size:6']]);
         [$otp, $error, $quedan] = $this->codigos->verificar($d['solicitud'], $d['codigo'], 'CELULAR');
         if ($error === 'BLOQUEADO') {
-            abort(response()->json(['message' => 'Demasiados intentos. Probá más tarde.', 'codigo' => 'OTP_BLOQUEADO'], 429));
+            abort(response()->json(['message' => 'Demasiados intentos. Prueba más tarde.', 'codigo' => 'OTP_BLOQUEADO'], 429));
         }
         if ($error || $otp->cliente_usuario_id !== $cu->id) {
-            throw ValidationException::withMessages(['codigo' => $error === 'INCORRECTO' ? "Código incorrecto. Te quedan {$quedan} intentos." : 'Código incorrecto. Pedí uno nuevo.']);
+            throw ValidationException::withMessages(['codigo' => $error === 'INCORRECTO' ? "Código incorrecto. Te quedan {$quedan} intentos." : 'Código incorrecto. Pide uno nuevo.']);
         }
         $celular = $otp->datos['celular'];
         DB::transaction(function () use ($cu, $celular) {
@@ -164,7 +164,7 @@ class PerfilController extends CliController
         $u = ClienteUsuario::where('cliente_id', $admin->cliente_id)->findOrFail($usuario);
         $d = $this->validarUsuario($request, $admin, $u);
         if ($u->id === $admin->id && ((array_key_exists('activo', $d) && ! $d['activo']) || (array_key_exists('es_admin', $d) && ! $d['es_admin']))) {
-            throw ValidationException::withMessages(['usuario' => 'No podés desactivarte ni quitarte el rol de administrador a vos mismo.']);
+            throw ValidationException::withMessages(['usuario' => 'No puedes desactivarte ni quitarte el rol de administrador a ti mismo.']);
         }
 
         DB::transaction(function () use ($u, $d) {
@@ -298,7 +298,7 @@ class PerfilController extends CliController
         $usuario = array_key_exists('usuario', $d) ? $d['usuario'] : $u?->usuario;
         $email = array_key_exists('email', $d) ? $d['email'] : $u?->email;
         if (! $usuario && ! $email) {
-            throw ValidationException::withMessages(['usuario' => 'Indicá un usuario o un correo: es con lo que va a ingresar.']);
+            throw ValidationException::withMessages(['usuario' => 'Indica un usuario o un correo: es con lo que va a ingresar.']);
         }
         if (isset($d['carnet'])) {
             $d['nro_documento'] = $d['carnet'];

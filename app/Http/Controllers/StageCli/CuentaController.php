@@ -155,7 +155,7 @@ class CuentaController extends CliController
         $d = $request->validate(['importe' => ['nullable', 'numeric', 'min:1']]);
         $saldo = CreditoCliente::saldo($cliente);
         if ($saldo <= 0) {
-            throw ValidationException::withMessages(['importe' => 'No tenés saldo por pagar.']);
+            throw ValidationException::withMessages(['importe' => 'No tienes saldo por pagar.']);
         }
         $importe = round((float) ($d['importe'] ?? $saldo), 2);
         if ($importe > round($saldo, 2)) {

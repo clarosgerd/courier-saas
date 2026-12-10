@@ -21,3 +21,11 @@ export const restarDias = (iso: string, dias: number) => {
   d.setUTCDate(d.getUTCDate() - dias);
   return d.toISOString().slice(0, 10);
 };
+
+/** Un instante ISO 8601 (con zona) en hora de La Paz: `10 dic, 14:30`. */
+export const momento = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString('es-BO', { day: '2-digit', month: 'short', timeZone: ZONA }).replace('.', '').replace('-', ' ');
+  return `${dia}, ${d.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA })}`;
+};

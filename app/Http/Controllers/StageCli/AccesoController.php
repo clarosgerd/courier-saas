@@ -332,13 +332,13 @@ class AccesoController extends CliController
     {
         [$otp, $error, $quedan] = $this->codigos->verificar($d['solicitud'], $d['codigo'], $proposito);
         if ($error === 'BLOQUEADO') {
-            abort(response()->json(['message' => 'Demasiados intentos. Probá de nuevo en '.CodigoAcceso::BLOQUEO_MIN.' minutos.', 'codigo' => 'OTP_BLOQUEADO'], 429));
+            abort(response()->json(['message' => 'Demasiados intentos. Prueba de nuevo en '.CodigoAcceso::BLOQUEO_MIN.' minutos.', 'codigo' => 'OTP_BLOQUEADO'], 429));
         }
         if ($error) {
             throw ValidationException::withMessages(['codigo' => match ($error) {
                 'INCORRECTO' => 'Código incorrecto. Te '.($quedan === 1 ? 'queda 1 intento' : "quedan {$quedan} intentos").'.',
-                'VENCIDO' => 'El código venció. Pedí uno nuevo.',
-                default => 'Código incorrecto. Pedí uno nuevo.',
+                'VENCIDO' => 'El código venció. Pide uno nuevo.',
+                default => 'Código incorrecto. Pide uno nuevo.',
             }]);
         }
 
@@ -348,10 +348,10 @@ class AccesoController extends CliController
     private function exigirPuedeEnviar(string $celular): void
     {
         if ($this->codigos->bloqueadoHasta($celular)) {
-            abort(response()->json(['message' => 'Demasiados intentos. Probá de nuevo en '.CodigoAcceso::BLOQUEO_MIN.' minutos.', 'codigo' => 'OTP_BLOQUEADO'], 429));
+            abort(response()->json(['message' => 'Demasiados intentos. Prueba de nuevo en '.CodigoAcceso::BLOQUEO_MIN.' minutos.', 'codigo' => 'OTP_BLOQUEADO'], 429));
         }
         if ($espera = $this->codigos->esperaReenvio($celular)) {
-            abort(response()->json(['message' => "Esperá {$espera} segundos para pedir otro código.", 'codigo' => 'REENVIO_PRONTO', 'reenviar_en' => $espera], 429));
+            abort(response()->json(['message' => "Espera {$espera} segundos para pedir otro código.", 'codigo' => 'REENVIO_PRONTO', 'reenviar_en' => $espera], 429));
         }
     }
 
