@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { CargaMasiva } from '@/pantallas/carga/CargaMasiva';
 import { Cotizar } from '@/pantallas/cotizar/Cotizar';
 import { Enviar } from '@/pantallas/enviar/Enviar';
 import { Envios } from '@/pantallas/envios/Envios';
@@ -17,6 +18,7 @@ export const PANTALLAS: Record<string, ComponentType> = {
   '/cotizar': Cotizar,
   '/envios': Envios,
   '/recojos': Recojos,
+  '/carga-masiva': CargaMasiva,
   '/pagos': Pagos,
   '/libreta': Libreta,
   '/reclamos': Reclamos,

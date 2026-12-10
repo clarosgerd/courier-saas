@@ -119,7 +119,7 @@ class CargaMasivaCliente
             throw ValidationException::withMessages(['archivo' => 'El archivo no tiene filas con envíos (la primera fila son los títulos).']);
         }
         if (count($filas) > self::MAX_FILAS) {
-            throw ValidationException::withMessages(['archivo' => 'Una carga admite hasta '.self::MAX_FILAS.' filas: dividí el archivo.']);
+            throw ValidationException::withMessages(['archivo' => 'Una carga admite hasta '.self::MAX_FILAS.' filas: divide el archivo.']);
         }
 
         DB::transaction(function () use ($carga, $filas) {
@@ -243,7 +243,7 @@ class CargaMasivaCliente
                 $error('seguro_categoria', 'Categoría de seguro: FRAGIL o GENERAL.');
             }
             if ($v('contenido') === '') {
-                $error('contenido', 'Para asegurar, describí el contenido.');
+                $error('contenido', 'Para asegurar, describe el contenido.');
             }
             if ($v('ci') === '') {
                 $error('ci', 'Un envío asegurado se entrega solo al destinatario con su CI: falta el CI.');
