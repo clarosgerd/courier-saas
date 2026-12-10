@@ -1,5 +1,6 @@
 import { cuerpoDireccion, DIRECCION_VACIA, type DireccionNueva } from '@/ui/FormDireccion';
 import { PIEZA_VACIA, piezasEnvio, type Pieza } from '@/ui/Piezas';
+import type { Perfil } from '@/auth/sesion';
 import type { DesdeCotizador } from '../cotizar/Cotizar';
 
 /** Artículo de un seguro electrónico (marca, modelo, serie/IMEI). */
@@ -55,6 +56,14 @@ export function borradorInicial(remitente: { nombre: string; celular: string }, 
     imprime_mensajero: false,
   };
 }
+
+/** El borrador vacío con el remitente y los datos de factura de la sesión. */
+export const borradorDelPerfil = (perfil: Perfil | null, desde?: DesdeCotizador) =>
+  borradorInicial(
+    { nombre: perfil?.usuario.nombre ?? '', celular: perfil?.usuario.celular ?? '' },
+    { nit_ci: perfil?.cliente.nit || perfil?.cliente.documento?.numero || '', razon_social: perfil?.cliente.razon_social || perfil?.cliente.nombre || '' },
+    desde,
+  );
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(',', '.')));
 const texto = (v: string) => (v.trim() === '' ? undefined : v.trim());
@@ -210,5 +219,14 @@ export function borradorDuplicado(base: Borrador, d: Duplicado): Borrador {
     monto_cod: d.monto_cod ? String(d.monto_cod) : '',
     pago: { ...base.pago, medio: d.pago.medio },
     factura: d.factura?.nit_ci ? { nit_ci: d.factura.nit_ci, razon_social: d.factura.razon_social ?? '' } : base.factura,
+  };
+}
+
+/** "Enviar a este destinatario" (libreta): el borrador con el destinatario y, si se eligió, su dirección. */
+export function borradorParaDestinatario(base: Borrador, c: { id: string | number; nombre: string; celular: string; documento?: { numero: string } | null }, direccionId?: string | number): Borrador {
+  return {
+    ...base,
+    destinatario: { ...base.destinatario, contacto_id: String(c.id), nombre: c.nombre, celular: c.celular, documento: c.documento?.numero ?? '', guardar: false },
+    entrega: direccionId != null ? { ...base.entrega, modo: 'DIRECCION', direccion_id: String(direccionId) } : base.entrega,
   };
 }
