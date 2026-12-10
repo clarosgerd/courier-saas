@@ -5,7 +5,7 @@ import { api, datos, descargar } from '@/api/cliente';
 import type { paths } from '@/api/schema';
 import { useSesion } from '@/auth/sesion';
 import { existe } from '@/rutas';
-import { borradorDuplicado, borradorInicial, type Duplicado } from '@/pantallas/enviar/borrador';
+import { borradorDelPerfil, borradorDuplicado, type Duplicado } from '@/pantallas/enviar/borrador';
 import { EstadoGuia } from '@/ui/estado';
 import { PagoQr, type CobroQr } from '@/ui/PagoQr';
 import { useGuardar } from '@comun/api/mutacion';
@@ -100,11 +100,7 @@ function Envio({ id }: { id: string }) {
     setDuplicando(true);
     try {
       const d = (await datos(api.POST('/cli/envios/{guia}/duplicar', { params: { path: { guia: id } } }))).data as unknown as Duplicado;
-      const base = borradorInicial(
-        { nombre: perfil?.usuario.nombre ?? '', celular: perfil?.usuario.celular ?? '' },
-        { nit_ci: perfil?.cliente.nit || perfil?.cliente.documento?.numero || '', razon_social: perfil?.cliente.razon_social || perfil?.cliente.nombre || '' },
-      );
-      navigate('/enviar', { state: { borrador: borradorDuplicado(base, d) } });
+      navigate('/enviar', { state: { borrador: borradorDuplicado(borradorDelPerfil(perfil), d) } });
     } catch (e) {
       avisar((e as Error).message, 'peligro');
       setDuplicando(false);

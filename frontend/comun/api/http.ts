@@ -103,7 +103,15 @@ export function crearConexion<Paths extends object>({ claveToken, eventoSesionVe
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
-  return { api, token, enviarFormulario, subir, descargar };
+  /** Un archivo protegido como URL local (para un <img> o <audio>); hay que liberarla con `URL.revokeObjectURL`. */
+  async function urlArchivo(ruta: string): Promise<string> {
+    const t = token.leer();
+    const r = await globalThis.fetch(`${window.location.origin}/api${ruta}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+    if (!r.ok) throw new ErrorApi(r.status, mensajePorEstado(r.status));
+    return URL.createObjectURL(await r.blob());
+  }
+
+  return { api, token, enviarFormulario, subir, descargar, urlArchivo };
 }
 
 /**

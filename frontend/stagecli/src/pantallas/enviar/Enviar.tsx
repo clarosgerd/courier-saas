@@ -8,7 +8,7 @@ import { Encabezado } from '@/ui/Shell';
 import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Icono, Panel } from '@comun/ui/basicos';
 import type { DesdeCotizador } from '../cotizar/Cotizar';
-import { borradorInicial, cuerpoEnvio, pasoDelError, type Borrador } from './borrador';
+import { borradorDelPerfil, borradorInicial, cuerpoEnvio, pasoDelError, type Borrador } from './borrador';
 import { Confirmacion, type EnvioCreado } from './Confirmacion';
 import { PasoDestinatario } from './PasoDestinatario';
 import { PasoPago, TuTarifa, type Validacion } from './PasoPago';
@@ -56,13 +56,7 @@ export function Enviar() {
   const avisar = useAviso();
   const location = useLocation();
   const desde = (location.state as { desdeCotizador?: DesdeCotizador; borrador?: Borrador } | null) ?? {};
-  const nuevo = () =>
-    desde.borrador ??
-    borradorInicial(
-      { nombre: perfil?.usuario.nombre ?? '', celular: perfil?.usuario.celular ?? '' },
-      { nit_ci: perfil?.cliente.nit || perfil?.cliente.documento?.numero || '', razon_social: perfil?.cliente.razon_social || perfil?.cliente.nombre || '' },
-      desde.desdeCotizador,
-    );
+  const nuevo = () => desde.borrador ?? borradorDelPerfil(perfil, desde.desdeCotizador);
   const [b, setB] = useState<Borrador>(nuevo);
   const [paso, setPaso] = useState(0);
   const [errores, setErrores] = useState<Record<string, string>>({});
