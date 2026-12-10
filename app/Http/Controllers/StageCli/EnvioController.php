@@ -268,7 +268,7 @@ class EnvioController extends CliController
             'factura.razon_social' => ['nullable', 'string', 'max:200'],
             'imprime_mensajero' => ['nullable', 'boolean'],
         ], [
-            'seguro.declaracion.accepted' => 'Confirmá que el contenido declarado es veraz.',
+            'seguro.declaracion.accepted' => 'Confirma que el contenido declarado es veraz.',
         ], [
             $deEntrega('ciudad_id') => 'ciudad', $deEntrega('lat') => 'punto en el mapa', $deEntrega('lng') => 'punto en el mapa',
             $deEntrega('referencia') => 'referencia', $deEntrega('calle') => 'calle',

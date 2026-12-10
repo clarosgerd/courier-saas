@@ -131,7 +131,7 @@ class MisEnviosController extends CliController
             throw ValidationException::withMessages(['guia' => 'Solo se anula antes del recojo.']);
         }
         if (Pago::where('guia_id', $g->id)->where('estado', 'CONFIRMADO')->exists()) {
-            throw ValidationException::withMessages(['guia' => 'Este envío ya está pagado: pedí la anulación a la empresa para que te devuelvan el pago.']);
+            throw ValidationException::withMessages(['guia' => 'Este envío ya está pagado: pide la anulación a la empresa para que te devuelvan el pago.']);
         }
 
         DB::transaction(function () use ($g, $d, $request) {
