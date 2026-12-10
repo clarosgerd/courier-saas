@@ -38,7 +38,7 @@ class BolsaTest extends StageAdminTestCase
                 $d = Direccion::create(['cliente_id' => $cliente->id, 'ciudad_id' => $vvi->id, 'calle' => 'Calle', 'numero' => (string) abs((int) ($lng * 1000)), 'punto' => [$lng, $lat]]);
 
                 return SolicitudRecojo::create(['cliente_id' => $cliente->id, 'direccion_id' => $d->id, 'sucursal_id' => $sucursal->id,
-                    'ventana_desde' => "{$dia} 15:00:00", 'ventana_hasta' => "{$dia} 17:00:00", 'piezas_estimadas' => 3, 'publicada_en' => '2026-12-01 09:30:00'])->id;
+                    'ventana_desde' => "{$dia} 15:00:00", 'ventana_hasta' => "{$dia} 17:00:00", 'piezas_estimadas' => 3, 'publicada_en' => '2026-12-01 13:30:00'])->id;
             };
 
             return [

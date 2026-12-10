@@ -50,7 +50,7 @@ class DespachosController extends Controller
         $col = ($f['tipo'] ?? 'salientes') === 'entrantes' ? 'sucursal_destino_id' : 'sucursal_origen_id';
         $lista = Despacho::with(['transportista:id,nombre', 'sucursalOrigen:id,abreviatura,name', 'sucursalDestino:id,abreviatura,name'])
             ->where($col, $f['sucursal_id'])
-            ->where(fn ($q) => $q->whereIn('estado', ['ABIERTO', 'EN_TRANSITO'])->orWhereRaw("(salida_en AT TIME ZONE 'America/La_Paz')::date = ?", [$fecha]))
+            ->where(fn ($q) => $q->whereIn('estado', ['ABIERTO', 'EN_TRANSITO'])->orWhereRaw("(salida_en AT TIME ZONE 'UTC')::date = ?", [$fecha]))
             ->orderBy('salida_en')->limit(200)->get();
 
         return response()->json(['data' => $lista->map(fn (Despacho $d) => $this->resumen($d))->values()]);

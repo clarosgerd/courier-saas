@@ -10,7 +10,9 @@ use App\Models\IntentoEntrega;
 use App\Models\Pago;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
+use App\Support\Calendario\Calendario;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,7 +63,7 @@ class EnviosCliente
         return [
             'id' => $g->id,
             'numero' => $g->numero,
-            'creada_en' => $g->created_at?->format('Y-m-d H:i'),
+            'creada_en' => self::local($g->getRawOriginal('created_at')),
             'estado' => ['codigo' => $g->estado, 'nombre' => $this->nombreEstado($g->estado)],
             'destinatario' => $g->destinatario['nombre'] ?? null,
             'destino' => $g->ciudadDestino?->nombre,
@@ -71,7 +73,7 @@ class EnviosCliente
             'modalidad_pago' => $g->modalidad_pago,
             /** Fecha estimada, o la de entrega si ya se entregó. */
             'fecha_estimada' => $g->fecha_estimada ? substr((string) $g->getRawOriginal('fecha_estimada'), 0, 10) : null,
-            'entregada_en' => $g->entregada_en ? substr((string) $g->getRawOriginal('entregada_en'), 0, 16) : null,
+            'entregada_en' => self::local($g->getRawOriginal('entregada_en')),
             'con_incidencia' => in_array($g->estado, self::INCIDENCIA, true) || (bool) ($g->excepciones_abiertas ?? false),
         ];
     }
@@ -123,7 +125,7 @@ class EnviosCliente
                 /** CI parcial: solo los 3 últimos dígitos. */
                 'documento' => $entrega?->receptor_doc ? '•••'.substr($entrega->receptor_doc, -3) : null,
                 'parentesco' => $entrega?->receptor_parentesco,
-                'hora' => $g->entregada_en ? substr((string) $g->getRawOriginal('entregada_en'), 0, 16) : null,
+                'hora' => self::local($g->getRawOriginal('entregada_en')),
                 'tiene_foto' => ! empty($refEntrega['pod_photo_url']),
                 'tiene_firma' => ! empty($refEntrega['signature_url']),
             ] : null,
@@ -134,7 +136,7 @@ class EnviosCliente
             ],
             'medio_pago' => $g->medio_pago_previsto,
             'pagos' => $pagos
-                ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => substr((string) $p->getRawOriginal('pagado_en'), 0, 16)])->values(),
+                ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => self::local($p->getRawOriginal('pagado_en'))])->values(),
             'facturas' => Factura::whereHas('guias', fn ($q) => $q->where('guia.id', $g->id))->orderBy('id')->get()
                 ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->erp_url_pdf])->values(),
             'recojo' => $recojo ? $this->recojoCorto($recojo) : null,
@@ -160,6 +162,16 @@ class EnviosCliente
      *
      * @return list<array{fecha: string, estado: string|null, titulo: string, detalle: string|null}>
      */
+    /**
+     * Un instante guardado por la aplicación (en UTC) como hora de Bolivia, 'Y-m-d H:i', que es lo que
+     * ve el cliente. No va para horas de pared (ventanas de recojo, fecha estimada), que ya son locales.
+     */
+    public static function local(mixed $instante): ?string
+    {
+        return $instante === null || $instante === '' ? null
+            : Carbon::parse((string) $instante, 'UTC')->setTimezone(Calendario::ZONA)->format('Y-m-d H:i');
+    }
+
     public function timeline(Guia $g): array
     {
         $visibles = EstadoTracking::where('visible_publico', true)->pluck('codigo')->all();
@@ -170,12 +182,12 @@ class EnviosCliente
             ->get(['evento_tracking.estado', 'evento_tracking.ocurrido_en', 'evento_tracking.descripcion'])
             ->unique(fn ($e) => $e->estado.substr((string) $e->ocurrido_en, 0, 16))
             ->map(fn ($e) => [
-                'fecha' => substr((string) $e->ocurrido_en, 0, 16), 'estado' => $e->estado,
+                'fecha' => self::local($e->ocurrido_en), 'estado' => $e->estado,
                 'titulo' => $this->nombreEstado($e->estado), 'detalle' => null,
             ]);
         $cambios = $g->solicitudesCambioEntrega()->where('estado', 'APLICADA')->get()
             ->map(fn ($c) => [
-                'fecha' => substr((string) $c->getRawOriginal('solicitado_en'), 0, 16), 'estado' => null,
+                'fecha' => self::local($c->getRawOriginal('solicitado_en')), 'estado' => null,
                 'titulo' => match ($c->tipo) {
                     'FECHA' => 'El destinatario cambió la fecha'.($c->nueva_fecha ? ' al '.date('d/m', strtotime((string) $c->nueva_fecha)) : ''),
                     'DIRECCION' => 'El destinatario cambió el lugar de entrega',

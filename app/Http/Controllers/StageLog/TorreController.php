@@ -48,7 +48,7 @@ class TorreController extends Controller
             'sucursal_id' => $s,
             'kpis' => [
                 'recojos_pendientes' => DB::table('solicitud_recojo')->whereIn('estado', ['PUBLICADA', 'ACEPTADA', 'ASIGNADA'])
-                    ->whereRaw("(ventana_desde AT TIME ZONE 'America/La_Paz')::date <= ?", [$hoy])->when($s, fn ($q) => $q->where('sucursal_id', $s))->count(),
+                    ->whereRaw("(ventana_desde AT TIME ZONE 'UTC')::date <= ?", [$hoy])->when($s, fn ($q) => $q->where('sucursal_id', $s))->count(),
                 'piezas_en_almacen' => DB::table('pieza')->join('guia', 'guia.id', '=', 'pieza.guia_id')
                     ->where(fn ($q) => $q->where(fn ($w) => $w->where('pieza.estado', 'ALO')->when($s, fn ($x) => $x->where('guia.sucursal_origen_id', $s)))
                         ->orWhere(fn ($w) => $w->whereIn('pieza.estado', ['ALD', 'CUS'])->when($s, fn ($x) => $x->where('guia.sucursal_destino_id', $s))))->count(),

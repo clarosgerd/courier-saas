@@ -81,7 +81,7 @@ class PreGuiaCliente
 
         $programado = SolicitudRecojo::where('cliente_id', $cliente->id)->where('direccion_id', $direccion->id)->where('origen', 'PROGRAMADO')
             ->whereIn('estado', ['PUBLICADA', 'ACEPTADA', 'ASIGNADA'])
-            ->whereRaw("(ventana_desde AT TIME ZONE 'America/La_Paz')::date = ?", [$fecha])->first();
+            ->whereRaw("(ventana_desde AT TIME ZONE 'UTC')::date = ?", [$fecha])->first();
 
         return [
             'fecha' => $fecha,

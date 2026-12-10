@@ -42,7 +42,7 @@ class HorarioEspecialController extends Controller
                 'ventana_desde' => substr((string) $horario->getRawOriginal('desde'), 0, 19),
                 'ventana_hasta' => substr((string) $horario->getRawOriginal('hasta'), 0, 19),
                 'fuera_ventana_autorizado_por' => $request->user()->id,
-                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => RecojosLog::ahoraLocal(),
+                'estado' => 'PUBLICADA', 'aceptada_por' => null, 'aceptada_en' => null, 'publicada_en' => now(),
             ]);
             $horario->update(['estado' => 'APROBADO', 'resuelto_por' => $request->user()->id, 'resuelto_en' => now()->format('Y-m-d H:i:s')]);
         });

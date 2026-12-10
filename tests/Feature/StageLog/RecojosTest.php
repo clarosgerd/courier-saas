@@ -55,7 +55,7 @@ class RecojosTest extends StageAdminTestCase
             $lejos = $dir(-17.950, -63.400, 'Km 14');
             $recojo = fn ($d, $desde, $hasta, $extra = []) => SolicitudRecojo::create([
                 'cliente_id' => $ana->id, 'direccion_id' => $d, 'sucursal_id' => $scz->id, 'ventana_desde' => $desde, 'ventana_hasta' => $hasta,
-                'publicada_en' => '2026-12-01 09:30:00', 'piezas_estimadas' => 2,
+                'publicada_en' => '2026-12-01 13:30:00', 'piezas_estimadas' => 2, // instante en UTC: 09:30 en La Paz
             ] + $extra)->id;
             $r1 = $recojo($cerca1, '2026-12-01 09:00:00', '2026-12-01 12:00:00');
             $r2 = $recojo($cerca2, '2026-12-01 11:00:00', '2026-12-01 13:00:00');
