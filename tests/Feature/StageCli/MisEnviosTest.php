@@ -118,6 +118,8 @@ class MisEnviosTest extends StageCliTestCase
         $pagada = $this->crear();
         $codigo = $this->como($this->token)->getJson("{$l}/{$pagada}/qr")->json('data.codigo');
         $this->como($this->token)->postJson("{$this->base}/cli/pagos-qr/{$codigo}/simular-pago")->assertOk();
+        // El detalle ya no ofrece anularla.
+        $this->como($this->token)->getJson("{$l}/{$pagada}")->assertOk()->assertJsonPath('data.acciones.anular', false)->assertJsonCount(1, 'data.pagos');
         $this->como($this->token)->postJson("{$l}/{$pagada}/anular", ['motivo' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('guia');
         $recogida = $this->crear(['pago' => ['medio' => 'MENSAJERO']]);
         $this->avanzar($recogida, ['REC']);
