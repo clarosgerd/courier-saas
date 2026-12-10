@@ -95,6 +95,7 @@ class EnviosCliente
         $refEntrega = $refEntrega ? json_decode($refEntrega, true) : [];
         $enRuta = $g->estado === 'RUT' ? Tarea::with('user:id,name')->where('guia_id', $g->id)->where('tipo', 'ENTREGA')->latest('id')->first() : null;
         $recojo = $g->solicitudesRecojo()->latest('solicitud_recojo.id')->first();
+        $pagos = Pago::where('guia_id', $g->id)->where('estado', 'CONFIRMADO')->orderBy('id')->get();
 
         return [
             ...$this->resumen($g->loadExists(['excepciones as excepciones_abiertas' => fn ($e) => $e->where('estado', '<>', 'CERRADA')])),
@@ -132,13 +133,14 @@ class EnviosCliente
                 'detalle' => $g->cargos->map(fn ($c) => ['concepto' => $c->concepto, 'importe' => (float) $c->importe])->values(),
             ],
             'medio_pago' => $g->medio_pago_previsto,
-            'pagos' => Pago::where('guia_id', $g->id)->where('estado', 'CONFIRMADO')->orderBy('id')->get()
+            'pagos' => $pagos
                 ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => substr((string) $p->getRawOriginal('pagado_en'), 0, 16)])->values(),
             'facturas' => Factura::whereHas('guias', fn ($q) => $q->where('guia.id', $g->id))->orderBy('id')->get()
                 ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->erp_url_pdf])->values(),
             'recojo' => $recojo ? $this->recojoCorto($recojo) : null,
             'acciones' => [
-                'anular' => in_array($g->estado, ['PRE', 'RAS'], true),
+                /** Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
+                'anular' => in_array($g->estado, ['PRE', 'RAS'], true) && $pagos->isEmpty(),
                 'reimprimir' => ! in_array($g->estado, ['ANU'], true),
                 'constancia' => $g->estado === 'ENT',
                 /** CLI-16: reclamar (después de registrada y salvo anulada). */
