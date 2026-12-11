@@ -194,6 +194,15 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
   `/api/cli/me` dice si la cuenta está activa. Mientras está pendiente, rechazada o bloqueada, solo
   ve su estado y el cotizador. En desarrollo el código se ve en `storage/logs/laravel.log`
   (`WHATSAPP_DRIVER=log`).
+- StageCLI es responsive: menú lateral en escritorio y barra inferior en el celular (las entradas
+  con `movil: true` de `src/menu.ts`; `limitado: true` = se puede usar con la cuenta sin activar).
+  Piezas propias reutilizables en `src/ui/`: `PagoQr` (QR que espera el pago, con "simular pago" en
+  desarrollo), `FormDireccion` (mapa + zona), `Piezas`, `Tarifa` y `Archivos` (adjuntos).
+- Patrones que conviene repetir: cargar un formulario a partir de datos de la API ajustando el
+  estado durante el render (no con `setState` en un `useEffect`, que el lint rechaza); `type="button"`
+  en todo botón dentro de un `<form>` que no envía; tablas anchas con `minmax(0,1fr)` y un
+  contenedor con scroll horizontal para que la página no se ensanche en el celular; los booleanos
+  de los filtros se mandan como `1`/`0` (Laravel `boolean` no acepta `true` en la query).
 - Pantalla nueva: carpeta en `src/pantallas/<módulo>/`, entrada en `src/menu.ts` y componente en
   `src/rutas.ts`. Una prueba verifica que el menú y las pantallas coincidan. Las pruebas de
   pantallas usan `montarLogueado` (`src/test/utiles.tsx`), que simula la API con respuestas fijas
