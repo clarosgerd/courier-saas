@@ -15,12 +15,21 @@ export type Validacion = {
   cupon: { cubre: number; resto: number } | null;
 };
 
+/** Lo que respondió el padrón del SIN, en palabras para el cliente. */
+const TEXTO_NIT = {
+  VALIDO: ['exito', 'Tu NIT está activo en el padrón del SIN.'],
+  INVALIDO: ['alerta', 'El SIN no reconoce este NIT. Revisa que esté bien escrito antes de continuar.'],
+  NO_DISPONIBLE: ['info', 'No pudimos verificarlo ahora; puedes continuar igual.'],
+} as const;
+
 /** CLI-08 · Paso 4: cómo se paga (QR, al mensajero, por cobrar o a crédito), cupón, saldo a favor y factura. */
 export function PasoPago({ b, cambiar, errores, tarifa }: PropsPaso & { tarifa: Validacion | null }) {
   const { perfil } = useSesion();
   const [cupon, setCupon] = useState(b.pago.cupon);
   const [errorCupon, setErrorCupon] = useState<string | null>(null);
   const [aplicando, setAplicando] = useState(false);
+  const [nit, setNit] = useState<{ para: string; estado: keyof typeof TEXTO_NIT } | null>(null);
+  const [verificando, setVerificando] = useState(false);
   const saldo = useQuery({ queryKey: ['saldo-a-favor'], queryFn: async () => (await datos(api.GET('/cli/saldo-a-favor'))).data.saldo_a_favor });
   const p = b.pago;
   const recojo = b.entrega_courier === 'RECOJO';
@@ -112,6 +121,30 @@ export function PasoPago({ b, cambiar, errores, tarifa }: PropsPaso & { tarifa: 
             error={errores['factura.razon_social']}
           />
         </div>
+        {/^\d{7,20}$/.test(b.factura.nit_ci.trim()) && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Boton
+              variante="secundario"
+              icono="travel_explore"
+              cargando={verificando}
+              onClick={async () => {
+                const para = b.factura.nit_ci.trim();
+                setVerificando(true);
+                try {
+                  const r = (await datos(api.POST('/cli/facturas/verificar-nit', { body: { nit: para } }))).data as unknown as { estado: keyof typeof TEXTO_NIT };
+                  setNit({ para, estado: r.estado });
+                } catch {
+                  setNit({ para, estado: 'NO_DISPONIBLE' });
+                } finally {
+                  setVerificando(false);
+                }
+              }}
+            >
+              Verificar NIT
+            </Boton>
+            {nit && nit.para === b.factura.nit_ci.trim() && <Aviso tono={TEXTO_NIT[nit.estado][0]}>{TEXTO_NIT[nit.estado][1]}</Aviso>}
+          </div>
+        )}
       </section>
 
       {recojo && <Interruptor etiqueta="No tengo impresora: el mensajero imprime las etiquetas" checked={b.imprime_mensajero} onChange={(imprime_mensajero) => cambiar({ imprime_mensajero })} />}

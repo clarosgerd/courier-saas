@@ -76,7 +76,7 @@ describe('ADM-12 Cuentas corrientes', () => {
 
 describe('ADM-13 Facturación', () => {
   it('corrige el NIT de una rechazada y la reintenta', async () => {
-    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '123', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'NIT inexistente', error_tipo: 'RECHAZO', emitida_en: null, anulada_en: null, motivo_anulacion: null, fecha: '2026-12-09T10:00:00Z' };
+    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '123', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'NIT inexistente', error_tipo: 'RECHAZO', emitida_en: null, anulada_en: null, motivo_anulacion: null, codigo_motivo_anulacion: null, con_excepcion: false, nit_invalido: true, fecha: '2026-12-09T10:00:00Z' };
     const ll = montarLogueado(
       '/facturas',
       {
@@ -101,6 +101,7 @@ describe('ADM-13 Facturación', () => {
           }),
         'PATCH /api/facturas/9': () => json({ data: { ...factura, nit_ci: '1023456027' } }),
         'POST /api/facturas/9/reintentar': () => json({ data: { ...factura, estado: 'PENDIENTE' } }, 202),
+        'POST /api/facturas/verificar-nit': () => json({ data: { estado: 'INVALIDO', mensaje: 'El NIT no es válido o no existe en el padrón del SIN.' } }),
       },
       permisos,
     );
@@ -112,10 +113,71 @@ describe('ADM-13 Facturación', () => {
     const nit = within(panel).getByLabelText('NIT / CI');
     await userEvent.clear(nit);
     await userEvent.type(nit, '1023456027');
+    // Verificar el NIT en el padrón del SIN antes de guardarlo.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Verificar NIT en el SIN' }));
+    expect(await within(panel).findByText('El NIT no es válido o no existe en el padrón del SIN.')).toBeInTheDocument();
+    await waitFor(() => expect(llamada(ll, 'POST /api/facturas/verificar-nit')).toEqual({ nit: '1023456027' }));
     await userEvent.click(within(panel).getByRole('button', { name: 'Guardar corrección' }));
     await waitFor(() => expect(llamada(ll, 'PATCH /api/facturas/9')).toEqual({ nit_ci: '1023456027', razon_social: 'Perez', tipo_documento: null, complemento: null, correo: null }));
     await userEvent.click(within(panel).getByRole('button', { name: 'Reintentar envío' }));
-    await waitFor(() => expect(ll.some((l) => l.clave === 'POST /api/facturas/9/reintentar')).toBe(true));
+    await waitFor(() => expect(llamada(ll, 'POST /api/facturas/9/reintentar')).toEqual({}));
+  });
+
+  it('reenvía con excepción una rechazada por NIT, con confirmación', async () => {
+    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '1020304050', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'EL NIT ENVIADO NO ES VALIDO', error_tipo: 'RECHAZO', emitida_en: null, anulada_en: null, motivo_anulacion: null, codigo_motivo_anulacion: null, con_excepcion: false, nit_invalido: true, fecha: '2026-12-09T10:00:00Z' };
+    const ll = montarLogueado(
+      '/facturas',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/facturas': () => json({ data: [factura], meta: { current_page: 1, last_page: 1, total: 1, facturador: 'erpbo', en_cola: 0, con_error: 0, rechazadas: 1, erp_con_problemas: false } }),
+        'GET /api/facturas/9': () =>
+          json({ data: { ...factura, url_pdf: null, url_xml: null, erp_respuesta: null, tipo_documento: 'NIT', complemento: null, correo: null, medio_pago: 'EFECTIVO', id_transaccion: 'u', detalle: [], faltantes_sin: [], llamadas: [] } }),
+        'POST /api/facturas/9/reintentar': () => json({ data: { ...factura, estado: 'PENDIENTE' } }, 202),
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByText('#9'));
+    const panel = await screen.findByRole('dialog', { name: 'Factura #9' });
+    expect(await within(panel).findByText(/El SIN no reconoce el NIT 1020304050/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Reenviar con excepción' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Sí, el comprador confirmó el NIT' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/facturas/9/reintentar')).toEqual({ con_excepcion: true }));
+  });
+
+  it('anula con el motivo del SIN y revierte una anulación', async () => {
+    const factura = { id: 7, tipo: 'INDIVIDUAL', guias: ['501'], cliente: null, sucursal: null, nit_ci: '4844775', razon_social: 'Perez', importe: 35, estado: 'EMITIDA', numero: '33520', cuf: 'CUF1', tiene_pdf: true, intentos: 1, ultimo_error: null, error_tipo: null, emitida_en: '2026-12-09T10:00:00Z', anulada_en: null, motivo_anulacion: null, codigo_motivo_anulacion: null, con_excepcion: false, nit_invalido: false, fecha: '2026-12-09T10:00:00Z' };
+    let estado = 'EMITIDA';
+    const ficha = () => ({ ...factura, estado, motivo_anulacion: estado === 'ANULADA' ? 'Monto mal cargado' : null, url_pdf: 'https://x/pdf', url_xml: 'https://x/xml', erp_respuesta: null, tipo_documento: 'CI', complemento: null, correo: null, medio_pago: 'EFECTIVO', id_transaccion: 'u', detalle: [], faltantes_sin: [], llamadas: [] });
+    const ll = montarLogueado(
+      '/facturas',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/facturas': () => json({ data: [factura], meta: { current_page: 1, last_page: 1, total: 1, facturador: 'erpbo', en_cola: 0, con_error: 0, rechazadas: 0, erp_con_problemas: false } }),
+        'GET /api/facturas/7': () => json({ data: ficha() }),
+        'GET /api/facturas/motivos-anulacion': () => json({ data: [{ codigo: 1, descripcion: 'FACTURA MAL EMITIDA' }, { codigo: 3, descripcion: 'DATOS DE EMISION INCORRECTOS' }] }),
+        'POST /api/facturas/7/anular': () => {
+          estado = 'ANULADA';
+          return json({ data: ficha() });
+        },
+        'POST /api/facturas/7/revertir-anulacion': () => {
+          estado = 'EMITIDA';
+          return json({ data: ficha() });
+        },
+      },
+      permisos,
+    );
+    await userEvent.click(await screen.findByText('33520'));
+    const panel = await screen.findByRole('dialog', { name: 'Factura 33520' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Anular factura' }));
+    const motivo = await screen.findByLabelText('Motivo ante el SIN');
+    await waitFor(() => expect(within(motivo).getAllByRole('option')).toHaveLength(2));
+    await userEvent.selectOptions(motivo, '3');
+    await userEvent.type(screen.getByLabelText('Detalle del motivo *'), 'Monto mal cargado');
+    await userEvent.click(screen.getByRole('button', { name: 'Anular en ERPbo' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/facturas/7/anular')).toEqual({ motivo: 'Monto mal cargado', codigo_motivo: 3 }));
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Revertir anulación' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Sí, revertir' }));
+    await waitFor(() => expect(ll.some((l) => l.clave === 'POST /api/facturas/7/revertir-anulacion')).toBe(true));
   });
 });
 

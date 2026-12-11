@@ -8,9 +8,12 @@ use App\Models\Factura;
 use App\Models\FacturaDetalle;
 use App\Models\IntegracionLog;
 use App\Support\Facturacion\CodigosSin;
+use App\Support\Facturacion\Erpbo\ErpboCliente;
+use App\Support\Facturacion\Erpbo\ErpboError;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
 use App\Support\Facturacion\RepresentacionGrafica;
+use App\Support\Facturacion\VerificadorNit;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +27,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * StageADMIN · ADM-13 Facturación ERPbo (admin, cajero). Las facturas se generan solas al cobrar
  * un flete (mostrador / ventanilla) y se envían en cola (`EnviarFacturaErp`); acá se siguen:
  * reintentar las que quedaron con error, corregir datos de una rechazada, ver la respuesta de
- * ERPbo, descargar el PDF y anular.
+ * ERPbo, descargar el PDF y el XML, anular (con el motivo del SIN) y revertir una anulación.
+ *
+ * Una factura rechazada por NIT inválido (código 994 de ERPbo) se reenvía con `con_excepcion`: el
+ * SIN la acepta con código de excepción 1. `verificar-nit` consulta el padrón antes de facturar.
  *
  * `meta.erp_con_problemas`: hay facturas en cola con error de conexión → la app muestra el banner
  * "Las facturas se encolan y se enviarán automáticamente".
@@ -33,6 +39,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 class FacturaController extends Controller
 {
     public const ESTADOS = ['PENDIENTE', 'ENVIADA', 'EMITIDA', 'RECHAZADA', 'ANULADA'];
+
+    /** Motivos de anulación del SIN (catálogo `motivos` de ERPbo). */
+    public const MOTIVOS = [1 => 'FACTURA MAL EMITIDA', 2 => 'NOTA DE CREDITO-DEBITO MAL EMITIDA', 3 => 'DATOS DE EMISION INCORRECTOS', 4 => 'FACTURA O NOTA DE CREDITO-DEBITO DEVUELTA'];
 
     public function index(Request $request, FacturadorElectronico $facturador): JsonResponse
     {
@@ -115,26 +124,37 @@ class FacturaController extends Controller
         return response()->json(['data' => $this->json($factura->fresh())]);
     }
 
-    /** Volver a mandar una pendiente con error o una rechazada (ya corregida). */
+    /**
+     * Volver a mandar una pendiente con error o una rechazada (ya corregida). `con_excepcion`: el
+     * comprador confirmó un NIT que el SIN no reconoce; sale con código de excepción 1.
+     */
     public function reintentar(Request $request, Factura $factura): JsonResponse
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         $this->exigirEstado($factura, ['PENDIENTE', 'RECHAZADA'], 'Solo se reintentan facturas pendientes o rechazadas.');
-        $factura->update(['estado' => 'PENDIENTE']);
+        $d = $request->validate(['con_excepcion' => ['sometimes', 'boolean']]);
+        $factura->update(['estado' => 'PENDIENTE', ...($request->has('con_excepcion') ? ['codigo_excepcion' => $d['con_excepcion'] ? 1 : 0] : [])]);
         EnviarFacturaErp::dispatch($factura->id);
 
         return response()->json(['data' => $this->json($factura->fresh())], 202);
     }
 
-    /** Anular una emitida: se envía la anulación a ERPbo y, si la acepta, queda ANULADA. */
+    /**
+     * Anular una emitida: se envía la anulación a ERPbo con el motivo del SIN (`codigo_motivo`, ver
+     * `motivos-anulacion`; por defecto 1, factura mal emitida) y, si la acepta, queda ANULADA.
+     */
     public function anular(Request $request, Factura $factura, FacturadorElectronico $facturador): JsonResponse
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
         $this->exigirEstado($factura, ['EMITIDA'], 'Solo se anula una factura emitida.');
-        $datos = $request->validate(['motivo' => ['required', 'string', 'max:200']]);
+        $datos = $request->validate([
+            'motivo' => ['required', 'string', 'max:200'],
+            'codigo_motivo' => ['sometimes', 'integer', Rule::in(array_keys(self::MOTIVOS))],
+        ]);
+        $codigo = (int) ($datos['codigo_motivo'] ?? 1);
 
         try {
-            $resultado = $facturador->anular($factura, $datos['motivo']);
+            $resultado = $facturador->anular($factura, $datos['motivo'], $codigo);
         } catch (FacturadorNoDisponible $e) {
             throw ValidationException::withMessages(['factura' => 'ERPbo no responde, probá de nuevo en unos minutos.']);
         }
@@ -143,12 +163,60 @@ class FacturaController extends Controller
         }
 
         $factura->update([
-            'estado' => 'ANULADA', 'anulada_en' => now(), 'motivo_anulacion' => $datos['motivo'],
+            'estado' => 'ANULADA', 'anulada_en' => now(), 'motivo_anulacion' => $datos['motivo'], 'codigo_motivo_anulacion' => $codigo,
             'erp_respuesta' => [...($factura->erp_respuesta ?? []), 'anulacion' => $resultado->respuesta],
         ]);
         activity()->performedOn($factura)->causedBy($request->user())->event('anulada')->log($datos['motivo']);
 
         return response()->json(['data' => $this->json($factura->fresh())]);
+    }
+
+    /** Deshacer una anulación (anulada por error): si ERPbo la revierte, vuelve a EMITIDA. */
+    public function revertirAnulacion(Request $request, Factura $factura, FacturadorElectronico $facturador): JsonResponse
+    {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
+        $this->exigirEstado($factura, ['ANULADA'], 'Solo se revierte una factura anulada.');
+
+        try {
+            $resultado = $facturador->revertirAnulacion($factura);
+        } catch (FacturadorNoDisponible) {
+            throw ValidationException::withMessages(['factura' => 'ERPbo no responde, probá de nuevo en unos minutos.']);
+        }
+        if (! $resultado->aceptada) {
+            throw ValidationException::withMessages(['factura' => 'ERPbo no revirtió la anulación: '.$resultado->motivoRechazo]);
+        }
+
+        $factura->update([
+            'estado' => 'EMITIDA', 'anulada_en' => null, 'motivo_anulacion' => null, 'codigo_motivo_anulacion' => null,
+            'erp_respuesta' => [...($factura->erp_respuesta ?? []), 'reversion' => $resultado->respuesta],
+        ]);
+        activity()->performedOn($factura)->causedBy($request->user())->event('anulacion_revertida')->log('Anulación revertida');
+
+        return response()->json(['data' => $this->json($factura->fresh())]);
+    }
+
+    /** Motivos de anulación del SIN (los del catálogo de ERPbo si la empresa lo tiene configurado). */
+    public function motivos(): JsonResponse
+    {
+        $motivos = collect(self::MOTIVOS)->map(fn (string $d, int $c) => ['codigo' => $c, 'descripcion' => $d])->values();
+        try {
+            if (config('services.facturacion.driver') === 'erpbo' && ($erp = ErpboCliente::deEmpresa())) {
+                $motivos = collect($erp->catalogo('motivos'))->map(fn ($m) => ['codigo' => (int) $m['codigo'], 'descripcion' => $m['descripcion']])
+                    ->sortBy('codigo')->values();
+            }
+        } catch (FacturadorNoDisponible|ErpboError) {
+            // sin ERPbo, los del SIN de siempre
+        }
+
+        return response()->json(['data' => $motivos]);
+    }
+
+    /** Verifica un NIT en el padrón del SIN: VALIDO, INVALIDO o NO_DISPONIBLE (con el mensaje para mostrar). */
+    public function verificarNit(Request $request, VerificadorNit $verificador): JsonResponse
+    {
+        $d = $request->validate(['nit' => ['required', 'string', 'max:20']]);
+
+        return response()->json(['data' => $verificador->verificar($d['nit'])]);
     }
 
     /** PDF de la factura (representación gráfica, armada con lo que devolvió ERPbo). */
@@ -195,6 +263,11 @@ class FacturaController extends Controller
             'emitida_en' => $f->emitida_en?->toIso8601String(),
             'anulada_en' => $f->anulada_en?->toIso8601String(),
             'motivo_anulacion' => $f->motivo_anulacion,
+            'codigo_motivo_anulacion' => $f->codigo_motivo_anulacion,
+            /** Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+            'con_excepcion' => (int) $f->codigo_excepcion === 1,
+            /** La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+            'nit_invalido' => $f->estado === 'RECHAZADA' && (int) ($f->erp_respuesta['CODIGO'] ?? 0) === 994,
             'fecha' => $f->created_at?->toIso8601String(),
         ];
     }

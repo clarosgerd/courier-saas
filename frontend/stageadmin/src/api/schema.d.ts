@@ -1768,7 +1768,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Volver a mandar una pendiente con error o una rechazada (ya corregida) */
+        /**
+         * Volver a mandar una pendiente con error o una rechazada (ya corregida). `con_excepcion`: el
+         *     comprador confirmó un NIT que el SIN no reconoce; sale con código de excepción 1
+         */
         post: operations["tenant.facturas.reintentar"];
         delete?: never;
         options?: never;
@@ -1785,8 +1788,62 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Anular una emitida: se envía la anulación a ERPbo y, si la acepta, queda ANULADA */
+        /**
+         * Anular una emitida: se envía la anulación a ERPbo con el motivo del SIN (`codigo_motivo`, ver
+         *     `motivos-anulacion`; por defecto 1, factura mal emitida) y, si la acepta, queda ANULADA
+         */
         post: operations["tenant.facturas.anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/{factura}/revertir-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deshacer una anulación (anulada por error): si ERPbo la revierte, vuelve a EMITIDA */
+        post: operations["tenant.facturas.revertir-anulacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/motivos-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Motivos de anulación del SIN (los del catálogo de ERPbo si la empresa lo tiene configurado) */
+        get: operations["tenant.facturas.motivos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifica un NIT en el padrón del SIN: VALIDO, INVALIDO o NO_DISPONIBLE (con el mensaje para mostrar) */
+        post: operations["tenant.facturas.verificar-nit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2346,7 +2403,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["stageAdmin.almacen.guardarZona_222"];
+        post: operations["stageAdmin.almacen.guardarZona_225"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2366,7 +2423,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["stageAdmin.almacen.guardarZona_223"];
+        patch: operations["stageAdmin.almacen.guardarZona_226"];
         trace?: never;
     };
     "/admin/zonas/{zona}/ubicaciones": {
@@ -12198,6 +12255,11 @@ export interface operations {
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
                             fecha: string | null;
                         }[];
                         meta: {
@@ -12262,6 +12324,11 @@ export interface operations {
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
                             fecha: string | null;
                             url_pdf: string | null;
                             url_xml: string | null;
@@ -12357,6 +12424,11 @@ export interface operations {
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
                             fecha: string | null;
                         };
                     };
@@ -12377,7 +12449,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    con_excepcion?: boolean;
+                };
+            };
+        };
         responses: {
             202: {
                 headers: {
@@ -12412,6 +12490,11 @@ export interface operations {
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
                             fecha: string | null;
                         };
                     };
@@ -12419,6 +12502,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "tenant.facturas.anular": {
@@ -12435,6 +12519,7 @@ export interface operations {
             content: {
                 "application/json": {
                     motivo: string;
+                    codigo_motivo?: number;
                 };
             };
         };
@@ -12472,6 +12557,11 @@ export interface operations {
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
                             fecha: string | null;
                         };
                     };
@@ -12480,6 +12570,134 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.facturas.revertir-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The factura ID */
+                factura: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            tipo: string;
+                            guias: unknown[];
+                            cliente: {
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                            } | null;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                            } | null;
+                            nit_ci: string;
+                            razon_social: string;
+                            importe: number;
+                            estado: string;
+                            numero: string;
+                            cuf: string;
+                            tiene_pdf: boolean;
+                            intentos: string;
+                            ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
+                            emitida_en: string | null;
+                            anulada_en: string | null;
+                            motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            fecha: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.facturas.motivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            codigo: number;
+                            descripcion: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.facturas.verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nit: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            estado: string;
+                            mensaje: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "tenant.facturas.pdf": {
@@ -14764,7 +14982,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_222": {
+    "stageAdmin.almacen.guardarZona_225": {
         parameters: {
             query?: never;
             header?: never;
@@ -14811,7 +15029,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_223": {
+    "stageAdmin.almacen.guardarZona_226": {
         parameters: {
             query?: never;
             header?: never;

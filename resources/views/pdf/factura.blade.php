@@ -55,8 +55,13 @@
     </td>
 </tr></table>
 
-<div class="titulo">FACTURA</div>
-<div class="subtitulo">(Con Derecho a Crédito Fiscal)</div>
+@if ($nota_credito)
+    <div class="titulo">NOTA CRÉDITO - DÉBITO</div>
+    <div class="subtitulo">(Por devolución)</div>
+@else
+    <div class="titulo">FACTURA</div>
+    <div class="subtitulo">(Con Derecho a Crédito Fiscal)</div>
+@endif
 
 <table class="datos" style="margin-bottom: 8pt;"><tr>
     <td style="width: 60%;">
@@ -73,6 +78,14 @@
     </td>
 </tr></table>
 
+@if ($nota_credito && $origen)
+<table class="datos" style="margin-bottom: 8pt;">
+    <tr><td class="rot" style="width: 30%;">Factura original N°:</td><td>{{ $origen['numero'] }}</td></tr>
+    <tr><td class="rot">Cód. autorización de la factura:</td><td style="font-family: DejaVu Sans Mono, monospace; font-size: 7pt;">{{ $origen['cuf'] }}</td></tr>
+    <tr><td class="rot">Fecha de la factura:</td><td>{{ $origen['fecha'] }}</td></tr>
+</table>
+<div style="font-weight: bold; margin-bottom: 3pt;">DETALLE DE LA DEVOLUCIÓN O RESCISIÓN DE SERVICIO</div>
+@endif
 <table class="detalle">
     <thead><tr>
         <th style="width: 13%;">CÓDIGO PRODUCTO / SERVICIO</th>
@@ -98,6 +111,13 @@
     </tbody>
 </table>
 
+@if ($nota_credito)
+<table class="totales" style="margin-top: 4pt;">
+    <tr><td style="width: 55%;"></td><td class="rot">MONTO TOTAL DEVUELTO Bs</td><td class="num" style="width: 11%;"><b>{{ $n($total) }}</b></td></tr>
+    <tr><td></td><td class="rot">MONTO DESCUENTO CRÉDITO DÉBITO Bs</td><td class="num">0.00</td></tr>
+    <tr><td></td><td class="rot">MONTO EFECTIVO DEL CRÉDITO O DÉBITO (13% del total devuelto) Bs</td><td class="num">{{ $n($credito_fiscal) }}</td></tr>
+</table>
+@else
 <table class="totales" style="margin-top: 4pt;">
     <tr><td style="width: 55%;"></td><td class="rot">SUBTOTAL Bs</td><td class="num" style="width: 11%;">{{ $n($total) }}</td></tr>
     <tr><td></td><td class="rot">DESCUENTO Bs</td><td class="num">0.00</td></tr>
@@ -106,6 +126,7 @@
     <tr><td></td><td class="rot">MONTO A PAGAR Bs</td><td class="num"><b>{{ $n($total) }}</b></td></tr>
     <tr><td></td><td class="rot">IMPORTE BASE CRÉDITO FISCAL Bs</td><td class="num">{{ $n($total) }}</td></tr>
 </table>
+@endif
 
 <div class="letras"><b>Son:</b> {{ $en_letras }}</div>
 

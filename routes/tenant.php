@@ -663,6 +663,7 @@ Route::middleware([
             // CLI-15 Pagos, facturas y estado de cuenta
             Route::get('/pagos', [CliCuenta::class, 'pagos'])->name('pagos.index');
             Route::get('/facturas', [CliCuenta::class, 'facturas'])->name('facturas.index');
+            Route::post('/facturas/verificar-nit', [CliCuenta::class, 'verificarNit'])->middleware('throttle:20,1')->name('facturas.verificar-nit');
             Route::get('/facturas/{factura}/pdf', [CliCuenta::class, 'facturaPdf'])->whereNumber('factura')->name('facturas.pdf');
             Route::get('/estado-cuenta', [CliCuenta::class, 'estado'])->name('estado-cuenta');
             Route::get('/saldo-a-favor', [CliCuenta::class, 'saldoFavor'])->name('saldo-a-favor');
@@ -758,6 +759,9 @@ Route::middleware([
             Route::patch('/{factura}', [StageAdminFactura::class, 'update'])->whereNumber('factura')->name('update');
             Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
             Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
+            Route::post('/{factura}/revertir-anulacion', [StageAdminFactura::class, 'revertirAnulacion'])->whereNumber('factura')->name('revertir-anulacion');
+            Route::get('/motivos-anulacion', [StageAdminFactura::class, 'motivos'])->name('motivos');
+            Route::post('/verificar-nit', [StageAdminFactura::class, 'verificarNit'])->middleware('throttle:30,1')->name('verificar-nit');
             Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
         });
 

@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Pago;
 use App\Support\Cli\EnviosCliente;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Facturacion\VerificadorNit;
 use App\Support\Pagos\CobrosQr;
 use App\Support\Pagos\SaldoFavor;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -91,6 +92,17 @@ class CuentaController extends CliController
         }
 
         return $request->expectsJson() ? response()->json(['data' => ['url' => $url]]) : redirect()->away($url);
+    }
+
+    /**
+     * Verificar el NIT de los datos de factura en el padrón del SIN antes de pagar: VALIDO, INVALIDO o
+     * NO_DISPONIBLE, con el mensaje para mostrar.
+     */
+    public function verificarNit(Request $request, VerificadorNit $verificador): JsonResponse
+    {
+        $d = $request->validate(['nit' => ['required', 'string', 'max:20']]);
+
+        return response()->json(['data' => $verificador->verificar($d['nit'])]);
     }
 
     /** Saldo a favor (lo que la empresa le debe, p. ej. por una guía dividida que pagó de más): se usa al pagar un envío. */

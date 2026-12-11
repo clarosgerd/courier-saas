@@ -23,9 +23,14 @@ class FacturadorSimulado implements FacturadorElectronico
         );
     }
 
-    public function anular(Factura $factura, string $motivo): ResultadoFacturacion
+    public function anular(Factura $factura, string $motivo, int $codigoMotivo = 1): ResultadoFacturacion
     {
-        return ResultadoFacturacion::aceptada(['simulado' => true, 'anulada' => $factura->erp_numero, 'motivo' => $motivo]);
+        return ResultadoFacturacion::aceptada(['simulado' => true, 'anulada' => $factura->erp_numero, 'motivo' => $motivo, 'codigo_motivo' => $codigoMotivo]);
+    }
+
+    public function revertirAnulacion(Factura $factura): ResultadoFacturacion
+    {
+        return ResultadoFacturacion::aceptada(['simulado' => true, 'revertida' => $factura->erp_numero]);
     }
 
     public function nombre(): string

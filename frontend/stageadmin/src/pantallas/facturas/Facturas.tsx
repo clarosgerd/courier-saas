@@ -33,8 +33,14 @@ type Factura = {
   emitida_en: string | null;
   anulada_en: string | null;
   motivo_anulacion: string | null;
+  codigo_motivo_anulacion: number | null;
+  con_excepcion: boolean;
+  nit_invalido: boolean;
   fecha: string | null;
 };
+type Motivo = { codigo: number; descripcion: string };
+type ResultadoNit = { estado: 'VALIDO' | 'INVALIDO' | 'NO_DISPONIBLE'; mensaje: string };
+const TONO_NIT = { VALIDO: 'exito', INVALIDO: 'peligro', NO_DISPONIBLE: 'info' } as const;
 type DatosComprador = { nit_ci: string; razon_social: string; tipo_documento: string; complemento: string; correo: string };
 type FichaDatos = Factura & {
   url_pdf: string | null;
@@ -154,6 +160,16 @@ export function Facturas() {
 
 function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const [anulando, setAnulando] = useState(false);
+  const [codigoMotivo, setCodigoMotivo] = useState(1);
+  const [confirmarExcepcion, setConfirmarExcepcion] = useState(false);
+  const [confirmarReversion, setConfirmarReversion] = useState(false);
+  const [nit, setNit] = useState<ResultadoNit | null>(null);
+  const motivos = useQuery({
+    queryKey: ['facturas', 'motivos-anulacion'],
+    enabled: anulando,
+    staleTime: 10 * 60_000,
+    queryFn: async () => (await datos(api.GET('/facturas/motivos-anulacion'))).data as unknown as Motivo[],
+  });
   const q = useQuery({
     queryKey: ['facturas', 'ficha', id],
     queryFn: async () => (await datos(api.GET('/facturas/{factura}', { params: { path: { factura: id } as never } }))).data as unknown as FichaDatos,
@@ -170,12 +186,21 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const cuerpo = { ...valores, tipo_documento: valores.tipo_documento || null, complemento: valores.complemento || null, correo: valores.correo || null };
   const invalidar = [['facturas']];
   const corregir = useGuardar(() => datos(api.PATCH('/facturas/{factura}', { params: { path: { factura: id } as never }, body: cuerpo as never })), { invalidar, exito: 'Datos corregidos', alTerminar: () => setDatosFact(null) });
-  const reintentar = useGuardar(() => datos(api.POST('/facturas/{factura}/reintentar', { params: { path: { factura: id } as never } })), { invalidar, exito: 'Factura enviada de nuevo a la cola' });
-  const anular = useGuardar((motivo: string) => datos(api.POST('/facturas/{factura}/anular', { params: { path: { factura: id } as never }, body: { motivo } as never })), {
+  const reintentar = useGuardar(
+    (conExcepcion: boolean) =>
+      datos(api.POST('/facturas/{factura}/reintentar', { params: { path: { factura: id } as never }, body: (conExcepcion ? { con_excepcion: true } : {}) as never })),
+    { invalidar, exito: 'Factura enviada de nuevo a la cola', alTerminar: () => setConfirmarExcepcion(false) },
+  );
+  const anular = useGuardar(
+    (motivo: string) => datos(api.POST('/facturas/{factura}/anular', { params: { path: { factura: id } as never }, body: { motivo, codigo_motivo: codigoMotivo } as never })),
+    { invalidar, exito: 'Factura anulada en ERPbo', alTerminar: () => setAnulando(false) },
+  );
+  const revertir = useGuardar(() => datos(api.POST('/facturas/{factura}/revertir-anulacion', { params: { path: { factura: id } as never } })), {
     invalidar,
-    exito: 'Factura anulada en ERPbo',
-    alTerminar: () => setAnulando(false),
+    exito: 'Anulación revertida: la factura vuelve a estar emitida',
+    alTerminar: () => setConfirmarReversion(false),
   });
+  const verificarNit = useGuardar(async () => setNit((await datos(api.POST('/facturas/verificar-nit', { body: { nit: valores.nit_ci } as never }))).data as unknown as ResultadoNit));
   const editable = f && (f.estado === 'PENDIENTE' || f.estado === 'RECHAZADA');
 
   return (
@@ -208,6 +233,28 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               Para emitirla falta configurar (Códigos SIN): {f.faltantes_sin.join(' ')}
             </Aviso>
           )}
+          {f.nit_invalido && (
+            <Aviso tono="alerta">
+              <p>El SIN no reconoce el NIT {f.nit_ci}. Corregilo abajo o, si el comprador lo confirma, reenviala igual: sale con excepción (el SIN la acepta).</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {confirmarExcepcion ? (
+                  <>
+                    <Boton variante="peligro" icono="send" cargando={reintentar.isPending} onClick={() => reintentar.mutate(true)}>
+                      Sí, el comprador confirmó el NIT
+                    </Boton>
+                    <Boton variante="secundario" onClick={() => setConfirmarExcepcion(false)}>
+                      Cancelar
+                    </Boton>
+                  </>
+                ) : (
+                  <Boton variante="secundario" icono="verified" onClick={() => setConfirmarExcepcion(true)}>
+                    Reenviar con excepción
+                  </Boton>
+                )}
+              </div>
+            </Aviso>
+          )}
+          {f.con_excepcion && f.estado === 'EMITIDA' && <Aviso tono="info">Emitida con excepción: el comprador confirmó un NIT que el SIN no reconoce.</Aviso>}
           {f.estado === 'ANULADA' && f.motivo_anulacion && <Aviso tono="info">Anulada: {f.motivo_anulacion}</Aviso>}
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
@@ -249,12 +296,16 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               <Campo etiqueta="Complemento del CI" value={valores.complemento} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, complemento: e.target.value })} error={corregir.errores.complemento} />
               <Campo etiqueta="Correo para la factura" type="email" value={valores.correo} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, correo: e.target.value })} error={corregir.errores.correo} />
             </Grilla>
+            {nit && <Aviso tono={TONO_NIT[nit.estado]}>{nit.mensaje}</Aviso>}
             {editable && (
-              <div className="mt-3 flex justify-end gap-2">
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <Boton variante="secundario" icono="travel_explore" cargando={verificarNit.isPending} disabled={!valores.nit_ci.trim()} onClick={() => verificarNit.mutate(undefined)}>
+                  Verificar NIT en el SIN
+                </Boton>
                 <Boton variante="secundario" cargando={corregir.isPending} disabled={!datosFact} onClick={() => corregir.mutate(undefined)}>
                   Guardar corrección
                 </Boton>
-                <Boton icono="send" cargando={reintentar.isPending} onClick={() => reintentar.mutate(undefined)}>
+                <Boton icono="send" cargando={reintentar.isPending} onClick={() => reintentar.mutate(false)}>
                   Reintentar envío
                 </Boton>
               </div>
@@ -282,6 +333,26 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               </Boton>
             </div>
           )}
+          {f.estado === 'ANULADA' && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {revertir.errores.factura && <span className="text-sm text-peligro">{revertir.errores.factura}</span>}
+              {confirmarReversion ? (
+                <>
+                  <span className="text-sm">¿Revertir la anulación? La factura vuelve a quedar emitida.</span>
+                  <Boton icono="undo" cargando={revertir.isPending} onClick={() => revertir.mutate(undefined)}>
+                    Sí, revertir
+                  </Boton>
+                  <Boton variante="secundario" onClick={() => setConfirmarReversion(false)}>
+                    Cancelar
+                  </Boton>
+                </>
+              ) : (
+                <Boton variante="secundario" icono="undo" onClick={() => setConfirmarReversion(true)}>
+                  Revertir anulación
+                </Boton>
+              )}
+            </div>
+          )}
           {f.llamadas.length > 0 && (
             <details className="rounded-marca border border-borde p-3 text-sm">
               <summary className="cursor-pointer font-semibold">Llamadas a ERPbo ({f.llamadas.length})</summary>
@@ -307,7 +378,7 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
           {anulando && (
             <DialogoTexto
               titulo={`Anular la factura ${f.numero ?? ''}`}
-              etiqueta="Motivo"
+              etiqueta="Detalle del motivo"
               textoBoton="Anular en ERPbo"
               obligatorio
               peligro
@@ -316,7 +387,14 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               onAceptar={(motivo) => anular.mutate(motivo)}
               onCerrar={() => setAnulando(false)}
             >
-              <p className="text-sm text-tenue">La anulación se envía a ERPbo; si la acepta, la factura queda anulada.</p>
+              <Selector
+                etiqueta="Motivo ante el SIN"
+                opciones={(motivos.data ?? []).map((m) => ({ valor: m.codigo, texto: m.descripcion }))}
+                value={codigoMotivo}
+                onChange={(e) => setCodigoMotivo(Number(e.target.value))}
+                error={anular.errores.codigo_motivo}
+              />
+              <p className="text-sm text-tenue">La anulación se envía a ERPbo; si la acepta, la factura queda anulada. Abajo, el detalle para el registro interno.</p>
             </DialogoTexto>
           )}
         </>

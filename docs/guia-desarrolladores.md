@@ -245,6 +245,18 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
   - `CONFIGURACION`: se reencola al guardar la configuración.
   - `RECHAZO`: se corrige a mano.
   - `INTERNO`.
+- Nota de crédito (devolución): sale por `api_facturar_credito_debito` (sector 24) contra el CUF
+  de la factura de origen, con lo devuelto repartido sobre sus líneas (`nroItem`). Espera a que la
+  factura de origen esté emitida y sale sola cuando se emite. ERPbo todavía no la tiene habilitada
+  en su entorno de pruebas (responde 500); hasta verla en vivo, la respuesta se supone con la
+  forma de `api_facturar`.
+- Nota de débito (re-peso): el SIN no tiene una nota para cobrar de más, así que sale como factura
+  común (sector 1) con la línea de ajuste.
+- Anulación con el motivo del SIN (`codigo_motivo`, catálogo `motivos`); "ya anulada" (721) cuenta
+  como anulada. Una anulación se puede revertir (`revertir-anulacion`).
+- NIT: `POST /facturas/verificar-nit` (StageADMIN) y `/cli/facturas/verificar-nit` (StageCLI)
+  consultan el padrón. Una factura rechazada por NIT inválido (994) se reenvía con
+  `con_excepcion` (código de excepción 1) cuando el comprador lo confirma.
 - `facturas:barrer` (cada 5 minutos, por empresa) reenvía:
   - las trabadas en ENVIADA;
   - las que nunca salieron;
