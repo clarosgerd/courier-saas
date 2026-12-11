@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 
 class Factura extends Model
 {
@@ -15,11 +16,15 @@ class Factura extends Model
 
     protected $attributes = ['estado' => 'PENDIENTE'];
 
+    /** El XML firmado pesa varios KB: no viaja en los JSON (se descarga aparte). */
+    protected $hidden = ['erp_xml'];
+
     protected $fillable = [
         'cliente_id', 'sucursal_id', 'nit_ci', 'razon_social', 'tipo', 'factura_origen_id', 'periodo',
         'importe_total', 'estado', 'erp_numero', 'erp_cuf', 'erp_url_pdf', 'erp_respuesta', 'emitida_en',
         'intentos', 'ultimo_error', 'ultimo_intento_en', 'anulada_en', 'motivo_anulacion', 'created_by',
         'tipo_documento', 'complemento', 'correo', 'medio_pago', 'documento_sector', 'codigo_excepcion', 'cafc', 'codigo_motivo_anulacion',
+        'erp_xml', 'error_tipo',
     ];
 
     /**
@@ -126,6 +131,28 @@ class Factura extends Model
         return $lineas ?: [new FacturaDetalle([
             'nro' => 1, 'concepto' => $concepto, 'cantidad' => 1, 'precio_unitario' => (float) $this->importe_total, 'descuento' => 0, 'subtotal' => (float) $this->importe_total,
         ])];
+    }
+
+    /**
+     * Enlace firmado (7 días) al PDF o al XML de la factura emitida, o el PDF que haya dado el
+     * facturador. Null si todavía no se emitió (o si se pide el XML y no hay).
+     */
+    public function urlDocumento(string $formato = 'pdf'): ?string
+    {
+        if ($formato === 'pdf' && $this->erp_url_pdf) {
+            return $this->erp_url_pdf;
+        }
+        if (! in_array($this->estado, ['EMITIDA', 'ANULADA'], true) || ! $this->erp_cuf || ($formato === 'xml' && ! $this->tieneXml())) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute('tenant.documentos.factura', now()->addDays(7), ['factura' => $this->id, 'formato' => $formato]);
+    }
+
+    /** Si tiene el XML firmado de ERPbo (sin traerlo: pesa varios KB). */
+    public function tieneXml(): bool
+    {
+        return $this->exists && self::whereKey($this->id)->whereNotNull('erp_xml')->exists();
     }
 
     public function movimientosCuentaCorriente(): HasMany

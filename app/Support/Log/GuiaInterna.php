@@ -5,6 +5,7 @@ namespace App\Support\Log;
 use App\Events\GuiaStatusChanged;
 use App\Models\Despacho;
 use App\Models\EventoTracking;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Manifiesto;
 use App\Models\Pieza;
@@ -357,7 +358,8 @@ class GuiaInterna
                 ->map(fn ($p) => [...(array) $p, 'importe' => (float) $p->importe, 'pagado_en' => $p->pagado_en ? substr((string) $p->pagado_en, 0, 16) : null,
                     'arqueo' => $p->jornada_id ? DB::table('arqueo')->where('jornada_id', $p->jornada_id)->first(['id', 'estado', 'importe_esperado', 'importe_entregado']) : null])->all(),
             'facturas' => DB::table('factura_guia')->join('factura', 'factura.id', '=', 'factura_guia.factura_id')->where('factura_guia.guia_id', $g->id)
-                ->get(['factura.id', 'factura.estado', 'factura.erp_numero', 'factura.erp_cuf', 'factura.erp_url_pdf', 'factura_guia.importe'])->map(fn ($f) => (array) $f)->all(),
+                ->get(['factura.id', 'factura.estado', 'factura.erp_numero', 'factura.erp_cuf', 'factura.erp_url_pdf', 'factura_guia.importe'])
+                ->map(fn ($f) => [...(array) $f, 'erp_url_pdf' => (new Factura)->forceFill((array) $f)->urlDocumento()])->all(),
         ];
     }
 

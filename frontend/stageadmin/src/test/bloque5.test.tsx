@@ -76,7 +76,7 @@ describe('ADM-12 Cuentas corrientes', () => {
 
 describe('ADM-13 Facturación', () => {
   it('corrige el NIT de una rechazada y la reintenta', async () => {
-    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '123', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'NIT inexistente', emitida_en: null, anulada_en: null, motivo_anulacion: null, fecha: '2026-12-09T10:00:00Z' };
+    const factura = { id: 9, tipo: 'INDIVIDUAL', guias: ['500'], cliente: null, sucursal: null, nit_ci: '123', razon_social: 'Perez', importe: 35, estado: 'RECHAZADA', numero: null, cuf: null, tiene_pdf: false, intentos: 1, ultimo_error: 'NIT inexistente', error_tipo: 'RECHAZO', emitida_en: null, anulada_en: null, motivo_anulacion: null, fecha: '2026-12-09T10:00:00Z' };
     const ll = montarLogueado(
       '/facturas',
       {
@@ -87,6 +87,7 @@ describe('ADM-13 Facturación', () => {
             data: {
               ...factura,
               url_pdf: null,
+              url_xml: null,
               erp_respuesta: { codigo: 'NIT_INVALIDO' },
               tipo_documento: null,
               complemento: null,

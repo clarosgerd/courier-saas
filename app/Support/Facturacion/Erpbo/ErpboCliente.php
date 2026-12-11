@@ -58,6 +58,12 @@ class ErpboCliente
         ];
     }
 
+    /** El nombre que va en el campo `usuario` de cada factura (por defecto, el usuario de ERPbo). */
+    public function usuarioFactura(): string
+    {
+        return (string) (($this->credenciales['usuario_factura'] ?? null) ?: $this->credenciales['usuario']);
+    }
+
     public function nit(): string
     {
         return (string) $this->credenciales['nit'];

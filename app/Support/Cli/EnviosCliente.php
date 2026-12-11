@@ -139,7 +139,7 @@ class EnviosCliente
             'pagos' => $pagos
                 ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => self::local($p->getRawOriginal('pagado_en'))])->values(),
             'facturas' => Factura::whereHas('guias', fn ($q) => $q->where('guia.id', $g->id))->orderBy('id')->get()
-                ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->erp_url_pdf])->values(),
+                ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->urlDocumento()])->values(),
             'recojo' => $recojo ? $this->recojoCorto($recojo) : null,
             /** CLI-17: si es una devolución, de qué guía; si no, su devolución (si tiene). */
             'es_retorno' => (bool) $g->es_retorno,

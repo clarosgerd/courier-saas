@@ -93,14 +93,14 @@ class FacturacionApiTest extends StageAdminTestCase
         $this->como($tCaja)->postJson("{$f}/{$caida}/reintentar")->assertUnprocessable();
         $this->como($tCaja)->patchJson("{$f}/{$caida}", ['nit_ci' => '9'])->assertUnprocessable();
 
-        // Anular: exige motivo; una vez anulada no se vuelve a anular. El simulado no tiene PDF.
+        // Anular: exige motivo; una vez anulada no se vuelve a anular. El PDF sigue disponible (con el sello ANULADA).
         $this->como($tCaja)->postJson("{$f}/{$caida}/anular")->assertUnprocessable()->assertJsonValidationErrors('motivo');
         $this->como($tCaja)->postJson("{$f}/{$caida}/anular", ['motivo' => 'Error en el monto'])->assertOk()
             ->assertJsonPath('data.estado', 'ANULADA')->assertJsonPath('data.motivo_anulacion', 'Error en el monto');
         $this->como($tCaja)->postJson("{$f}/{$caida}/anular", ['motivo' => 'otra vez'])->assertUnprocessable();
-        $this->como($tCaja)->getJson("{$f}/{$caida}/pdf")->assertNotFound();
-        $this->como($tCaja)->getJson("{$f}/{$caida}")->assertOk()->assertJsonPath('data.url_pdf', null);
-        // El detalle trae la URL del PDF de ERPbo para que el panel la abra directo.
+        $this->como($tCaja)->get("{$f}/{$caida}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('/documentos/facturas/', $this->como($tCaja)->getJson("{$f}/{$caida}")->assertOk()->json('data.url_pdf'));
+        // Si el facturador dio su propio PDF, el detalle trae esa URL para que el panel la abra directo.
         $this->tenant->run(fn () => Factura::whereKey($caida)->update(['erp_url_pdf' => 'https://erp.test/f/1.pdf']));
         tenancy()->end();
         $this->como($tCaja)->getJson("{$f}/{$caida}")->assertOk()->assertJsonPath('data.url_pdf', 'https://erp.test/f/1.pdf');

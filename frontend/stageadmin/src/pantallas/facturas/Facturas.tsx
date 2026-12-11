@@ -29,6 +29,7 @@ type Factura = {
   tiene_pdf: boolean;
   intentos: number;
   ultimo_error: string | null;
+  error_tipo: 'CONEXION' | 'CONFIGURACION' | 'RECHAZO' | 'INTERNO' | null;
   emitida_en: string | null;
   anulada_en: string | null;
   motivo_anulacion: string | null;
@@ -37,6 +38,7 @@ type Factura = {
 type DatosComprador = { nit_ci: string; razon_social: string; tipo_documento: string; complemento: string; correo: string };
 type FichaDatos = Factura & {
   url_pdf: string | null;
+  url_xml: string | null;
   erp_respuesta: unknown;
   tipo_documento: string | null;
   complemento: string | null;
@@ -187,11 +189,18 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
             <span className="text-sm text-tenue">
               {TIPO[f.tipo]} · {bs(f.importe)}
             </span>
-            {f.url_pdf && (
-              <a href={f.url_pdf} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-marca-texto hover:underline">
-                <Icono nombre="picture_as_pdf" /> Ver PDF
-              </a>
-            )}
+            <span className="ml-auto flex items-center gap-3">
+              {f.url_pdf && (
+                <a href={f.url_pdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-marca-texto hover:underline">
+                  <Icono nombre="picture_as_pdf" /> Ver PDF
+                </a>
+              )}
+              {f.url_xml && (
+                <a href={f.url_xml} rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-marca-texto hover:underline">
+                  <Icono nombre="code" /> XML
+                </a>
+              )}
+            </span>
           </div>
           {f.ultimo_error && <Aviso tono={f.estado === 'RECHAZADA' ? 'peligro' : 'alerta'}>{f.ultimo_error}</Aviso>}
           {f.faltantes_sin.length > 0 && (

@@ -228,6 +228,27 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
   anula y revierte facturas de prueba.
 - Cada llamada a ERPbo queda en la tabla `integracion_log` de la empresa, sin la contraseña ni el
   token.
+- Antes de emitir, cada empresa configura sus códigos SIN en StageADMIN → Códigos SIN (actividad,
+  producto, sucursal y punto de venta). Si falta algo, la factura no viaja: queda PENDIENTE con lo
+  que falta.
+- Emisión (`FacturadorErpbo`): `ArmadorFacturaErpbo` arma el body de `api_facturar`. El uuid de la
+  factura viaja como `idTransaccion`: ERPbo devuelve la misma factura si se repite, así que
+  reintentar no duplica. Queda el XML firmado en `factura.erp_xml`.
+- ERPbo no devuelve PDF: lo arma `RepresentacionGrafica` (dompdf + QR del SIN) y se abre por un
+  enlace firmado que vence a los 7 días (`Factura::urlDocumento()`, también para el XML).
+- Reglas de ERPbo que no están en su documentación (probadas en el entorno de pruebas):
+  - el correo es obligatorio (sin el del comprador va el de la empresa);
+  - no acepta "S/N" ni "SIN NOMBRE": el comprador sin datos va como `99002` "CONTROL TRIBUTARIO",
+    tipo NIT y excepción 1.
+- `factura.error_tipo` dice por qué no se emitió:
+  - `CONEXION`: ERPbo no responde; se reintenta solo.
+  - `CONFIGURACION`: se reencola al guardar la configuración.
+  - `RECHAZO`: se corrige a mano.
+  - `INTERNO`.
+- `facturas:barrer` (cada 5 minutos, por empresa) reenvía:
+  - las trabadas en ENVIADA;
+  - las que nunca salieron;
+  - las que ERPbo no respondió.
 
 ## 5. Ramas y cambios
 

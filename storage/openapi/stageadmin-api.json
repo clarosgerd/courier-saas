@@ -27853,6 +27853,10 @@
                                                     "ultimo_error": {
                                                         "type": "string"
                                                     },
+                                                    "error_tipo": {
+                                                        "type": "string",
+                                                        "description": "Por qu\u00e9 qued\u00f3 sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO."
+                                                    },
                                                     "emitida_en": {
                                                         "type": [
                                                             "string",
@@ -27890,6 +27894,7 @@
                                                     "tiene_pdf",
                                                     "intentos",
                                                     "ultimo_error",
+                                                    "error_tipo",
                                                     "emitida_en",
                                                     "anulada_en",
                                                     "motivo_anulacion",
@@ -28063,6 +28068,10 @@
                                                 "ultimo_error": {
                                                     "type": "string"
                                                 },
+                                                "error_tipo": {
+                                                    "type": "string",
+                                                    "description": "Por qu\u00e9 qued\u00f3 sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO."
+                                                },
                                                 "emitida_en": {
                                                     "type": [
                                                         "string",
@@ -28085,7 +28094,16 @@
                                                     ]
                                                 },
                                                 "url_pdf": {
-                                                    "type": "string"
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "url_xml": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "erp_respuesta": {
                                                     "type": "string"
@@ -28217,11 +28235,13 @@
                                                 "tiene_pdf",
                                                 "intentos",
                                                 "ultimo_error",
+                                                "error_tipo",
                                                 "emitida_en",
                                                 "anulada_en",
                                                 "motivo_anulacion",
                                                 "fecha",
                                                 "url_pdf",
+                                                "url_xml",
                                                 "erp_respuesta",
                                                 "tipo_documento",
                                                 "complemento",
@@ -28395,6 +28415,10 @@
                                                 "ultimo_error": {
                                                     "type": "string"
                                                 },
+                                                "error_tipo": {
+                                                    "type": "string",
+                                                    "description": "Por qu\u00e9 qued\u00f3 sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO."
+                                                },
                                                 "emitida_en": {
                                                     "type": [
                                                         "string",
@@ -28432,6 +28456,7 @@
                                                 "tiene_pdf",
                                                 "intentos",
                                                 "ultimo_error",
+                                                "error_tipo",
                                                 "emitida_en",
                                                 "anulada_en",
                                                 "motivo_anulacion",
@@ -28564,6 +28589,10 @@
                                                 "ultimo_error": {
                                                     "type": "string"
                                                 },
+                                                "error_tipo": {
+                                                    "type": "string",
+                                                    "description": "Por qu\u00e9 qued\u00f3 sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO."
+                                                },
                                                 "emitida_en": {
                                                     "type": [
                                                         "string",
@@ -28601,6 +28630,7 @@
                                                 "tiene_pdf",
                                                 "intentos",
                                                 "ultimo_error",
+                                                "error_tipo",
                                                 "emitida_en",
                                                 "anulada_en",
                                                 "motivo_anulacion",
@@ -28749,6 +28779,10 @@
                                                 "ultimo_error": {
                                                     "type": "string"
                                                 },
+                                                "error_tipo": {
+                                                    "type": "string",
+                                                    "description": "Por qu\u00e9 qued\u00f3 sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO."
+                                                },
                                                 "emitida_en": {
                                                     "type": [
                                                         "string",
@@ -28786,6 +28820,7 @@
                                                 "tiene_pdf",
                                                 "intentos",
                                                 "ultimo_error",
+                                                "error_tipo",
                                                 "emitida_en",
                                                 "anulada_en",
                                                 "motivo_anulacion",
@@ -28815,7 +28850,7 @@
         "/facturas/{factura}/pdf": {
             "get": {
                 "operationId": "tenant.facturas.pdf",
-                "summary": "PDF de ERPbo (redirige a su URL)",
+                "summary": "PDF de la factura (representaci\u00f3n gr\u00e1fica, armada con lo que devolvi\u00f3 ERPbo)",
                 "tags": [
                     "ADM-13 Facturaci\u00f3n ERPbo"
                 ],
@@ -28831,15 +28866,27 @@
                     }
                 ],
                 "responses": {
-                    "302": {
-                        "description": "Redirige al PDF de la factura en ERPbo (404 si no hay).",
+                    "200": {
+                        "description": "El PDF de la factura (404 si todav\u00eda no se emiti\u00f3).",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "string"
+                                    "type": "object"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
                                 }
                             }
-                        },
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "302": {
+                        "description": "",
                         "headers": {
                             "Location": {
                                 "required": true,
@@ -28848,9 +28895,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

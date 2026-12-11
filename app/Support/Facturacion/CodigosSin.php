@@ -39,6 +39,24 @@ class CodigosSin
 
     public const METODO_PAGO_OTROS = 5;
 
+    /**
+     * Comprador que no da sus datos: el SIN pide el código especial 99002 "CONTROL TRIBUTARIO", como
+     * NIT y con código de excepción 1 (ERPbo rechaza "S/N" y "SIN NOMBRE"; probado en su entorno de pruebas).
+     */
+    public const SIN_DATOS = ['documento' => '99002', 'nombre' => 'CONTROL TRIBUTARIO', 'tipo_documento' => 5, 'codigo_excepcion' => 1];
+
+    /** Factura a consumidor final sin datos (sin NIT/CI o con 0). */
+    public static function sinDatos(Factura $f): bool
+    {
+        return in_array(trim((string) $f->nit_ci), ['', '0'], true);
+    }
+
+    /** El correo de la factura: el del comprador o, si no dio, el de la empresa (ERPbo lo exige siempre). */
+    public static function correo(Factura $f): ?string
+    {
+        return ($f->correo ?: ParametrosEmpresa::valor('datos', 'email')) ?: null;
+    }
+
     /** @var array<string, array<string, mixed>> */
     private array $cache = [];
 
@@ -106,6 +124,9 @@ class CodigosSin
     public function faltantes(Factura $f): array
     {
         $faltan = [];
+        if (! self::correo($f)) {
+            $faltan[] = 'Falta el correo de la empresa (Empresa → Datos): ERPbo exige un correo en cada factura y se usa cuando el comprador no da el suyo.';
+        }
         $pv = $this->puntoDeVenta($f);
         if ($pv['sucursal'] === null) {
             $faltan[] = "La sucursal {$pv['nombre']} no tiene su código de sucursal del SIN.";
