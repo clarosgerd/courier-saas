@@ -7,7 +7,7 @@ import { useSesion } from '@/auth/sesion';
 import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Campo, Cargando, Icono, Panel, Vacio } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
-import { bs, entero, hoy, restarDias } from '@comun/ui/formato';
+import { bs, entero, fechaHora, hoy, restarDias } from '@comun/ui/formato';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
@@ -334,7 +334,7 @@ function Programados({ onEditar }: { onEditar: (p: Programado) => void }) {
               p.ultimo_error ? (
                 <span className="text-xs text-peligro">{p.ultimo_error}</span>
               ) : p.ultimo_envio_en ? (
-                `${p.ultimo_envio_en.slice(8, 10)}/${p.ultimo_envio_en.slice(5, 7)} ${p.ultimo_envio_en.slice(11, 16)}`
+                fechaHora(p.ultimo_envio_en)
               ) : (
                 <span className="text-tenue">Nunca</span>
               ),

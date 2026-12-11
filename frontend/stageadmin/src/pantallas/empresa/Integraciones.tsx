@@ -4,6 +4,7 @@ import { api, datos } from '@/api/cliente';
 import { useGuardar } from '@comun/api/mutacion';
 import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
 import { Grilla } from '@comun/ui/campos';
+import { fechaHora } from '@comun/ui/formato';
 import { EstadoIntegracion } from './Empresa';
 
 type Prueba = { estado: string; detalle: string; latencia_ms: number; probado_en: string; probado_por: string | null };
@@ -39,7 +40,7 @@ export function Integraciones() {
                   <>
                     <p className="text-sm">{i.ultima_prueba.detalle}</p>
                     <p className="text-xs text-tenue">
-                      Probada {new Date(i.ultima_prueba.probado_en).toLocaleString('es-BO')}
+                      Probada {fechaHora(i.ultima_prueba.probado_en, { anio: true })}
                       {i.ultima_prueba.probado_por && ` por ${i.ultima_prueba.probado_por}`} · {i.ultima_prueba.latencia_ms} ms
                     </p>
                   </>

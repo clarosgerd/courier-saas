@@ -5,7 +5,7 @@ import { useGuardar } from '@comun/api/mutacion';
 import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
 import { AreaTexto, Interruptor, Selector } from '@comun/ui/campos';
-import { bs, entero } from '@comun/ui/formato';
+import { bs, entero, fechaHora, fechaNum } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
@@ -43,7 +43,7 @@ const ESTADOS = [
   { valor: 'RECHAZADO', texto: 'Rechazados' },
   { valor: 'PAGADO', texto: 'Pagados' },
 ];
-const fecha = (s: string | null) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—');
+const fecha = (s: string | null) => fechaNum(s);
 const EstadoReclamo = ({ r }: { r: Reclamo }) => <Insignia tono={TONO_ESTADO[r.estado.codigo] ?? 'gris'}>{r.estado.nombre}</Insignia>;
 
 /** Reclamos de clientes: revisar, aprobar con el monto (hasta lo asegurado), rechazar, pagar y responder. */
@@ -242,7 +242,7 @@ function FichaReclamo({ id, onCerrar }: { id: number; onCerrar: () => void }) {
                     </button>
                   )}
                   <p className="text-xs text-tenue">
-                    {t.autor === 'EMPRESA' ? 'Empresa' : t.autor === 'CLIENTE' ? 'Cliente' : t.autor} · {fecha(t.fecha)} {t.fecha.slice(11, 16)}
+                    {t.autor === 'EMPRESA' ? 'Empresa' : t.autor === 'CLIENTE' ? 'Cliente' : t.autor} · {fechaHora(t.fecha, { anio: true })}
                   </p>
                 </li>
               ))}

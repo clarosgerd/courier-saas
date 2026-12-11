@@ -6,7 +6,7 @@ import { useGuardar } from '@comun/api/mutacion';
 import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
 import { AreaTexto, Interruptor, Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
-import { bs, hoy } from '@comun/ui/formato';
+import { bs, fechaHora, hora, hoy } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
@@ -39,7 +39,6 @@ type Dia = {
 };
 type Declarado = Arqueo & { responsable: string | null; origen: 'MENSAJERO' | 'MOSTRADOR'; sucursal: string | null };
 
-const hora = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz' }) : '—');
 export const Diferencia = ({ valor }: { valor: number | null }) =>
   valor == null ? <span className="text-tenue">—</span> : <span className={valor < 0 ? 'font-semibold text-peligro' : valor > 0 ? 'font-semibold text-alerta' : 'text-exito'}>{valor === 0 ? 'Cuadra' : bs(valor)}</span>;
 const ESTADO_ARQUEO = (a: Arqueo | null) => (!a ? <Insignia>Sin arqueo</Insignia> : a.estado === 'CONFIRMADO' ? <Insignia tono="verde">Confirmado</Insignia> : <Insignia tono="amarillo">Por confirmar</Insignia>);
@@ -346,7 +345,7 @@ function Bandeja({ q }: { q: { isPending: boolean; isError: boolean; error: Erro
                 </div>
               ),
             },
-            { titulo: 'Declarado', celda: (a) => (a.declarado_en ? new Date(a.declarado_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/La_Paz' }) : '—') },
+            { titulo: 'Declarado', celda: (a) => fechaHora(a.declarado_en, { anio: true }) },
             { titulo: 'Esperado', className: 'text-right', celda: (a) => bs(a.esperado) },
             { titulo: 'Entregado', className: 'text-right', celda: (a) => bs(a.entregado) },
             { titulo: 'Diferencia', className: 'text-right', celda: (a) => <Diferencia valor={a.diferencia} /> },

@@ -7,7 +7,7 @@ import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
 import { Grilla, Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
-import { bs, entero, hoy, pct } from '@comun/ui/formato';
+import { bs, entero, fechaNum, hoy, pct } from '@comun/ui/formato';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
@@ -45,7 +45,7 @@ type Indicador = {
 };
 type Pestana = 'talonarios' | 'agencias' | 'indicador';
 
-const fecha = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
+const fecha = (iso: string | null) => fechaNum(iso);
 const mesActual = () => hoy().slice(0, 7);
 const comisionTexto = (c: Comision | null) =>
   !c

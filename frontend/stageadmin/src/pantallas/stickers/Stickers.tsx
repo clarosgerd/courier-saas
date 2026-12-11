@@ -8,7 +8,7 @@ import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
-import { bs, entero } from '@comun/ui/formato';
+import { bs, entero, fechaHora } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
@@ -74,7 +74,7 @@ const FORMATOS = [
   { valor: '10X10', texto: '10 × 10 cm' },
   { valor: '10X15', texto: '10 × 15 cm' },
 ];
-const fechaHora = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}` : '—');
+const conAnio = (iso: string | null) => fechaHora(iso, { anio: true });
 const opciones = <T extends string>(r: Record<T, { texto: string }>) => (Object.keys(r) as T[]).map((valor) => ({ valor, texto: r[valor].texto }));
 
 /** ADM-27 Stickers prenumerados: pedidos a la imprenta por lote, rollos en almacén y su asignación a mensajeros o sucursales. */
@@ -294,15 +294,15 @@ function FichaLote({ id, onCerrar }: { id: number; onCerrar: () => void }) {
           <dl className="grid grid-cols-3 gap-2 text-sm">
             <div>
               <dt className="text-tenue">Pedido</dt>
-              <dd>{fechaHora(l.creado_en)}</dd>
+              <dd>{conAnio(l.creado_en)}</dd>
             </div>
             <div>
               <dt className="text-tenue">Enviado a imprenta</dt>
-              <dd>{fechaHora(l.enviado_en)}</dd>
+              <dd>{conAnio(l.enviado_en)}</dd>
             </div>
             <div>
               <dt className="text-tenue">Recibido</dt>
-              <dd>{fechaHora(l.recibido_en)}</dd>
+              <dd>{conAnio(l.recibido_en)}</dd>
             </div>
           </dl>
           {l.observaciones && <p className="whitespace-pre-wrap rounded-marca bg-fondo p-3 text-sm">{l.observaciones}</p>}
@@ -437,7 +437,7 @@ function Rollos() {
                   <div>
                     {r.asignado_a.nombre}
                     <div className="text-xs text-tenue">
-                      {r.asignado_a.tipo === 'MENSAJERO' ? 'Mensajero' : 'Sucursal'} · {fechaHora(r.asignado_en)}
+                      {r.asignado_a.tipo === 'MENSAJERO' ? 'Mensajero' : 'Sucursal'} · {conAnio(r.asignado_en)}
                     </div>
                   </div>
                 ) : (

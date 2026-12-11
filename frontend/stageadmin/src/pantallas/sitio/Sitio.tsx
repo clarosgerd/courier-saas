@@ -9,6 +9,7 @@ import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { Pestanas } from '@comun/ui/Tabs';
+import { fechaNum } from '@comun/ui/formato';
 
 type Sitio = {
   subdominio: string;
@@ -100,7 +101,7 @@ const useSitio = () =>
     queryKey: ['sitio'],
     queryFn: async () => (await datos(api.GET('/admin/sitio'))).data as unknown as Sitio,
   });
-const fecha = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
+const fecha = (iso: string | null) => fechaNum(iso);
 const mover = <T,>(lista: T[], i: number, d: -1 | 1) => {
   const r = [...lista];
   [r[i], r[i + d]] = [r[i + d], r[i]];
