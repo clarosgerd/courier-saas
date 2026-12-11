@@ -4,6 +4,9 @@ namespace App\Support\Integraciones;
 
 use App\Models\Parametro;
 use App\Models\User;
+use App\Support\Facturacion\Erpbo\ConfigErpbo;
+use App\Support\Facturacion\Erpbo\ErpboCliente;
+use App\Support\Facturacion\Erpbo\RespuestaErpbo;
 use App\Support\Pagos\ConfigPasarelaQr;
 use App\Support\Pagos\Sip\SipCliente;
 use Illuminate\Support\Arr;
@@ -66,7 +69,7 @@ class ProbadorIntegraciones
     private function configurada(string $codigo): bool
     {
         return match ($codigo) {
-            'facturacion' => config('services.facturacion.driver') === 'erpbo' ? filled(tenant()?->sin_credentials) : true,
+            'facturacion' => config('services.facturacion.driver') === 'erpbo' ? ConfigErpbo::de(tenant()) !== null : true,
             'qr' => config('services.qr.driver') === 'sip' ? ConfigPasarelaQr::de(tenant()) !== null : true,
             'whatsapp' => config('services.whatsapp.driver') === 'meta' && filled(config('services.whatsapp.meta.token')),
             'mapas' => true,
@@ -79,11 +82,22 @@ class ProbadorIntegraciones
         if (config('services.facturacion.driver') !== 'erpbo') {
             return ['SIMULADO', 'Facturas simuladas (números SIM-…): sirven para operar y probar, pero no tienen validez ante el SIN.'];
         }
-        if (blank(tenant()?->sin_credentials)) {
-            return ['NO_CONFIGURADA', 'Faltan las credenciales de ERPbo de la empresa.'];
+        $cliente = ErpboCliente::deEmpresa();
+        if (! $cliente) {
+            return ['NO_CONFIGURADA', 'Faltan las credenciales de ERPbo de la empresa: sin ellas no se emite ninguna factura.'];
         }
+        // Token nuevo (prueba NIT, usuario, contraseña e IMEI/MAC) y una consulta real: las
+        // sucursales que la empresa tiene registradas en el SIN, más el estado del SIN.
+        $cliente->token(renovar: true);
+        $sucursales = $cliente->catalogo('sucursales', fresco: true);
+        $sin = $cliente->estadoServicios();
+        $lista = collect($sucursales)->map(fn ($s) => "{$s['codigo']} ({$s['descripcion']})")->implode(', ');
 
-        return ['ERROR', 'La conexión con ERPbo todavía no está implementada: falta la documentación técnica de su API.'];
+        return [
+            $sin->codigo === RespuestaErpbo::SERVICIOS_EN_LINEA ? 'OK' : 'ERROR',
+            sprintf('ERPbo aceptó las credenciales del NIT %s. Sucursales en el SIN: %s. Estado del SIN: %s.',
+                $cliente->nit(), $lista ?: 'ninguna', rtrim($sin->mensaje(), '. ')),
+        ];
     }
 
     /** @return array{0: string, 1: string} */

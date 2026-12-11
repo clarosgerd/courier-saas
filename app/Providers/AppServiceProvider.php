@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Middleware\InitializeTenancyForLivewireUpdate;
+use App\Support\Facturacion\Erpbo\ErpboCliente;
+use App\Support\Facturacion\Erpbo\FacturadorNoConfigurado;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorErpbo;
 use App\Support\Facturacion\FacturadorSimulado;
@@ -84,10 +86,16 @@ class AppServiceProvider extends ServiceProvider
         // MSG-13 -- SMS (driver 'log' hasta contratar un proveedor).
         $this->app->bind(SmsSender::class, fn () => new LogSmsSender);
 
-        // StageADMIN · ADM-13 -- facturación electrónica vía ERPbo; 'simulado' hasta tener su API.
-        $this->app->bind(FacturadorElectronico::class, fn () => config('services.facturacion.driver') === 'erpbo'
-            ? new FacturadorErpbo
-            : new FacturadorSimulado);
+        // StageADMIN · ADM-13 -- facturación electrónica: `erpbo` con las credenciales de la empresa
+        // (sin ellas no se factura); `simulado` en desarrollo y pruebas.
+        $this->app->bind(FacturadorElectronico::class, function () {
+            if (config('services.facturacion.driver') !== 'erpbo') {
+                return new FacturadorSimulado;
+            }
+            $cliente = ErpboCliente::deEmpresa();
+
+            return $cliente ? new FacturadorErpbo($cliente) : new FacturadorNoConfigurado;
+        });
     }
 
     /**

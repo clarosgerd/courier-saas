@@ -209,6 +209,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/empresa/integraciones/facturacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant.admin.empresa.integraciones.facturacion.show"];
+        put: operations["tenant.admin.empresa.integraciones.facturacion.update"];
+        post?: never;
+        delete: operations["tenant.admin.empresa.integraciones.facturacion.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sucursales": {
         parameters: {
             query?: never;
@@ -2292,7 +2308,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["stageAdmin.almacen.guardarZona_216"];
+        post: operations["stageAdmin.almacen.guardarZona_219"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2312,7 +2328,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["stageAdmin.almacen.guardarZona_217"];
+        patch: operations["stageAdmin.almacen.guardarZona_220"];
         trace?: never;
     };
     "/admin/zonas/{zona}/ubicaciones": {
@@ -4862,6 +4878,118 @@ export interface operations {
                             driver: string;
                             /** @description Dirección del aviso de pago (se manda sola en cada QR; sirve para revisarla con MC4). */
                             callback_url: null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.integraciones.facturacion.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.integraciones.facturacion.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description NIT de la empresa (el emisor de las facturas).
+                     * @example 1020304050
+                     */
+                    nit: string;
+                    /**
+                     * @description Usuario de la empresa en ERPbo.
+                     * @example courier.demo
+                     */
+                    usuario: string;
+                    /** @description Contraseña de ERPbo. Obligatoria la primera vez o si cambia el NIT; si no viene se conserva. */
+                    password?: string;
+                    /**
+                     * @description IMEI o MAC del equipo registrado en ERPbo para facturar (la plataforma usa uno solo).
+                     * @example 56:3C:43:56:C7:B8
+                     */
+                    imeimac: string;
+                    /** @description Nombre que va en el campo "usuario" de cada factura. Opcional: por defecto, el usuario de ERPbo. */
+                    usuario_factura?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.admin.empresa.integraciones.facturacion.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
                         } & {
                             [key: string]: unknown;
                         };
@@ -14328,7 +14456,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_216": {
+    "stageAdmin.almacen.guardarZona_219": {
         parameters: {
             query?: never;
             header?: never;
@@ -14375,7 +14503,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_217": {
+    "stageAdmin.almacen.guardarZona_220": {
         parameters: {
             query?: never;
             header?: never;

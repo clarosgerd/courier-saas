@@ -214,6 +214,21 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
 - Colores, tipografía y bordes salen de la marca publicada de la empresa (ADM-25) como variables
   CSS (`comun/marca/`); los tokens fijos del sistema de diseño están en `comun/tema.css`.
 
+### Facturación electrónica (ERPbo)
+
+- Por defecto las facturas son simuladas (`FACTURACION_DRIVER=simulado`, números `SIM-…`). Con
+  `erpbo`, cada empresa factura con sus propias credenciales, que carga en StageADMIN →
+  Integraciones → Facturación electrónica. Sin credenciales, las facturas quedan PENDIENTES con
+  el aviso.
+- La API de ERPbo: `docs/Cargov2/DOC-API-EERPBO.pdf` y su OpenAPI real en
+  `docs/Cargov2/erpbo-openapi.json`. El OpenAPI no documenta las respuestas: las reales del entorno
+  de pruebas están en `tests/Fixtures/erpbo/` y son las que usan los tests con `Http::fake`.
+- Para regenerarlas: cargá `ERPBO_PRUEBA_*` en tu `.env` (credenciales de prueba que da ERPbo;
+  nunca las de una empresa) y corré `php artisan erpbo:sondear`. Con `--escritura` además emite,
+  anula y revierte facturas de prueba.
+- Cada llamada a ERPbo queda en la tabla `integracion_log` de la empresa, sin la contraseña ni el
+  token.
+
 ## 5. Ramas y cambios
 
 ### Flujo de ramas
