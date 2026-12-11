@@ -12,7 +12,7 @@ type Integracion = { codigo: 'facturacion' | 'qr' | 'whatsapp' | 'mapas'; nombre
 
 const ICONOS = { facturacion: 'receipt_long', qr: 'qr_code_2', whatsapp: 'forum', mapas: 'map' };
 
-/** ADM-02 pestaña Integraciones: estado, "Probar conexión" y la configuración del cobro con QR. */
+/** ADM-02 pestaña Integraciones: estado, "Probar conexión" y la configuración de la facturación (ERPbo) y del cobro con QR. */
 export function Integraciones() {
   const q = useQuery({ queryKey: ['integraciones'], queryFn: async () => (await datos(api.GET('/admin/empresa/integraciones'))).data as unknown as Integracion[] });
   const probar = useGuardar((codigo: Integracion['codigo']) => datos(api.POST('/admin/empresa/integraciones/{integracion}/probar', { params: { path: { integracion: codigo } } })), {
@@ -55,6 +55,7 @@ export function Integraciones() {
           </Panel>
         ))}
       </div>
+      <FacturacionErpbo />
       <CobroQr />
     </div>
   );
@@ -136,6 +137,78 @@ function CobroQr() {
         <div className="flex justify-end gap-2">
           {c.configurada && (
             <Boton type="button" variante="fantasma" icono="delete" cargando={quitar.isPending} onClick={() => confirm('¿Quitar las credenciales de SIP? Sin ellas no se emiten QR.') && quitar.mutate(undefined)}>
+              Quitar
+            </Boton>
+          )}
+          <Boton type="submit" icono="save" cargando={guardar.isPending}>
+            Guardar
+          </Boton>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+type ConfigErpbo = {
+  configurada: boolean;
+  nit: string | null;
+  usuario: string | null;
+  imeimac: string | null;
+  usuario_factura: string | null;
+  password_cargada: boolean;
+  driver: string;
+  url: string;
+};
+
+const CAMPOS_ERPBO = ['nit', 'usuario', 'imeimac', 'usuario_factura'] as const;
+
+function FacturacionErpbo() {
+  const q = useQuery({ queryKey: ['integraciones', 'facturacion'], queryFn: async () => (await datos(api.GET('/admin/empresa/integraciones/facturacion'))).data as unknown as ConfigErpbo });
+  const [f, setF] = useState<Record<string, string>>({});
+  const guardar = useGuardar((body: Record<string, string>) => datos(api.PUT('/admin/empresa/integraciones/facturacion', { body: body as never })), {
+    invalidar: [['integraciones']],
+    exito: 'Credenciales de ERPbo guardadas',
+    alTerminar: () => setF({}),
+  });
+  const quitar = useGuardar(() => datos(api.DELETE('/admin/empresa/integraciones/facturacion')), { invalidar: [['integraciones']], exito: 'Credenciales quitadas' });
+
+  if (!q.data) return null;
+  const c = q.data;
+  const valor = (k: (typeof CAMPOS_ERPBO)[number]) => f[k] ?? c[k] ?? '';
+
+  return (
+    <Panel titulo="Facturación electrónica · ERPbo" subtitulo="Las facturas salen con el NIT de la empresa. La contraseña se guarda encriptada y no se vuelve a mostrar.">
+      {c.driver !== 'erpbo' && <Aviso tono="alerta">La plataforma está en modo de facturas simuladas (SIM-…): podés cargar las credenciales, pero no se emiten facturas reales hasta que se active ERPbo.</Aviso>}
+      <form
+        className="mt-4 space-y-4"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const body = { ...Object.fromEntries(CAMPOS_ERPBO.map((k) => [k, valor(k)])), ...(f.password ? { password: f.password } : {}) };
+          guardar.mutate(body);
+        }}
+      >
+        <Grilla>
+          <Campo etiqueta="NIT de la empresa *" name="nit" required inputMode="numeric" value={valor('nit')} onChange={(e) => setF({ ...f, nit: e.target.value })} error={guardar.errores.nit} />
+          <Campo etiqueta="Usuario de ERPbo *" name="usuario" required value={valor('usuario')} onChange={(e) => setF({ ...f, usuario: e.target.value })} error={guardar.errores.usuario} />
+          <Campo
+            etiqueta={c.password_cargada ? 'Contraseña (cargada)' : 'Contraseña *'}
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder={c.password_cargada ? 'Dejala vacía para mantenerla' : ''}
+            value={f.password ?? ''}
+            onChange={(e) => setF({ ...f, password: e.target.value })}
+            error={guardar.errores.password}
+          />
+          <Campo etiqueta="IMEI o MAC registrado *" name="imeimac" required value={valor('imeimac')} onChange={(e) => setF({ ...f, imeimac: e.target.value })} error={guardar.errores.imeimac} ayuda="El identificador de equipo que ERPbo tiene registrado para la empresa." />
+          <Campo etiqueta="Usuario en la factura (opcional)" name="usuario_factura" value={valor('usuario_factura')} onChange={(e) => setF({ ...f, usuario_factura: e.target.value })} error={guardar.errores.usuario_factura} ayuda="Lo que figura como usuario en cada factura. Si queda vacío, el usuario de ERPbo." />
+        </Grilla>
+        <p className="text-xs break-all text-tenue">
+          Servidor de ERPbo: <code>{c.url}</code>
+        </p>
+        <div className="flex justify-end gap-2">
+          {c.configurada && (
+            <Boton type="button" variante="fantasma" icono="delete" cargando={quitar.isPending} onClick={() => confirm('¿Quitar las credenciales de ERPbo? Sin ellas no se emiten facturas.') && quitar.mutate(undefined)}>
               Quitar
             </Boton>
           )}

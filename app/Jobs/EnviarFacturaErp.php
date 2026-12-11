@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Factura;
+use App\Support\Facturacion\Erpbo\ErpboError;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,6 +45,13 @@ class EnviarFacturaErp implements ShouldQueue
             $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => 'ERPbo no responde: '.$e->getMessage()]);
 
             throw $e; // la cola reintenta
+        } catch (ErpboError $e) {
+            // Falta configurar algo de la empresa (credenciales, códigos SIN): queda a la vista y se
+            // reintenta desde StageADMIN una vez corregido, sin ensuciar el log de errores.
+            $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => $e->getMessage()]);
+            $this->fail($e);
+
+            return;
         } catch (\Throwable $e) {
             $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => $e->getMessage()]);
             report($e);

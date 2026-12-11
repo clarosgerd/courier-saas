@@ -55,6 +55,7 @@ use App\Http\Controllers\StageAdmin\CuponController as StageAdminCupon;
 use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositivo;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
+use App\Http\Controllers\StageAdmin\FacturacionErpboController as StageAdminFacturacionErpbo;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\FeriadoController as StageAdminFeriado;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
@@ -930,6 +931,9 @@ Route::middleware([
             Route::get('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'show'])->name('empresa.integraciones.qr.show');
             Route::put('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'update'])->name('empresa.integraciones.qr.update');
             Route::delete('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'destroy'])->name('empresa.integraciones.qr.destroy');
+            Route::get('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'show'])->name('empresa.integraciones.facturacion.show');
+            Route::put('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'update'])->name('empresa.integraciones.facturacion.update');
+            Route::delete('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'destroy'])->name('empresa.integraciones.facturacion.destroy');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');
