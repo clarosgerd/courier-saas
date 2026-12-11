@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -348,7 +349,7 @@ class Cupones
                 /** Venta en mostrador (cobro en caja): cuándo, por qué medio y quién. */
                 'venta' => ($v = DB::table('pago')->leftJoin('users', 'users.id', '=', 'pago.cobrado_por')->where('pago.cupon_id', $c->id)
                     ->where('pago.concepto', 'VENTA_CUPON')->where('pago.estado', 'CONFIRMADO')->first(['pago.medio', 'pago.importe', 'pago.pagado_en', 'users.name']))
-                    ? ['medio' => $v->medio, 'importe' => (float) $v->importe, 'vendido_en' => substr((string) $v->pagado_en, 0, 16), 'vendido_por' => $v->name] : null,
+                    ? ['medio' => $v->medio, 'importe' => (float) $v->importe, 'vendido_en' => Calendario::local($v->pagado_en), 'vendido_por' => $v->name] : null,
                 'motivo_anulacion' => $c->motivo_anulacion,
                 /** Para el gráfico de uso en el tiempo. */
                 'uso_por_dia' => DB::table('cupon_uso')->where('cupon_id', $c->id)->whereNull('anulado_en')
@@ -359,7 +360,7 @@ class Cupones
                     ->leftJoin('users', 'users.id', '=', 'u.usado_por')->where('u.cupon_id', $c->id)
                     ->when($soloCliente, fn ($q) => $q->where('u.cliente_id', $soloCliente))->orderByDesc('u.id')
                     ->get(['u.id', 'u.usado_en', 'u.monto_aplicado', 'u.anulado_en', 'u.motivo_anulacion', 'guia.id as guia_id', 'guia.numero', 'cliente.nombre as cliente', 'users.name as usuario'])
-                    ->map(fn ($r) => ['id' => $r->id, 'fecha' => substr((string) $r->usado_en, 0, 16), 'guia' => ['id' => $r->guia_id, 'numero' => $r->numero],
+                    ->map(fn ($r) => ['id' => $r->id, 'fecha' => Calendario::local($r->usado_en), 'guia' => ['id' => $r->guia_id, 'numero' => $r->numero],
                         'cliente' => $r->cliente, 'monto' => (float) $r->monto_aplicado, 'usuario' => $r->usuario,
                         'anulado' => (bool) $r->anulado_en, 'motivo_anulacion' => $r->motivo_anulacion])->values(),
             ] : []),

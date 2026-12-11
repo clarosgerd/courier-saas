@@ -11,6 +11,7 @@ import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { fechaHora } from '@comun/ui/formato';
 
 type Estado = 'NUEVO' | 'EN_ATENCION' | 'RESPONDIDO' | 'CERRADO' | 'SPAM';
 type Mensaje = {
@@ -87,7 +88,6 @@ const CANALES = {
   WHATSAPP: { texto: 'WhatsApp', icono: 'chat' },
   NOTA: { texto: 'Nota interna', icono: 'sticky_note_2' },
 };
-const fechaHora = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
 const hace = (h: number) => (h < 1 ? 'hace minutos' : h < 24 ? `hace ${Math.floor(h)} h` : `hace ${Math.floor(h / 24)} d`);
 
 /** ADM-23 Mensajes de contacto: lo que llega por el formulario del sitio, con responsable, respuestas y estado. */

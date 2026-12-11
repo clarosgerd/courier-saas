@@ -11,6 +11,7 @@ import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { Pestanas } from '@comun/ui/Tabs';
+import { fechaHora } from '@comun/ui/formato';
 import { Dispositivos } from './Dispositivos';
 import { Roles } from './Roles';
 
@@ -29,7 +30,7 @@ export type Usuario = {
 };
 type ConPassword = Usuario & { password_temporal: string; correo_enviado: boolean };
 
-const fechaHora = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : 'Nunca');
+const ultimoIngreso = (iso: string | null) => fechaHora(iso, { anio: true, vacio: 'Nunca' });
 
 /** ADM-04 Usuarios y roles: personal con acceso, matriz de permisos y celulares de los mensajeros. */
 export function UsuariosRoles() {
@@ -123,7 +124,7 @@ function ListaUsuarios() {
               ),
             },
             { titulo: 'Sucursales', celda: (u) => (u.sucursales.length ? u.sucursales.map((s) => s.abreviatura).join(', ') : <span className="text-tenue">Todas</span>) },
-            { titulo: 'Último ingreso', celda: (u) => <span className="text-tenue">{fechaHora(u.last_login_at)}</span> },
+            { titulo: 'Último ingreso', celda: (u) => <span className="text-tenue">{ultimoIngreso(u.last_login_at)}</span> },
             {
               titulo: 'Estado',
               celda: (u) => (!u.is_active ? <Insignia tono="rojo">Bloqueado</Insignia> : u.debe_cambiar_password ? <Insignia tono="amarillo">Contraseña temporal</Insignia> : <Insignia tono="verde">Activo</Insignia>),

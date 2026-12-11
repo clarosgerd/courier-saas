@@ -4,7 +4,7 @@ import { api, datos } from '@/api/cliente';
 import { useGuardar } from '@comun/api/mutacion';
 import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
-import { bs, entero } from '@comun/ui/formato';
+import { bs, entero, fechaHora } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { ConteoEfectivo, sumaConteo, type Denominaciones } from '../caja/Conteo';
@@ -20,7 +20,6 @@ export type ResumenCaja = Totales & {
 type Cierre = { arqueo_id: number; esperado: number; entregado: number; diferencia: number; qr: number };
 
 /** La API manda la hora "de reloj" (la que escribió la app), así que se muestra tal cual, sin convertir de zona. */
-const fechaHora = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
 
 export function useCajaMostrador(sucursal: number | null) {
   return useQuery({
