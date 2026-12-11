@@ -27,7 +27,8 @@ class CatalogoController extends CliController
     {
         $sucursales = Branch::with(['horarios' => fn ($q) => $q->orderBy('dia_semana')->orderBy('hora_desde')])
             ->select('branches.*')->selectRaw('ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng')
-            ->where('activa', true)->orderBy('name')->get();
+            // Sin los warehouses del exterior (StageBOX): el cliente no lleva ni retira nada ahí.
+            ->where('activa', true)->where(fn ($q) => $q->whereNull('tipo')->orWhere('tipo', '<>', 'WAREHOUSE'))->orderBy('name')->get();
 
         return response()->json(['data' => [
             'ciudades' => Ciudad::where('activo', true)->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'departamento']),

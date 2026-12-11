@@ -133,10 +133,15 @@ class LibretaTest extends StageCliTestCase
     {
         $this->preparar('test-cli-catalogos');
         $t = $this->registrarPersona();
-        $this->tenant->run(fn () => Cliente::query()->update(['estado' => 'PENDIENTE']));
+        $this->tenant->run(function () {
+            Cliente::query()->update(['estado' => 'PENDIENTE']);
+            // Un warehouse del exterior (StageBOX) no es una sucursal donde el cliente lleve o retire algo.
+            Branch::create(['abreviatura' => 'MIA', 'name' => 'Warehouse Miami', 'city' => 'Miami', 'ciudad_id' => Ciudad::where('codigo', 'MIA')->value('id'),
+                'address' => 'Doral, FL', 'tipo' => 'WAREHOUSE']);
+        });
         tenancy()->end();
 
-        $this->como($t)->getJson("{$this->base}/cli/catalogos")->assertOk()
+        $this->como($t)->getJson("{$this->base}/cli/catalogos")->assertOk()->assertJsonCount(1, 'data.sucursales')
             ->assertJsonPath('data.sucursales.0.abreviatura', 'SCZ')->assertJsonPath('data.sucursales.0.horarios.0.desde', '08:00')
             ->assertJsonStructure(['data' => ['ciudades', 'sucursales', 'tipos_embalaje', 'tipos_documento', 'servicios', 'seguros']]);
         $this->como($t)->getJson("{$this->base}/cli/zonas/ubicar?lat=-17.75&lng=-63.15")->assertOk()
