@@ -4,7 +4,11 @@ namespace App\Console\Commands;
 
 use App\Actions\CrearEmpresaAction;
 use App\Actions\CreateGuiaAction;
+use App\Models\BoxEmbarque;
+use App\Models\BoxPaquete;
+use App\Models\BoxTarifa;
 use App\Models\Branch;
+use App\Models\Casillero;
 use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Dispositivo;
@@ -16,17 +20,25 @@ use App\Models\Tenant;
 use App\Models\Transportista;
 use App\Models\User;
 use App\Models\VehiculoAsignacion;
+use App\Support\Box\Casilleros;
+use App\Support\Box\Embarques;
+use App\Support\Box\LlegadaBox;
+use App\Support\Box\RecepcionBox;
 use App\Support\Etiquetas\Activos;
 use App\Support\Numeracion\Talonarios;
 use App\Support\Pagos\Cupones;
 use Illuminate\Console\Command;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Datos de ejemplo para la demo de los cambios v2 (sección 14 de la especificación): sucursales y
  * hubs (Sucre en modo simplificado, agencia Potosí), personal con sus celulares, flota, zonas, almacén,
  * tarifas, red de tramos, clientes, cupones, talonario, impresora y unas guías de partida para los
- * flujos (observación y división, despacho del día de Sucre).
+ * flujos (observación y división, despacho del día de Sucre). StageBOX: warehouse en Miami, tarifa,
+ * tipo de cambio y el casillero de Marco Quispe con una prealerta y paquetes en cada etapa (en Miami,
+ * en camino y listo para retirar en La Paz), más uno sin identificar en el warehouse.
  *
  * Idempotente: se puede correr de nuevo sin duplicar (busca por códigos y correos). No borra nada.
  * Contraseña de todos los usuarios de la demo: `password`.
@@ -188,6 +200,8 @@ class PrepararDemoCommand extends Command
             $guia($sre, 'La Paz', $marco, [['peso_kg' => 1 + $i, 'tipo_envio' => 'CAJA_TERRESTRE']], $marca.$tanda);
         }
 
+        $box = $this->stagebox($marco, $lpz, $usuario, $ciudad);
+
         $this->info("Demo lista en {$dominio}.");
         $this->table(['Usuario', 'Rol', 'Sucursal', 'Celular (X-Dispositivo)'], [
             ['admin (el existente)', 'admin', 'todas', '-'],
@@ -197,12 +211,125 @@ class PrepararDemoCommand extends Command
             ["juan@{$this->correo()}", 'mensajero', 'SCZ', 'CEL-JUAN'],
             ["luis@{$this->correo()}", 'mensajero', 'LPZ', 'CEL-LUIS'],
             ["maria@{$this->correo()}", 'agente_movil', 'SRE (simplificada)', 'CEL-MARIA (banda 90000-90099)'],
+            ["box@{$this->correo()}", 'operador_box', 'MIA (warehouse) y LPZ', '-'],
         ]);
         $this->line('Contraseña de los usuarios nuevos: password. Talonario 500-549 (Sucre), cupones PREPAGO-100, BIENVENIDA10 y NAV26-0001..0050.');
         $this->line('Guías de partida: '.Guia::where('descripcion', 'like', 'DEMO %')->where('estado', 'REC')->orderByDesc('numero')->limit(8)->get(['numero', 'descripcion'])
             ->map(fn ($g) => "{$g->numero} ({$g->descripcion})")->implode(', '));
+        $this->line("StageBOX: casillero {$box->codigo} de Marco Quispe (CI 6543210) con ".BoxPaquete::where('casillero_id', $box->id)->count().' paquetes y '
+            .DB::table('prealerta')->where('casillero_id', $box->id)->where('estado', 'PENDIENTE')->count().' prealerta pendiente.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * StageBOX: warehouse, tarifa, tipo de cambio y el casillero de Marco con paquetes en cada etapa.
+     * Usa las mismas clases que la API (recepción, embarques, llegada), así los paquetes tienen su guía,
+     * su tracking y su cobro. Si el casillero ya tiene paquetes, no agrega otros.
+     */
+    private function stagebox(Cliente $marco, Branch $lpz, \Closure $usuario, \Closure $ciudad): Casillero
+    {
+        $wh = Branch::updateOrCreate(['abreviatura' => 'MIA'], ['name' => 'Warehouse Miami', 'tipo' => 'WAREHOUSE', 'ciudad_id' => $ciudad('MIA'), 'city' => 'Miami',
+            'address' => '8400 NW 25th St, Doral, FL 33122', 'activa' => true]);
+        $box = $usuario("box@{$this->correo()}", 'Carla Méndez', 'operador_box', [$wh->id, $lpz->id]);
+        BoxTarifa::updateOrCreate(['nombre' => 'Miami aéreo'], ['modalidad' => 'AEREO_CARGA', 'usd_kg' => 12, 'minimo_kg' => 1, 'redondeo_kg' => 0.5,
+            'factor_volumetrico' => 6000, 'predeterminada' => true, 'activa' => true]);
+        // El dólar de cada uno de los últimos días: la recepción en Miami cobra con el del día en que llega.
+        foreach (range(0, 8) as $d) {
+            $fecha = now()->setTimezone('America/La_Paz')->subDays($d)->toDateString();
+            DB::table('tipo_cambio')->where('fecha', $fecha)->exists() ?: DB::table('tipo_cambio')->insert(['fecha' => $fecha, 'compra' => 6.86, 'venta' => 6.96]);
+        }
+        $casilleros = app(Casilleros::class);
+        $casillero = Casillero::where('cliente_id', $marco->id)->first() ?? $this->hace(200, fn () => $casilleros->abrir($marco, $lpz->id, $wh->id));
+        if (BoxPaquete::where('casillero_id', $casillero->id)->exists()) {
+            return $casillero;
+        }
+
+        $recepcion = app(RecepcionBox::class);
+        $recibir = fn (int $horas, string $tracking, array $d) => $this->hace($horas, function () use ($recepcion, $wh, $box, $casillero, $tracking, $d) {
+            $foto = fn () => $this->fotoPaquete($d['etiqueta_nombre'] ?? "MARCO QUISPE {$casillero->codigo}", $tracking);
+
+            return $recepcion->recibir($wh, ['tracking' => $tracking] + $d, $foto(), $foto(), $box);
+        });
+        $prealerta = fn (int $horas, string $tienda, string $tracking, string $contenido, float $usd) => $this->hace($horas, fn () => $casilleros->prealertar($casillero,
+            ['tienda' => $tienda, 'transportista_ext' => 'USPS', 'tracking' => $tracking, 'contenido' => $contenido, 'valor_usd' => $usd, 'categoria' => 'NORMAL'], null));
+        $embarques = app(Embarques::class);
+        // Un embarque con un paquete; `$pasos`: horas atrás de cada avance (cerrado, en tránsito, en aduana, liberado).
+        $embarque = function (BoxPaquete $p, string $guiaAerea, array $pasos) use ($embarques, $wh, $lpz, $box): BoxEmbarque {
+            $e = $this->hace($pasos[0], function () use ($embarques, $wh, $lpz, $box, $p, $guiaAerea) {
+                $e = $embarques->crear($wh, ['destino_id' => $lpz->id, 'modalidad' => 'AEREO_CARGA', 'documento_transporte' => $guiaAerea, 'transportista' => 'Amerijet',
+                    'agencia_despachante' => 'Agencia Despachante Illimani'], $box);
+                $embarques->agregar($e, $p->codigo);
+
+                return $e;
+            });
+            foreach ($pasos as $horas) {
+                if ($e->estado === 'EN_ADUANA') {
+                    $e->update(['dui_numero' => 'DUI-2026-'.str_pad((string) $e->id, 4, '0', STR_PAD_LEFT)]);
+                }
+                $e = $this->hace($horas, fn () => $embarques->avanzar($e, $box));
+            }
+
+            return $e;
+        };
+
+        // Listo para retirar en La Paz (pagar con QR y retirar): llegó a Miami hace 6 días.
+        $prealerta(170, 'Walmart', '9400111899223100000011', 'Ropa de bebé', 85.50);
+        $listo = $recibir(150, '9400111899223100000011', ['peso_kg' => 2.3, 'largo_cm' => 40, 'ancho_cm' => 30, 'alto_cm' => 20]);
+        $e1 = $embarque($listo, '810-12345675', [102, 100, 50, 26]);
+        $this->hace(3, fn () => app(LlegadaBox::class)->recibirTodo($e1, $box));
+        // En camino a Bolivia: salió de Miami ayer.
+        $prealerta(90, 'Apple Store', '9400111899223100000028', 'Funda y cargador de celular', 79);
+        $camino = $recibir(75, '9400111899223100000028', ['peso_kg' => 0.6, 'largo_cm' => 20, 'ancho_cm' => 15, 'alto_cm' => 8]);
+        $embarque($camino, '810-12345686', [22, 20]);
+        // En el warehouse de Miami.
+        $prealerta(40, 'Nike', '1Z999AA10123456784', 'Zapatillas deportivas', 120);
+        $recibir(22, '1Z999AA10123456784', ['peso_kg' => 1.8, 'largo_cm' => 35, 'ancho_cm' => 25, 'alto_cm' => 15]);
+        // Prealertada, todavía no llegó.
+        $prealerta(10, 'Amazon', 'TBA304958271600', 'Audífonos inalámbricos', 59.99);
+        // Sin identificar en el warehouse (llegó sin prealerta ni casillero en la etiqueta).
+        if (! BoxPaquete::where('tracking', '9261290100830000000123')->exists()) {
+            $recibir(30, '9261290100830000000123', ['peso_kg' => 3.1, 'largo_cm' => 45, 'ancho_cm' => 35, 'alto_cm' => 25, 'tienda' => 'eBay', 'etiqueta_nombre' => 'J. PEREZ']);
+        }
+
+        return $casillero;
+    }
+
+    /**
+     * Ejecuta un paso de la demo como si hubiera pasado hace `$horas` (los eventos de tracking son
+     * inmutables y toman la hora de PHP), para que el rastreo no muestre todo en el mismo minuto.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $paso
+     * @return T
+     */
+    private function hace(int $horas, \Closure $paso): mixed
+    {
+        Carbon::setTestNow(Carbon::now()->subHours($horas));
+        try {
+            return $paso();
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    /** Foto de ejemplo de un paquete (una caja con su etiqueta) para la recepción en Miami. */
+    private function fotoPaquete(string $nombre, string $tracking): UploadedFile
+    {
+        $img = imagecreatetruecolor(640, 480);
+        imagefill($img, 0, 0, imagecolorallocate($img, 236, 239, 243));
+        imagefilledrectangle($img, 120, 90, 520, 400, imagecolorallocate($img, 196, 150, 98));
+        imagefilledrectangle($img, 300, 90, 340, 400, imagecolorallocate($img, 222, 196, 150));
+        imagefilledrectangle($img, 160, 250, 470, 370, imagecolorallocate($img, 255, 255, 255));
+        $negro = imagecolorallocate($img, 30, 30, 30);
+        imagestring($img, 5, 175, 265, mb_strtoupper($nombre), $negro);
+        imagestring($img, 4, 175, 295, $tracking, $negro);
+        imagestring($img, 3, 175, 325, 'DORAL FL 33122', $negro);
+        $ruta = tempnam(sys_get_temp_dir(), 'box').'.png';
+        imagepng($img, $ruta);
+
+        return new UploadedFile($ruta, 'paquete.png', 'image/png', null, true);
     }
 
     /** Alta de la empresa (como desde StageBACK): base propia migrada, subdominio y su admin. */
