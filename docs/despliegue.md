@@ -15,7 +15,7 @@ de Laravel. En los ejemplos el dominio es `stagecargo.com`; cambialo por el real
 | Correo saliente | SMTP | — | Invitaciones, reportes programados, avisos de flota |
 
 Todo el software es libre y no tiene licencia que pagar. Lo que se paga aparte del VPS:
-WhatsApp de Meta (por conversación), ERPbo (facturación, todavía simulada), la API de Anthropic
+WhatsApp de Meta (por conversación), ERPbo (facturación electrónica; cada empresa con su cuenta), la API de Anthropic
 (solo si se activa la lectura de manifiestos por foto) y un proveedor de SMS (todavía no contratado).
 
 ## 2. DNS
@@ -162,7 +162,8 @@ WHATSAPP_META_TOKEN=...
 WHATSAPP_META_PHONE_NUMBER_ID=...
 WHATSAPP_META_APP_SECRET=...
 WHATSAPP_META_VERIFY_TOKEN=...
-FACTURACION_DRIVER=simulado             # erpbo cuando esté la integración
+FACTURACION_DRIVER=erpbo                # simulado = facturas SIM-… sin valor fiscal
+ERPBO_URL=https://...                   # la URL de producción que dé ERPbo (pruebas: des-compra-venta)
 QR_DRIVER=sip                           # simulado = QR de prueba (no cobran)
 SIP_AUTH_URL=https://sip.mc4.com.bo:8443/autenticacion/v1/
 SIP_API_URL=https://sip.mc4.com.bo:8443/api/v1/
@@ -310,7 +311,8 @@ se cae, la app sigue respondiendo pero nada de eso sale. Dos procesos alcanzan p
 
 Sin el cron no corren: los avisos del día de entrega (07:00), las excepciones de SLA (cada 15 min),
 los recojos programados (05:00), el vencimiento de custodias, los reportes programados, las alertas
-de flota y la limpieza de posiciones y logs. Ver la lista: `php artisan schedule:list`.
+de flota, la limpieza de posiciones y logs y el barrido de facturas (`facturas:barrer`, cada 5 min:
+reenvía las trabadas y, con el SIN fuera de línea, las retiene hasta que vuelva). Ver la lista: `php artisan schedule:list`.
 
 ## 11. Firewall
 
@@ -382,8 +384,22 @@ de poco uso.
 - **WhatsApp (Meta)**: en la app de Meta, el webhook apunta a
   `https://stagecargo.com/api/webhooks/meta/whatsapp` con el `WHATSAPP_META_VERIFY_TOKEN`. Aprobar en Meta
   las plantillas, entre ellas `plantilla_guia_dividida` y la del evento `GUIA_ASISTIDA`.
-- **ERPbo**: `FACTURACION_DRIVER=simulado` hasta que esté la integración (las facturas y notas de
-  crédito quedan con número `SIM-…`).
+- **ERPbo (facturación electrónica)**: con `FACTURACION_DRIVER=erpbo` y `ERPBO_URL` apuntando a
+  producción, cada empresa factura con su propio NIT. Pasos por empresa:
+  1. StageADMIN → Empresa → Integraciones → Facturación: NIT, usuario y contraseña de ERPbo e
+     IMEI/MAC del equipo registrado (`PUT /api/admin/empresa/integraciones/facturacion`). Quedan
+     cifrados en la empresa. *Probar* pide un token, lista las sucursales del SIN y consulta si
+     el SIN está en línea.
+  2. StageADMIN → Códigos SIN: actividad económica, producto del SIN y unidad de medida (de los
+     catálogos de ERPbo), el código de sucursal y punto de venta del SIN de cada sucursal y el
+     correo de la empresa (Empresa → Datos), que va en las facturas sin correo del comprador.
+     Mientras falte algo, las facturas quedan en cola con lo que falta y salen solas al guardarlo.
+  3. Si el SIN autorizó talonarios de contingencia, cargarlos en Códigos SIN → Contingencia (CAFC).
+
+  Sin credenciales la empresa no emite: las facturas esperan en cola. Antes de habilitar, pedirle a
+  ERPbo que active para la cuenta de la empresa las notas de crédito-débito y la regularización
+  CAFC (`api_facturar_cafc`): en su entorno de pruebas no estaban habilitadas.
+  Con `FACTURACION_DRIVER=simulado` todo funciona igual, con números `SIM-…` sin valor fiscal.
 - **Cobro con QR (SIP de MC4)**: con `QR_DRIVER=sip`, cada empresa carga sus credenciales de SIP
   en StageADMIN → Integraciones → Cobro con QR (`PUT /api/admin/empresa/integraciones/qr`: usuario,
   contraseña, API key de autenticación y del servicio; opcional el usuario y contraseña del aviso de
