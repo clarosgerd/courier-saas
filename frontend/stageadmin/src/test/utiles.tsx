@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { App } from '@/App';
 import { SesionProvider } from '@/auth/sesion';
-import { MarcaProvider } from '@/marca/contexto';
-import { AvisosProvider } from '@/ui/aviso';
+import { MarcaProvider } from '@comun/marca/contexto';
+import { AvisosProvider } from '@comun/ui/aviso';
 
 export type Ruta = (req: Request) => Response | Promise<Response>;
 export const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });

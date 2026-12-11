@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { api, datos, descargar } from '@/api/cliente';
 import { useUsuariosActivos } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { AreaTexto, Selector } from '@/ui/campos';
-import { Kpi } from '@/ui/Kpi';
-import { Modal } from '@/ui/Modal';
+import { Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Selector } from '@comun/ui/campos';
+import { Kpi } from '@comun/ui/Kpi';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 
 type Estado = 'NUEVO' | 'EN_ATENCION' | 'RESPONDIDO' | 'CERRADO' | 'SPAM';
 type Mensaje = {

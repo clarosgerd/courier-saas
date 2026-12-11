@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api, datos } from '@/api/cliente';
 import { useCiudades, useMensajeros } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { diaCorto, entero, hoy } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Aviso, Boton, Campo, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { diaCorto, entero, hoy } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 import type { Ficha } from './FichaCliente';
 
 export type UsuarioNit = { id: number; nombre: string; tipo_documento_codigo: string | null; nro_documento: string | null; celular: string | null; area: string | null; ciudad_id?: number | null; puede_credito: boolean; es_admin: boolean; activo: boolean; envios?: number };

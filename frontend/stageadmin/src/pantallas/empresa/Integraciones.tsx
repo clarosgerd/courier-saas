@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { Grilla } from '@/ui/campos';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla } from '@comun/ui/campos';
 import { EstadoIntegracion } from './Empresa';
 
 type Prueba = { estado: string; detalle: string; latencia_ms: number; probado_en: string; probado_por: string | null };

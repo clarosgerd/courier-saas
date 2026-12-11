@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Cargando, Panel } from '@/ui/basicos';
-import { Selector } from '@/ui/campos';
-import { DialogoTexto } from '@/ui/Dialogos';
-import { diaCorto } from '@/ui/formato';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Cargando, Panel } from '@comun/ui/basicos';
+import { Selector } from '@comun/ui/campos';
+import { DialogoTexto } from '@comun/ui/Dialogos';
+import { diaCorto } from '@comun/ui/formato';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 
 type ClienteBreve = { id: number; codigo: string | null; nombre: string } | null;
 type SolicitudServicio = {

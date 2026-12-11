@@ -164,10 +164,10 @@ class CargaMasivaController extends CliController
         ]);
         $resumen = $this->cargas->resumen($c);
         if ($resumen['a_crear'] === 0) {
-            throw ValidationException::withMessages(['carga' => 'No hay filas válidas para crear: corregí los errores.']);
+            throw ValidationException::withMessages(['carga' => 'No hay filas válidas para crear: corrige los errores.']);
         }
         if ($resumen['aseguradas'] > 0 && ! $request->boolean('declaracion_seguro')) {
-            throw ValidationException::withMessages(['declaracion_seguro' => 'Hay envíos asegurados: confirmá "Declaro que el contenido es veraz".']);
+            throw ValidationException::withMessages(['declaracion_seguro' => 'Hay envíos asegurados: confirma "Declaro que el contenido es veraz".']);
         }
         $cliente = $this->cliente($request);
         if ($d['pago'] === 'CREDITO') {
@@ -186,7 +186,7 @@ class CargaMasivaController extends CliController
                 : ($fecha >= $primera['fecha'] && ! empty($d['recojo']['desde']) && ! empty($d['recojo']['hasta'])
                     && collect($preguias->opcionesRecojo($cliente, $direccion, $fecha)['horarios'])->contains(fn ($h) => $h['desde'] <= $d['recojo']['desde'] && $h['hasta'] >= $d['recojo']['hasta']));
             if (! $ofrecido) {
-                throw ValidationException::withMessages(['recojo' => 'Elegí un horario de recojo disponible.']);
+                throw ValidationException::withMessages(['recojo' => 'Elige un horario de recojo disponible.']);
             }
             $d['recojo']['fecha'] = $fecha;
         }
@@ -210,7 +210,7 @@ class CargaMasivaController extends CliController
             throw ValidationException::withMessages(['carga' => 'Esta carga no se paga con QR.']);
         }
         if ($c->estado !== 'COMPLETADA') {
-            throw ValidationException::withMessages(['carga' => 'Las guías todavía se están creando: esperá a que termine.']);
+            throw ValidationException::withMessages(['carga' => 'Las guías todavía se están creando: espera a que termine.']);
         }
         $monto = $this->cargas->qrPendiente($c);
         if ($monto <= 0) {
@@ -242,7 +242,7 @@ class CargaMasivaController extends CliController
     {
         $c = $this->carga($request, $carga);
         if ($c->estado !== 'COMPLETADA' || ! $c->etiquetas_path || ! Storage::disk('local')->exists($c->etiquetas_path)) {
-            throw ValidationException::withMessages(['carga' => $c->estado === 'PROCESANDO' ? 'Las guías se están creando: esperá a que termine.' : 'Esta carga no tiene etiquetas.']);
+            throw ValidationException::withMessages(['carga' => $c->estado === 'PROCESANDO' ? 'Las guías se están creando: espera a que termine.' : 'Esta carga no tiene etiquetas.']);
         }
 
         return response(Storage::disk('local')->get($c->etiquetas_path), 200, [
@@ -304,7 +304,7 @@ class CargaMasivaController extends CliController
         $q = $libreta->consulta($cliente)->where('sirve_recojo', true);
         $direccion = ! empty($d['direccion_recojo_id']) ? $q->find($d['direccion_recojo_id']) : $q->orderByDesc('predeterminada')->orderBy('id')->first();
         if (! $direccion) {
-            throw ValidationException::withMessages(['direccion_recojo_id' => 'Elegí una de tus direcciones de recojo o la sucursal donde vas a dejar los envíos.']);
+            throw ValidationException::withMessages(['direccion_recojo_id' => 'Elige una de tus direcciones de recojo o la sucursal donde vas a dejar los envíos.']);
         }
 
         return [$direccion, null];

@@ -1,15 +1,15 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, datos, ErrorApi, subir } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { useRecargarMarca } from '@/marca/contexto';
-import { TIPOGRAFIAS, variablesMarca, type Marca as MarcaApp } from '@/marca/marca';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { AreaTexto, Grilla, Selector } from '@/ui/campos';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { useRecargarMarca } from '@comun/marca/contexto';
+import { TIPOGRAFIAS, variablesMarca, type Marca as MarcaApp } from '@comun/marca/marca';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 
 type Color = {
   hex: string;

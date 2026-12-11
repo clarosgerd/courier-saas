@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useMensajeros, useSucursales } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { AreaTexto, Grilla, Interruptor, Selector } from '@/ui/campos';
-import { DialogoTexto } from '@/ui/Dialogos';
-import { bs, hoy } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { DialogoTexto } from '@comun/ui/Dialogos';
+import { bs, hoy } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
 
 type Estado = 'DISPONIBLE' | 'ASIGNADO' | 'EN_REPARACION' | 'PERDIDO' | 'BAJA';
 type Activo = {

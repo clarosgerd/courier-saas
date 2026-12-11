@@ -148,7 +148,7 @@ class CotizadorController extends CliController
             $dir = $libreta->consulta($cliente)->find($o['direccion_id']) ?? throw ValidationException::withMessages(['origen.direccion_id' => 'Esa dirección no está en tu libreta.']);
             $ciudad = (int) $dir->ciudad_id;
         } else {
-            $ciudad = (int) ($o['ciudad_id'] ?? 0) ?: throw ValidationException::withMessages(['origen.ciudad_id' => 'Indicá la ciudad de origen.']);
+            $ciudad = (int) ($o['ciudad_id'] ?? 0) ?: throw ValidationException::withMessages(['origen.ciudad_id' => 'Indica la ciudad de origen.']);
         }
 
         return [$ciudad, Branch::where('ciudad_id', $ciudad)->where('activa', true)->orderBy('id')->first()];
@@ -168,7 +168,7 @@ class CotizadorController extends CliController
             $ciudad = (int) $direccion->ciudad_id;
             $punto = DB::table('direccion')->where('id', $direccion->id)->value(DB::raw('ST_AsEWKT(punto)'));
         } else {
-            $ciudad = (int) ($o['ciudad_id'] ?? 0) ?: throw ValidationException::withMessages(['destino.ciudad_id' => 'Indicá la ciudad de destino.']);
+            $ciudad = (int) ($o['ciudad_id'] ?? 0) ?: throw ValidationException::withMessages(['destino.ciudad_id' => 'Indica la ciudad de destino.']);
             $punto = isset($o['lat'], $o['lng']) ? sprintf('SRID=4326;POINT(%F %F)', (float) $o['lng'], (float) $o['lat']) : null;
         }
 

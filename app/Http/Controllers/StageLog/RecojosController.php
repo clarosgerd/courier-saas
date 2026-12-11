@@ -103,7 +103,7 @@ class RecojosController extends Controller
         $hoy = now()->setTimezone('America/La_Paz')->toDateString();
         $recojos = SolicitudRecojo::where('sucursal_id', $d['sucursal_id'])->where('estado', 'PUBLICADA')
             ->when(isset($d['recojos']), fn ($q) => $q->whereIn('id', $d['recojos']),
-                fn ($q) => $q->whereRaw("(ventana_desde AT TIME ZONE 'America/La_Paz')::date <= ?", [$hoy]))
+                fn ($q) => $q->whereRaw("(ventana_desde AT TIME ZONE 'UTC')::date <= ?", [$hoy]))
             ->orderBy('ventana_desde')->orderBy('id')->get();
 
         $resultado = $this->recojos->automatica($recojos, $this->filasMensajeros($d['sucursal_id']), $request->user());
@@ -178,7 +178,7 @@ class RecojosController extends Controller
 
     private function pestana(Builder $q, string $tab, string $fecha): Builder
     {
-        $dia = "(ventana_desde AT TIME ZONE 'America/La_Paz')::date";
+        $dia = "(ventana_desde AT TIME ZONE 'UTC')::date";
 
         return match ($tab) {
             'bolsa' => $q->where('estado', 'PUBLICADA')->whereRaw("{$dia} <= ?", [$fecha]),

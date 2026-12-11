@@ -49,7 +49,7 @@ class DevolucionCliente
             'original' => [
                 'id' => $original->id, 'numero' => $original->numero, 'servicio' => $original->servicio?->nombre,
                 'destinatario' => $original->destinatario['nombre'] ?? null, 'destino' => $original->ciudadDestino?->nombre,
-                'entregada_en' => $original->entregada_en ? substr((string) $original->getRawOriginal('entregada_en'), 0, 16) : null,
+                'entregada_en' => EnviosCliente::local($original->getRawOriginal('entregada_en')),
             ],
             'piezas' => $original->piezas->map(fn ($p) => [
                 'codigo' => $p->codigo, 'tipo_embalaje' => $p->tipo_embalaje, 'peso_kg' => (float) $p->peso_kg, 'descripcion' => $p->descripcion,
@@ -88,7 +88,7 @@ class DevolucionCliente
         $piezas = $original->piezas()->orderBy('nro_pieza')->get();
         $elegidas = isset($d['piezas']) ? $piezas->whereIn('codigo', $d['piezas'])->values() : $piezas;
         if ($elegidas->isEmpty() || (isset($d['piezas']) && $elegidas->count() !== count(array_unique($d['piezas'])))) {
-            throw ValidationException::withMessages(['piezas' => 'Elegí las piezas de esta guía que se devuelven.']);
+            throw ValidationException::withMessages(['piezas' => 'Elige las piezas de esta guía que se devuelven.']);
         }
 
         // Quién paga.
@@ -104,7 +104,7 @@ class DevolucionCliente
             $textoDestino = "Retira en sucursal {$retiro->name}";
         } else {
             $dirDestino = $this->libreta->consulta($cliente)->find($d['destino']['direccion_id'] ?? 0)
-                ?? throw ValidationException::withMessages(['destino.direccion_id' => 'Elegí una de tus direcciones.']);
+                ?? throw ValidationException::withMessages(['destino.direccion_id' => 'Elige una de tus direcciones.']);
             $retiro = null;
             $ciudadDestino = (int) $dirDestino->ciudad_id;
             $textoDestino = trim($dirDestino->calle.' '.$dirDestino->numero);
@@ -124,7 +124,7 @@ class DevolucionCliente
                 $sucursalOrigen = Branch::where('ciudad_id', $ciudadOrigen)->where('activa', true)->orderBy('id')->first();
             } else {
                 $sucursalOrigen = Branch::where('activa', true)->find($d['recojo']['sucursal_id'] ?? 0)
-                    ?? throw ValidationException::withMessages(['recojo.sucursal_id' => 'Elegí la sucursal donde lo deja.']);
+                    ?? throw ValidationException::withMessages(['recojo.sucursal_id' => 'Elige la sucursal donde lo deja.']);
                 $ciudadOrigen = (int) $sucursalOrigen->ciudad_id;
             }
 

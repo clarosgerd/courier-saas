@@ -111,7 +111,7 @@ class MostradorMovil
         $abr = Branch::pluck('abreviatura', 'id');
 
         return Guia::with('piezas:id,guia_id,codigo,etiqueta_estado')->where('sucursal_origen_id', $s->id)
-            ->whereRaw("(created_at AT TIME ZONE 'America/La_Paz')::date = ?", [$fecha])->orderByDesc('created_at')->orderByDesc('numero')->limit(300)->get()
+            ->whereRaw("((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/La_Paz')::date = ?", [$fecha])->orderByDesc('created_at')->orderByDesc('numero')->limit(300)->get()
             ->map(fn (Guia $g) => [
                 'id' => $g->id, 'numero' => $g->numero, 'canal' => $g->canal, 'estado' => $g->estado, 'destino' => $abr[$g->sucursal_destino_id] ?? null,
                 'destinatario' => $g->destinatario['nombre'] ?? null, 'piezas' => $g->piezas->count(),

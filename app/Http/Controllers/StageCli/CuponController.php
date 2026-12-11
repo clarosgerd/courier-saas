@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\StageCli;
 
+use App\Support\Cli\EnviosCliente;
 use App\Support\Pagos\Cupones;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class CuponController extends CliController
             $j = $this->cupones->json($c, true, $cliente->id);
 
             return collect($j)->except(['precio_venta', 'factura_id', 'motivo_anulacion', 'modo_facturacion'])
-                ->put('usos_detalle', collect($j['usos_detalle'])->reject(fn ($u) => $u['anulado'])->map(fn ($u) => collect($u)->only(['fecha', 'guia', 'monto']))->values())
+                ->put('usos_detalle', collect($j['usos_detalle'])->reject(fn ($u) => $u['anulado'])->map(fn ($u) => collect($u)->only(['fecha', 'guia', 'monto'])->put('fecha', EnviosCliente::local($u['fecha'])))->values())
                 ->all();
         })->values()]);
     }

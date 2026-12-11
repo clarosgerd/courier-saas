@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useSesion } from '@/auth/sesion';
 import { ENTRADAS, SECCIONES } from '@/menu';
-import { useMarca } from '@/marca/contexto';
-import { Icono } from './basicos';
+import { useMarca } from '@comun/marca/contexto';
+import { Icono } from '@comun/ui/basicos';
 
 /** Layout de StageADMIN (como `InternalApp` del prototipo): menú lateral contraíble y barra superior. */
 export function Shell() {

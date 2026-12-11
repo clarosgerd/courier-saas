@@ -8,9 +8,13 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\IntentoEntrega;
 use App\Models\Pago;
+use App\Models\Reclamo;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
+use App\Support\Calendario\Calendario;
+use App\Support\Reclamos\Reclamos;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,7 +65,7 @@ class EnviosCliente
         return [
             'id' => $g->id,
             'numero' => $g->numero,
-            'creada_en' => $g->created_at?->format('Y-m-d H:i'),
+            'creada_en' => self::local($g->getRawOriginal('created_at')),
             'estado' => ['codigo' => $g->estado, 'nombre' => $this->nombreEstado($g->estado)],
             'destinatario' => $g->destinatario['nombre'] ?? null,
             'destino' => $g->ciudadDestino?->nombre,
@@ -71,7 +75,7 @@ class EnviosCliente
             'modalidad_pago' => $g->modalidad_pago,
             /** Fecha estimada, o la de entrega si ya se entregó. */
             'fecha_estimada' => $g->fecha_estimada ? substr((string) $g->getRawOriginal('fecha_estimada'), 0, 10) : null,
-            'entregada_en' => $g->entregada_en ? substr((string) $g->getRawOriginal('entregada_en'), 0, 16) : null,
+            'entregada_en' => self::local($g->getRawOriginal('entregada_en')),
             'con_incidencia' => in_array($g->estado, self::INCIDENCIA, true) || (bool) ($g->excepciones_abiertas ?? false),
         ];
     }
@@ -95,6 +99,7 @@ class EnviosCliente
         $refEntrega = $refEntrega ? json_decode($refEntrega, true) : [];
         $enRuta = $g->estado === 'RUT' ? Tarea::with('user:id,name')->where('guia_id', $g->id)->where('tipo', 'ENTREGA')->latest('id')->first() : null;
         $recojo = $g->solicitudesRecojo()->latest('solicitud_recojo.id')->first();
+        $pagos = Pago::where('guia_id', $g->id)->where('estado', 'CONFIRMADO')->orderBy('id')->get();
 
         return [
             ...$this->resumen($g->loadExists(['excepciones as excepciones_abiertas' => fn ($e) => $e->where('estado', '<>', 'CERRADA')])),
@@ -122,7 +127,7 @@ class EnviosCliente
                 /** CI parcial: solo los 3 últimos dígitos. */
                 'documento' => $entrega?->receptor_doc ? '•••'.substr($entrega->receptor_doc, -3) : null,
                 'parentesco' => $entrega?->receptor_parentesco,
-                'hora' => $g->entregada_en ? substr((string) $g->getRawOriginal('entregada_en'), 0, 16) : null,
+                'hora' => self::local($g->getRawOriginal('entregada_en')),
                 'tiene_foto' => ! empty($refEntrega['pod_photo_url']),
                 'tiene_firma' => ! empty($refEntrega['signature_url']),
             ] : null,
@@ -132,13 +137,22 @@ class EnviosCliente
                 'detalle' => $g->cargos->map(fn ($c) => ['concepto' => $c->concepto, 'importe' => (float) $c->importe])->values(),
             ],
             'medio_pago' => $g->medio_pago_previsto,
-            'pagos' => Pago::where('guia_id', $g->id)->where('estado', 'CONFIRMADO')->orderBy('id')->get()
-                ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => substr((string) $p->getRawOriginal('pagado_en'), 0, 16)])->values(),
+            'pagos' => $pagos
+                ->map(fn (Pago $p) => ['concepto' => $p->concepto, 'medio' => $p->medio, 'importe' => (float) $p->importe, 'pagado_en' => self::local($p->getRawOriginal('pagado_en'))])->values(),
             'facturas' => Factura::whereHas('guias', fn ($q) => $q->where('guia.id', $g->id))->orderBy('id')->get()
                 ->map(fn (Factura $f) => ['id' => $f->id, 'numero' => $f->erp_numero, 'estado' => $f->estado, 'importe' => (float) $f->importe_total, 'pdf' => $f->erp_url_pdf])->values(),
             'recojo' => $recojo ? $this->recojoCorto($recojo) : null,
+            /** CLI-17: si es una devolución, de qué guía; si no, su devolución (si tiene). */
+            'es_retorno' => (bool) $g->es_retorno,
+            'guia_original' => $g->es_retorno && $g->guia_original_id ? Guia::whereKey($g->guia_original_id)->first(['id', 'numero'])?->only(['id', 'numero']) : null,
+            'devolucion' => $g->es_retorno ? null
+                : Guia::where('guia_original_id', $g->id)->where('es_retorno', true)->where('estado', '<>', 'ANU')->latest('created_at')->first(['id', 'numero', 'estado'])?->only(['id', 'numero', 'estado']),
+            /** CLI-16: los reclamos de este envío. */
+            'reclamos' => Reclamo::where('guia_id', $g->id)->orderByDesc('numero')->get(['id', 'numero', 'estado'])
+                ->map(fn (Reclamo $r) => ['id' => $r->id, 'numero' => $r->numero, 'estado' => Reclamos::ESTADOS[$r->estado] ?? $r->estado])->values(),
             'acciones' => [
-                'anular' => in_array($g->estado, ['PRE', 'RAS'], true),
+                /** Antes del recojo y sin pagar (si ya se pagó, la anulación la hace la empresa). */
+                'anular' => in_array($g->estado, ['PRE', 'RAS'], true) && $pagos->isEmpty(),
                 'reimprimir' => ! in_array($g->estado, ['ANU'], true),
                 'constancia' => $g->estado === 'ENT',
                 /** CLI-16: reclamar (después de registrada y salvo anulada). */
@@ -146,6 +160,8 @@ class EnviosCliente
                 /** CLI-17: crear la devolución de un envío entregado (una sola). */
                 'devolver' => $g->estado === 'ENT' && ! $g->es_retorno
                     && ! Guia::where('guia_original_id', $g->id)->where('es_retorno', true)->where('estado', '<>', 'ANU')->exists(),
+                /** CLI-17: mandarle al que devuelve el seguimiento por WhatsApp. */
+                'enviar_enlace' => (bool) $g->es_retorno && ! in_array($g->estado, ['ANU', 'ENT'], true),
                 'pagar_qr' => $g->medio_pago_previsto === 'QR' && ! in_array($g->estado, ['ANU'], true)
                     && ! Pago::where('guia_id', $g->id)->where('concepto', 'FLETE')->where('estado', 'CONFIRMADO')->exists(),
             ],
@@ -158,6 +174,16 @@ class EnviosCliente
      *
      * @return list<array{fecha: string, estado: string|null, titulo: string, detalle: string|null}>
      */
+    /**
+     * Un instante guardado por la aplicación (en UTC) como hora de Bolivia, 'Y-m-d H:i', que es lo que
+     * ve el cliente. No va para horas de pared (ventanas de recojo, fecha estimada), que ya son locales.
+     */
+    public static function local(mixed $instante): ?string
+    {
+        return $instante === null || $instante === '' ? null
+            : Carbon::parse((string) $instante, 'UTC')->setTimezone(Calendario::ZONA)->format('Y-m-d H:i');
+    }
+
     public function timeline(Guia $g): array
     {
         $visibles = EstadoTracking::where('visible_publico', true)->pluck('codigo')->all();
@@ -168,12 +194,12 @@ class EnviosCliente
             ->get(['evento_tracking.estado', 'evento_tracking.ocurrido_en', 'evento_tracking.descripcion'])
             ->unique(fn ($e) => $e->estado.substr((string) $e->ocurrido_en, 0, 16))
             ->map(fn ($e) => [
-                'fecha' => substr((string) $e->ocurrido_en, 0, 16), 'estado' => $e->estado,
+                'fecha' => self::local($e->ocurrido_en), 'estado' => $e->estado,
                 'titulo' => $this->nombreEstado($e->estado), 'detalle' => null,
             ]);
         $cambios = $g->solicitudesCambioEntrega()->where('estado', 'APLICADA')->get()
             ->map(fn ($c) => [
-                'fecha' => substr((string) $c->getRawOriginal('solicitado_en'), 0, 16), 'estado' => null,
+                'fecha' => self::local($c->getRawOriginal('solicitado_en')), 'estado' => null,
                 'titulo' => match ($c->tipo) {
                     'FECHA' => 'El destinatario cambió la fecha'.($c->nueva_fecha ? ' al '.date('d/m', strtotime((string) $c->nueva_fecha)) : ''),
                     'DIRECCION' => 'El destinatario cambió el lugar de entrega',

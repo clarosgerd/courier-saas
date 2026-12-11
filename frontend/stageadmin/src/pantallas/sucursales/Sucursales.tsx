@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { api, datos } from '@/api/cliente';
 import { useCiudades, useSucursales, type Sucursal } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { MapaPunto } from '@/ui/Mapa';
-import { Modal } from '@/ui/Modal';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { MapaPunto } from '@comun/ui/Mapa';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 
 const TIPOS = [
   { valor: 'OFICINA', texto: 'Oficina' },

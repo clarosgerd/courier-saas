@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos, descargar, enviarFormulario } from '@/api/cliente';
 import { useMensajeros } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
+import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Cargando, Icono } from '@/ui/basicos';
-import { AreaTexto, Grilla, Selector } from '@/ui/campos';
-import { bs, diaCorto, entero, hoy } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
-import { Insignia, Tabla } from '@/ui/Tabla';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Cargando, Icono } from '@comun/ui/basicos';
+import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
+import { bs, diaCorto, entero, hoy } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { textoProximo, type Vehiculo } from './Flota';
 
 type ConDetalle = Vehiculo & {

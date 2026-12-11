@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, datos, descargar } from '@/api/cliente';
 import { useSucursalesParaElegir } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Cargando, Panel } from '@/ui/basicos';
-import { Grilla, Selector } from '@/ui/campos';
-import { DialogoTexto } from '@/ui/Dialogos';
-import { bs, entero, hoy, pct } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
+import { Grilla, Selector } from '@comun/ui/campos';
+import { DialogoTexto } from '@comun/ui/Dialogos';
+import { bs, entero, hoy, pct } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { Pestanas } from '@/ui/Tabs';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { Pestanas } from '@comun/ui/Tabs';
 
 type Talonario = {
   id: number;

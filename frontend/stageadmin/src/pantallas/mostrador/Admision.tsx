@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
-import { useGuardar } from '@/api/mutacion';
-import { useAviso } from '@/ui/aviso';
-import { Aviso, Boton, Campo, Icono, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { bs } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
-import { Insignia } from '@/ui/Tabla';
+import { useGuardar } from '@comun/api/mutacion';
+import { useAviso } from '@comun/ui/aviso';
+import { Aviso, Boton, Campo, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { bs } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
+import { Insignia } from '@comun/ui/Tabla';
 import { abrirEtiqueta, cambioDe, hayBalanza, leerBalanza, MEDIOS, type CatalogoMostrador, type ClienteMostrador } from './comun';
 
 type Destinatario = { id: number; nombre: string; celular: string | null; documento: string | null; direcciones: { id: number; texto: string; ciudad_id: number | null; ciudad: string | null }[] };

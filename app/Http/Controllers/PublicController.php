@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Plataforma\VersionApp;
 use App\Support\Publico\CotizacionPublicaResolver;
 use App\Support\Publico\TrackingPublicoResolver;
 use Illuminate\Http\JsonResponse;
@@ -67,5 +68,21 @@ class PublicController extends Controller
                 'branding_config' => tenant('branding_config'),
             ],
         ]);
+    }
+
+    /**
+     * Versión vigente de una app móvil (`nc-messenger`) y de dónde descargar el APK -- la usa la
+     * pantalla de actualización y el chequeo al abrir la app. Con `X-App-Version` (o `?version=`)
+     * responde además `actualizacion`: AL_DIA, OPCIONAL (solo cambió el parche: sigue con aviso) u
+     * OBLIGATORIA (cambió la versión mayor o menor: no puede trabajar hasta actualizar).
+     */
+    public function versionApp(Request $request, string $app): JsonResponse
+    {
+        $config = VersionApp::app($app);
+        abort_unless($config, 404, 'App desconocida.');
+
+        $instalada = $request->query('version') ?? $request->header('X-App-Version');
+
+        return response()->json(['data' => VersionApp::estado($config, $instalada)]);
     }
 }

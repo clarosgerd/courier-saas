@@ -3,12 +3,14 @@
 Para el equipo técnico y de frontend. La demo recorre los flujos nuevos de la especificación v2
 contra la API real (multi-empresa, Postgres, cola), con datos de ejemplo cargados por comando.
 Los bloques A–G se ensayaron de punta a punta contra `empresa-demo` el 04/12/2026; el bloque H
-(StageADMIN en el navegador), el 09/12/2026.
+(StageADMIN en el navegador), el 09/12/2026, y el bloque I (StageCLI en el navegador), el 10/12/2026.
 
 Dos formas de mostrarlo:
 
 - **StageADMIN**, el panel de la empresa en React, en `http://empresa-demo.courier-saas.test:8000/admin`
   (bloque H). Es el único panel web de la empresa: `/login`, `/password` y `/panel` redirigen ahí.
+- **StageCLI**, el portal del cliente en React, en `http://empresa-demo.courier-saas.test:8000/cliente`
+  (bloque I).
 - **Postman** (colecciones en `docs/postman/`) y los **contratos OpenAPI** exportados
   (`storage/openapi/*.json`) para lo que no tiene pantalla web: la app del mensajero, StageLOG y la
   operación del mostrador móvil (bloques A–G). Swagger en vivo (`/docs/<módulo>`) funciona, pero
@@ -35,9 +37,10 @@ php -d upload_tmp_dir=C:/xampp/htdocs/courier-saas/storage/app/tmp-subidas ^
 # 3) Cola (etiquetas, WhatsApp, facturas), en otra terminal
 php artisan queue:work --sleep=1
 
-# 4) StageADMIN compilado (una vez, y después de cada cambio del front)
-npm ci --prefix frontend/stageadmin
+# 4) StageADMIN y StageCLI compilados (una vez, y después de cada cambio del front)
+npm ci --prefix frontend
 npm run stageadmin:build
+npm run stagecli:build
 ```
 
 **Calentar**: el primer pedido tarda ~20 s (arranque en frío contra la base de la red); los
@@ -63,6 +66,10 @@ En Postman: importar `docs/postman/StageLOG.postman_collection.json`, `StageMESS
 | `luis@empresa-demo.test` | mensajero | LPZ (furgón 3456-PQR) | `CEL-LUIS` |
 | `maria@empresa-demo.test` | agente_movil | SRE, modo simplificado | `CEL-MARIA` (banda 90000-90099) |
 
+El cliente **Marco Quispe** entra a StageCLI (`/cliente`) sin contraseña: CI `6543210`, celular
+`71234567` y el código de 6 dígitos que llega por WhatsApp. En esta máquina WhatsApp está en modo
+log: el código aparece en `storage/logs/laravel.log` (buscar `codigo_acceso`).
+
 Datos cargados: sucursales LPZ, EAL, CBB (hub), SCZ, SCN (hub), SRE (simplificada) y PTI (agencia
 con 10 % de comisión); servicio STD con tarifas entre LPB, VVI, CBB, SRE y POI; bus Trans Copacabana
 (SRE→LPZ, LPZ→CBB, CBB→SCZ, SCZ→LPZ); clientes Tienda Kantuta SRL (crédito) y Marco Quispe (CI
@@ -70,7 +77,8 @@ con 10 % de comisión); servicio STD con tarifas entre LPB, VVI, CBB, SRE y POI;
 impresora Zebra asignada a Juan; almacén central LPZ con estantes A-01-1 a A-10-4.
 
 **Ya usados en el ensayo** (para la demo usar otros): talonario 500 → usar **501**; cupón
-`PREPAGO-100` vendido → vender **`NAV26-0001`**; despacho 1 y guías 90100-90105.
+`PREPAGO-100` vendido → vender **`NAV26-0001`**; despacho 1 y guías 90100-90105. Los ensayos de
+StageCLI dejaron las guías 90116 y 90119 de Marco pagadas y por recoger (no molestan).
 
 ## 2. Guion (≈30 min)
 
@@ -196,6 +204,40 @@ menú se arma con los permisos del usuario: con `diego@…` (cajero) se ve solo 
 7. **Mensajes de contacto**: los que llegan del formulario del sitio; en una solicitud de cuenta
    corporativa, *Dar de alta* abre el alta del cliente con los datos ya cargados (cerrar sin crear).
 
+### I. StageCLI en el navegador — CLI-01..21 · 6 min
+
+`http://empresa-demo.courier-saas.test:8000/cliente`. Mostrarlo primero en escritorio (menú
+lateral) y al final achicar la ventana o abrirlo en el celular: el menú pasa a una barra inferior.
+
+1. **Ingreso** (CLI-01): CI `6543210` y celular `71234567` → *Enviar código* → el código del log
+   (sección 1). No hay contraseña; *Crear cuenta* lleva al registro en dos pasos (CLI-02). El
+   código se reenvía recién a los 45 s y tres códigos errados bloquean el celular 15 minutos:
+   pedirlo una sola vez y copiarlo bien.
+2. **Inicio** (CLI-03): envíos en curso, entregados del mes, incidencias, saldo por pagar y la
+   lista de envíos activos. El buscador de arriba abre cualquier guía por número.
+3. **Cotizador** (CLI-04): La Paz → **Cochabamba**, bolsa de 2 kg y 30×20×10 cm → una tarjeta por
+   servicio con precio y fecha de llegada. *Enviar con este servicio* abre el asistente.
+4. **Enviar un paquete** (CLI-05..09), en vivo:
+   - Paso 1: la dirección de recojo guardada (Av. 6 de Agosto) y un horario.
+   - Paso 2: destinatario nuevo (Lucía Vargas, 76543210), Cochabamba, Av. Ballivián 550 y un punto
+     en el centro del mapa. Si el punto cae fuera de las zonas de reparto, el paso 3 dice "No
+     llegamos a esa zona todavía": volver y marcar más al centro.
+   - Paso 3: contenido "Ropa" y el servicio (Express Nacional Bs 34).
+   - Paso 4: el panel *Tu tarifa* con el desglose; *Confirmar envío* → QR. En desarrollo,
+     *Simular pago (pruebas)* lo da por pagado: aparece la factura, las etiquetas en PDF y la guía
+     electrónica.
+5. **Mis envíos** (CLI-11/12): la guía nueva arriba; abrirla: seguimiento, piezas, recojo,
+   importes con el pago y la factura, *Compartir seguimiento*, *Duplicar* y *Hacer un reclamo*.
+   Una guía pagada no se anula desde el portal (el botón solo aparece si no tiene pagos).
+6. **Pagos y facturas** (CLI-15): el pago recién hecho, la factura en PDF y el estado de cuenta.
+7. Mencionar sin entrar en detalle: **Mis recojos** (cambiar horario o cancelar), **Libreta**,
+   **Reclamos** con conversación y adjuntos, **Carga masiva** desde Excel (plantilla, revisión por
+   fila y etiquetas de toda la carga en un PDF), **Mi perfil** (usuarios, sesiones, API keys y
+   webhook) y **Alta de servicio**.
+8. **Mi casillero** (StageBOX, CLI-19/21): la demo no tiene StageBOX configurado (almacén en
+   Miami y tarifa), así que solo se ve cómo funciona y el botón *Abrir mi casillero*, sin
+   sucursales para elegir. No abrirlo en vivo.
+
 ## 3. Para mostrar al equipo de frontend
 
 - **Contratos**: `storage/openapi/<módulo>-api.json` (se regeneran en cada cambio; los tests de
@@ -208,9 +250,10 @@ menú se arma con los permisos del usuario: con `diego@…` (cajero) se ve solo 
 - **App del mensajero**: header `X-Dispositivo` obligatorio (celular aprobado) e
   `Idempotency-Key` en las acciones que se reintentan sin conexión.
 - **Horas**: las fechas de entrada van en hora de La Paz (`Y-m-d H:i`).
-- **StageADMIN** (`frontend/stageadmin`) es la referencia de cómo consumir la API desde React:
-  cliente tipado con el contrato (`npm run stageadmin:tipos`), permisos de `/api/me` para el menú y
-  errores 422 por campo en los formularios. Detalle en `docs/guia-desarrolladores.md`.
+- **StageADMIN** (`frontend/stageadmin`) y **StageCLI** (`frontend/stagecli`) son la referencia de
+  cómo consumir la API desde React: cliente tipado con el contrato (`npm run stageadmin:tipos`,
+  `stagecli:tipos`), permisos de `/api/me` para el menú, errores 422 por campo en los formularios y
+  la UI común en `frontend/comun`. Detalle en `docs/guia-desarrolladores.md`.
 
 ## 4. Problemas conocidos de esta máquina
 
@@ -220,6 +263,8 @@ menú se arma con los permisos del usuario: con `diego@…` (cajero) se ve solo 
 | `/docs/<módulo>` tarda o da 500 | Scramble arma el contrato en vivo (>30 s) | Usar los contratos exportados o `max_execution_time=300` |
 | Primer pedido de ~20 s | Arranque en frío contra la base en la red | Calentar con un login antes |
 | Login de un usuario: "Tu usuario está bloqueado" | Se bloqueó desde ADM-04 | `php artisan demo:preparar` lo vuelve a activar |
-| `/admin` responde "StageADMIN no está compilado" | Falta el build del front | Paso 4 de la sección 0 |
+| `/admin` o `/cliente` responden que la app no está compilada | Falta el build del front | Paso 4 de la sección 0 |
+| StageCLI: "Espera N segundos para pedir otro código" | El código se reenvía recién a los 45 s | Usar el último código del log |
+| StageCLI: "Demasiados intentos" | Tres códigos errados bloquean el celular 15 minutos | Esperar, o borrar las filas de ese celular en la tabla `otp_codigo` de la empresa |
 | `/admin` no carga en el navegador | El navegador no resuelve `empresa-demo.courier-saas.test` | Agregar la entrada al archivo `hosts` |
 | Descargar un Excel desde StageADMIN da error 500 a veces | Windows bloquea la carpeta temporal del Excel al borrarla (solo en esta máquina) | Reintentar la descarga |

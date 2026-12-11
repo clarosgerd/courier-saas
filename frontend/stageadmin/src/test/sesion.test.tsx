@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { SesionProvider } from '@/auth/sesion';
-import { MarcaProvider } from '@/marca/contexto';
+import { MarcaProvider } from '@comun/marca/contexto';
 
 const perfil = (permisos: string[], extra = {}) => ({
   id: 1,

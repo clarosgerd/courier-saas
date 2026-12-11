@@ -3,14 +3,14 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api, datos } from '@/api/cliente';
 import { useCatalogos, useServicios, type Ciudad } from '@/api/catalogos';
-import { useGuardar } from '@/api/mutacion';
-import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@/ui/basicos';
-import { Grilla, Interruptor, Selector } from '@/ui/campos';
-import { bs, diaCorto } from '@/ui/formato';
-import { Modal } from '@/ui/Modal';
+import { useGuardar } from '@comun/api/mutacion';
+import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
+import { Grilla, Interruptor, Selector } from '@comun/ui/campos';
+import { bs, diaCorto } from '@comun/ui/formato';
+import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
-import { Insignia, Tabla } from '@/ui/Tabla';
-import { UltimoCambio, type Cambio } from '@/ui/UltimoCambio';
+import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { UltimoCambio, type Cambio } from '@comun/ui/UltimoCambio';
 import { EditorFilas, type ColumnaFila, type Fila } from './EditorFilas';
 
 type Cabecera = {

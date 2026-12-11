@@ -114,7 +114,7 @@ class AccesoTest extends StageCliTestCase
         $codigo = $this->ultimoCodigo();
         $this->travel(CodigoAcceso::VIGENCIA_MIN * 60 + 1)->seconds();
         $this->postJson("{$this->base}/cli/acceso", ['solicitud' => $solicitud, 'codigo' => $codigo])->assertUnprocessable()
-            ->assertJsonPath('errors.codigo.0', 'El código venció. Pedí uno nuevo.');
+            ->assertJsonPath('errors.codigo.0', 'El código venció. Pide uno nuevo.');
 
         // 3 intentos fallidos: bloqueado 15 minutos (ni verificar ni pedir otro código).
         $solicitud = $this->postJson($a, $datos)->assertOk()->json('solicitud');

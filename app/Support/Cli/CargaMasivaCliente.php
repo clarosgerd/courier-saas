@@ -119,7 +119,7 @@ class CargaMasivaCliente
             throw ValidationException::withMessages(['archivo' => 'El archivo no tiene filas con envíos (la primera fila son los títulos).']);
         }
         if (count($filas) > self::MAX_FILAS) {
-            throw ValidationException::withMessages(['archivo' => 'Una carga admite hasta '.self::MAX_FILAS.' filas: dividí el archivo.']);
+            throw ValidationException::withMessages(['archivo' => 'Una carga admite hasta '.self::MAX_FILAS.' filas: divide el archivo.']);
         }
 
         DB::transaction(function () use ($carga, $filas) {
@@ -198,7 +198,7 @@ class CargaMasivaCliente
         if ($v('servicio') !== '' && ! $servicio) {
             $error('servicio', "El servicio \"{$v('servicio')}\" no está disponible para tu cuenta.");
         } elseif (! $servicio) {
-            $error('servicio', 'Indicá el servicio (en la fila o para toda la carga).');
+            $error('servicio', 'Indica el servicio (en la fila o para toda la carga).');
         }
         $embalaje = $v('embalaje') !== '' ? ($ctx['embalajes'][mb_strtoupper($v('embalaje'))] ?? null) : null;
         if ($v('embalaje') !== '' && ! $embalaje) {
@@ -243,7 +243,7 @@ class CargaMasivaCliente
                 $error('seguro_categoria', 'Categoría de seguro: FRAGIL o GENERAL.');
             }
             if ($v('contenido') === '') {
-                $error('contenido', 'Para asegurar, describí el contenido.');
+                $error('contenido', 'Para asegurar, describe el contenido.');
             }
             if ($v('ci') === '') {
                 $error('ci', 'Un envío asegurado se entrega solo al destinatario con su CI: falta el CI.');
@@ -278,7 +278,7 @@ class CargaMasivaCliente
                 }
             }
         } elseif (! $ctx['ciudad_origen']) {
-            $error('origen', 'La carga no tiene origen: elegí la dirección de recojo o la sucursal.');
+            $error('origen', 'La carga no tiene origen: elige la dirección de recojo o la sucursal.');
         }
 
         $fila->fill([
