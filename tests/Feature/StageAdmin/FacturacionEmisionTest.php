@@ -220,8 +220,13 @@ class FacturacionEmisionTest extends StageAdminTestCase
         });
 
         Queue::fake();
+        // Antes de mandar, el barrido pregunta si el SIN está en línea.
+        Http::fake([
+            self::URL.'/token' => Http::response(self::fixture('token')),
+            self::URL.'/api_consulta_estado_servicios*' => Http::response(self::fixture('estado_servicios')),
+        ]);
         $this->tenant->run(function () use ($ids) {
-            $this->artisan('facturas:barrer')->expectsOutputToContain('1 trabada(s), 1 sin enviar, 1 sin respuesta de ERPbo')->assertSuccessful();
+            $this->artisan('facturas:barrer')->expectsOutputToContain('1 trabada(s), 1 sin enviar, 1 sin respuesta de ERPbo. SIN en línea.')->assertSuccessful();
             $this->assertSame('PENDIENTE', Factura::find($ids['trabada'])->estado);
             $this->assertSame('ENVIADA', Factura::find($ids['enviando'])->estado);
         });

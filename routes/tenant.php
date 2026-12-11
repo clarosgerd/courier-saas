@@ -46,6 +46,7 @@ use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\SipQrWebhookController;
 use App\Http\Controllers\StageAdmin\ActivoController as StageAdminActivo;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
+use App\Http\Controllers\StageAdmin\CafcController as StageAdminCafc;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\CategoriaContenidoController as StageAdminCategoria;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
@@ -760,6 +761,9 @@ Route::middleware([
             Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
             Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
             Route::post('/{factura}/revertir-anulacion', [StageAdminFactura::class, 'revertirAnulacion'])->whereNumber('factura')->name('revertir-anulacion');
+            Route::post('/{factura}/contingencia', [StageAdminFactura::class, 'registrarContingencia'])->whereNumber('factura')->name('contingencia.store');
+            Route::delete('/{factura}/contingencia', [StageAdminFactura::class, 'quitarContingencia'])->whereNumber('factura')->name('contingencia.destroy');
+            Route::get('/cafc', [StageAdminFactura::class, 'talonariosCafc'])->name('cafc');
             Route::get('/motivos-anulacion', [StageAdminFactura::class, 'motivos'])->name('motivos');
             Route::post('/verificar-nit', [StageAdminFactura::class, 'verificarNit'])->middleware('throttle:30,1')->name('verificar-nit');
             Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
@@ -949,6 +953,10 @@ Route::middleware([
             Route::put('/empresa/facturacion-sin', [StageAdminFacturacionSin::class, 'update'])->name('empresa.facturacion-sin.update');
             Route::get('/empresa/facturacion-sin/catalogos/{catalogo}', [StageAdminFacturacionSin::class, 'catalogo'])
                 ->whereIn('catalogo', array_keys(ErpboCliente::CATALOGOS))->name('empresa.facturacion-sin.catalogo');
+            Route::get('/empresa/facturacion-sin/cafc', [StageAdminCafc::class, 'index'])->name('empresa.facturacion-sin.cafc.index');
+            Route::post('/empresa/facturacion-sin/cafc', [StageAdminCafc::class, 'store'])->name('empresa.facturacion-sin.cafc.store');
+            Route::patch('/empresa/facturacion-sin/cafc/{cafc}', [StageAdminCafc::class, 'update'])->whereNumber('cafc')->name('empresa.facturacion-sin.cafc.update');
+            Route::delete('/empresa/facturacion-sin/cafc/{cafc}', [StageAdminCafc::class, 'destroy'])->whereNumber('cafc')->name('empresa.facturacion-sin.cafc.destroy');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');

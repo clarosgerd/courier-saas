@@ -18,6 +18,8 @@ use Carbon\CarbonImmutable;
  * - Factura (y nota de débito por re-peso, que fiscalmente es una factura más) → `api_facturar`.
  * - Nota de crédito → `api_facturar_credito_debito`, contra el CUF de la factura de origen; espera a
  *   que esa factura esté emitida.
+ * - Factura manual de contingencia (con talonario CAFC) → `api_facturar_cafc`, que la regulariza.
+ *   Si ERPbo no tiene el servicio (404) queda PENDIENTE por configuración, no rechazada.
  *
  * Validada → número, CUF, fecha de emisión y XML firmado; ERPbo no devuelve PDF: la representación
  * gráfica la arma la plataforma (`RepresentacionGrafica`). Un rechazo (HTTP 400/403 con
@@ -47,7 +49,15 @@ class FacturadorErpbo implements FacturadorElectronico
         $armador = app(ArmadorFacturaErpbo::class);
         $credenciales = [...$this->cliente->credenciales(), 'usuario_factura' => $this->cliente->usuarioFactura()];
         $body = $esNota ? $armador->armarNotaCredito($factura, $origen, $credenciales) : $armador->armar($factura, $credenciales);
-        $r = $esNota ? $this->cliente->facturarCreditoDebito($body, $factura->id) : $this->cliente->facturar($body, $factura->id);
+        $esCafc = ! $esNota && filled($factura->cafc);
+        $r = match (true) {
+            $esNota => $this->cliente->facturarCreditoDebito($body, $factura->id),
+            $esCafc => $this->cliente->facturarCafc($body, $factura->id),
+            default => $this->cliente->facturar($body, $factura->id),
+        };
+        if ($esCafc && $r->http === 404) {
+            throw new ErpboError('ERPbo todavía no tiene habilitada la regularización de facturas de contingencia (CAFC): pedí que la habiliten para la empresa y reintentá.');
+        }
         $cabecera = self::cabecera($r->datos);
         if (! $r->ok || ! $cabecera || empty($cabecera['cuf'])) {
             return ResultadoFacturacion::rechazada($r->mensaje(), self::sinXml($r->datos), $r->codigo);
@@ -57,7 +67,7 @@ class FacturadorErpbo implements FacturadorElectronico
 
         return ResultadoFacturacion::aceptada(
             self::sinXml($r->datos),
-            (string) ($cabecera['numeroNotaCreditoDebito'] ?? $cabecera['numeroFactura'] ?? ''),
+            (string) ($cabecera['numeroNotaCreditoDebito'] ?? $cabecera['numeroFactura'] ?? $factura->numero_cafc ?? ''),
             (string) $cabecera['cuf'],
             xml: isset($r->datos['factura_xml_base64']) ? base64_decode((string) $r->datos['factura_xml_base64'], true) ?: null : null,
             emitidaEn: self::fecha($cabecera['fechaEmision'] ?? null),

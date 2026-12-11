@@ -4,7 +4,9 @@ namespace App\Jobs;
 
 use App\Models\Factura;
 use App\Support\Facturacion\Erpbo\ErpboError;
+use App\Support\Facturacion\EstadoSin;
 use App\Support\Facturacion\FacturadorElectronico;
+use App\Support\Facturacion\FacturadorErpbo;
 use App\Support\Facturacion\FacturadorNoDisponible;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -20,6 +22,8 @@ use Illuminate\Foundation\Queue\Queueable;
  *   espaciado); después la retoma el barrido (`facturas:barrer`) cada hora.
  * - Falta configurar algo → PENDIENTE (`error_tipo` CONFIGURACION), sin reintentos automáticos: se
  *   reencola sola al guardar la configuración.
+ * - El SIN está fuera de línea (`EstadoSin`) → ni se manda: queda PENDIENTE (CONEXION) y el barrido
+ *   la envía cuando vuelve.
  *
  * Cada intento manda el mismo `id_transaccion`: si ERPbo ya la había emitido, devuelve la misma.
  */
@@ -39,6 +43,13 @@ class EnviarFacturaErp implements ShouldQueue
         $factura = Factura::find($this->facturaId);
         if (! $factura || $factura->estado !== 'PENDIENTE') {
             return; // ya se emitió/anuló por otro lado
+        }
+        // Con el SIN fuera de línea no se gasta un intento: queda en cola y el barrido la manda
+        // cuando vuelva.
+        if ($facturador instanceof FacturadorErpbo && ($sin = app(EstadoSin::class))->fueraDeLinea()) {
+            $factura->update(['error_tipo' => 'CONEXION', 'ultimo_error' => 'No se puede facturar en línea ahora: '.$sin->ultimo()['mensaje'].' La factura queda en cola y se envía sola cuando vuelva.']);
+
+            return;
         }
 
         $factura->update(['estado' => 'ENVIADA', 'intentos' => $factura->intentos + 1, 'ultimo_intento_en' => now()]);

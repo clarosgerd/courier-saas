@@ -6,6 +6,7 @@ import { useGuardar } from '@comun/api/mutacion';
 import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
 import { Grilla, Selector } from '@comun/ui/campos';
 import { Encabezado } from '@/ui/Shell';
+import { TalonariosCafc } from './TalonariosCafc';
 
 type Item = { codigo: string; descripcion: string; actividad?: string };
 type General = { actividad: string | null; codigo_producto_sin: number | null; unidad_medida: number; sucursal_matriz: number; punto_venta_matriz: number };
@@ -238,6 +239,8 @@ export function CodigosSin() {
           Guardar
         </Boton>
       </div>
+
+      <TalonariosCafc />
     </div>
   );
 }

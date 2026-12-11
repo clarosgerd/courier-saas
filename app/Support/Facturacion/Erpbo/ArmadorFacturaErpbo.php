@@ -68,9 +68,24 @@ class ArmadorFacturaErpbo
                     'usuario' => mb_substr(($credenciales['usuario_factura'] ?? null) ?: $credenciales['usuario'], 0, 100),
                     'codigoDocumentoSector' => (int) ($f->documento_sector ?: 1),
                     'tipoFacturaDocumento' => 1,
+                    ...($f->cafc ? self::contingencia($f) : []),
                 ],
                 'detalle' => $detalle,
             ],
+        ];
+    }
+
+    /**
+     * Factura manual de contingencia (`api_facturar_cafc`): el número del talonario y cuándo se
+     * entregó, en hora de La Paz como la manda ERPbo ("2025-06-16 21:09:20.100").
+     *
+     * @return array{fechaCafc: ?string, numeroFacturaCafc: int}
+     */
+    private static function contingencia(Factura $f): array
+    {
+        return [
+            'fechaCafc' => $f->fecha_cafc?->copy()->setTimezone('America/La_Paz')->format('Y-m-d H:i:s.v'),
+            'numeroFacturaCafc' => (int) $f->numero_cafc,
         ];
     }
 

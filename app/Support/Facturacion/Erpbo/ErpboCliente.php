@@ -140,6 +140,16 @@ class ErpboCliente
         return $this->llamar('POST', 'api_facturar_credito_debito', $payload, 'facturar_credito_debito', $facturaId);
     }
 
+    /**
+     * Regulariza una factura manual de contingencia (CAFC): el body de `api_facturar` con `cafc`,
+     * `fechaCafc` y `numeroFacturaCafc` (colección de Postman de ERPbo). No está publicado en el
+     * entorno de pruebas (404).
+     */
+    public function facturarCafc(array $payload, ?int $facturaId = null): RespuestaErpbo
+    {
+        return $this->llamar('POST', 'api_facturar_cafc', $payload, 'facturar_cafc', $facturaId);
+    }
+
     public function verificar(string $cuf, ?int $facturaId = null): RespuestaErpbo
     {
         return $this->llamar('POST', 'api_verifica_factura', ['cliente' => ['nit' => $this->nit(), 'cuf' => $cuf]], 'verificar', $facturaId);

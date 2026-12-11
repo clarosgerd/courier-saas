@@ -13,6 +13,7 @@ import { Paginador } from '@comun/ui/Paginador';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { ESTADO_FACTURA } from '../cuentas/CuentasCorrientes';
+import type { Talonario } from './TalonariosCafc';
 
 type Factura = {
   id: number;
@@ -36,6 +37,7 @@ type Factura = {
   codigo_motivo_anulacion: number | null;
   con_excepcion: boolean;
   nit_invalido: boolean;
+  contingencia: { cafc: string; numero: number; fecha: string | null } | null;
   fecha: string | null;
 };
 type Motivo = { codigo: number; descripcion: string };
@@ -62,7 +64,20 @@ const TIPOS_DOCUMENTO = [
   { valor: 'CEX', texto: 'Cédula de extranjero' },
   { valor: 'OD', texto: 'Otro documento' },
 ];
-type Meta = { current_page: number; last_page: number; total: number; facturador: string; en_cola: number; con_error: number; rechazadas: number; erp_con_problemas: boolean };
+type Meta = {
+  current_page: number;
+  last_page: number;
+  total: number;
+  facturador: string;
+  en_cola: number;
+  con_error: number;
+  rechazadas: number;
+  erp_con_problemas: boolean;
+  sin_fuera_de_linea: boolean;
+  sin_estado: { mensaje: string; desde: string; consultado_en: string } | null;
+};
+/** Ahora en La Paz, como valor de un campo datetime-local (sin zona = hora de La Paz). */
+const ahoraLaPaz = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/La_Paz' }).slice(0, 16).replace(' ', 'T');
 const TIPO: Record<string, string> = { INDIVIDUAL: 'Por envío', AGRUPADA: 'Corte mensual', NOTA_DEBITO: 'Nota de débito', NOTA_CREDITO: 'Nota de crédito' };
 
 /** ADM-13 Facturación ERPbo: seguimiento de las facturas electrónicas (cola, rechazos, anulación). */
@@ -88,10 +103,19 @@ export function Facturas() {
   return (
     <>
       <Encabezado titulo="Facturación ERPbo" subtitulo={`Facturas electrónicas que se generan al cobrar y se envían en cola${m ? ` a ${m.facturador}` : ''}.`} />
-      {m?.erp_con_problemas && (
+      {m?.sin_fuera_de_linea && m.sin_estado ? (
         <div className="mb-5">
-          <Aviso tono="alerta">ERPbo no está respondiendo. Las facturas se encolan y se van a enviar solas cuando vuelva.</Aviso>
+          <Aviso tono="alerta">
+            No se puede facturar en línea desde {fechaHora(m.sin_estado.desde)}: {m.sin_estado.mensaje} Las facturas quedan en cola y se envían solas cuando vuelva. Si entregaste facturas manuales,
+            registralas en cada factura pendiente con «Factura manual (CAFC)».
+          </Aviso>
         </div>
+      ) : (
+        m?.erp_con_problemas && (
+          <div className="mb-5">
+            <Aviso tono="alerta">ERPbo no está respondiendo. Las facturas se encolan y se van a enviar solas cuando vuelva.</Aviso>
+          </div>
+        )
       )}
       {m && (
         <div className="mb-5 grid gap-4 sm:grid-cols-3">
@@ -164,6 +188,7 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const [confirmarExcepcion, setConfirmarExcepcion] = useState(false);
   const [confirmarReversion, setConfirmarReversion] = useState(false);
   const [nit, setNit] = useState<ResultadoNit | null>(null);
+  const [contingencia, setContingencia] = useState(false);
   const motivos = useQuery({
     queryKey: ['facturas', 'motivos-anulacion'],
     enabled: anulando,
@@ -201,6 +226,10 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
     alTerminar: () => setConfirmarReversion(false),
   });
   const verificarNit = useGuardar(async () => setNit((await datos(api.POST('/facturas/verificar-nit', { body: { nit: valores.nit_ci } as never }))).data as unknown as ResultadoNit));
+  const quitarContingencia = useGuardar(() => datos(api.DELETE('/facturas/{factura}/contingencia', { params: { path: { factura: id } as never } })), {
+    invalidar,
+    exito: 'Contingencia quitada: se emite en línea',
+  });
   const editable = f && (f.estado === 'PENDIENTE' || f.estado === 'RECHAZADA');
 
   return (
@@ -254,6 +283,22 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               </div>
             </Aviso>
           )}
+          {f.contingencia && (
+            <Aviso tono="info">
+              <p>
+                Factura manual de contingencia: CAFC <span className="font-mono">{f.contingencia.cafc}</span>, N° {f.contingencia.numero}
+                {f.contingencia.fecha ? `, entregada el ${fechaHora(f.contingencia.fecha, { anio: true })}` : ''}.{' '}
+                {f.estado === 'EMITIDA' ? 'Ya está regularizada en ERPbo.' : 'Se regulariza en ERPbo cuando se pueda facturar en línea.'}
+              </p>
+              {editable && (
+                <div className="mt-2">
+                  <Boton variante="secundario" icono="undo" cargando={quitarContingencia.isPending} onClick={() => quitarContingencia.mutate(undefined)}>
+                    Quitar contingencia
+                  </Boton>
+                </div>
+              )}
+            </Aviso>
+          )}
           {f.con_excepcion && f.estado === 'EMITIDA' && <Aviso tono="info">Emitida con excepción: el comprador confirmó un NIT que el SIN no reconoce.</Aviso>}
           {f.estado === 'ANULADA' && f.motivo_anulacion && <Aviso tono="info">Anulada: {f.motivo_anulacion}</Aviso>}
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -305,6 +350,11 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
                 <Boton variante="secundario" cargando={corregir.isPending} disabled={!datosFact} onClick={() => corregir.mutate(undefined)}>
                   Guardar corrección
                 </Boton>
+                {f.tipo !== 'NOTA_CREDITO' && (
+                  <Boton variante="secundario" icono="receipt_long" onClick={() => setContingencia(true)}>
+                    Factura manual (CAFC)
+                  </Boton>
+                )}
                 <Boton icono="send" cargando={reintentar.isPending} onClick={() => reintentar.mutate(false)}>
                   Reintentar envío
                 </Boton>
@@ -375,6 +425,7 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               <pre className="mt-2 max-h-72 overflow-auto rounded-marca bg-fondo p-3 text-xs">{JSON.stringify(f.erp_respuesta, null, 2)}</pre>
             </details>
           )}
+          {contingencia && <DialogoContingencia factura={f} onCerrar={() => setContingencia(false)} />}
           {anulando && (
             <DialogoTexto
               titulo={`Anular la factura ${f.numero ?? ''}`}
@@ -399,6 +450,77 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
           )}
         </>
       )}
+    </Modal>
+  );
+}
+
+/** Registrar la factura manual (talonario CAFC) que se entregó en lugar de esta; se regulariza en ERPbo. */
+function DialogoContingencia({ factura, onCerrar }: { factura: FichaDatos; onCerrar: () => void }) {
+  const talonarios = useQuery({ queryKey: ['facturas', 'cafc'], queryFn: async () => (await datos(api.GET('/facturas/cafc'))).data as unknown as Talonario[] });
+  const [cafcId, setCafcId] = useState<number | null>(null);
+  const [numero, setNumero] = useState('');
+  const [fecha, setFecha] = useState(ahoraLaPaz);
+  const lista = talonarios.data ?? [];
+  const elegido = lista.find((t) => t.id === cafcId) ?? lista[0];
+  const registrar = useGuardar(
+    () =>
+      datos(
+        api.POST('/facturas/{factura}/contingencia', {
+          params: { path: { factura: factura.id } as never },
+          body: { cafc_id: elegido?.id, numero: Number(numero || elegido?.siguiente), fecha } as never,
+        }),
+      ),
+    { invalidar: [['facturas']], exito: 'Factura manual registrada: se regulariza en ERPbo', alTerminar: onCerrar },
+  );
+
+  return (
+    <Modal
+      abierto
+      titulo={`Factura manual para la #${factura.id}`}
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <Boton variante="secundario" onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <Boton icono="save" cargando={registrar.isPending} disabled={!elegido} onClick={() => registrar.mutate(undefined)}>
+            Registrar
+          </Boton>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-tenue">
+          Si no se pudo facturar en línea y entregaste una factura manual de un talonario CAFC, registrá sus datos: la factura se regulariza sola en ERPbo con ese número.
+        </p>
+        {talonarios.isPending && <Cargando />}
+        {talonarios.data && lista.length === 0 && <Aviso tono="alerta">No hay talonarios CAFC activos. Se cargan en Códigos SIN → Contingencia (CAFC).</Aviso>}
+        {elegido && (
+          <>
+            <Selector
+              etiqueta="Talonario CAFC"
+              opciones={lista.map((t) => ({ valor: t.id, texto: `${t.codigo} · ${t.numero_desde} a ${t.numero_hasta}${t.sucursal ? ` · ${t.sucursal.abreviatura}` : ''}` }))}
+              value={elegido.id}
+              onChange={(e) => {
+                setCafcId(Number(e.target.value));
+                setNumero('');
+              }}
+              error={registrar.errores.cafc_id}
+            />
+            <Campo
+              etiqueta="Número de la factura manual"
+              inputMode="numeric"
+              value={numero}
+              placeholder={elegido.siguiente ? String(elegido.siguiente) : undefined}
+              onChange={(e) => setNumero(e.target.value)}
+              error={registrar.errores.numero}
+              ayuda={elegido.siguiente ? `Vacío = el siguiente del talonario (${elegido.siguiente}).` : 'El talonario se terminó.'}
+            />
+            <Campo etiqueta="Fecha y hora en que se entregó" type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} error={registrar.errores.fecha} />
+          </>
+        )}
+        {(registrar.errores.factura ?? registrar.errores.estado) && <Aviso>{registrar.errores.factura ?? registrar.errores.estado}</Aviso>}
+      </div>
     </Modal>
   );
 }

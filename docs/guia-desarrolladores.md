@@ -262,6 +262,18 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
   - las que nunca salieron;
   - las que ERPbo no respondió.
 
+  Antes de mandar consulta `api_consulta_estado_servicios` (`EstadoSin`; 730 = en línea). Si el
+  SIN está fuera de línea, o ERPbo no responde, no manda nada. El job tampoco intenta: la factura
+  queda `CONEXION` sin gastar intentos. Cuando vuelve, se mandan todas las que esperaban. El
+  estado queda en `parametro` (`erpbo.estado_sin`) y StageADMIN lo muestra como aviso
+  (`meta.sin_fuera_de_linea`).
+- Contingencia CAFC: los talonarios de facturas manuales que autorizó el SIN se cargan en Códigos
+  SIN (`/admin/empresa/facturacion-sin/cafc`). Si se entregó una factura manual, se registra en
+  la factura pendiente (`POST /facturas/{id}/contingencia`: talonario, número y fecha) y se
+  regulariza por `api_facturar_cafc`, que es el body de `api_facturar` más `cafc`, `fechaCafc` y
+  `numeroFacturaCafc`, según la colección de Postman de ERPbo. Ese servicio no está publicado en
+  su entorno de pruebas (404): con 404 la factura queda `CONFIGURACION`, no rechazada.
+
 ## 5. Ramas y cambios
 
 ### Flujo de ramas

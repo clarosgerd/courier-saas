@@ -4,12 +4,15 @@ namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\EnviarFacturaErp;
+use App\Models\Cafc;
 use App\Models\Factura;
 use App\Models\FacturaDetalle;
 use App\Models\IntegracionLog;
+use App\Support\Calendario\Calendario;
 use App\Support\Facturacion\CodigosSin;
 use App\Support\Facturacion\Erpbo\ErpboCliente;
 use App\Support\Facturacion\Erpbo\ErpboError;
+use App\Support\Facturacion\EstadoSin;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
 use App\Support\Facturacion\RepresentacionGrafica;
@@ -31,6 +34,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  *
  * Una factura rechazada por NIT inválido (código 994 de ERPbo) se reenvía con `con_excepcion`: el
  * SIN la acepta con código de excepción 1. `verificar-nit` consulta el padrón antes de facturar.
+ *
+ * Contingencia: si no se pudo facturar en línea y se entregó una factura manual de un talonario CAFC,
+ * se registra en la factura (`contingencia`) y se regulariza sola en ERPbo. `meta.sin_fuera_de_linea`
+ * avisa cuando el SIN no está en línea.
  *
  * `meta.erp_con_problemas`: hay facturas en cola con error de conexión → la app muestra el banner
  * "Las facturas se encolan y se enviarán automáticamente".
@@ -76,6 +83,10 @@ class FacturaController extends Controller
                 'con_error' => $base()->where('estado', 'PENDIENTE')->whereNotNull('ultimo_error')->count(),
                 'rechazadas' => $base()->where('estado', 'RECHAZADA')->count(),
                 'erp_con_problemas' => Factura::where('estado', 'PENDIENTE')->where('error_tipo', 'CONEXION')->exists(),
+                /** El SIN está fuera de línea (última consulta, reciente): las facturas esperan en cola; las manuales se registran como contingencia (CAFC). */
+                'sin_fuera_de_linea' => $sinFuera = config('services.facturacion.driver') === 'erpbo' && app(EstadoSin::class)->fueraDeLinea(),
+                /** Desde cuándo y qué dijo ERPbo (solo si está fuera de línea). */
+                'sin_estado' => $sinFuera ? collect(app(EstadoSin::class)->ultimo())->only(['mensaje', 'desde', 'consultado_en'])->all() : null,
             ],
         ]);
     }
@@ -195,6 +206,70 @@ class FacturaController extends Controller
         return response()->json(['data' => $this->json($factura->fresh())]);
     }
 
+    /** Talonarios CAFC activos, con el próximo número libre (para registrar una factura manual). */
+    public function talonariosCafc(Request $request): JsonResponse
+    {
+        $permitidas = $this->sucursalesPermitidas($request, 'factura.gestionar');
+
+        return response()->json(['data' => Cafc::with('sucursal:id,abreviatura,name')->where('activo', true)
+            ->when($permitidas !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('sucursal_id')->orWhereIn('sucursal_id', $permitidas)))
+            ->orderBy('codigo')->get()->map->json()->values()]);
+    }
+
+    /**
+     * Registrar la factura manual de contingencia que se entregó en lugar de esta (no se podía
+     * facturar en línea): talonario CAFC, número y cuándo se entregó (`fecha`: sin zona = hora de
+     * La Paz). Queda en cola y se regulariza en ERPbo (`api_facturar_cafc`). Se puede corregir
+     * mientras no se emitió.
+     */
+    public function registrarContingencia(Request $request, Factura $factura): JsonResponse
+    {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
+        $this->exigirEstado($factura, ['PENDIENTE', 'RECHAZADA'], 'Solo se registra como contingencia una factura que todavía no se emitió.');
+        if ($factura->tipo === 'NOTA_CREDITO') {
+            throw ValidationException::withMessages(['factura' => 'Las notas de crédito no se emiten por contingencia.']);
+        }
+        $d = $request->validate([
+            'cafc_id' => ['required', 'integer', Rule::exists('cafc', 'id')->where('activo', true)],
+            'numero' => ['required', 'integer', 'min:1'],
+            'fecha' => ['required', 'date'],
+        ], ['cafc_id.exists' => 'Ese talonario no existe o está desactivado.']);
+        $cafc = Cafc::findOrFail($d['cafc_id']);
+        if ($cafc->sucursal_id && $factura->sucursal_id && $cafc->sucursal_id !== $factura->sucursal_id) {
+            throw ValidationException::withMessages(['cafc_id' => 'Ese talonario es de otra sucursal.']);
+        }
+        if ($d['numero'] < $cafc->numero_desde || $d['numero'] > $cafc->numero_hasta) {
+            throw ValidationException::withMessages(['numero' => "El número tiene que estar entre {$cafc->numero_desde} y {$cafc->numero_hasta}."]);
+        }
+        $repetida = Factura::where('cafc', $cafc->codigo)->where('numero_cafc', $d['numero'])->whereKeyNot($factura->id)->first();
+        if ($repetida) {
+            throw ValidationException::withMessages(['numero' => "El número {$d['numero']} de este talonario ya está registrado (factura #{$repetida->id})."]);
+        }
+        $fecha = Carbon::parse($d['fecha'], Calendario::ZONA)->utc();
+        if ($fecha->isAfter(now()->addMinutes(5))) {
+            throw ValidationException::withMessages(['fecha' => 'La fecha de la factura manual no puede ser futura.']);
+        }
+
+        $factura->update([
+            'cafc' => $cafc->codigo, 'numero_cafc' => $d['numero'], 'fecha_cafc' => $fecha,
+            'estado' => 'PENDIENTE', 'error_tipo' => null, 'ultimo_error' => null,
+        ]);
+        activity()->performedOn($factura)->causedBy($request->user())->event('contingencia')->log("Factura manual CAFC {$cafc->codigo} N° {$d['numero']}");
+        EnviarFacturaErp::dispatch($factura->id);
+
+        return response()->json(['data' => $this->json($factura->fresh())]);
+    }
+
+    /** Quitar la contingencia registrada por error (mientras no se emitió): vuelve a emitirse en línea. */
+    public function quitarContingencia(Request $request, Factura $factura): JsonResponse
+    {
+        $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
+        $this->exigirEstado($factura, ['PENDIENTE', 'RECHAZADA'], 'La factura ya se emitió: no se puede quitar la contingencia.');
+        $factura->update(['cafc' => null, 'numero_cafc' => null, 'fecha_cafc' => null]);
+
+        return response()->json(['data' => $this->json($factura->fresh())]);
+    }
+
     /** Motivos de anulación del SIN (los del catálogo de ERPbo si la empresa lo tiene configurado). */
     public function motivos(): JsonResponse
     {
@@ -268,6 +343,8 @@ class FacturaController extends Controller
             'con_excepcion' => (int) $f->codigo_excepcion === 1,
             /** La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
             'nit_invalido' => $f->estado === 'RECHAZADA' && (int) ($f->erp_respuesta['CODIGO'] ?? 0) === 994,
+            /** Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+            'contingencia' => $f->cafc ? ['cafc' => $f->cafc, 'numero' => $f->numero_cafc, 'fecha' => $f->fecha_cafc?->toIso8601String()] : null,
             'fecha' => $f->created_at?->toIso8601String(),
         ];
     }

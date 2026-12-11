@@ -68,6 +68,8 @@ class RepresentacionGrafica
             'origen' => $nota && ($o = $f->facturaOrigen) ? [
                 'numero' => $o->erp_numero, 'cuf' => $o->erp_cuf, 'fecha' => $o->emitida_en?->timezone('America/La_Paz')->format('d/m/Y h:i A'),
             ] : null,
+            // Regularización de una factura manual de contingencia: el talonario y el número entregado.
+            'contingencia' => $f->cafc ? ['cafc' => $f->cafc, 'numero' => $f->numero_cafc, 'fecha' => $f->fecha_cafc?->timezone('America/La_Paz')->format('d/m/Y h:i A')] : null,
             'anulada' => $f->estado === 'ANULADA',
             'emisor' => [
                 'razon_social' => $valor('razonSocialEmisor') ?? (ParametrosEmpresa::valor('datos', 'razon_social') ?: tenant('name')),
