@@ -264,7 +264,7 @@ class ImportacionManifiestos
             'estado' => 'CONFIRMADO', 'referencia_externa' => "Importación {$impId}, fila {$fila}", 'cobrado_por' => $u->id,
             'sucursal_id' => $s->id, 'pagado_en' => now()]);
         app(FacturarCobroAction::class)->facturar($g, $importe, null, ['cliente_id' => $cliente->id,
-            'nit_ci' => $cliente->nit ?: $cliente->nro_documento, 'razon_social' => $cliente->razon_social ?: $cliente->nombre], $u, $s->id);
+            'nit_ci' => $cliente->nit ?: $cliente->nro_documento, 'razon_social' => $cliente->razon_social ?: $cliente->nombre], $u, $s->id, Str::upper($d['medio_cobro']));
     }
 
     public function anular(object $imp): void

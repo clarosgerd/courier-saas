@@ -56,6 +56,7 @@ use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositi
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
 use App\Http\Controllers\StageAdmin\FacturacionErpboController as StageAdminFacturacionErpbo;
+use App\Http\Controllers\StageAdmin\FacturacionSinController as StageAdminFacturacionSin;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\FeriadoController as StageAdminFeriado;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
@@ -132,6 +133,7 @@ use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\EnsureVersionApp;
 use App\Http\Middleware\RejectSuspendedTenant;
+use App\Support\Facturacion\Erpbo\ErpboCliente;
 use App\Support\Integraciones\ProbadorIntegraciones;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -934,6 +936,10 @@ Route::middleware([
             Route::get('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'show'])->name('empresa.integraciones.facturacion.show');
             Route::put('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'update'])->name('empresa.integraciones.facturacion.update');
             Route::delete('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'destroy'])->name('empresa.integraciones.facturacion.destroy');
+            Route::get('/empresa/facturacion-sin', [StageAdminFacturacionSin::class, 'show'])->name('empresa.facturacion-sin.show');
+            Route::put('/empresa/facturacion-sin', [StageAdminFacturacionSin::class, 'update'])->name('empresa.facturacion-sin.update');
+            Route::get('/empresa/facturacion-sin/catalogos/{catalogo}', [StageAdminFacturacionSin::class, 'catalogo'])
+                ->whereIn('catalogo', array_keys(ErpboCliente::CATALOGOS))->name('empresa.facturacion-sin.catalogo');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');

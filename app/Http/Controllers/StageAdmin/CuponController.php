@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Pagos\Cupones;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
@@ -134,7 +135,7 @@ class CuponController extends Controller
     /** Factura de la venta de un cupón prepagado (modo VENTA con precio de venta). */
     public function facturarVenta(Request $request, int $cupon): JsonResponse
     {
-        $d = $request->validate(['nit_ci' => ['nullable', 'string', 'max:20'], 'razon_social' => ['nullable', 'string', 'max:200']]);
+        $d = $request->validate(DatosFactura::reglas(''));
 
         return response()->json(['data' => $this->cupones->json($this->cupones->facturarVenta($cupon, $d, $request->user()), true)]);
     }

@@ -132,6 +132,7 @@ class RePeso
             $nota = Factura::create(['cliente_id' => $origen->cliente_id, 'sucursal_id' => $sucursalId, 'nit_ci' => $origen->nit_ci, 'razon_social' => $origen->razon_social,
                 'tipo' => 'NOTA_DEBITO', 'factura_origen_id' => $origen->id, 'importe_total' => $diferencia, 'estado' => 'PENDIENTE', 'created_by' => $u->id]);
             $nota->guias()->attach($g->id, ['importe' => $diferencia]);
+            $nota->agregarLinea('AJUSTE', $diferencia, $g);
             EnviarFacturaErp::dispatch($nota->id)->afterCommit();
             $ajuste->update(['estado' => 'FACTURADO', 'factura_id' => $nota->id]);
 

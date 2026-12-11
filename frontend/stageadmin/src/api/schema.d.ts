@@ -1755,7 +1755,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Corregir NIT/razón social de una factura que todavía no se emitió (rechazada o pendiente) */
+        /** Corregir los datos del comprador (NIT/CI, tipo, complemento, razón social, correo) de una factura que todavía no se emitió (rechazada o pendiente) */
         patch: operations["tenant.facturas.update"];
         trace?: never;
     };
@@ -1802,6 +1802,44 @@ export interface paths {
         };
         /** PDF de ERPbo (redirige a su URL) */
         get: operations["tenant.facturas.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant.admin.empresa.facturacion-sin.show"];
+        put: operations["tenant.admin.empresa.facturacion-sin.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin/catalogos/{catalogo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un catálogo de ERPbo con las credenciales de la empresa (en caché 12 h): `actividades`,
+         *     `productos_sin` (con su actividad), `sucursales`, `unidades_medida`, `metodos_pago`,
+         *     `documentos_identidad`, `monedas`, `motivos` o `sectores`. 409 si la empresa no cargó sus
+         *     credenciales de ERPbo; 502 si ERPbo no responde o rechaza el pedido
+         */
+        get: operations["tenant.admin.empresa.facturacion-sin.catalogo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2308,7 +2346,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["stageAdmin.almacen.guardarZona_219"];
+        post: operations["stageAdmin.almacen.guardarZona_222"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2328,7 +2366,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["stageAdmin.almacen.guardarZona_220"];
+        patch: operations["stageAdmin.almacen.guardarZona_223"];
         trace?: never;
     };
     "/admin/zonas/{zona}/ubicaciones": {
@@ -4512,6 +4550,13 @@ export interface operations {
                         almacenaje_cargo_kg_dia?: number;
                         cierre_carga_minutos?: number;
                     };
+                    facturacion?: {
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        unidad_medida?: number;
+                        sucursal_matriz?: number;
+                        punto_venta_matriz?: number;
+                    };
                     clientes?: {
                         /** @enum {string} */
                         alta_persona?: "automatica" | "aprobacion";
@@ -5046,6 +5091,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         }[];
                     };
                 };
@@ -5123,6 +5171,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         };
                     };
                 };
@@ -5225,6 +5276,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         };
                     };
                 };
@@ -12207,6 +12261,33 @@ export interface operations {
                             fecha: string | null;
                             url_pdf: string;
                             erp_respuesta: string;
+                            tipo_documento: string;
+                            complemento: string;
+                            correo: string;
+                            medio_pago: string;
+                            id_transaccion: string;
+                            codigo_excepcion: string;
+                            /** @description Líneas de la factura (las que se mandan a ERPbo). */
+                            detalle: {
+                                nro: string;
+                                concepto: string;
+                                descripcion: string;
+                                cantidad: number;
+                                precio_unitario: number;
+                                subtotal: number;
+                            }[];
+                            /** @description Qué falta configurar para emitirla con ERPbo (vacío si nada; solo con ERPbo activo). */
+                            faltantes_sin: string | string[];
+                            /** @description Últimas llamadas a ERPbo por esta factura. */
+                            llamadas: {
+                                operacion: string;
+                                ok: string;
+                                http_status: string;
+                                codigo: string;
+                                descripcion: string;
+                                ms: string;
+                                fecha: string | null;
+                            }[];
                         };
                     };
                 };
@@ -12230,6 +12311,10 @@ export interface operations {
                 "application/json": {
                     nit_ci?: string;
                     razon_social?: string;
+                    tipo_documento?: string | null;
+                    complemento?: string | null;
+                    /** Format: email */
+                    correo?: string | null;
                 };
             };
         };
@@ -12410,6 +12495,211 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Parámetros `facturacion.*`: actividad, codigo_producto_sin, unidad_medida, sucursal_matriz, punto_venta_matriz. */
+                            general: {
+                                [key: string]: unknown;
+                            };
+                            /** @description Conceptos que se facturan, con la descripción por defecto (`{referencia}` = número de guía o cupón). */
+                            conceptos_disponibles: {
+                                /** @enum {string} */
+                                concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                                /** @enum {string} */
+                                nombre: "Flete (servicio de envío)" | "Almacenaje" | "Cambio de entrega pedido por el destinatario" | "Venta de cupones prepagados" | "Ajuste por re-peso";
+                                /** @enum {string} */
+                                plantilla: "SERVICIO DE ENVIO GUIA {referencia}" | "ALMACENAJE GUIA {referencia}" | "CAMBIO DE ENTREGA GUIA {referencia}" | "VENTA DE CUPON {referencia}" | "AJUSTE POR RE-PESO GUIA {referencia}";
+                            }[];
+                            conceptos: {
+                                id: string;
+                                concepto: string;
+                                servicio: {
+                                    id: string;
+                                    nombre: string;
+                                } | null;
+                                actividad: string;
+                                codigo_producto_sin: string;
+                                codigo_producto: string;
+                                unidad_medida: string;
+                                descripcion: string;
+                            }[];
+                            sucursales: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                                sin_codigo_sucursal: string;
+                                sin_punto_venta: string;
+                            }[];
+                            /** @description Lo que falta para poder emitir (vacío = completo). */
+                            faltantes: unknown[];
+                            /** @description Si la empresa cargó sus credenciales de ERPbo (sin ellas no hay catálogos). */
+                            erpbo_configurado: boolean;
+                            driver: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    general?: {
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        unidad_medida?: number;
+                        sucursal_matriz?: number;
+                        punto_venta_matriz?: number;
+                    };
+                    conceptos?: {
+                        /** @enum {string} */
+                        concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                        servicio_id?: number | null;
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        codigo_producto?: string | null;
+                        unidad_medida?: number | null;
+                        descripcion?: string | null;
+                    }[];
+                    sucursales?: {
+                        id: number;
+                        sin_codigo_sucursal?: number | null;
+                        sin_punto_venta?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Parámetros `facturacion.*`: actividad, codigo_producto_sin, unidad_medida, sucursal_matriz, punto_venta_matriz. */
+                            general: {
+                                [key: string]: unknown;
+                            };
+                            /** @description Conceptos que se facturan, con la descripción por defecto (`{referencia}` = número de guía o cupón). */
+                            conceptos_disponibles: {
+                                /** @enum {string} */
+                                concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                                /** @enum {string} */
+                                nombre: "Flete (servicio de envío)" | "Almacenaje" | "Cambio de entrega pedido por el destinatario" | "Venta de cupones prepagados" | "Ajuste por re-peso";
+                                /** @enum {string} */
+                                plantilla: "SERVICIO DE ENVIO GUIA {referencia}" | "ALMACENAJE GUIA {referencia}" | "CAMBIO DE ENTREGA GUIA {referencia}" | "VENTA DE CUPON {referencia}" | "AJUSTE POR RE-PESO GUIA {referencia}";
+                            }[];
+                            conceptos: {
+                                id: string;
+                                concepto: string;
+                                servicio: {
+                                    id: string;
+                                    nombre: string;
+                                } | null;
+                                actividad: string;
+                                codigo_producto_sin: string;
+                                codigo_producto: string;
+                                unidad_medida: string;
+                                descripcion: string;
+                            }[];
+                            sucursales: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                                sin_codigo_sucursal: string;
+                                sin_punto_venta: string;
+                            }[];
+                            /** @description Lo que falta para poder emitir (vacío = completo). */
+                            faltantes: unknown[];
+                            /** @description Si la empresa cargó sus credenciales de ERPbo (sin ellas no hay catálogos). */
+                            erpbo_configurado: boolean;
+                            driver: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.catalogo": {
+        parameters: {
+            query?: {
+                fresco?: boolean;
+            };
+            header?: never;
+            path: {
+                catalogo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            codigo: string;
+                            descripcion: string;
+                            actividad?: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Cargá primero las credenciales de ERPbo en Integraciones.";
+                        /** @constant */
+                        code: "ERPBO_NO_CONFIGURADO";
+                    };
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        /** @constant */
+                        code: "ERPBO_ERROR";
+                    };
+                };
+            };
         };
     };
     "tenant.liquidaciones-cod.index": {
@@ -14456,7 +14746,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_219": {
+    "stageAdmin.almacen.guardarZona_222": {
         parameters: {
             query?: never;
             header?: never;
@@ -14503,7 +14793,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_220": {
+    "stageAdmin.almacen.guardarZona_223": {
         parameters: {
             query?: never;
             header?: never;
@@ -15214,6 +15504,9 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        correo?: string | null;
                     } | null;
                 };
             };
@@ -15294,6 +15587,10 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        /** Format: email */
+                        correo?: string | null;
                     } | null;
                     /** @description Sucursal (si el usuario tiene varias o ninguna). */
                     sucursal_id?: number;
@@ -15483,6 +15780,10 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        /** Format: email */
+                        correo?: string | null;
                     } | null;
                     enviar_constancia?: boolean;
                     /** @description Sucursal (si el usuario tiene varias o ninguna). */
@@ -17042,6 +17343,10 @@ export interface operations {
                 "application/json": {
                     nit_ci?: string | null;
                     razon_social?: string | null;
+                    tipo_documento?: string | null;
+                    complemento?: string | null;
+                    /** Format: email */
+                    correo?: string | null;
                 };
             };
         };

@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Guia;
 use App\Support\Air\AceptacionAerea;
 use App\Support\Air\AlmacenajeAereo;
+use App\Support\Facturacion\DatosFactura;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -68,7 +69,7 @@ class EntregaController extends Controller
             'foto' => ['required', 'image', 'max:6144'], 'firma' => ['required', 'image', 'max:2048'],
             'cobro' => ['nullable', 'array'], 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
             'cobro.recibido' => ['nullable', 'numeric', 'min:0'], 'cobro.referencia' => ['nullable', 'string', 'max:100'],
-            'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            'factura' => ['nullable', 'array'], ...DatosFactura::reglas(),
             'observaciones' => ['nullable', 'string', 'max:500'],
         ]);
         $almacenaje = AlmacenajeAereo::calculo($g);

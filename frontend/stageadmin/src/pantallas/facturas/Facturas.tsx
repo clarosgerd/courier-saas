@@ -6,7 +6,7 @@ import { useGuardar } from '@comun/api/mutacion';
 import { Aviso, Boton, Campo, Cargando, Icono, Panel } from '@comun/ui/basicos';
 import { Grilla, Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
-import { bs, diaCorto } from '@comun/ui/formato';
+import { bs, diaCorto, fechaHora } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Paginador } from '@comun/ui/Paginador';
@@ -34,6 +34,26 @@ type Factura = {
   motivo_anulacion: string | null;
   fecha: string | null;
 };
+type DatosComprador = { nit_ci: string; razon_social: string; tipo_documento: string; complemento: string; correo: string };
+type FichaDatos = Factura & {
+  url_pdf: string | null;
+  erp_respuesta: unknown;
+  tipo_documento: string | null;
+  complemento: string | null;
+  correo: string | null;
+  medio_pago: string | null;
+  id_transaccion: string;
+  detalle: { nro: number; concepto: string; descripcion: string; cantidad: number; precio_unitario: number; subtotal: number }[];
+  faltantes_sin: string[];
+  llamadas: { operacion: string; ok: boolean; http_status: number | null; codigo: string | null; descripcion: string | null; ms: number; fecha: string | null }[];
+};
+const TIPOS_DOCUMENTO = [
+  { valor: 'CI', texto: 'Cédula de identidad' },
+  { valor: 'NIT', texto: 'NIT' },
+  { valor: 'PAS', texto: 'Pasaporte' },
+  { valor: 'CEX', texto: 'Cédula de extranjero' },
+  { valor: 'OD', texto: 'Otro documento' },
+];
 type Meta = { current_page: number; last_page: number; total: number; facturador: string; en_cola: number; con_error: number; rechazadas: number; erp_con_problemas: boolean };
 const TIPO: Record<string, string> = { INDIVIDUAL: 'Por envío', AGRUPADA: 'Corte mensual', NOTA_DEBITO: 'Nota de débito', NOTA_CREDITO: 'Nota de crédito' };
 
@@ -134,13 +154,20 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const [anulando, setAnulando] = useState(false);
   const q = useQuery({
     queryKey: ['facturas', 'ficha', id],
-    queryFn: async () => (await datos(api.GET('/facturas/{factura}', { params: { path: { factura: id } as never } }))).data as unknown as Factura & { url_pdf: string | null; erp_respuesta: unknown },
+    queryFn: async () => (await datos(api.GET('/facturas/{factura}', { params: { path: { factura: id } as never } }))).data as unknown as FichaDatos,
   });
   const f = q.data;
-  const [datosFact, setDatosFact] = useState<{ nit_ci: string; razon_social: string } | null>(null);
-  const valores = datosFact ?? { nit_ci: f?.nit_ci ?? '', razon_social: f?.razon_social ?? '' };
+  const [datosFact, setDatosFact] = useState<DatosComprador | null>(null);
+  const valores: DatosComprador = datosFact ?? {
+    nit_ci: f?.nit_ci ?? '',
+    razon_social: f?.razon_social ?? '',
+    tipo_documento: f?.tipo_documento ?? '',
+    complemento: f?.complemento ?? '',
+    correo: f?.correo ?? '',
+  };
+  const cuerpo = { ...valores, tipo_documento: valores.tipo_documento || null, complemento: valores.complemento || null, correo: valores.correo || null };
   const invalidar = [['facturas']];
-  const corregir = useGuardar(() => datos(api.PATCH('/facturas/{factura}', { params: { path: { factura: id } as never }, body: valores as never })), { invalidar, exito: 'Datos corregidos', alTerminar: () => setDatosFact(null) });
+  const corregir = useGuardar(() => datos(api.PATCH('/facturas/{factura}', { params: { path: { factura: id } as never }, body: cuerpo as never })), { invalidar, exito: 'Datos corregidos', alTerminar: () => setDatosFact(null) });
   const reintentar = useGuardar(() => datos(api.POST('/facturas/{factura}/reintentar', { params: { path: { factura: id } as never } })), { invalidar, exito: 'Factura enviada de nuevo a la cola' });
   const anular = useGuardar((motivo: string) => datos(api.POST('/facturas/{factura}/anular', { params: { path: { factura: id } as never }, body: { motivo } as never })), {
     invalidar,
@@ -167,6 +194,11 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
             )}
           </div>
           {f.ultimo_error && <Aviso tono={f.estado === 'RECHAZADA' ? 'peligro' : 'alerta'}>{f.ultimo_error}</Aviso>}
+          {f.faltantes_sin.length > 0 && (
+            <Aviso tono="alerta">
+              Para emitirla falta configurar (Códigos SIN): {f.faltantes_sin.join(' ')}
+            </Aviso>
+          )}
           {f.estado === 'ANULADA' && f.motivo_anulacion && <Aviso tono="info">Anulada: {f.motivo_anulacion}</Aviso>}
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
@@ -196,6 +228,17 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
             <Grilla>
               <Campo etiqueta="NIT / CI" value={valores.nit_ci} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, nit_ci: e.target.value })} error={corregir.errores.nit_ci} />
               <Campo etiqueta="Razón social" value={valores.razon_social} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, razon_social: e.target.value })} error={corregir.errores.razon_social} />
+              <Selector
+                etiqueta="Tipo de documento"
+                vacio="Según el número"
+                opciones={TIPOS_DOCUMENTO}
+                value={valores.tipo_documento}
+                disabled={!editable}
+                onChange={(e) => setDatosFact({ ...valores, tipo_documento: e.target.value })}
+                error={corregir.errores.tipo_documento}
+              />
+              <Campo etiqueta="Complemento del CI" value={valores.complemento} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, complemento: e.target.value })} error={corregir.errores.complemento} />
+              <Campo etiqueta="Correo para la factura" type="email" value={valores.correo} disabled={!editable} onChange={(e) => setDatosFact({ ...valores, correo: e.target.value })} error={corregir.errores.correo} />
             </Grilla>
             {editable && (
               <div className="mt-3 flex justify-end gap-2">
@@ -208,12 +251,43 @@ function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => void }) {
               </div>
             )}
           </Panel>
+          <Panel titulo="Detalle">
+            <table className="w-full text-sm">
+              <tbody>
+                {f.detalle.map((l) => (
+                  <tr key={l.nro} className="border-t border-borde first:border-0">
+                    <td className="py-1.5 pr-3">{l.descripcion}</td>
+                    <td className="py-1.5 text-right whitespace-nowrap">{bs(l.subtotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-tenue">
+              Pago: {f.medio_pago ?? 'sin indicar'} · Transacción <span className="font-mono">{f.id_transaccion}</span>
+            </p>
+          </Panel>
           {f.estado === 'EMITIDA' && (
             <div className="flex justify-end">
               <Boton variante="peligro" icono="cancel" onClick={() => setAnulando(true)}>
                 Anular factura
               </Boton>
             </div>
+          )}
+          {f.llamadas.length > 0 && (
+            <details className="rounded-marca border border-borde p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">Llamadas a ERPbo ({f.llamadas.length})</summary>
+              <ul className="mt-2 space-y-1">
+                {f.llamadas.map((l, i) => (
+                  <li key={i} className="flex flex-wrap gap-2">
+                    <Insignia tono={l.ok ? 'verde' : 'rojo'}>{l.operacion}</Insignia>
+                    <span className="text-xs text-tenue">
+                      {l.fecha ? fechaHora(l.fecha) : ''} · HTTP {l.http_status ?? '—'} {l.codigo ? `· ${l.codigo}` : ''} · {l.ms} ms
+                    </span>
+                    {l.descripcion && <span className="w-full text-xs">{l.descripcion}</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
           {f.erp_respuesta != null && (
             <details className="rounded-marca border border-borde p-3 text-sm">

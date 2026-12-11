@@ -19,13 +19,47 @@ class Factura extends Model
         'cliente_id', 'sucursal_id', 'nit_ci', 'razon_social', 'tipo', 'factura_origen_id', 'periodo',
         'importe_total', 'estado', 'erp_numero', 'erp_cuf', 'erp_url_pdf', 'erp_respuesta', 'emitida_en',
         'intentos', 'ultimo_error', 'ultimo_intento_en', 'anulada_en', 'motivo_anulacion', 'created_by',
+        'tipo_documento', 'complemento', 'correo', 'medio_pago', 'documento_sector', 'codigo_excepcion', 'cafc', 'codigo_motivo_anulacion',
     ];
+
+    /**
+     * Al crear: las notas van con el documento sector 24 y heredan del origen los datos del comprador;
+     * el resto toma del cliente el tipo de documento (si el NIT/CI facturado es el suyo), el
+     * complemento y el correo. Lo que se indique al crear tiene prioridad.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Factura $f) {
+            if (in_array($f->tipo, ['NOTA_CREDITO', 'NOTA_DEBITO'], true)) {
+                $f->documento_sector = 24;
+                if ($origen = $f->factura_origen_id ? Factura::find($f->factura_origen_id) : null) {
+                    foreach (['tipo_documento', 'complemento', 'correo', 'medio_pago'] as $campo) {
+                        $f->{$campo} ??= $origen->{$campo};
+                    }
+                }
+            }
+            $c = $f->cliente_id ? Cliente::find($f->cliente_id) : null;
+            if ($c) {
+                $doc = trim((string) $f->nit_ci);
+                if (! $f->tipo_documento && $doc !== '') {
+                    if ($c->nit && $doc === trim((string) $c->nit)) {
+                        $f->tipo_documento = 'NIT';
+                    } elseif ($c->nro_documento && $doc === trim((string) $c->nro_documento)) {
+                        $f->tipo_documento = $c->tipo_documento_codigo;
+                        $f->complemento ??= $c->complemento_doc ?: null;
+                    }
+                }
+                $f->correo ??= $c->email ?: null;
+            }
+        });
+    }
 
     protected function casts(): array
     {
         return [
             'periodo' => 'date', 'importe_total' => 'decimal:2', 'erp_respuesta' => 'array', 'emitida_en' => 'datetime',
             'ultimo_intento_en' => 'datetime', 'anulada_en' => 'datetime', 'intentos' => 'integer',
+            'documento_sector' => 'integer', 'codigo_excepcion' => 'integer', 'codigo_motivo_anulacion' => 'integer',
         ];
     }
 
@@ -48,6 +82,50 @@ class Factura extends Model
     public function guias(): BelongsToMany
     {
         return $this->belongsToMany(Guia::class, 'factura_guia')->withPivot('importe');
+    }
+
+    public function detalle(): HasMany
+    {
+        return $this->hasMany(FacturaDetalle::class)->orderBy('nro');
+    }
+
+    /**
+     * Agrega una línea. Sin descripción, al emitir se arma con la plantilla del concepto y la
+     * referencia (por defecto, el número de la guía).
+     */
+    public function agregarLinea(string $concepto, float $importe, ?Guia $guia = null, ?string $descripcion = null, ?string $referencia = null): FacturaDetalle
+    {
+        $importe = round($importe, 2);
+
+        return $this->detalle()->create([
+            'nro' => (int) $this->detalle()->max('nro') + 1, 'concepto' => $concepto, 'guia_id' => $guia?->id, 'servicio_id' => $guia?->servicio_id,
+            'referencia' => $referencia ?? $guia?->numero, 'descripcion' => $descripcion,
+            'cantidad' => 1, 'precio_unitario' => $importe, 'descuento' => 0, 'subtotal' => $importe,
+        ]);
+    }
+
+    /**
+     * Las líneas a facturar. Las facturas creadas antes de tener detalle (o por un flujo que no lo
+     * arma) salen de sus guías, como flete; sin guías, una sola línea por el total.
+     *
+     * @return list<FacturaDetalle>
+     */
+    public function lineas(): array
+    {
+        $detalle = $this->detalle()->get();
+        if ($detalle->isNotEmpty()) {
+            return $detalle->all();
+        }
+        $concepto = $this->tipo === 'NOTA_DEBITO' ? 'AJUSTE' : 'FLETE';
+        $guias = $this->guias()->get(['guia.id', 'guia.numero', 'guia.servicio_id']);
+        $lineas = $guias->values()->map(fn (Guia $g, int $i) => new FacturaDetalle([
+            'nro' => $i + 1, 'concepto' => $concepto, 'guia_id' => $g->id, 'servicio_id' => $g->servicio_id, 'referencia' => $g->numero,
+            'cantidad' => 1, 'precio_unitario' => (float) $g->pivot->importe, 'descuento' => 0, 'subtotal' => (float) $g->pivot->importe,
+        ]))->all();
+
+        return $lineas ?: [new FacturaDetalle([
+            'nro' => 1, 'concepto' => $concepto, 'cantidad' => 1, 'precio_unitario' => (float) $this->importe_total, 'descuento' => 0, 'subtotal' => (float) $this->importe_total,
+        ])];
     }
 
     public function movimientosCuentaCorriente(): HasMany
