@@ -46,6 +46,7 @@ export const SECCIONES: { titulo: string; entradas: EntradaMenu[] }[] = [
       { ruta: '/caja', titulo: 'Caja y arqueos', icono: 'point_of_sale', permiso: 'caja.gestionar', adm: 'ADM-11' },
       { ruta: '/cuentas-corrientes', titulo: 'Cuentas corrientes', icono: 'account_balance_wallet', permiso: 'cuenta_corriente.gestionar', adm: 'ADM-12' },
       { ruta: '/facturas', titulo: 'Facturación ERPbo', icono: 'receipt_long', permiso: 'factura.gestionar', adm: 'ADM-13' },
+      { ruta: '/facturacion-sin', titulo: 'Códigos SIN', icono: 'fact_check', permiso: 'empresa.configurar', adm: 'ADM-13' },
       { ruta: '/liquidaciones', titulo: 'Liquidaciones COD', icono: 'payments', permiso: 'liquidacion.gestionar', adm: 'ADM-14' },
     ],
   },

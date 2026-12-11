@@ -123,7 +123,7 @@ class Cupones
                 'estado' => 'CONFIRMADO', 'cupon_id' => $c->id, 'referencia_externa' => $cobro['referencia'] ?? null,
                 'cobrado_por' => $u->id, 'sucursal_id' => $sucursalId, 'pagado_en' => now()]);
             if (! $c->factura_id) {
-                $this->facturarVenta($c->id, $factura, $u);
+                $this->facturarVenta($c->id, $factura, $u, $cobro['medio'], $sucursalId);
             }
 
             return $pago;
@@ -134,7 +134,7 @@ class Cupones
     }
 
     /** Factura de la venta de un cupón prepagado (modo VENTA con precio de venta). */
-    public function facturarVenta(int $id, ?array $datos, User $u): object
+    public function facturarVenta(int $id, ?array $datos, User $u, ?string $medio = null, ?int $sucursalId = null): object
     {
         $c = $this->obtener($id);
         if ($c->modo_facturacion !== 'VENTA' || ! $c->precio_venta) {
@@ -144,12 +144,14 @@ class Cupones
             throw ValidationException::withMessages(['cupon' => 'La venta de este cupón ya está facturada.']);
         }
         $cliente = $c->cliente_id ? Cliente::find($c->cliente_id) : null;
-        DB::transaction(function () use ($c, $datos, $u, $cliente) {
+        DB::transaction(function () use ($c, $datos, $u, $cliente, $medio, $sucursalId) {
             $factura = Factura::create([
                 'cliente_id' => $cliente?->id, 'tipo' => 'INDIVIDUAL', 'importe_total' => $c->precio_venta, 'estado' => 'PENDIENTE', 'created_by' => $u->id,
+                'sucursal_id' => $sucursalId, 'medio_pago' => $medio,
                 'nit_ci' => ($datos['nit_ci'] ?? null) ?: ($c->nit ?: ($cliente ? ($cliente->nit ?: $cliente->nro_documento) : null)) ?: '0',
                 'razon_social' => ($datos['razon_social'] ?? null) ?: ($cliente ? ($cliente->razon_social ?: $cliente->nombre) : null) ?: 'S/N',
             ]);
+            $factura->agregarLinea('VENTA_CUPON', (float) $c->precio_venta, referencia: $c->codigo);
             DB::table('cupon')->where('id', $c->id)->update(['factura_id' => $factura->id]);
             EnviarFacturaErp::dispatch($factura->id)->afterCommit();
         });
@@ -211,7 +213,7 @@ class Cupones
                     'cliente_id' => $cliente->id,
                     'nit_ci' => $cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : ($cliente->nit ?: $cliente->nro_documento),
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
-                ] : [], $u, $sucursalId ?? $g->sucursal_origen_id);
+                ] : [], $u, $sucursalId ?? $g->sucursal_origen_id, 'CUPON');
             }
 
             return $pago;

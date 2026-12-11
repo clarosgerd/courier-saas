@@ -149,7 +149,9 @@ class EntregarEnVentanillaAction
                 (new FacturarCobroAction)->facturar($guia, $facturable, $d['factura'] ?? null, [
                     'nit_ci' => $guia->destinatario['documento'] ?? null,
                     'razon_social' => $guia->destinatario['nombre'] ?? null,
-                ], $cajero, $sucursal->id);
+                ], $cajero, $sucursal->id, $d['cobro']['medio'], [
+                    'FLETE' => $pendiente['FLETE'] ?? 0, 'ALMACENAJE' => $pendiente['ALMACENAJE'] ?? 0,
+                ]);
             }
 
             $intento = IntentoEntrega::create([

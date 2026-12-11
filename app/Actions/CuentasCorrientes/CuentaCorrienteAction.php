@@ -152,7 +152,7 @@ class CuentaCorrienteAction
                     'nit_ci' => ($cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : $cliente->nro_documento) ?: '0',
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
                     'tipo' => 'AGRUPADA', 'periodo' => "{$periodo}-01", 'importe_total' => $total,
-                    'estado' => 'PENDIENTE', 'created_by' => $actor->id,
+                    'estado' => 'PENDIENTE', 'created_by' => $actor->id, 'medio_pago' => 'CREDITO',
                 ]);
                 $factura->guias()->attach($cargos->mapWithKeys(fn ($c) => [$c->guia_id => ['importe' => $c->importe]])->all());
 

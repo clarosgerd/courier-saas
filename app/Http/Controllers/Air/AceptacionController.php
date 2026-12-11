@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Guia;
 use App\Support\Air\AceptacionAerea;
+use App\Support\Facturacion\DatosFactura;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -106,7 +107,7 @@ class AceptacionController extends Controller
                 'vuelo_id' => ['nullable', 'integer', 'exists:vuelo,id'],
                 'cobro' => ['nullable', 'array'], 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'], 'cobro.referencia' => ['nullable', 'string', 'max:100'],
-                'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+                'factura' => ['nullable', 'array'], ...DatosFactura::reglas(),
             ] : []),
         ];
     }

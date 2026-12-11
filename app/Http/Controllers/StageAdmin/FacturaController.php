@@ -5,6 +5,9 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Jobs\EnviarFacturaErp;
 use App\Models\Factura;
+use App\Models\FacturaDetalle;
+use App\Models\IntegracionLog;
+use App\Support\Facturacion\CodigosSin;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
 use Dedoc\Scramble\Attributes\Group;
@@ -73,10 +76,29 @@ class FacturaController extends Controller
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
 
         // La app abre el PDF directo (el GET /pdf redirige y con token Bearer no se puede seguir).
-        return response()->json(['data' => [...$this->json($factura), 'url_pdf' => $factura->erp_url_pdf, 'erp_respuesta' => $factura->erp_respuesta]]);
+        $codigos = app(CodigosSin::class);
+
+        return response()->json(['data' => [
+            ...$this->json($factura), 'url_pdf' => $factura->erp_url_pdf, 'erp_respuesta' => $factura->erp_respuesta,
+            'tipo_documento' => $factura->tipo_documento, 'complemento' => $factura->complemento, 'correo' => $factura->correo,
+            'medio_pago' => $factura->medio_pago, 'id_transaccion' => $factura->id_transaccion, 'codigo_excepcion' => $factura->codigo_excepcion,
+            /** Líneas de la factura (las que se mandan a ERPbo). */
+            'detalle' => collect($factura->lineas())->map(fn (FacturaDetalle $l) => [
+                'nro' => $l->nro, 'concepto' => $l->concepto, 'descripcion' => $codigos->descripcion($l),
+                'cantidad' => (float) $l->cantidad, 'precio_unitario' => (float) $l->precio_unitario, 'subtotal' => (float) $l->subtotal,
+            ])->values(),
+            /** Qué falta configurar para emitirla con ERPbo (vacío si nada; solo con ERPbo activo). */
+            'faltantes_sin' => config('services.facturacion.driver') === 'erpbo' && in_array($factura->estado, ['PENDIENTE', 'RECHAZADA'], true)
+                ? $codigos->faltantes($factura) : [],
+            /** Últimas llamadas a ERPbo por esta factura. */
+            'llamadas' => IntegracionLog::where('factura_id', $factura->id)->latest('id')->limit(20)->get()->map(fn (IntegracionLog $l) => [
+                'operacion' => $l->operacion, 'ok' => $l->ok, 'http_status' => $l->http_status, 'codigo' => $l->codigo,
+                'descripcion' => $l->descripcion, 'ms' => $l->ms, 'fecha' => $l->created_at?->toIso8601String(),
+            ])->values(),
+        ]]);
     }
 
-    /** Corregir NIT/razón social de una factura que todavía no se emitió (rechazada o pendiente). */
+    /** Corregir los datos del comprador (NIT/CI, tipo, complemento, razón social, correo) de una factura que todavía no se emitió (rechazada o pendiente). */
     public function update(Request $request, Factura $factura): JsonResponse
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
@@ -84,6 +106,9 @@ class FacturaController extends Controller
         $factura->update($request->validate([
             'nit_ci' => ['sometimes', 'string', 'max:20'],
             'razon_social' => ['sometimes', 'string', 'max:200'],
+            'tipo_documento' => ['sometimes', 'nullable', Rule::exists('tipo_documento', 'codigo')],
+            'complemento' => ['sometimes', 'nullable', 'string', 'max:5'],
+            'correo' => ['sometimes', 'nullable', 'email', 'max:150'],
         ]));
 
         return response()->json(['data' => $this->json($factura->fresh())]);

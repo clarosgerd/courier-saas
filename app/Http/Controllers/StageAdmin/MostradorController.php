@@ -18,6 +18,7 @@ use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
 use App\Support\Envios\ReglasTransporte;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Facturacion\NotasCredito;
 use App\Support\Pagos\Cupones;
 use App\Support\Pagos\SaldoFavor;
@@ -191,7 +192,7 @@ class MostradorController extends Controller
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
     #[BodyParameter('cobro', type: 'array{medio?: string, recibido?: float|null, referencia?: string|null, cupon?: string|null, saldo_favor?: bool}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cupón; `saldo_favor`: usa el saldo a favor del cliente; lo que no cubren, con el medio.')]
-    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null, tipo_documento?: string|null, complemento?: string|null, correo?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
     public function admitir(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -244,7 +245,7 @@ class MostradorController extends Controller
             'cobro' => ['required', 'array'], 'cobro.medio' => ['required', Rule::in(['EFECTIVO', 'QR'])],
             'cobro.recibido' => ['required_if:cobro.medio,EFECTIVO', 'nullable', 'numeric', 'min:0'],
             'cobro.referencia' => ['required_if:cobro.medio,QR', 'nullable', 'string', 'max:80'],
-            'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            'factura' => ['nullable', 'array'], ...DatosFactura::reglas(),
         ]);
         $cupones = app(Cupones::class);
         $r = $cupones->vender($d['codigo'], $d['cobro'], $d['factura'] ?? null, $request->user(), $sucursal->id);
@@ -354,7 +355,7 @@ class MostradorController extends Controller
     }
 
     #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
-    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura del "por cobrar"; si no, los del destinatario.')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null, tipo_documento?: string|null, complemento?: string|null, correo?: string|null}|null', description: 'Datos de factura del "por cobrar"; si no, los del destinatario.')]
     public function entregar(Request $request, Guia $guia): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -377,8 +378,7 @@ class MostradorController extends Controller
             'cobro.referencia' => ['nullable', 'string', 'max:80'],
             'cobro.cupon' => ['nullable', 'string', 'max:20'],
             'factura' => ['nullable', 'array'],
-            'factura.nit_ci' => ['nullable', 'string', 'max:20'],
-            'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            ...DatosFactura::reglas(),
             'enviar_constancia' => ['sometimes', 'boolean'],
         ], [], ['receptor_doc' => 'CI de quien retira', 'piezas' => 'piezas leídas']);
 
@@ -454,8 +454,7 @@ class MostradorController extends Controller
             'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
             ...($conCobro ? [
                 'factura' => ['nullable', 'array'],
-                'factura.nit_ci' => ['nullable', 'string', 'max:20'],
-                'factura.razon_social' => ['nullable', 'string', 'max:200'],
+                ...DatosFactura::reglas(),
                 'cobro' => ['nullable', 'array'],
                 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'],

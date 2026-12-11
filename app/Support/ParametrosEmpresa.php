@@ -80,6 +80,16 @@ class ParametrosEmpresa
             'almacenaje_cargo_kg_dia' => ['default' => 0.5, 'reglas' => ['required', 'numeric', 'min:0', 'max:1000'], 'descripcion' => 'Almacenaje en el aeropuerto: Bs por kg tarifable por día, después de los días gratis.'],
             'cierre_carga_minutos' => ['default' => 120, 'reglas' => ['required', 'integer', 'min:0', 'max:1440'], 'descripcion' => 'Cierre de carga por defecto de un vuelo: minutos antes de la salida.'],
         ],
+        // Facturación con ERPbo: códigos SIN por defecto (cada concepto o servicio puede usar otros,
+        // ver `facturacion_concepto`) y la sucursal/punto de venta del SIN para lo que no es de una
+        // sucursal (corte mensual, venta de cupones). Los códigos salen de los catálogos de ERPbo.
+        'facturacion' => [
+            'actividad' => ['default' => null, 'reglas' => ['nullable', 'regex:/^\d{4,10}$/'], 'descripcion' => 'Actividad económica del SIN con la que factura la empresa.'],
+            'codigo_producto_sin' => ['default' => null, 'reglas' => ['nullable', 'integer', 'min:1'], 'descripcion' => 'Código de producto/servicio del SIN por defecto.'],
+            'unidad_medida' => ['default' => 58, 'reglas' => ['required', 'integer', 'min:1'], 'descripcion' => 'Unidad de medida del SIN (58 = unidad de servicios).'],
+            'sucursal_matriz' => ['default' => 0, 'reglas' => ['required', 'integer', 'min:0', 'max:9999'], 'descripcion' => 'Código de sucursal del SIN para lo facturado sin sucursal (0 = casa matriz).'],
+            'punto_venta_matriz' => ['default' => 0, 'reglas' => ['required', 'integer', 'min:0', 'max:9999'], 'descripcion' => 'Punto de venta del SIN para lo facturado sin sucursal.'],
+        ],
         'clientes' => [
             'alta_persona' => ['default' => 'automatica', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes persona desde StageCLI: automática o requiere aprobación.'],
             'alta_corporativo' => ['default' => 'aprobacion', 'reglas' => ['required', 'in:automatica,aprobacion'], 'descripcion' => 'Alta de clientes corporativos desde StageCLI. Las altas por mostrador o ADMIN quedan activas al instante.'],

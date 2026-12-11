@@ -10,6 +10,7 @@ use App\Models\SolicitudRecojo;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
 use App\Support\Envios\ReglasTransporte;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Pagos\CobrosQr;
 use App\Support\Pagos\Cupones;
 use App\Support\Pagos\SaldoFavor;
@@ -264,8 +265,7 @@ class EnvioController extends CliController
             /** Usar el saldo a favor (con QR o MENSAJERO). */
             'pago.saldo_favor' => ['sometimes', 'boolean'],
             'factura' => ['nullable', 'array'],
-            'factura.nit_ci' => ['nullable', 'string', 'max:20'],
-            'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            ...DatosFactura::reglas(),
             'imprime_mensajero' => ['nullable', 'boolean'],
         ], [
             'seguro.declaracion.accepted' => 'Confirma que el contenido declarado es veraz.',

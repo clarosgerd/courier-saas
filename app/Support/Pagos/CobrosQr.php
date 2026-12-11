@@ -168,7 +168,7 @@ class CobrosQr
                     'cliente_id' => $cliente->id,
                     'nit_ci' => $cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : ($cliente->nit ?: $cliente->nro_documento),
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
-                ], null, $guia->sucursal_origen_id);
+                ], null, $guia->sucursal_origen_id, 'QR');
             }
 
             return $cobro->fresh();
@@ -199,7 +199,7 @@ class CobrosQr
         $d = $guia->destinatario ?? [];
         $this->facturacion->facturar($guia, (float) $cobro->monto, null, [
             'nit_ci' => $d['documento'] ?? null, 'razon_social' => $d['nombre'] ?? null,
-        ], null, $guia->sucursal_destino_id);
+        ], null, $guia->sucursal_destino_id, 'QR', ['CAMBIO_ENTREGA' => (float) $cobro->monto]);
 
         return $cobro->fresh();
     }
@@ -226,9 +226,11 @@ class CobrosQr
                 'importe_total' => round((float) $guias->sum('importe_total'), 2),
                 'nit_ci' => ($datos['nit_ci'] ?? null) ?: (($cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : ($cliente->nit ?: $cliente->nro_documento)) ?: '0'),
                 'razon_social' => ($datos['razon_social'] ?? null) ?: ($cliente->razon_social ?: $cliente->nombre), 'estado' => 'PENDIENTE',
+                'medio_pago' => 'QR',
             ]);
             foreach ($guias as $g) {
                 $factura->guias()->attach($g->id, ['importe' => $g->importe_total]);
+                $factura->agregarLinea('FLETE', (float) $g->importe_total, $g);
             }
             EnviarFacturaErp::dispatch($factura->id)->afterCommit();
         }
