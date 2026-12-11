@@ -10,6 +10,7 @@ use App\Models\Guia;
 use App\Models\Reclamo;
 use App\Models\ReclamoDocumento;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -156,18 +157,18 @@ class Reclamos
             'tope_asegurado' => $r->tope_asegurado !== null ? (float) $r->tope_asegurado : null,
             'plazo_respuesta' => $r->plazo_respuesta?->toDateString(),
             'plazo_vencido' => in_array($r->estado, ['RECIBIDO', 'EN_REVISION'], true) && $r->plazo_respuesta?->lt(today()),
-            'creado_en' => $r->created_at ? substr((string) $r->getRawOriginal('created_at'), 0, 16) : null,
+            'creado_en' => Calendario::localONull($r->getRawOriginal('created_at')),
             ...($conDetalle ? [
                 'cliente' => $r->cliente ? ['id' => $r->cliente->id, 'codigo' => $r->cliente->codigo, 'nombre' => $r->cliente->nombre] : null,
                 'descripcion' => $r->descripcion,
                 'resolucion' => $r->resolucion,
                 'datos_bancarios' => $r->datos_pago,
-                'pagado_en' => $r->pagado_en ? substr((string) $r->getRawOriginal('pagado_en'), 0, 16) : null,
+                'pagado_en' => Calendario::localONull($r->getRawOriginal('pagado_en')),
                 /** Línea de tiempo: cambios de estado, mensajes y adjuntos de las dos partes. */
                 'timeline' => $r->documentos()->orderBy('created_at')->orderBy('id')->get()->map(fn (ReclamoDocumento $doc) => [
                     'id' => $doc->id, 'tipo' => $doc->tipo, 'autor' => $doc->autor_tipo,
                     'texto' => $doc->texto, 'archivo' => $doc->url ? ['nombre' => $doc->nombre, 'mime' => $doc->mime] : null,
-                    'fecha' => substr((string) $doc->getRawOriginal('created_at'), 0, 16),
+                    'fecha' => Calendario::local($doc->getRawOriginal('created_at')),
                 ])->values(),
             ] : []),
         ];

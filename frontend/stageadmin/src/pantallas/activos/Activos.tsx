@@ -7,7 +7,7 @@ import { useSesion } from '@/auth/sesion';
 import { Aviso, Boton, Campo, Cargando, Panel } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Interruptor, Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
-import { bs, hoy } from '@comun/ui/formato';
+import { bs, fechaHora, hoy } from '@comun/ui/formato';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
@@ -192,7 +192,7 @@ function FichaActivo({ id, onCerrar, onCreado }: { id: number | null; onCerrar: 
                 {a.historial.map((m, i) => (
                   <li key={i} className="text-sm">
                     <b>{MOVIMIENTO[m.tipo] ?? m.tipo}</b>
-                    {m.mensajero && ` · ${m.mensajero}`} <small className="text-tenue">{m.fecha.replace('T', ' ')}</small>
+                    {m.mensajero && ` · ${m.mensajero}`} <small className="text-tenue">{fechaHora(m.fecha, { anio: true })}</small>
                     {m.observacion && <span className="block text-tenue">{m.observacion}</span>}
                     {m.registrado_por && <small className="block text-xs text-tenue">por {m.registrado_por}</small>}
                   </li>
@@ -303,7 +303,7 @@ function Pedidos({ lista, cargando }: { lista?: Solicitud[]; cargando: boolean }
         columnas={[
           { titulo: 'Mensajero', celda: (s) => <b className="font-medium">{s.mensajero.nombre}</b> },
           { titulo: 'Motivo', celda: (s) => s.motivo_nombre },
-          { titulo: 'Pedido', celda: (s) => <span className="text-tenue">{s.creada_en.replace('T', ' ')}</span> },
+          { titulo: 'Pedido', celda: (s) => <span className="text-tenue">{fechaHora(s.creada_en, { anio: true })}</span> },
           {
             titulo: 'Dónde está',
             celda: (s) =>

@@ -6,6 +6,7 @@ import { Aviso, Boton, Cargando, Panel } from '@comun/ui/basicos';
 import { Selector } from '@comun/ui/campos';
 import { DialogoTexto } from '@comun/ui/Dialogos';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { fechaHora } from '@comun/ui/formato';
 
 type Dispositivo = {
   id: number;
@@ -23,7 +24,7 @@ type Dispositivo = {
 };
 
 const TONO = { PENDIENTE: 'amarillo', ACTIVO: 'verde', REVOCADO: 'rojo' } as const;
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const fecha = (iso: string | null) => fechaHora(iso, { anio: true });
 const sinSincronizar = (h: number | null) => (h == null ? 'Nunca' : h < 1 ? 'Recién' : h < 48 ? `Hace ${h} h` : `Hace ${Math.floor(h / 24)} días`);
 
 /** Pestaña Dispositivos: los celulares que registran los mensajeros; se aprueban o revocan. */

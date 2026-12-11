@@ -14,7 +14,6 @@ use App\Models\Tarea;
 use App\Support\Calendario\Calendario;
 use App\Support\Reclamos\Reclamos;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -180,8 +179,7 @@ class EnviosCliente
      */
     public static function local(mixed $instante): ?string
     {
-        return $instante === null || $instante === '' ? null
-            : Carbon::parse((string) $instante, 'UTC')->setTimezone(Calendario::ZONA)->format('Y-m-d H:i');
+        return Calendario::localONull($instante);
     }
 
     public function timeline(Guia $g): array

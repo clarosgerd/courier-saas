@@ -146,7 +146,11 @@ local.
   pantalla tiene que reaccionar a una regla, viene además un `codigo` estable (`FALTA_CONTEO`,
   `GUIA_RETENIDA`, `RECEPCION_FISICA_OBLIGATORIA`, `NO_ES_TUYA`, `FALTAN_BULTOS`,
   `REQUIERE_ACEPTACION`…): usá el `codigo`, no el texto. `403` sin permiso, `404` no existe.
-- **Fechas y horas**: lo que mandás va en hora de La Paz (`Y-m-d H:i`); lo que vuelve, también.
+- **Fechas y horas**: lo que mandás va en hora de La Paz (`Y-m-d H:i`). En lo que vuelve, un texto
+  **sin zona** (`2026-12-10 14:30`) ya está en hora de La Paz y se muestra tal cual; uno **con zona**
+  (`2026-12-10T18:30:00+00:00`, `…Z`) es un instante en UTC y hay que pasarlo a `America/La_Paz`. En
+  las apps React lo hacen `momento`, `fechaHora`, `fechaNum`, `hora` y `diaCorto` de
+  `comun/ui/formato.ts`: no recortes el texto con `slice` ni uses `toLocaleString` sin `timeZone`.
 - **Montos**: números en bolivianos (`45.5`); el formato `Bs 45,50` es de la pantalla.
 - **Archivos** (fotos, firmas, Excel): `multipart/form-data`. Los PDFs y ZPL (etiquetas,
   manifiestos) se piden con su URL, que viene en la respuesta.

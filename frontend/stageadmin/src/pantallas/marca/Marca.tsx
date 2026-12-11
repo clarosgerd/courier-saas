@@ -10,6 +10,7 @@ import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
 import { Modal } from '@comun/ui/Modal';
 import { Encabezado } from '@/ui/Shell';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
+import { fechaHora } from '@comun/ui/formato';
 
 type Color = {
   hex: string;
@@ -117,7 +118,7 @@ const formDe = (m: DatosMarca): Form => ({
   tipografia: m.tipografia,
   estilo_bordes: m.estilo_bordes,
 });
-const fechaHora = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}` : '—');
+const conAnio = (iso: string | null) => fechaHora(iso, { anio: true });
 
 /** ADM-25 Identidad de marca: se edita en borrador, se publica para todas las apps y se puede restaurar. */
 export function Marca() {
@@ -319,7 +320,7 @@ function EditorMarca({ estado }: { estado: Estado }) {
                   titulo: 'Publicada',
                   celda: (v) => (
                     <div>
-                      {fechaHora(v.publicada_en)}
+                      {conAnio(v.publicada_en)}
                       <div className="text-xs text-tenue">{v.publicada_por ?? '—'}</div>
                     </div>
                   ),

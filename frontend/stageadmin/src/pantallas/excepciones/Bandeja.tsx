@@ -6,7 +6,7 @@ import { useGuardar } from '@comun/api/mutacion';
 import { useSesion } from '@/auth/sesion';
 import { Aviso, Boton, Campo, Cargando, Panel, Vacio } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
-import { entero } from '@comun/ui/formato';
+import { entero, fechaHora } from '@comun/ui/formato';
 import { Kpi } from '@comun/ui/Kpi';
 import { Modal } from '@comun/ui/Modal';
 import { Paginador } from '@comun/ui/Paginador';
@@ -56,7 +56,7 @@ type Lista = { data: Excepcion[]; meta: { pagina: number; paginas: number; total
 
 const horas = (h: number | null) => (h == null ? '—' : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d`);
 /** Fecha y hora "de reloj" (la API las manda sin convertir de zona). */
-const cuando = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}` : '—');
+const cuando = (iso: string | null) => fechaHora(iso);
 const EstadoExc = ({ e }: { e: Excepcion }) => <Insignia tono={ESTADOS[e.estado][1]}>{e.estado === 'CERRADA' && e.resolucion ? (RESOLUCIONES[e.resolucion] ?? e.resolucion) : ESTADOS[e.estado][0]}</Insignia>;
 
 /** Bandeja de excepciones (LOG-02): lo que detectan las reglas de ADM-16 y lo registrado a mano. */

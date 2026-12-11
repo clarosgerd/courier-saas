@@ -81,7 +81,8 @@ describe('ADM-25 Identidad de marca', () => {
       ['marca.gestionar'],
     );
     expect(await screen.findByText(/Hay un borrador sin publicar/)).toBeInTheDocument();
-    expect(screen.getByText('01/12/2026 10:30')).toBeInTheDocument();
+    // 10:30 UTC = 06:30 en La Paz.
+    expect(screen.getByText('01/12/2026 06:30')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Publicar marca' }));
     const dlg = await screen.findByRole('dialog', { name: 'Publicar marca' });
     await userEvent.click(within(dlg).getByRole('button', { name: 'Publicar' }));

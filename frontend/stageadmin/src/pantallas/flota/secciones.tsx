@@ -7,7 +7,7 @@ import { useSesion } from '@/auth/sesion';
 import { useAviso } from '@comun/ui/aviso';
 import { Aviso, Boton, Campo, Cargando, Icono } from '@comun/ui/basicos';
 import { AreaTexto, Grilla, Selector } from '@comun/ui/campos';
-import { bs, diaCorto, entero, hoy } from '@comun/ui/formato';
+import { bs, diaCorto, entero, fechaHora, hoy } from '@comun/ui/formato';
 import { Modal } from '@comun/ui/Modal';
 import { Insignia, Tabla } from '@comun/ui/Tabla';
 import { textoProximo, type Vehiculo } from './Flota';
@@ -335,7 +335,7 @@ export function Inspecciones({ v }: { v: ConDetalle }) {
         <li key={i.id} className={`rounded-marca border px-4 py-3 ${i.apto ? 'border-borde' : 'border-peligro/40 bg-peligro/5'}`}>
           <div className="flex items-center justify-between text-sm">
             <span>
-              <b>{i.realizada_en ? new Date(i.realizada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</b>
+              <b>{fechaHora(i.realizada_en, { anio: true })}</b>
               {i.mensajero && <span className="text-tenue"> · {i.mensajero}</span>}
             </span>
             <Insignia tono={i.apto ? 'verde' : 'rojo'}>{i.apto ? 'Apto' : 'Con fallas'}</Insignia>

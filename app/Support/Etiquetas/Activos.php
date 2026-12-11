@@ -3,6 +3,7 @@
 namespace App\Support\Etiquetas;
 
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -170,7 +171,7 @@ class Activos
                 'costo' => $a->costo !== null ? (float) $a->costo : null, 'comprado_en' => $a->comprado_en, 'notas' => $a->notas,
                 'historial' => DB::table('activo_movimiento as m')->leftJoin('users as u', 'u.id', '=', 'm.user_id')->leftJoin('users as r', 'r.id', '=', 'm.registrado_por')
                     ->where('m.activo_id', $a->id)->orderByDesc('m.id')->get(['m.tipo', 'm.observacion', 'm.ocurrido_en', 'u.name as mensajero', 'r.name as registrado_por'])
-                    ->map(fn ($m) => ['tipo' => $m->tipo, 'fecha' => substr((string) $m->ocurrido_en, 0, 16), 'mensajero' => $m->mensajero, 'registrado_por' => $m->registrado_por, 'observacion' => $m->observacion])->values(),
+                    ->map(fn ($m) => ['tipo' => $m->tipo, 'fecha' => Calendario::local($m->ocurrido_en), 'mensajero' => $m->mensajero, 'registrado_por' => $m->registrado_por, 'observacion' => $m->observacion])->values(),
             ] : []),
         ];
     }
@@ -180,7 +181,7 @@ class Activos
         return ['id' => $s->id, 'mensajero' => ['id' => $s->user_id, 'nombre' => DB::table('users')->where('id', $s->user_id)->value('name')],
             'motivo' => $s->motivo, 'motivo_nombre' => EtiquetasManuales::MOTIVOS[$s->motivo] ?? $s->motivo,
             'ubicacion' => $s->lat !== null ? ['lat' => (float) $s->lat, 'lng' => (float) $s->lng] : null,
-            'estado' => $s->estado, 'creada_en' => substr((string) $s->created_at, 0, 16), 'activo_id' => $s->activo_id];
+            'estado' => $s->estado, 'creada_en' => Calendario::local($s->created_at), 'activo_id' => $s->activo_id];
     }
 
     private function movimiento(int $activoId, string $tipo, ?int $userId, ?string $obs, ?User $u): void

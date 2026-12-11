@@ -8,6 +8,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Facturacion\NotasCredito;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class SaldoFavor
         return [
             'saldo_a_favor' => self::disponible($clienteId),
             'movimientos' => CuentaCorrienteMov::with('guia:id,numero')->where('cliente_id', $clienteId)->orderByDesc('fecha')->orderByDesc('id')->limit(20)->get()
-                ->map(fn (CuentaCorrienteMov $m) => ['fecha' => substr((string) $m->getRawOriginal('fecha'), 0, 16), 'tipo' => $m->tipo,
+                ->map(fn (CuentaCorrienteMov $m) => ['fecha' => Calendario::local($m->getRawOriginal('fecha')), 'tipo' => $m->tipo,
                     'importe' => (float) $m->importe, 'descripcion' => $m->descripcion, 'guia' => $m->guia?->numero])->values()->all(),
         ];
     }

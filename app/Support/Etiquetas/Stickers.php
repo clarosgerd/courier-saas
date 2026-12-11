@@ -4,6 +4,7 @@ namespace App\Support\Etiquetas;
 
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -218,8 +219,8 @@ class Stickers
             'id' => $l->id, 'numero' => (int) $l->numero, 'formato' => $l->formato, 'serie_desde' => (int) $l->serie_desde, 'serie_hasta' => (int) $l->serie_hasta,
             'cantidad' => (int) $l->cantidad, 'por_rollo' => (int) $l->por_rollo, 'primer_codigo' => self::codigo((int) $l->serie_desde), 'ultimo_codigo' => self::codigo((int) $l->serie_hasta),
             'proveedor' => $l->proveedor, 'costo_total' => $l->costo_total !== null ? (float) $l->costo_total : null, 'estado' => $l->estado,
-            'creado_en' => substr((string) $l->created_at, 0, 16), 'enviado_en' => $l->enviado_en ? substr((string) $l->enviado_en, 0, 16) : null,
-            'recibido_en' => $l->recibido_en ? substr((string) $l->recibido_en, 0, 16) : null, 'observaciones' => $l->observaciones,
+            'creado_en' => Calendario::local($l->created_at), 'enviado_en' => Calendario::localONull($l->enviado_en),
+            'recibido_en' => Calendario::localONull($l->recibido_en), 'observaciones' => $l->observaciones,
             'rollos' => ['total' => (int) $rollos->sum(), 'en_almacen' => (int) ($rollos['EN_ALMACEN'] ?? 0), 'asignados' => (int) ($rollos['ASIGNADO'] ?? 0),
                 'agotados' => (int) ($rollos['AGOTADO'] ?? 0), 'perdidos' => (int) ($rollos['PERDIDO'] ?? 0)],
             'usados' => $usados, 'disponibles' => $l->estado === 'RECIBIDO' ? (int) $l->cantidad - $usados : 0,
@@ -236,7 +237,7 @@ class Stickers
             'estado' => $r->estado, 'usados' => $usados, 'disponibles' => in_array($r->estado, ['PERDIDO', 'ANULADO'], true) ? 0 : $total - $usados, 'total' => $total,
             'asignado_a' => $r->user_id ? ['tipo' => 'MENSAJERO', 'id' => $r->user_id, 'nombre' => DB::table('users')->where('id', $r->user_id)->value('name')]
                 : ($r->sucursal_id ? ['tipo' => 'SUCURSAL', 'id' => $r->sucursal_id, 'nombre' => DB::table('branches')->where('id', $r->sucursal_id)->value('name')] : null),
-            'asignado_en' => $r->asignado_en ? substr((string) $r->asignado_en, 0, 16) : null, 'observacion' => $r->observacion,
+            'asignado_en' => Calendario::localONull($r->asignado_en), 'observacion' => $r->observacion,
         ];
     }
 
