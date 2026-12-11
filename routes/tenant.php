@@ -129,6 +129,7 @@ use App\Http\Middleware\EnsureClienteCli;
 use App\Http\Middleware\EnsureDispositivoAprobado;
 use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\EnsurePermiso;
+use App\Http\Middleware\EnsureVersionApp;
 use App\Http\Middleware\RejectSuspendedTenant;
 use App\Support\Integraciones\ProbadorIntegraciones;
 use Illuminate\Support\Facades\Route;
@@ -173,11 +174,13 @@ Route::middleware([
 // y no 'web'. InitializeTenancyByDomain resuelve el tenant igual, sin sesion.
 // RejectSuspendedTenant va antes de cualquier ruta (hasta el /login) -- StageBACK, "suspender
 // una empresa" (4.6) tiene que bloquear de verdad, no ser solo un dato.
+// EnsureVersionApp: las apps móviles (X-App) desactualizadas no entran ni al /login.
 Route::middleware([
     'api',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
     RejectSuspendedTenant::class,
+    EnsureVersionApp::class,
 ])->prefix('api')->name('tenant.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login');
 
@@ -190,6 +193,8 @@ Route::middleware([
         // literal; sin esto Laravel solo captura hasta el primer "/" como {numero}.
         Route::get('/tracking/{numero}', [PublicController::class, 'tracking'])->where('numero', '.+')->name('tracking');
         Route::get('/branding', [PublicController::class, 'branding'])->name('branding');
+        // Apps móviles: versión vigente y APK (pantalla de actualización de NexsolCargo Messenger).
+        Route::get('/apps/{app}/version', [PublicController::class, 'versionApp'])->name('apps.version');
     });
 
     // Autogestión del destinatario (fase 8) -- público, identidad por token

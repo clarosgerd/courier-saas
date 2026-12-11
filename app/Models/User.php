@@ -33,6 +33,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property bool $is_active
  * @property bool $debe_cambiar_password
  * @property Carbon|null $last_login_at
+ * @property string|null $version_app Versión de la app móvil con la que entró (NexsolCargo Messenger)
+ * @property Carbon|null $version_app_en
  * @property string|null $webhook_url
  * @property string|null $webhook_token
  * @property string|null $shopify_webhook_secret
@@ -256,6 +258,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'debe_cambiar_password' => 'boolean',
             'last_login_at' => 'datetime',
+            'version_app_en' => 'datetime',
             // Nunca en texto plano -- firman los webhooks de Shopify/WooCommerce (T67).
             'shopify_webhook_secret' => 'encrypted',
             'woocommerce_webhook_secret' => 'encrypted',

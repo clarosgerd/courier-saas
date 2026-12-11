@@ -63,6 +63,20 @@ return [
         'exigir_por_defecto' => (bool) env('STAGEADMIN_EXIGIR_DISPOSITIVO', true),
     ],
 
+    // Apps móviles (NexsolCargo): versión vigente de cada app y de dónde se descarga el APK. La app
+    // se identifica con `X-App` y manda su versión en `X-App-Version` (ver EnsureVersionApp): si le
+    // falta un cambio de versión mayor o menor (1.1.x → 1.2.0) queda bloqueada hasta actualizar; si
+    // solo le falta un parche (1.1.1 → 1.1.2) sigue trabajando con un aviso. Una sola app para todas
+    // las empresas, por eso es configuración de la plataforma y no de cada empresa.
+    'apps_moviles' => [
+        'nc-messenger' => [
+            'nombre' => 'NexsolCargo Messenger',
+            'version' => env('NC_MESSENGER_VERSION', '1.0.0'),
+            'apk_url' => env('NC_MESSENGER_APK_URL'),
+            'notas' => env('NC_MESSENGER_NOTAS'),
+        ],
+    ],
+
     // Cobros por QR: `simulado` (desarrollo y pruebas) o `sip` (SIP de MC4). Las credenciales son
     // de cada empresa (StageADMIN → Integraciones → Cobro con QR); acá solo lo común a todas.
     'qr' => [
