@@ -74,6 +74,59 @@ class ArmadorFacturaErpbo
         ];
     }
 
+    /**
+     * Body de `api_facturar_credito_debito` (documento sector 24, tipo 3) para una nota de crédito: lo
+     * devuelto se reparte sobre las líneas de la factura de origen, en orden, cada una con su número
+     * de ítem en esa factura (`nroItem`). El comprador lo toma ERPbo de la factura de origen (por
+     * su CUF). El crédito fiscal es el 13 % de lo devuelto.
+     *
+     * @param  array{nit: string, usuario: string, password: string, imeimac: string, usuario_factura?: string}  $credenciales
+     * @return array{cliente: array<string, mixed>, factura: array{cabecera: array<string, mixed>, detalle: list<array<string, mixed>>}}
+     */
+    public function armarNotaCredito(Factura $nota, Factura $origen, array $credenciales): array
+    {
+        $pv = $this->codigos->puntoDeVenta($nota);
+        $resta = round((float) $nota->importe_total, 2);
+        $detalle = [];
+        foreach ($origen->lineas() as $i => $l) {
+            if ($resta <= 0) {
+                break;
+            }
+            $linea = $this->linea($l);
+            $monto = round(min($resta, $linea['subTotal']), 2);
+            $detalle[] = [
+                'nroItem' => (int) ($l->nro ?: $i + 1),
+                ...array_intersect_key($linea, array_flip(['actividadEconomica', 'codigoProductoSin', 'codigoProducto', 'descripcion'])),
+                'cantidad' => 1.0, 'unidadMedida' => $linea['unidadMedida'], 'precioUnitario' => $monto, 'montoDescuento' => 0.0, 'subTotal' => $monto,
+            ];
+            $resta = round($resta - $monto, 2);
+        }
+        $total = round(array_sum(array_column($detalle, 'subTotal')), 2);
+
+        return [
+            'cliente' => [
+                'nit' => $credenciales['nit'], 'usuario' => $credenciales['usuario'], 'password' => $credenciales['password'],
+                'sucursal' => (int) $pv['sucursal'], 'pos' => (int) $pv['punto_venta'], 'imeimac' => $credenciales['imeimac'],
+            ],
+            'factura' => [
+                'cabecera' => [
+                    'idTransaccion' => (string) $nota->id_transaccion,
+                    'correoElectronico' => (string) (CodigosSin::correo($nota) ?? CodigosSin::correo($origen)),
+                    'numeroAutorizacionCuf' => (string) $origen->erp_cuf,
+                    'descuentoAdicional' => 0,
+                    'montoTotalDevuelto' => $total,
+                    'montoDescuentoCreditoDebito' => 0,
+                    'montoEfectivoCreditoDebito' => round($total * 0.13, 2),
+                    'codigoExcepcion' => 0,
+                    'usuario' => mb_substr(($credenciales['usuario_factura'] ?? null) ?: $credenciales['usuario'], 0, 100),
+                    'codigoDocumentoSector' => 24,
+                    'tipoFacturaDocumento' => 3,
+                ],
+                'detalle' => $detalle,
+            ],
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function linea(FacturaDetalle $l): array
     {

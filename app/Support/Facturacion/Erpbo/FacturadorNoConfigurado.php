@@ -20,7 +20,12 @@ class FacturadorNoConfigurado implements FacturadorElectronico
         throw new ErpboError(self::MENSAJE);
     }
 
-    public function anular(Factura $factura, string $motivo): ResultadoFacturacion
+    public function anular(Factura $factura, string $motivo, int $codigoMotivo = 1): ResultadoFacturacion
+    {
+        throw new ErpboError(self::MENSAJE);
+    }
+
+    public function revertirAnulacion(Factura $factura): ResultadoFacturacion
     {
         throw new ErpboError(self::MENSAJE);
     }

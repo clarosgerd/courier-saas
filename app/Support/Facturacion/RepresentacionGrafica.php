@@ -63,6 +63,11 @@ class RepresentacionGrafica
 
         return [
             'simulada' => $simulada,
+            // La nota de crédito (sector 24) lleva otro título, los datos de la factura de origen y el crédito fiscal (13 %).
+            'nota_credito' => $nota = $f->tipo === 'NOTA_CREDITO',
+            'origen' => $nota && ($o = $f->facturaOrigen) ? [
+                'numero' => $o->erp_numero, 'cuf' => $o->erp_cuf, 'fecha' => $o->emitida_en?->timezone('America/La_Paz')->format('d/m/Y h:i A'),
+            ] : null,
             'anulada' => $f->estado === 'ANULADA',
             'emisor' => [
                 'razon_social' => $valor('razonSocialEmisor') ?? (ParametrosEmpresa::valor('datos', 'razon_social') ?: tenant('name')),
@@ -86,6 +91,7 @@ class RepresentacionGrafica
             'lineas' => $lineas,
             'total' => $total,
             'en_letras' => MontoEnLetras::bolivianos($total),
+            'credito_fiscal' => round($total * 0.13, 2),
             'leyenda' => $valor('leyenda'),
             'leyenda_estado' => self::LEYENDA_EN_LINEA,
             'leyenda_pais' => self::LEYENDA_PAIS,

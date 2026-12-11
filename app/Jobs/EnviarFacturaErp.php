@@ -71,6 +71,12 @@ class EnviarFacturaErp implements ShouldQueue
         ] : [
             'estado' => 'RECHAZADA', 'erp_respuesta' => $resultado->respuesta, 'ultimo_error' => $resultado->motivoRechazo, 'error_tipo' => 'RECHAZO',
         ]);
+
+        // Las notas de crédito que esperaban a esta factura ya pueden salir.
+        if ($resultado->aceptada) {
+            Factura::where('factura_origen_id', $factura->id)->where('tipo', 'NOTA_CREDITO')->where('estado', 'PENDIENTE')
+                ->pluck('id')->each(fn (int $id) => self::dispatch($id));
+        }
     }
 
     /** Se agotaron los reintentos sin respuesta de ERPbo: queda a la vista y la retoma el barrido. */

@@ -28,15 +28,19 @@ class Factura extends Model
     ];
 
     /**
-     * Al crear: las notas van con el documento sector 24 y heredan del origen los datos del comprador;
-     * el resto toma del cliente el tipo de documento (si el NIT/CI facturado es el suyo), el
+     * Al crear: las notas heredan del origen los datos del comprador; la de crédito va con el
+     * documento sector 24 (nota de crédito-débito del SIN, para devoluciones). La de débito (cobro de
+     * más por re-peso) se emite como factura de compra-venta: el SIN no tiene una nota para cobrar de
+     * más. El resto toma del cliente el tipo de documento (si el NIT/CI facturado es el suyo), el
      * complemento y el correo. Lo que se indique al crear tiene prioridad.
      */
     protected static function booted(): void
     {
         static::creating(function (Factura $f) {
             if (in_array($f->tipo, ['NOTA_CREDITO', 'NOTA_DEBITO'], true)) {
-                $f->documento_sector = 24;
+                if ($f->tipo === 'NOTA_CREDITO') {
+                    $f->documento_sector = 24;
+                }
                 if ($origen = $f->factura_origen_id ? Factura::find($f->factura_origen_id) : null) {
                     foreach (['tipo_documento', 'complemento', 'correo', 'medio_pago'] as $campo) {
                         $f->{$campo} ??= $origen->{$campo};

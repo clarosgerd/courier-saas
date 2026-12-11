@@ -49,6 +49,10 @@ class CuentaTest extends StageCliTestCase
         // La app lo pide como JSON y lo abre en otra pestaña.
         $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertOk()->assertJsonPath('data.url', 'https://erp.example/f/1.pdf');
 
+        // Verificar el NIT antes de pagar: sin ERPbo activo no se puede (se sigue igual); mal escrito, inválido.
+        $this->como($this->token)->postJson("{$this->base}/cli/facturas/verificar-nit", ['nit' => '1020304050'])->assertOk()->assertJsonPath('data.estado', 'NO_DISPONIBLE');
+        $this->como($this->token)->postJson("{$this->base}/cli/facturas/verificar-nit", ['nit' => 'ABC'])->assertOk()->assertJsonPath('data.estado', 'INVALIDO');
+
         // Sin crédito no hay estado de cuenta. Otro cliente no ve nada ajeno.
         $this->como($this->token)->getJson("{$this->base}/cli/estado-cuenta")->assertForbidden()->assertJsonPath('codigo', 'SIN_CREDITO');
         $this->travel(46)->seconds();
