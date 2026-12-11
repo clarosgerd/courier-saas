@@ -32,10 +32,17 @@ class CuentaTest extends StageCliTestCase
         $factura = $this->como($this->token)->getJson("{$this->base}/cli/facturas")->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.importe', 40)->assertJsonPath('data.0.guias', 1)->json('data.0.id');
 
-        // PDF: el de ERPbo cuando existe.
+        // PDF: el que arma la plataforma (enlace firmado, se abre sin token); el del facturador si dio uno.
         $this->tenant->run(fn () => Factura::query()->update(['erp_url_pdf' => null]));
         tenancy()->end();
+        $this->como($this->token)->getJson("{$this->base}/cli/facturas")->assertJsonPath('data.0.tiene_pdf', true);
+        $url = $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertOk()->json('data.url');
+        $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->tenant->run(fn () => Factura::query()->update(['estado' => 'PENDIENTE']));
+        tenancy()->end();
         $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertNotFound();
+        $this->tenant->run(fn () => Factura::query()->update(['estado' => 'EMITIDA']));
+        tenancy()->end();
         $this->tenant->run(fn () => Factura::query()->update(['erp_url_pdf' => 'https://erp.example/f/1.pdf']));
         tenancy()->end();
         $this->como($this->token)->get("{$this->base}/cli/facturas/{$factura}/pdf")->assertRedirect('https://erp.example/f/1.pdf');

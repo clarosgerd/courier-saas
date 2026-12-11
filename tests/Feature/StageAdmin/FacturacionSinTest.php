@@ -9,6 +9,7 @@ use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Factura;
 use App\Models\Guia;
+use App\Models\Parametro;
 use App\Models\Servicio;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
@@ -39,6 +40,7 @@ class FacturacionSinTest extends StageAdminTestCase
             $vvi = Ciudad::where('codigo', 'VVI')->first();
             $lpb = Ciudad::where('codigo', 'LPB')->first();
             $scz = Branch::create(['abreviatura' => 'SCZ', 'name' => 'Santa Cruz', 'city' => $vvi->nombre, 'ciudad_id' => $vvi->id, 'address' => 'x']);
+            Parametro::create(['clave' => 'datos.email', 'valor' => 'facturas@empresa.test']);
             $servicio = Servicio::create(['codigo' => 'STD', 'nombre' => 'Estándar', 'ambito' => 'NACIONAL', 'factor_volumetrico' => 5000, 'max_dias_reprogramar' => 5]);
             $t = Tarifario::create(['nombre' => 'G', 'servicio_id' => $servicio->id, 'metodo' => 'MATRIZ', 'vigente_desde' => now()->toDateString()]);
             TarifaRango::create(['tarifario_id' => $t->id, 'ciudad_origen_id' => $vvi->id, 'ciudad_destino_id' => $lpb->id, 'peso_desde' => 0, 'importe_base' => 50, 'importe_kg_adicional' => 0]);

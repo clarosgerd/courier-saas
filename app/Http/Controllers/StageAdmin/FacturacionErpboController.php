@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Facturacion\ColaFacturas;
 use App\Support\Facturacion\Erpbo\ConfigErpbo;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -43,7 +44,10 @@ class FacturacionErpboController extends Controller
             ConfigErpbo::quitar(tenant());
         }
 
-        return response()->json(['data' => $this->datos(ConfigErpbo::guardar(tenant(), $d))]);
+        $config = ConfigErpbo::guardar(tenant(), $d);
+        app(ColaFacturas::class)->reencolarConfiguracion();
+
+        return response()->json(['data' => $this->datos($config)]);
     }
 
     public function destroy(): JsonResponse

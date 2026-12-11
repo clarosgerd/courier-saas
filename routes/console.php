@@ -28,3 +28,4 @@ Schedule::command('tenants:run custodia:vencer')->dailyAt('06:30');
 Schedule::command('tenants:run excepciones:evaluar')->everyFifteenMinutes()->withoutOverlapping();
 // ADM-06 F2: resumen diario de alertas de la flota a quienes la gestionan.
 Schedule::command('tenants:run flota:avisar-alertas')->dailyAt('07:30');
+Schedule::command('tenants:run facturas:barrer')->everyFiveMinutes()->withoutOverlapping();

@@ -24,6 +24,7 @@ use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
+use App\Http\Controllers\Documentos\FacturaDocumentoController;
 use App\Http\Controllers\Empresa\AppReactController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
@@ -199,6 +200,10 @@ Route::middleware([
         // Apps móviles: versión vigente y APK (pantalla de actualización de NexsolCargo Messenger).
         Route::get('/apps/{app}/version', [PublicController::class, 'versionApp'])->name('apps.version');
     });
+
+    // PDF y XML de una factura por enlace firmado (Factura::urlDocumento): se abre sin token.
+    Route::get('/documentos/facturas/{factura}/{formato}', FacturaDocumentoController::class)
+        ->whereNumber('factura')->whereIn('formato', ['pdf', 'xml'])->middleware(['signed', 'throttle:60,1'])->name('documentos.factura');
 
     // Autogestión del destinatario (fase 8) -- público, identidad por token
     // de `enlace_destinatario` (enviado al celular real por WhatsApp), no

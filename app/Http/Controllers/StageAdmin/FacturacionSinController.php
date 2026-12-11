@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\FacturacionConcepto;
 use App\Support\Facturacion\CodigosSin;
+use App\Support\Facturacion\ColaFacturas;
 use App\Support\Facturacion\Erpbo\ErpboCliente;
 use App\Support\Facturacion\Erpbo\ErpboError;
 use App\Support\Facturacion\FacturadorNoDisponible;
@@ -76,6 +77,8 @@ class FacturacionSinController extends Controller
                 Branch::whereKey($s['id'])->update(['sin_codigo_sucursal' => $s['sin_codigo_sucursal'] ?? null, 'sin_punto_venta' => $s['sin_punto_venta'] ?? null]);
             }
         });
+        // Las facturas que esperaban esta configuración vuelven a la cola.
+        app(ColaFacturas::class)->reencolarConfiguracion();
 
         return response()->json(['data' => $this->datos()]);
     }
@@ -128,6 +131,9 @@ class FacturacionSinController extends Controller
             $faltantes[] = count($sinProducto) === $total
                 ? 'Falta el producto del SIN por defecto.'
                 : 'Falta el producto del SIN de: '.implode(', ', $sinProducto).'.';
+        }
+        if (! ParametrosEmpresa::valor('datos', 'email')) {
+            $faltantes[] = 'Falta el correo de la empresa (Empresa → Datos): ERPbo exige un correo en cada factura y se usa cuando el comprador no da el suyo.';
         }
         $sinCodigo = $sucursales->whereNull('sin_codigo_sucursal')->pluck('name');
         if ($sinCodigo->isNotEmpty()) {

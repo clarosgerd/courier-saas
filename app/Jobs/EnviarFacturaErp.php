@@ -13,11 +13,15 @@ use Illuminate\Foundation\Queue\Queueable;
  * Envía una factura PENDIENTE al facturador (ERPbo). Documento guía: "todas las integraciones pasan
  * por la cola, con reintentos, para que una caída externa nunca bloquee la operación".
  *
- * - Aceptada → EMITIDA con número, CUF y PDF.
- * - Rechazada (datos inválidos, NIT, etc.) → RECHAZADA con la respuesta: se corrige y se reintenta
- *   a mano desde StageADMIN.
- * - ERPbo no responde → vuelve a PENDIENTE con el error y la cola reintenta (5 veces, espaciado).
- * - Error de configuración → PENDIENTE con el error, sin reintentos automáticos.
+ * - Aceptada → EMITIDA con número, CUF, fecha de emisión y XML firmado.
+ * - Rechazada (datos inválidos, NIT, etc.) → RECHAZADA (`error_tipo` RECHAZO): se corrige y se
+ *   reintenta a mano desde StageADMIN.
+ * - ERPbo no responde → vuelve a PENDIENTE (`error_tipo` CONEXION) y la cola reintenta (5 veces,
+ *   espaciado); después la retoma el barrido (`facturas:barrer`) cada hora.
+ * - Falta configurar algo → PENDIENTE (`error_tipo` CONFIGURACION), sin reintentos automáticos: se
+ *   reencola sola al guardar la configuración.
+ *
+ * Cada intento manda el mismo `id_transaccion`: si ERPbo ya la había emitido, devuelve la misma.
  */
 class EnviarFacturaErp implements ShouldQueue
 {
@@ -42,18 +46,18 @@ class EnviarFacturaErp implements ShouldQueue
         try {
             $resultado = $facturador->emitir($factura);
         } catch (FacturadorNoDisponible $e) {
-            $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => 'ERPbo no responde: '.$e->getMessage()]);
+            $factura->update(['estado' => 'PENDIENTE', 'error_tipo' => 'CONEXION', 'ultimo_error' => 'ERPbo no responde: '.$e->getMessage()]);
 
             throw $e; // la cola reintenta
         } catch (ErpboError $e) {
             // Falta configurar algo de la empresa (credenciales, códigos SIN): queda a la vista y se
-            // reintenta desde StageADMIN una vez corregido, sin ensuciar el log de errores.
-            $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => $e->getMessage()]);
+            // reencola al corregirlo, sin ensuciar el log de errores.
+            $factura->update(['estado' => 'PENDIENTE', 'error_tipo' => 'CONFIGURACION', 'ultimo_error' => $e->getMessage()]);
             $this->fail($e);
 
             return;
         } catch (\Throwable $e) {
-            $factura->update(['estado' => 'PENDIENTE', 'ultimo_error' => $e->getMessage()]);
+            $factura->update(['estado' => 'PENDIENTE', 'error_tipo' => 'INTERNO', 'ultimo_error' => $e->getMessage()]);
             report($e);
             $this->fail($e);
 
@@ -62,9 +66,22 @@ class EnviarFacturaErp implements ShouldQueue
 
         $factura->update($resultado->aceptada ? [
             'estado' => 'EMITIDA', 'erp_numero' => $resultado->numero, 'erp_cuf' => $resultado->cuf,
-            'erp_url_pdf' => $resultado->urlPdf, 'erp_respuesta' => $resultado->respuesta, 'emitida_en' => now(), 'ultimo_error' => null,
+            'erp_url_pdf' => $resultado->urlPdf, 'erp_respuesta' => $resultado->respuesta, 'erp_xml' => $resultado->xml,
+            'emitida_en' => $resultado->emitidaEn ?? now(), 'ultimo_error' => null, 'error_tipo' => null,
         ] : [
-            'estado' => 'RECHAZADA', 'erp_respuesta' => $resultado->respuesta, 'ultimo_error' => $resultado->motivoRechazo,
+            'estado' => 'RECHAZADA', 'erp_respuesta' => $resultado->respuesta, 'ultimo_error' => $resultado->motivoRechazo, 'error_tipo' => 'RECHAZO',
+        ]);
+    }
+
+    /** Se agotaron los reintentos sin respuesta de ERPbo: queda a la vista y la retoma el barrido. */
+    public function failed(?\Throwable $e): void
+    {
+        // (con la cola `sync` falla al primer intento: ahí no se agotó nada)
+        if (! $e instanceof FacturadorNoDisponible || $this->attempts() < $this->tries) {
+            return;
+        }
+        Factura::whereKey($this->facturaId)->where('estado', 'PENDIENTE')->update([
+            'ultimo_error' => 'ERPbo no responde después de '.$this->tries.' intentos; se vuelve a intentar cada hora. Último error: '.mb_substr($e->getMessage(), 0, 300),
         ]);
     }
 }

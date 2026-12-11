@@ -1800,7 +1800,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PDF de ERPbo (redirige a su URL) */
+        /** PDF de la factura (representación gráfica, armada con lo que devolvió ERPbo) */
         get: operations["tenant.facturas.pdf"];
         put?: never;
         post?: never;
@@ -12193,6 +12193,8 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
@@ -12255,11 +12257,14 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
                             fecha: string | null;
-                            url_pdf: string;
+                            url_pdf: string | null;
+                            url_xml: string | null;
                             erp_respuesta: string;
                             tipo_documento: string;
                             complemento: string;
@@ -12347,6 +12352,8 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
@@ -12400,6 +12407,8 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
@@ -12458,6 +12467,8 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
@@ -12483,15 +12494,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirige al PDF de la factura en ERPbo (404 si no hay). */
+            /** @description El PDF de la factura (404 si todavía no se emitió). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                    "application/pdf": string;
+                };
+            };
             302: {
                 headers: {
                     Location: string;
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": string;
-                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];

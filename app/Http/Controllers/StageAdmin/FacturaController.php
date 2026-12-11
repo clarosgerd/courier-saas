@@ -10,14 +10,15 @@ use App\Models\IntegracionLog;
 use App\Support\Facturacion\CodigosSin;
 use App\Support\Facturacion\FacturadorElectronico;
 use App\Support\Facturacion\FacturadorNoDisponible;
+use App\Support\Facturacion\RepresentacionGrafica;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * StageADMIN · ADM-13 Facturación ERPbo (admin, cajero). Las facturas se generan solas al cobrar
@@ -65,7 +66,7 @@ class FacturaController extends Controller
                 'en_cola' => $base()->whereIn('estado', ['PENDIENTE', 'ENVIADA'])->count(),
                 'con_error' => $base()->where('estado', 'PENDIENTE')->whereNotNull('ultimo_error')->count(),
                 'rechazadas' => $base()->where('estado', 'RECHAZADA')->count(),
-                'erp_con_problemas' => Factura::where('estado', 'PENDIENTE')->where('ultimo_error', 'like', 'ERPbo no responde%')->exists(),
+                'erp_con_problemas' => Factura::where('estado', 'PENDIENTE')->where('error_tipo', 'CONEXION')->exists(),
             ],
         ]);
     }
@@ -75,11 +76,11 @@ class FacturaController extends Controller
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
 
-        // La app abre el PDF directo (el GET /pdf redirige y con token Bearer no se puede seguir).
+        // La app abre el PDF y el XML en otra pestaña con enlaces firmados (sin token).
         $codigos = app(CodigosSin::class);
 
         return response()->json(['data' => [
-            ...$this->json($factura), 'url_pdf' => $factura->erp_url_pdf, 'erp_respuesta' => $factura->erp_respuesta,
+            ...$this->json($factura), 'url_pdf' => $factura->urlDocumento(), 'url_xml' => $factura->urlDocumento('xml'), 'erp_respuesta' => $factura->erp_respuesta,
             'tipo_documento' => $factura->tipo_documento, 'complemento' => $factura->complemento, 'correo' => $factura->correo,
             'medio_pago' => $factura->medio_pago, 'id_transaccion' => $factura->id_transaccion, 'codigo_excepcion' => $factura->codigo_excepcion,
             /** Líneas de la factura (las que se mandan a ERPbo). */
@@ -150,18 +151,19 @@ class FacturaController extends Controller
         return response()->json(['data' => $this->json($factura->fresh())]);
     }
 
-    /** PDF de ERPbo (redirige a su URL). */
-    #[Response(302, description: 'Redirige al PDF de la factura en ERPbo (404 si no hay).', type: 'string')]
-    public function pdf(Request $request, Factura $factura): RedirectResponse|JsonResponse
+    /** PDF de la factura (representación gráfica, armada con lo que devolvió ERPbo). */
+    #[Response(200, description: 'El PDF de la factura (404 si todavía no se emitió).', mediaType: 'application/pdf', type: 'string', format: 'binary')]
+    public function pdf(Request $request, Factura $factura, RepresentacionGrafica $grafica): SymfonyResponse|JsonResponse
     {
         $this->exigirPermisoSobreRegistro($request, 'factura.gestionar', $factura->sucursal_id);
-        if (! $factura->erp_url_pdf) {
-            return response()->json(['message' => $factura->estado === 'EMITIDA'
-                ? 'ERPbo no devolvió PDF para esta factura.'
-                : 'La factura todavía no fue emitida.'], 404);
+        if ($factura->erp_url_pdf) {
+            return redirect()->away($factura->erp_url_pdf);
+        }
+        if (! $grafica->disponible($factura)) {
+            return response()->json(['message' => 'La factura todavía no fue emitida.'], 404);
         }
 
-        return redirect()->away($factura->erp_url_pdf);
+        return $grafica->pdf($factura);
     }
 
     private function exigirEstado(Factura $factura, array $estados, string $mensaje): void
@@ -185,9 +187,11 @@ class FacturaController extends Controller
             'estado' => $f->estado,
             'numero' => $f->erp_numero,
             'cuf' => $f->erp_cuf,
-            'tiene_pdf' => (bool) $f->erp_url_pdf,
+            'tiene_pdf' => (bool) $f->erp_url_pdf || (in_array($f->estado, ['EMITIDA', 'ANULADA'], true) && filled($f->erp_cuf)),
             'intentos' => $f->intentos,
             'ultimo_error' => $f->ultimo_error,
+            /** Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+            'error_tipo' => $f->error_tipo,
             'emitida_en' => $f->emitida_en?->toIso8601String(),
             'anulada_en' => $f->anulada_en?->toIso8601String(),
             'motivo_anulacion' => $f->motivo_anulacion,
