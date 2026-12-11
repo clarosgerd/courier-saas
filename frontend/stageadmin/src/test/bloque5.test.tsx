@@ -179,6 +179,42 @@ describe('ADM-13 Facturación', () => {
     await userEvent.click(within(panel).getByRole('button', { name: 'Sí, revertir' }));
     await waitFor(() => expect(ll.some((l) => l.clave === 'POST /api/facturas/7/revertir-anulacion')).toBe(true));
   });
+
+  it('con el SIN fuera de línea avisa y registra la factura manual (CAFC) de una pendiente', async () => {
+    const factura = { id: 11, tipo: 'INDIVIDUAL', guias: ['502'], cliente: null, sucursal: null, nit_ci: '4844775', razon_social: 'Perez', importe: 35, estado: 'PENDIENTE', numero: null, cuf: null, tiene_pdf: false, intentos: 0, ultimo_error: 'No se puede facturar en línea ahora', error_tipo: 'CONEXION', emitida_en: null, anulada_en: null, motivo_anulacion: null, codigo_motivo_anulacion: null, con_excepcion: false, nit_invalido: false, contingencia: null, fecha: '2026-12-09T10:00:00Z' };
+    let contingencia: unknown = null;
+    const ficha = () => ({ ...factura, contingencia, url_pdf: null, url_xml: null, erp_respuesta: null, tipo_documento: 'CI', complemento: null, correo: null, medio_pago: 'EFECTIVO', id_transaccion: 'u', detalle: [], faltantes_sin: [], llamadas: [] });
+    const ll = montarLogueado(
+      '/facturas',
+      {
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/facturas': () =>
+          json({
+            data: [factura],
+            meta: { current_page: 1, last_page: 1, total: 1, facturador: 'erpbo', en_cola: 1, con_error: 1, rechazadas: 0, erp_con_problemas: true, sin_fuera_de_linea: true, sin_estado: { mensaje: '(!) SERVICIOS FUERA DE LINEA.', desde: '2026-12-09T14:00:00Z', consultado_en: '2026-12-09T14:05:00Z' } },
+          }),
+        'GET /api/facturas/11': () => json({ data: ficha() }),
+        'GET /api/facturas/cafc': () => json({ data: [{ id: 2, codigo: '101BBC9CEC2E', descripcion: null, sucursal: null, numero_desde: 1, numero_hasta: 50, activo: true, usados: 3, siguiente: 4 }] }),
+        'POST /api/facturas/11/contingencia': () => {
+          contingencia = { cafc: '101BBC9CEC2E', numero: 4, fecha: '2026-12-09T13:30:00Z' };
+          return json({ data: ficha() });
+        },
+      },
+      permisos,
+    );
+    expect(await screen.findByText(/No se puede facturar en línea desde/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByText('#11'));
+    const panel = await screen.findByRole('dialog', { name: 'Factura #11' });
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Factura manual (CAFC)' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Factura manual para la #11' });
+    expect(await within(dialogo).findByPlaceholderText('4')).toBeInTheDocument();
+    const fecha = within(dialogo).getByLabelText('Fecha y hora en que se entregó');
+    await userEvent.clear(fecha);
+    await userEvent.type(fecha, '2026-12-09T09:30');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => expect(llamada(ll, 'POST /api/facturas/11/contingencia')).toEqual({ cafc_id: 2, numero: 4, fecha: '2026-12-09T09:30' }));
+    expect(await within(panel).findByText(/Factura manual de contingencia/)).toBeInTheDocument();
+  });
 });
 
 describe('ADM-14 Liquidaciones COD', () => {
@@ -255,6 +291,7 @@ describe('ADM-13 Códigos SIN', () => {
         'GET /api/admin/empresa/facturacion-sin/catalogos/unidades_medida': catalogo([{ codigo: '58', descripcion: 'UNIDAD (SERVICIOS)' }]),
         'GET /api/admin/empresa/facturacion-sin/catalogos/sucursales': catalogo([{ codigo: '0', descripcion: 'CASA MATRIZ' }, { codigo: '1', descripcion: 'AV. ARCE' }]),
         'PUT /api/admin/empresa/facturacion-sin': () => json({ data: { ...config, faltantes: [] } }),
+        'GET /api/admin/empresa/facturacion-sin/cafc': () => json({ data: [] }),
       },
       ['empresa.configurar'],
     );
@@ -275,6 +312,32 @@ describe('ADM-13 Códigos SIN', () => {
         conceptos: [],
         sucursales: [{ id: 3, abreviatura: 'LPZ', nombre: 'La Paz Central', sin_codigo_sucursal: 1, sin_punto_venta: null }],
       }),
+    );
+  });
+});
+
+describe('ADM-13 Contingencia (CAFC)', () => {
+  it('agrega un talonario CAFC', async () => {
+    const config = { general: { actividad: '492300', codigo_producto_sin: 99100, unidad_medida: 58, sucursal_matriz: 0, punto_venta_matriz: 0 }, conceptos_disponibles: [], conceptos: [], sucursales: [], faltantes: [], erpbo_configurado: false, driver: 'erpbo' };
+    const ll = montarLogueado(
+      '/facturacion-sin',
+      {
+        'GET /api/admin/empresa/facturacion-sin': () => json({ data: config }),
+        'GET /api/admin/servicios': () => json({ data: [] }),
+        'GET /api/admin/sucursales': sucursales,
+        'GET /api/admin/empresa/facturacion-sin/cafc': () => json({ data: [] }),
+        'POST /api/admin/empresa/facturacion-sin/cafc': () => json({ data: {} }, 201),
+      },
+      ['empresa.configurar'],
+    );
+    expect(await screen.findByText('La empresa no tiene talonarios CAFC cargados.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar talonario CAFC' }));
+    await userEvent.type(screen.getByLabelText(/^Código CAFC/), '101BBC9CEC2E');
+    await userEvent.selectOptions(screen.getByLabelText('Sucursal'), '3');
+    await userEvent.type(screen.getByLabelText('Hasta el número'), '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar talonario' }));
+    await waitFor(() =>
+      expect(llamada(ll, 'POST /api/admin/empresa/facturacion-sin/cafc')).toEqual({ codigo: '101BBC9CEC2E', descripcion: null, sucursal_id: 3, numero_desde: 1, numero_hasta: 50 }),
     );
   });
 });

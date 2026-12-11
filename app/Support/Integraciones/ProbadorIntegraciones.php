@@ -6,7 +6,7 @@ use App\Models\Parametro;
 use App\Models\User;
 use App\Support\Facturacion\Erpbo\ConfigErpbo;
 use App\Support\Facturacion\Erpbo\ErpboCliente;
-use App\Support\Facturacion\Erpbo\RespuestaErpbo;
+use App\Support\Facturacion\EstadoSin;
 use App\Support\Pagos\ConfigPasarelaQr;
 use App\Support\Pagos\Sip\SipCliente;
 use Illuminate\Support\Arr;
@@ -90,13 +90,14 @@ class ProbadorIntegraciones
         // sucursales que la empresa tiene registradas en el SIN, más el estado del SIN.
         $cliente->token(renovar: true);
         $sucursales = $cliente->catalogo('sucursales', fresco: true);
-        $sin = $cliente->estadoServicios();
+        $sin = app(EstadoSin::class)->consultar($cliente);
         $lista = collect($sucursales)->map(fn ($s) => "{$s['codigo']} ({$s['descripcion']})")->implode(', ');
 
         return [
-            $sin->codigo === RespuestaErpbo::SERVICIOS_EN_LINEA ? 'OK' : 'ERROR',
-            sprintf('ERPbo aceptó las credenciales del NIT %s. Sucursales en el SIN: %s. Estado del SIN: %s.',
-                $cliente->nit(), $lista ?: 'ninguna', rtrim($sin->mensaje(), '. ')),
+            $sin['en_linea'] ? 'OK' : 'ERROR',
+            sprintf('ERPbo aceptó las credenciales del NIT %s. Sucursales en el SIN: %s. Estado del SIN: %s%s',
+                $cliente->nit(), $lista ?: 'ninguna', $sin['mensaje'],
+                $sin['en_linea'] ? '' : ' Las facturas quedan en cola; si se entregan facturas manuales, registralas como contingencia (CAFC).'),
         ];
     }
 

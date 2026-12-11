@@ -24,7 +24,10 @@ class BarrerFacturasCommand extends Command
         }
 
         $r = $cola->barrer();
-        $this->info(tenant('id').": {$r['trabadas']} trabada(s), {$r['sin_enviar']} sin enviar, {$r['sin_conexion']} sin respuesta de ERPbo.");
+        $sin = match ($r['sin_en_linea']) {
+            true => ' SIN en línea.', false => ' SIN fuera de línea: quedan en cola.', null => '',
+        };
+        $this->info(tenant('id').": {$r['trabadas']} trabada(s), {$r['sin_enviar']} sin enviar, {$r['sin_conexion']} sin respuesta de ERPbo.{$sin}");
 
         return self::SUCCESS;
     }

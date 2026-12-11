@@ -78,6 +78,11 @@
     </td>
 </tr></table>
 
+@if ($contingencia ?? null)
+<table class="datos" style="margin-bottom: 8pt;">
+    <tr><td class="rot" style="width: 30%;">Factura de contingencia CAFC:</td><td>{{ $contingencia['cafc'] }} · N° {{ $contingencia['numero'] }} · {{ $contingencia['fecha'] }}</td></tr>
+</table>
+@endif
 @if ($nota_credito && $origen)
 <table class="datos" style="margin-bottom: 8pt;">
     <tr><td class="rot" style="width: 30%;">Factura original N°:</td><td>{{ $origen['numero'] }}</td></tr>

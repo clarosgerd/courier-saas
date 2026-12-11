@@ -24,7 +24,7 @@ class Factura extends Model
         'importe_total', 'estado', 'erp_numero', 'erp_cuf', 'erp_url_pdf', 'erp_respuesta', 'emitida_en',
         'intentos', 'ultimo_error', 'ultimo_intento_en', 'anulada_en', 'motivo_anulacion', 'created_by',
         'tipo_documento', 'complemento', 'correo', 'medio_pago', 'documento_sector', 'codigo_excepcion', 'cafc', 'codigo_motivo_anulacion',
-        'erp_xml', 'error_tipo',
+        'erp_xml', 'error_tipo', 'numero_cafc', 'fecha_cafc',
     ];
 
     /**
@@ -69,6 +69,7 @@ class Factura extends Model
             'periodo' => 'date', 'importe_total' => 'decimal:2', 'erp_respuesta' => 'array', 'emitida_en' => 'datetime',
             'ultimo_intento_en' => 'datetime', 'anulada_en' => 'datetime', 'intentos' => 'integer',
             'documento_sector' => 'integer', 'codigo_excepcion' => 'integer', 'codigo_motivo_anulacion' => 'integer',
+            'numero_cafc' => 'integer', 'fecha_cafc' => 'datetime',
         ];
     }
 
