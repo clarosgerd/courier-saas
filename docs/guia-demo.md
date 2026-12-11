@@ -65,6 +65,7 @@ En Postman: importar `docs/postman/StageLOG.postman_collection.json`, `StageMESS
 | `juan@empresa-demo.test` | mensajero | SCZ (moto 2345-KLM) | `CEL-JUAN` |
 | `luis@empresa-demo.test` | mensajero | LPZ (furgón 3456-PQR) | `CEL-LUIS` |
 | `maria@empresa-demo.test` | agente_movil | SRE, modo simplificado | `CEL-MARIA` (banda 90000-90099) |
+| `box@empresa-demo.test` | operador_box | MIA (warehouse) y LPZ | — (StageBOX: API `/api/box`) |
 
 El cliente **Marco Quispe** entra a StageCLI (`/cliente`) sin contraseña: CI `6543210`, celular
 `71234567` y el código de 6 dígitos que llega por WhatsApp. En esta máquina WhatsApp está en modo
@@ -75,6 +76,13 @@ con 10 % de comisión); servicio STD con tarifas entre LPB, VVI, CBB, SRE y POI;
 (SRE→LPZ, LPZ→CBB, CBB→SCZ, SCZ→LPZ); clientes Tienda Kantuta SRL (crédito) y Marco Quispe (CI
 6543210); talonario 500-549 de Sucre; cupones `PREPAGO-100`, `BIENVENIDA10` y `NAV26-0001..0050`;
 impresora Zebra asignada a Juan; almacén central LPZ con estantes A-01-1 a A-10-4.
+
+StageBOX: warehouse MIA en Doral (Miami), tarifa *Miami aéreo* (USD 12/kg, mínimo 1 kg, factor
+6000), dólar a Bs 6,96 los últimos días y el casillero **BOX1000** de Marco Quispe (retira en La
+Paz Central) con una prealerta de Amazon sin llegar, las zapatillas Nike en Miami, la funda de Apple
+Store en camino (embarque EN_TRANSITO) y la ropa de bebé de Walmart lista para retirar en La Paz
+(USD 48). En el warehouse queda además un paquete de eBay sin identificar (etiqueta "J. PEREZ").
+Cada paso tiene su fecha en los últimos 6 días, así que el rastreo se ve real.
 
 **Ya usados en el ensayo** (para la demo usar otros): talonario 500 → usar **501**; cupón
 `PREPAGO-100` vendido → vender **`NAV26-0001`**; despacho 1 y guías 90100-90105. Los ensayos de
@@ -234,9 +242,15 @@ lateral) y al final achicar la ventana o abrirlo en el celular: el menú pasa a 
    **Reclamos** con conversación y adjuntos, **Carga masiva** desde Excel (plantilla, revisión por
    fila y etiquetas de toda la carga en un PDF), **Mi perfil** (usuarios, sesiones, API keys y
    webhook) y **Alta de servicio**.
-8. **Mi casillero** (StageBOX, CLI-19/21): la demo no tiene StageBOX configurado (almacén en
-   Miami y tarifa), así que solo se ve cómo funciona y el botón *Abrir mi casillero*, sin
-   sucursales para elegir. No abrirlo en vivo.
+8. **Mi casillero** (StageBOX, CLI-19/21): la dirección en Miami con el código BOX1000 y *Copiar*,
+   la tarifa con el dólar del día y la calculadora (2 kg de 30×20×10 → USD 24). Pestañas:
+   - *Prealertas*: la de Amazon esperando el paquete, con *Corregir* y *Anular*; *Nueva prealerta*
+     admite la factura de compra.
+   - *Listos para retirar* → la ropa de bebé de Walmart: rastreo de Miami a La Paz, foto de
+     recepción, peso real contra volumétrico (2,3 kg → se cobran 4 kg) y USD 48 = Bs 334,08 con el
+     dólar de hoy. *Pagar con QR* muestra el QR del cobro. **No simular el pago**: el paquete queda
+     pagado y `demo:preparar` no lo vuelve atrás, así que la próxima demo ya no tendría QR.
+   - *En camino* (la funda de Apple Store, salió de Miami ayer) y *En Miami* (las zapatillas Nike).
 
 ## 3. Para mostrar al equipo de frontend
 

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\BoxEmbarque;
+use App\Models\BoxPaquete;
 use App\Models\Branch;
+use App\Models\Casillero;
 use App\Models\Guia;
 use App\Models\Tenant;
 use App\Models\User;
@@ -24,7 +27,7 @@ class PrepararDemoTest extends StageAdminTestCase
         tenancy()->end();
 
         $this->tenant->run(function () {
-            $this->assertSame(['CBB', 'EAL', 'LPZ', 'PTI', 'SCN', 'SCZ', 'SRE'], Branch::orderBy('abreviatura')->pluck('abreviatura')->all());
+            $this->assertSame(['CBB', 'EAL', 'LPZ', 'MIA', 'PTI', 'SCN', 'SCZ', 'SRE'], Branch::orderBy('abreviatura')->pluck('abreviatura')->all());
             $this->assertSame('SIMPLIFICADO', Branch::where('abreviatura', 'SRE')->value('modo_operacion'));
             $this->assertSame('agente_movil', User::where('email', 'maria@demo.test')->value('role'));
             $this->assertSame(4, Guia::where('descripcion', 'like', 'DEMO %')->count());
@@ -32,6 +35,19 @@ class PrepararDemoTest extends StageAdminTestCase
             $this->assertSame(1, DB::table('rango_numeracion')->where('talonario', true)->count());
             $this->assertSame(25, DB::table('tarifa_rango')->count());
             $this->assertSame(40, DB::table('ubicacion_almacen')->count());
+
+            // StageBOX: el casillero de Marco con un paquete en cada etapa (sin duplicar al correrlo de nuevo).
+            $casillero = Casillero::with('cliente')->sole();
+            $this->assertSame('Marco Quispe', $casillero->cliente->nombre);
+            $this->assertSame(['EMBARCADO', 'EN_MIAMI', 'LISTO'], BoxPaquete::where('casillero_id', $casillero->id)->orderBy('estado')->pluck('estado')->all());
+            $this->assertSame(1, BoxPaquete::where('estado', 'SIN_IDENTIFICAR')->count());
+            $this->assertSame(1, DB::table('prealerta')->where('estado', 'PENDIENTE')->count());
+            $this->assertSame(['EN_TRANSITO', 'RECIBIDO'], BoxEmbarque::orderBy('estado')->pluck('estado')->all());
+            // Cada paso, en su momento: el rastreo del paquete listo va de Miami (hace 6 días) a La Paz.
+            $listo = BoxPaquete::where('estado', 'LISTO')->sole();
+            $eventos = DB::table('evento_tracking')->where('guia_id', $listo->guia_id)->orderBy('ocurrido_en')->pluck('estado')->all();
+            $this->assertSame(['MIA', 'EMB', 'ADU', 'LIB'], array_slice($eventos, 0, 4));
+            $this->assertTrue(now()->subDays(5)->gt(DB::table('evento_tracking')->where('guia_id', $listo->guia_id)->where('estado', 'MIA')->value('ocurrido_en')));
         });
         // Los usuarios de la demo entran con "password".
         $this->token('maria@demo.test', 'password');
@@ -49,7 +65,7 @@ class PrepararDemoTest extends StageAdminTestCase
                 $admin = User::where('email', 'admin@test-demo-crear.test')->firstOrFail();
                 $this->assertTrue(Hash::check('password', $admin->password));
                 $this->assertFalse((bool) $admin->debe_cambiar_password);
-                $this->assertSame(7, Branch::where('abreviatura', '<>', '')->count());
+                $this->assertSame(8, Branch::where('abreviatura', '<>', '')->count());
             });
         } finally {
             tenancy()->end();
