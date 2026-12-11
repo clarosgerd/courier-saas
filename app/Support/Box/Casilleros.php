@@ -63,7 +63,7 @@ class Casilleros
         return [
             'nombre' => trim("{$nombre} {$c->codigo}"), 'direccion' => (string) ParametrosEmpresa::valor('box', 'direccion_warehouse'),
             'telefono' => ParametrosEmpresa::valor('box', 'telefono_warehouse'),
-            'indicacion' => "Poné tu código {$c->codigo} junto a tu nombre en cada compra.",
+            'indicacion' => "Pon tu código {$c->codigo} junto a tu nombre en cada compra.",
         ];
     }
 
