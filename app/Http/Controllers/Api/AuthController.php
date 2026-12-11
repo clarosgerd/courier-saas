@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Dispositivo;
 use App\Models\User;
+use App\Support\Plataforma\VersionApp;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
             // App del mensajero: identificador del celular. La sesión queda atada a él (revocarlo la cierra).
             'dispositivo' => ['nullable', 'string', 'max:100'],
+            // Apps móviles: versión instalada (1.2.3). Si no viene, se toma de `X-App-Version`.
+            'version_app' => ['nullable', 'string', 'max:20', 'regex:'.VersionApp::FORMATO],
         ]);
 
         // Sin distinguir mayúsculas ni espacios: "Ana@Empresa.bo " es el mismo usuario.
@@ -39,7 +42,14 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['Tu usuario está bloqueado. Consultá con el administrador de tu empresa.']]);
         }
 
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        // La versión de la app con la que entra queda en su registro (y en el de su celular).
+        $version = $credentials['version_app'] ?? $request->header('X-App-Version');
+        $version = VersionApp::valida($version) ? $version : null;
+        $user->forceFill(['last_login_at' => now()] + ($version ? ['version_app' => $version, 'version_app_en' => now()] : []))->saveQuietly();
+        if ($version && ! empty($credentials['dispositivo'])) {
+            Dispositivo::where('identificador', $credentials['dispositivo'])->where('user_id', $user->id)
+                ->update(['version_app' => $version]);
+        }
 
         return response()->json([
             'user' => $this->perfil($user),
@@ -88,6 +98,8 @@ class AuthController extends Controller
             // ADM-04: principal + adicionales (los permisos son la unión de todos).
             'roles' => $user->codigosRol(),
             'debe_cambiar_password' => (bool) $user->debe_cambiar_password,
+            // Versión de la app móvil con la que entró por última vez (null si nunca usó una).
+            'version_app' => $user->version_app,
             // ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto).
             'permisos' => $user->permisos(),
             /**

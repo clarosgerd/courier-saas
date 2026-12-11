@@ -340,6 +340,15 @@
                                         ],
                                         "description": "App del mensajero: identificador del celular. La sesi\u00f3n queda atada a \u00e9l (revocarlo la cierra).",
                                         "maxLength": 100
+                                    },
+                                    "version_app": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Apps m\u00f3viles: versi\u00f3n instalada (1.2.3). Si no viene, se toma de `X-App-Version`.",
+                                        "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}(?:[-+][0-9A-Za-z.-]+)?$",
+                                        "maxLength": 20
                                     }
                                 },
                                 "required": [
@@ -382,6 +391,13 @@
                                                 },
                                                 "debe_cambiar_password": {
                                                     "type": "boolean"
+                                                },
+                                                "version_app": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Versi\u00f3n de la app m\u00f3vil con la que entr\u00f3 por \u00faltima vez (null si nunca us\u00f3 una)."
                                                 },
                                                 "permisos": {
                                                     "type": [
@@ -433,6 +449,7 @@
                                                 "role",
                                                 "roles",
                                                 "debe_cambiar_password",
+                                                "version_app",
                                                 "permisos",
                                                 "permisos_por_sucursal",
                                                 "sucursales"
@@ -525,6 +542,13 @@
                                         "debe_cambiar_password": {
                                             "type": "boolean"
                                         },
+                                        "version_app": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Versi\u00f3n de la app m\u00f3vil con la que entr\u00f3 por \u00faltima vez (null si nunca us\u00f3 una)."
+                                        },
                                         "permisos": {
                                             "type": [
                                                 "array",
@@ -575,6 +599,7 @@
                                         "role",
                                         "roles",
                                         "debe_cambiar_password",
+                                        "version_app",
                                         "permisos",
                                         "permisos_por_sucursal",
                                         "sucursales"
@@ -652,6 +677,13 @@
                                         "debe_cambiar_password": {
                                             "type": "boolean"
                                         },
+                                        "version_app": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Versi\u00f3n de la app m\u00f3vil con la que entr\u00f3 por \u00faltima vez (null si nunca us\u00f3 una)."
+                                        },
                                         "permisos": {
                                             "type": [
                                                 "array",
@@ -702,6 +734,7 @@
                                         "role",
                                         "roles",
                                         "debe_cambiar_password",
+                                        "version_app",
                                         "permisos",
                                         "permisos_por_sucursal",
                                         "sucursales"
@@ -92464,7 +92497,7 @@
         },
         "/admin/almacenes/{almacen}/zonas": {
             "post": {
-                "operationId": "stageAdmin.almacen.guardarZona_644",
+                "operationId": "stageAdmin.almacen.guardarZona_645",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -92589,7 +92622,7 @@
         },
         "/admin/almacenes/{almacen}/zonas/{zona}": {
             "patch": {
-                "operationId": "stageAdmin.almacen.guardarZona_645",
+                "operationId": "stageAdmin.almacen.guardarZona_646",
                 "tags": [
                     "ADM-19 Almacenes, zonas y ubicaciones"
                 ],
@@ -118862,6 +118895,113 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/public/apps/{app}/version": {
+            "get": {
+                "operationId": "tenant.public.apps.version",
+                "summary": "Versi\u00f3n vigente de una app m\u00f3vil (`nc-messenger`) y de d\u00f3nde descargar el APK -- la usa la\npantalla de actualizaci\u00f3n y el chequeo al abrir la app. Con `X-App-Version` (o `?version=`)\nresponde adem\u00e1s `actualizacion`: AL_DIA, OPCIONAL (solo cambi\u00f3 el parche: sigue con aviso) u\nOBLIGATORIA (cambi\u00f3 la versi\u00f3n mayor o menor: no puede trabajar hasta actualizar)",
+                "tags": [
+                    "Public"
+                ],
+                "parameters": [
+                    {
+                        "name": "app",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "app": {
+                                                    "type": "string"
+                                                },
+                                                "nombre": {
+                                                    "type": "string"
+                                                },
+                                                "version_vigente": {
+                                                    "type": "string"
+                                                },
+                                                "version_instalada": {
+                                                    "type": [
+                                                        "string",
+                                                        "array",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "actualizacion": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "OPCIONAL",
+                                                        "AL_DIA",
+                                                        "OBLIGATORIA",
+                                                        null
+                                                    ]
+                                                },
+                                                "apk_url": {
+                                                    "type": "string"
+                                                },
+                                                "notas": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "app",
+                                                "nombre",
+                                                "version_vigente",
+                                                "version_instalada",
+                                                "actualizacion",
+                                                "apk_url",
+                                                "notas"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 },
                 "security": []

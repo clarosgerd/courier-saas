@@ -249,7 +249,7 @@ class AppServiceProvider extends ServiceProvider
         // registro del celular, numeración sin conexión y alta de guías en el recojo.
         Scramble::registerApi('stagemessenger')
             ->routes(fn (Route $route) => Str::startsWith((string) $route->getName(), ['tenant.mensajero.', 'tenant.jornada.', 'tenant.dispositivos.'])
-                || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.shipments.store', 'tenant.shipments.label'], true))
+                || in_array($route->getName(), ['tenant.login', 'tenant.logout', 'tenant.me', 'tenant.password', 'tenant.public.apps.version', 'tenant.shipments.store', 'tenant.shipments.label'], true))
             ->expose('docs/stagemessenger', 'docs/stagemessenger.json')
             ->withOperationTransformers($sinLogin)
             ->withDocumentTransformers(function (OpenApi $document) use ($bearer) {
@@ -258,6 +258,8 @@ class AppServiceProvider extends ServiceProvider
 
 '
                     .'- Base URL: `https://{empresa}.courier-saas.test/api`. Login: `POST /login` con `dispositivo` → token Bearer; header `X-Dispositivo` en cada request (403 `DISPOSITIVO_*` si el celular no está aprobado).
+'
+                    .'- Versión de la app (NexsolCargo Messenger): headers `X-App: nc-messenger` y `X-App-Version: 1.2.3` en cada request. Si falta una versión mayor o menor → 426 `APP_DESACTUALIZADA` con `apk_url` (también en `/login`); si solo falta un parche, la respuesta trae `X-App-Actualizacion: OPCIONAL`. Versión vigente: `GET /public/apps/nc-messenger/version`.
 '
                     .'- Sin conexión: cada acción acepta `Idempotency-Key` (la app reintenta su cola en orden; repetir con la misma clave devuelve la respuesta original con `Idempotency-Replayed: true`) y la hora real del celular en `ocurrido_en` (ISO 8601).
 '
