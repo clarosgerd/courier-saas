@@ -9,6 +9,7 @@ use App\Models\Direccion;
 use App\Models\EnlaceDestinatario;
 use App\Models\Guia;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -81,6 +82,8 @@ class DestinatarioAutogestionTest extends TestCase
 
     public function test_cambio_de_fecha_por_autoservicio_se_aplica_directo(): void
     {
+        // Lunes 10:00 en La Paz, antes del corte: las fechas ofrecidas no dependen de la hora en que corre la suite.
+        $this->travelTo(Carbon::parse('2026-12-07 14:00:00'));
         $tenant = $this->createTenant('test-destinatario-fecha');
         tenancy()->initialize($tenant);
 
@@ -89,7 +92,7 @@ class DestinatarioAutogestionTest extends TestCase
         tenancy()->end();
 
         $this->postJson("http://test-destinatario-fecha.courier-saas.test/api/destinatario/{$token}/cambios", [
-            'tipo' => 'FECHA', 'nueva_fecha' => now()->addDays(2)->toDateString(),
+            'tipo' => 'FECHA', 'nueva_fecha' => '2026-12-09',
         ])->assertCreated()->assertJsonPath('data.estado', 'APLICADA');
     }
 
