@@ -3709,6 +3709,8 @@ export interface operations {
                     password: string;
                     /** @description App del mensajero: identificador del celular. La sesión queda atada a él (revocarlo la cierra). */
                     dispositivo?: string | null;
+                    /** @description Apps móviles: versión instalada (1.2.3). Si no viene, se toma de `X-App-Version`. */
+                    version_app?: string | null;
                 };
             };
         };
@@ -3727,6 +3729,8 @@ export interface operations {
                             /** @description ADM-04: principal + adicionales (los permisos son la unión de todos). */
                             roles: string[];
                             debe_cambiar_password: boolean;
+                            /** @description Versión de la app móvil con la que entró por última vez (null si nunca usó una). */
+                            version_app: string | null;
                             /** @description ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto). */
                             permisos: string[] | null;
                             /**
@@ -3795,6 +3799,8 @@ export interface operations {
                         /** @description ADM-04: principal + adicionales (los permisos son la unión de todos). */
                         roles: string[];
                         debe_cambiar_password: boolean;
+                        /** @description Versión de la app móvil con la que entró por última vez (null si nunca usó una). */
+                        version_app: string | null;
                         /** @description ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto). */
                         permisos: string[] | null;
                         /**
@@ -3846,6 +3852,8 @@ export interface operations {
                         /** @description ADM-04: principal + adicionales (los permisos son la unión de todos). */
                         roles: string[];
                         debe_cambiar_password: boolean;
+                        /** @description Versión de la app móvil con la que entró por última vez (null si nunca usó una). */
+                        version_app: string | null;
                         /** @description ADM-04: lo que el usuario puede hacer (las apps muestran u ocultan menús con esto). */
                         permisos: string[] | null;
                         /**
