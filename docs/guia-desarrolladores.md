@@ -223,6 +223,10 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
 - La API de ERPbo: `docs/Cargov2/DOC-API-EERPBO.pdf` y su OpenAPI real en
   `docs/Cargov2/erpbo-openapi.json`. El OpenAPI no documenta las respuestas: las reales del entorno
   de pruebas están en `tests/Fixtures/erpbo/` y son las que usan los tests con `Http::fake`.
+  La colección de Postman que pasó ERPbo, sin credenciales ni tokens, está en
+  `docs/Cargov2/erpbo-referencia.postman_collection.json`. Las credenciales van en las variables de
+  la colección y el request *Token* guarda el token solo. Es la única fuente del body de
+  `api_facturar_cafc` y de la nota de crédito-débito.
 - Para regenerarlas: cargá `ERPBO_PRUEBA_*` en tu `.env` (credenciales de prueba que da ERPbo;
   nunca las de una empresa) y corré `php artisan erpbo:sondear`. Con `--escritura` además emite,
   anula y revierte facturas de prueba.
