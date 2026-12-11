@@ -93,7 +93,7 @@ class GuiaAsistida
     public function registrar(array $d, User $u, ?string $dispositivoHeader, UploadedFile $firma): array
     {
         $jornada = $this->entregas->jornada($u);
-        $tarea = isset($d['tarea_id']) ? $this->tarea($u, (int) $d['tarea_id']) : null;
+        $tarea = isset($d['tarea_id']) ? $this->tarea($u, (int) $d['tarea_id']) : $this->recojoAsistidoDe($u, (int) $d['cliente_id']);
         $s = $this->sucursalDe($u, $tarea?->id);
         $cotizacion = $this->admision->cotizar($d, $s);
         if ($cotizacion['excede_peso']) {
@@ -159,6 +159,20 @@ class GuiaAsistida
         }
 
         return Branch::findOrFail($this->entregas->jornada($u)->sucursal_id);
+    }
+
+    /**
+     * Guía hecha desde el atajo del tablero (sin `tarea_id`): si el mensajero tiene abierto un único
+     * recojo "Guía asistida" de ese mismo cliente, es para ese recojo y se liga a él.
+     */
+    private function recojoAsistidoDe(User $u, int $clienteId): ?Tarea
+    {
+        $abiertos = Tarea::with('solicitud')->where('user_id', $u->id)->where('tipo', 'RECOJO')
+            ->whereIn('estado', ['ASIGNADA', 'EN_CAMINO', 'EN_CURSO'])
+            ->whereHas('solicitud', fn ($q) => $q->where('guia_asistida', true)->where('cliente_id', $clienteId))
+            ->limit(2)->get();
+
+        return $abiertos->count() === 1 ? $abiertos->first() : null;
     }
 
     private function tarea(User $u, int $id): Tarea
