@@ -70,6 +70,10 @@ class RecojoTest extends StageAdminTestCase
         $tok = $this->token('moto@msg.test');
         $r = "{$this->base}/mensajero/tareas/{$f['tarea']}/recojo";
 
+        // MSG-07 del recojo: cada pre-guía trae lo que se cobra y si es asegurada.
+        $this->como($tok)->getJson("{$this->base}/mensajero/tareas/{$f['tarea']}")->assertOk()
+            ->assertJsonPath('data.guias.0.por_cobrar.0.importe', 45)->assertJsonPath('data.guias.0.asegurado', false)->assertJsonPath('data.guias.1.por_cobrar', []);
+
         // Re-peso: pesa 8 kg → Bs 60; sin la aceptación del cliente no se guarda nada.
         $medir = fn ($g, $kg, $extra = []) => $this->como($tok)->postJson("{$r}/guias/{$g['id']}/medidas", ['piezas' => [['codigo' => $g['codigo'], 'peso_kg' => $kg]]] + $extra);
         $medir($f['g1'], 8)->assertStatus(409)->assertJsonPath('codigo', 'REQUIERE_ACEPTACION')->assertJsonPath('antes', 45)->assertJsonPath('ahora', 60);
@@ -88,7 +92,7 @@ class RecojoTest extends StageAdminTestCase
         // MSG-13: un envío que el cliente no cargó, por cobrar al destinatario.
         $nueva = $this->como($tok)->postJson("{$r}/guias", ['destinatario_nombre' => 'Carla', 'destinatario_celular' => '72222222', 'ciudad_destino' => 'Santa Cruz',
             'direccion' => 'Calle Nueva 1', 'servicio_id' => $f['servicio'], 'piezas' => [['peso_kg' => 1]], 'modalidad_pago' => 'COLLECT'])->assertCreated()
-            ->assertJsonPath('data.estado', 'REC')->assertJsonPath('data.importe_total', 45)->assertJsonPath('data.por_cobrar', [])->json('data');
+            ->assertJsonPath('data.estado', 'REC')->assertJsonPath('data.importe_total', 45)->assertJsonPath('data.por_cobrar', [])->assertJsonPath('data.piezas_detalle.0.nro', 1)->json('data');
 
         // "Recojo completado": la tercera pre-guía no la entregó → vuelve a borrador.
         $this->como($tok)->postJson("{$r}/completar", ['guias' => [$f['g1']['id'], $f['g2']['id'], $nueva['id']], 'lat' => -17.79, 'lng' => -63.19])->assertOk()

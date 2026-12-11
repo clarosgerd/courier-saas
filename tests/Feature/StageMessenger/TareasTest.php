@@ -75,7 +75,7 @@ class TareasTest extends StageAdminTestCase
         // MSG-07: detalle de parada (entrega y recojo); la de otro mensajero no.
         $this->como($t)->getJson("{$m}/tareas/{$f['t1']}")->assertOk()
             ->assertJsonPath('data.destinatario.celular', '71234567')->assertJsonPath('data.cobros', [['concepto' => 'COD', 'nombre' => 'Valor de la mercadería contra entrega', 'importe' => 150]])
-            ->assertJsonCount(2, 'data.piezas_detalle')->assertJsonPath('data.direccion_completa.texto', 'Calle Uno 10');
+            ->assertJsonCount(2, 'data.piezas_detalle')->assertJsonPath('data.radio_pod_m', fn ($v) => is_int($v))->assertJsonPath('data.direccion_completa.texto', 'Calle Uno 10');
         $this->como($t)->getJson("{$m}/tareas/{$f['tr']}")->assertOk()->assertJsonPath('data.tipo', 'RECOJO')
             ->assertJsonPath('data.direccion_completa.referencia', 'Portón verde')->assertJsonPath('data.cliente.celular', '70011122');
         $this->como($t)->getJson("{$m}/tareas/{$f['ajena']}")->assertNotFound()->assertJsonPath('codigo', 'NO_ES_TUYA');

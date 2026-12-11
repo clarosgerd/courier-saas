@@ -63,6 +63,8 @@ class GuiaAsistidaTest extends StageAdminTestCase
 
         // Paso 1: la busca por carnet.
         $ga = "{$this->base}/mensajero/guia-asistida";
+        // Catálogos para el formulario (la app los guarda para abrirlo sin señal).
+        $this->como($t)->getJson("{$ga}/opciones")->assertOk()->assertJsonStructure(['data' => ['ciudades', 'servicios', 'tipos_envio', 'numeracion']]);
         $carmen = $this->como($t)->getJson("{$ga}/remitente?documento=1234567")->assertOk()->assertJsonPath('data.encontrado', true)
             ->assertJsonPath('data.cliente.nombre', 'Carmen Vargas')->json('data.cliente.id');
         $envio = fn (array $extra = []) => [
@@ -80,7 +82,7 @@ class GuiaAsistidaTest extends StageAdminTestCase
         $r = $this->como($t)->post($ga, $envio(['aviso_remitente' => 'SMS', 'cobro' => ['medio' => 'EFECTIVO', 'recibido' => 50],
             'firma' => UploadedFile::fake()->image('firma.png')]), ['Accept' => 'application/json', 'Idempotency-Key' => (string) Str::uuid()])
             ->assertCreated()->assertJsonPath('data.guia.estado', 'REC')->assertJsonPath('data.cobro.cambio', 10)
-            ->assertJsonPath('data.aviso_remitente', 'SMS')->json('data');
+            ->assertJsonPath('data.aviso_remitente', 'SMS')->assertJsonPath('data.guia.piezas_detalle.0.nro', 1)->json('data');
         $this->como($t)->get($r['etiqueta_zpl_url'])->assertOk();
         $this->tenant->run(function () use ($r) {
             $g = Guia::find($r['guia']['id']);

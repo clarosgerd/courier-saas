@@ -72,7 +72,7 @@ class MostradorMovilTest extends StageAdminTestCase
         $this->como($t)->getJson("{$mv}/talonario/500")->assertOk()->assertJsonPath('data.talonario.desde', 500);
         $this->como($t)->getJson("{$mv}/talonario/600")->assertUnprocessable()->assertJsonValidationErrors('numero');
         $g1 = $this->como($t)->postJson("{$mv}/guias", $envio(['numero' => 500]), ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()
-            ->assertJsonPath('data.guia.numero', 500)->assertJsonPath('data.guia.canal', 'TALONARIO')->assertJsonPath('data.guia.estado', 'REC')
+            ->assertJsonPath('data.guia.numero', 500)->assertJsonPath('data.guia.canal', 'TALONARIO')->assertJsonPath('data.guia.estado', 'REC')->assertJsonPath('data.guia.piezas_detalle.0.nro', 1)
             ->assertJsonPath('data.cobro.cambio', 20)->assertJsonPath('data.rotulos', null)->json('data');
         $this->como($t)->getJson("{$mv}/talonario/500")->assertUnprocessable();
         // Numerada sin conexión con el rango del celular; y sin número (automática).
@@ -90,7 +90,7 @@ class MostradorMovilTest extends StageAdminTestCase
 
         // MSG-21: despacho del día a La Paz; hay que leer cada bulto.
         $lista = $this->como($t)->getJson("{$mv}/despacho")->assertOk()->assertJsonPath('data.destinos.0.destino', 'LPZ')
-            ->assertJsonPath('data.destinos.0.proximo_nodo', 'LPZ')->assertJsonPath('data.destinos.0.piezas', 3)->json('data.destinos.0.guias');
+            ->assertJsonPath('data.destinos.0.proximo_nodo', 'LPZ')->assertJsonPath('data.destinos.0.piezas', 3)->assertJsonPath('data.transportistas.0.nombre', 'Trans Copacabana')->json('data.destinos.0.guias');
         $codigos = collect($lista)->flatMap(fn ($g) => $g['piezas'])->all();
         $datos = ['transportista_id' => $f['t'], 'guia_transportista' => 'BOL-7781', 'salida_en' => '2026-12-01 20:00'];
         $this->como($t)->postJson("{$mv}/despacho", $datos + ['lecturas' => array_slice($codigos, 0, 2)], ['Idempotency-Key' => (string) Str::uuid()])

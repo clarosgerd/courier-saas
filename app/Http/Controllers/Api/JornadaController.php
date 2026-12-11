@@ -29,6 +29,35 @@ class JornadaController extends Controller
 {
     public function __construct(private ResuelveJornadaDelDia $jornadas = new ResuelveJornadaDelDia) {}
 
+    /**
+     * MSG-02 · Lo que la app necesita para la pantalla de inicio de jornada: si ya la inició, el
+     * vehículo asignado (placa, km actual y si está apto) y los ítems del checklist.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $jornada = ResuelveJornadaDelDia::actual($userId)?->load('vehiculo');
+        $asignado = VehiculoAsignacion::with('vehiculo')->where('user_id', $userId)->vigente()->first()?->vehiculo;
+
+        return response()->json(['data' => [
+            'fecha' => ResuelveJornadaDelDia::hoy(),
+            /** null si hoy todavía no hay jornada. */
+            'jornada' => $jornada ? $this->jornadaJson($jornada) : null,
+            /** true si ya registró el km de inicio (la app pasa directo al tablero). */
+            'iniciada' => $jornada?->km_inicio !== null,
+            /** null si no tiene vehículo asignado: la app pide elegir uno (`vehiculo_id`). */
+            'vehiculo_asignado' => $asignado ? [
+                'id' => $asignado->id, 'placa' => $asignado->placa, 'tipo_transporte' => $asignado->tipo_transporte,
+                'descripcion' => trim(implode(' ', array_filter([$asignado->marca, $asignado->modelo]))) ?: $asignado->descripcion,
+                /** El km_inicio no puede ser menor. */
+                'km_actual' => EstadoFlota::kmActual($asignado),
+                ...EstadoFlota::estado($asignado),
+            ] : null,
+            /** @var list<array{codigo: string, texto: string}> */
+            'checklist' => collect(EstadoFlota::CHECKLIST)->map(fn ($texto, $codigo) => ['codigo' => $codigo, 'texto' => $texto])->values(),
+        ]]);
+    }
+
     /** Multipart si van fotos. `checklist` lleva todos los ítems de GET /admin/flota/alertas → meta.checklist. */
     #[BodyParameter('vehiculo_id', type: 'int|null', description: 'Por defecto, el vehículo asignado al mensajero.')]
     #[BodyParameter('km_inicio', type: 'int', description: 'No puede ser menor que el último km del vehículo.', required: true)]

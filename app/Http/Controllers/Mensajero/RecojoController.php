@@ -92,7 +92,10 @@ class RecojoController extends Controller
         $g = $this->recojos->nuevaGuia($t, $request->user(), $d, $request->header('X-Dispositivo'));
 
         return response()->json(['data' => ['id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado, 'importe_total' => (float) $g->importe_total,
-            'piezas' => Pieza::where('guia_id', $g->id)->orderBy('nro_pieza')->pluck('codigo'), 'por_cobrar' => $this->recojos->porCobrar($g)]], 201);
+            'piezas' => Pieza::where('guia_id', $g->id)->orderBy('nro_pieza')->pluck('codigo'),
+            /** Con el id, para imprimir una sola etiqueta o usar el sticker del kit (MSG-14/22). */
+            'piezas_detalle' => Pieza::where('guia_id', $g->id)->orderBy('nro_pieza')->get(['id', 'codigo', 'nro_pieza'])->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'nro' => (int) $p->nro_pieza])->values(),
+            'por_cobrar' => $this->recojos->porCobrar($g)]], 201);
     }
 
     /**

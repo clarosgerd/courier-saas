@@ -3937,6 +3937,29 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "piezas_detalle": {
+                                                    "type": "array",
+                                                    "description": "Con el id, para imprimir una sola etiqueta o usar el sticker del kit (MSG-14/22).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "nro": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "codigo",
+                                                            "nro"
+                                                        ]
+                                                    }
+                                                },
                                                 "por_cobrar": {
                                                     "anyOf": [
                                                         {
@@ -3984,6 +4007,7 @@
                                                 "estado",
                                                 "importe_total",
                                                 "piezas",
+                                                "piezas_detalle",
                                                 "por_cobrar"
                                             ]
                                         }
@@ -4577,6 +4601,841 @@
                 }
             }
         },
+        "/mensajero/guia-asistida/opciones": {
+            "get": {
+                "operationId": "tenant.mensajero.recojo.asistida.opciones",
+                "summary": "Cat\u00e1logos de los pasos 2 y 3 (tambi\u00e9n del recojo sin pre-gu\u00eda): ciudades con sucursal (y las\nfrecuentes de su sucursal), servicios, tipos de env\u00edo, categor\u00edas y los rangos del celular para\nnumerar sin conexi\u00f3n. La app los guarda para trabajar sin se\u00f1al",
+                "tags": [
+                    "MSG-13 Gu\u00eda asistida"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sucursal": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "abreviatura": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nombre": {
+                                                                    "type": "string"
+                                                                },
+                                                                "modo_operacion": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "COMPLETO"
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "abreviatura",
+                                                                "nombre",
+                                                                "modo_operacion"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "descripcion": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "prohibido": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "solo_terrestre": {
+                                                                                "type": "boolean"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "codigo",
+                                                                            "descripcion",
+                                                                            "prohibido",
+                                                                            "solo_terrestre"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "descripcion": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "modo_transporte": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "requiere_dimensiones": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "peso_maximo_kg": {
+                                                                                "type": [
+                                                                                    "number",
+                                                                                    "null"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "codigo",
+                                                                            "descripcion",
+                                                                            "modo_transporte",
+                                                                            "requiere_dimensiones",
+                                                                            "peso_maximo_kg"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "codigo": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "descripcion": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "etiqueta": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "aceptada": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "admite_aereo": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "admite_terrestre": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "requiere_embalaje_especial": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "requiere_declaracion": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "foto_obligatoria_recojo": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "categoria_seguro": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "peso_minimo_kg": {
+                                                                                "type": [
+                                                                                    "number",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "plazo_max_horas": {
+                                                                                "type": [
+                                                                                    "integer",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "largo_max_aereo_cm": {
+                                                                                "type": [
+                                                                                    "number",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "custodia_max_dias": {
+                                                                                "type": [
+                                                                                    "integer",
+                                                                                    "null"
+                                                                                ]
+                                                                            },
+                                                                            "notas": {
+                                                                                "type": [
+                                                                                    "string",
+                                                                                    "null"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "codigo",
+                                                                            "descripcion",
+                                                                            "etiqueta",
+                                                                            "aceptada",
+                                                                            "admite_aereo",
+                                                                            "admite_terrestre",
+                                                                            "requiere_embalaje_especial",
+                                                                            "requiere_declaracion",
+                                                                            "foto_obligatoria_recojo",
+                                                                            "categoria_seguro",
+                                                                            "peso_minimo_kg",
+                                                                            "plazo_max_horas",
+                                                                            "largo_max_aereo_cm",
+                                                                            "custodia_max_dias",
+                                                                            "notas"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "ciudades_frecuentes": {
+                                                    "type": "array",
+                                                    "description": "Chips: las ciudades a las que m\u00e1s env\u00eda la sucursal (60 d\u00edas), y todas las que tienen sucursal.",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "prohibido": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "solo_terrestre": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "prohibido",
+                                                                    "solo_terrestre"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "modo_transporte": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "requiere_dimensiones": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "peso_maximo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "modo_transporte",
+                                                                    "requiere_dimensiones",
+                                                                    "peso_maximo_kg"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "etiqueta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "aceptada": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_aereo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_terrestre": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_embalaje_especial": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_declaracion": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "foto_obligatoria_recojo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "categoria_seguro": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "peso_minimo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "plazo_max_horas": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "largo_max_aereo_cm": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "custodia_max_dias": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "notas": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "etiqueta",
+                                                                    "aceptada",
+                                                                    "admite_aereo",
+                                                                    "admite_terrestre",
+                                                                    "requiere_embalaje_especial",
+                                                                    "requiere_declaracion",
+                                                                    "foto_obligatoria_recojo",
+                                                                    "categoria_seguro",
+                                                                    "peso_minimo_kg",
+                                                                    "plazo_max_horas",
+                                                                    "largo_max_aereo_cm",
+                                                                    "custodia_max_dias",
+                                                                    "notas"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "ciudades": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "prohibido": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "solo_terrestre": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "prohibido",
+                                                                    "solo_terrestre"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "modo_transporte": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "requiere_dimensiones": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "peso_maximo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "modo_transporte",
+                                                                    "requiere_dimensiones",
+                                                                    "peso_maximo_kg"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "etiqueta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "aceptada": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_aereo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_terrestre": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_embalaje_especial": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_declaracion": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "foto_obligatoria_recojo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "categoria_seguro": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "peso_minimo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "plazo_max_horas": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "largo_max_aereo_cm": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "custodia_max_dias": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "notas": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "etiqueta",
+                                                                    "aceptada",
+                                                                    "admite_aereo",
+                                                                    "admite_terrestre",
+                                                                    "requiere_embalaje_especial",
+                                                                    "requiere_declaracion",
+                                                                    "foto_obligatoria_recojo",
+                                                                    "categoria_seguro",
+                                                                    "peso_minimo_kg",
+                                                                    "plazo_max_horas",
+                                                                    "largo_max_aereo_cm",
+                                                                    "custodia_max_dias",
+                                                                    "notas"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "servicios": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "prohibido": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "solo_terrestre": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "prohibido",
+                                                                    "solo_terrestre"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "modo_transporte": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "requiere_dimensiones": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "peso_maximo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "modo_transporte",
+                                                                    "requiere_dimensiones",
+                                                                    "peso_maximo_kg"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "descripcion": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "etiqueta": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "aceptada": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_aereo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "admite_terrestre": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_embalaje_especial": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "requiere_declaracion": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "foto_obligatoria_recojo": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "categoria_seguro": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "peso_minimo_kg": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "plazo_max_horas": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "largo_max_aereo_cm": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "custodia_max_dias": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "notas": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "codigo",
+                                                                    "descripcion",
+                                                                    "etiqueta",
+                                                                    "aceptada",
+                                                                    "admite_aereo",
+                                                                    "admite_terrestre",
+                                                                    "requiere_embalaje_especial",
+                                                                    "requiere_declaracion",
+                                                                    "foto_obligatoria_recojo",
+                                                                    "categoria_seguro",
+                                                                    "peso_minimo_kg",
+                                                                    "plazo_max_horas",
+                                                                    "largo_max_aereo_cm",
+                                                                    "custodia_max_dias",
+                                                                    "notas"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "numeracion": {
+                                                    "description": "Rangos del celular para numerar sin conexi\u00f3n (siguiente libre de cada uno).",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "desde": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "hasta": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "siguiente": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "quedan": {}
+                                                                },
+                                                                "required": [
+                                                                    "desde",
+                                                                    "hasta",
+                                                                    "siguiente",
+                                                                    "quedan"
+                                                                ]
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "sucursal",
+                                                "ciudades_frecuentes",
+                                                "ciudades",
+                                                "servicios",
+                                                "numeracion"
+                                            ],
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "descripcion": {
+                                                                    "type": "string"
+                                                                },
+                                                                "prohibido": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "solo_terrestre": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "codigo",
+                                                                "descripcion",
+                                                                "prohibido",
+                                                                "solo_terrestre"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "descripcion": {
+                                                                    "type": "string"
+                                                                },
+                                                                "modo_transporte": {
+                                                                    "type": "string"
+                                                                },
+                                                                "requiere_dimensiones": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "peso_maximo_kg": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "codigo",
+                                                                "descripcion",
+                                                                "modo_transporte",
+                                                                "requiere_dimensiones",
+                                                                "peso_maximo_kg"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "codigo": {
+                                                                    "type": "string"
+                                                                },
+                                                                "descripcion": {
+                                                                    "type": "string"
+                                                                },
+                                                                "etiqueta": {
+                                                                    "type": "string"
+                                                                },
+                                                                "aceptada": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "admite_aereo": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "admite_terrestre": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "requiere_embalaje_especial": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "requiere_declaracion": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "foto_obligatoria_recojo": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "categoria_seguro": {
+                                                                    "type": "string"
+                                                                },
+                                                                "peso_minimo_kg": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "plazo_max_horas": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "largo_max_aereo_cm": {
+                                                                    "type": [
+                                                                        "number",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "custodia_max_dias": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "notas": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "codigo",
+                                                                "descripcion",
+                                                                "etiqueta",
+                                                                "aceptada",
+                                                                "admite_aereo",
+                                                                "admite_terrestre",
+                                                                "requiere_embalaje_especial",
+                                                                "requiere_declaracion",
+                                                                "foto_obligatoria_recojo",
+                                                                "categoria_seguro",
+                                                                "peso_minimo_kg",
+                                                                "plazo_max_horas",
+                                                                "largo_max_aereo_cm",
+                                                                "custodia_max_dias",
+                                                                "notas"
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/mensajero/guia-asistida/remitente": {
             "get": {
                 "operationId": "tenant.mensajero.recojo.asistida.remitente.buscar",
@@ -5069,6 +5928,29 @@
                                                         "piezas": {
                                                             "type": "array",
                                                             "items": {}
+                                                        },
+                                                        "piezas_detalle": {
+                                                            "type": "array",
+                                                            "description": "Con el id, para imprimir una sola etiqueta o usar el sticker del kit (MSG-14/22).",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "codigo": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "nro": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "codigo",
+                                                                    "nro"
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     "required": [
@@ -5077,7 +5959,8 @@
                                                         "estado",
                                                         "modalidad_pago",
                                                         "importe_total",
-                                                        "piezas"
+                                                        "piezas",
+                                                        "piezas_detalle"
                                                     ]
                                                 },
                                                 "cobro": {
@@ -7603,6 +8486,33 @@
                                                         }
                                                     ]
                                                 },
+                                                "transportistas": {
+                                                    "type": "array",
+                                                    "description": "Para \"Emitir despacho\": a qui\u00e9n se le entrega la carga (bus, aerol\u00ednea...).",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "nombre": {
+                                                                "type": "string"
+                                                            },
+                                                            "abreviatura": {
+                                                                "type": "string"
+                                                            },
+                                                            "tipo_transporte": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "nombre",
+                                                            "abreviatura",
+                                                            "tipo_transporte"
+                                                        ]
+                                                    }
+                                                },
                                                 "destinos": {
                                                     "type": "string"
                                                 },
@@ -7612,6 +8522,7 @@
                                             },
                                             "required": [
                                                 "modo_operacion",
+                                                "transportistas",
                                                 "destinos",
                                                 "con_numero_a_mano"
                                             ]
@@ -8627,6 +9538,202 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jornada": {
+            "get": {
+                "operationId": "tenant.jornada.show",
+                "summary": "MSG-02 \u00b7 Lo que la app necesita para la pantalla de inicio de jornada: si ya la inici\u00f3, el\nveh\u00edculo asignado (placa, km actual y si est\u00e1 apto) y los \u00edtems del checklist",
+                "tags": [
+                    "Jornada del mensajero"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "fecha": {
+                                                    "type": "string"
+                                                },
+                                                "jornada": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null si hoy todav\u00eda no hay jornada.",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "fecha": {
+                                                            "type": "string"
+                                                        },
+                                                        "estado": {
+                                                            "type": "string"
+                                                        },
+                                                        "vehiculo": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "placa": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "placa"
+                                                            ]
+                                                        },
+                                                        "km_inicio": {
+                                                            "type": "string"
+                                                        },
+                                                        "km_fin": {
+                                                            "type": "string"
+                                                        },
+                                                        "km_recorridos": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "fecha",
+                                                        "estado",
+                                                        "vehiculo",
+                                                        "km_inicio",
+                                                        "km_fin",
+                                                        "km_recorridos"
+                                                    ]
+                                                },
+                                                "iniciada": {
+                                                    "type": "boolean",
+                                                    "description": "true si ya registr\u00f3 el km de inicio (la app pasa directo al tablero)."
+                                                },
+                                                "vehiculo_asignado": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "null si no tiene veh\u00edculo asignado: la app pide elegir uno (`vehiculo_id`).",
+                                                    "properties": {
+                                                        "id": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                {}
+                                                            ]
+                                                        },
+                                                        "placa": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                {}
+                                                            ]
+                                                        },
+                                                        "tipo_transporte": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                {}
+                                                            ]
+                                                        },
+                                                        "descripcion": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                {}
+                                                            ]
+                                                        },
+                                                        "km_actual": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "El km_inicio no puede ser menor."
+                                                                },
+                                                                {}
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "placa",
+                                                        "tipo_transporte",
+                                                        "descripcion",
+                                                        "km_actual"
+                                                    ],
+                                                    "additionalProperties": {}
+                                                },
+                                                "checklist": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "codigo": {
+                                                                "type": "string"
+                                                            },
+                                                            "texto": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "codigo",
+                                                            "texto"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "fecha",
+                                                "jornada",
+                                                "iniciada",
+                                                "vehiculo_asignado",
+                                                "checklist"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

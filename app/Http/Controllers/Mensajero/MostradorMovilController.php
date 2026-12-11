@@ -67,6 +67,8 @@ class MostradorMovilController extends MostradorController
         $r = $movil->registrar($datos, $sucursal, $request->user(), $this->dispositivo($request));
         $json = $this->admisionJson($r);
         $json['guia']['canal'] = $r['guia']->canal;
+        // Con el id de cada pieza: reimprimir una sola o usar el sticker del kit (MSG-14/22).
+        $json['guia']['piezas_detalle'] = $r['guia']->piezas->sortBy('nro_pieza')->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'nro' => (int) $p->nro_pieza])->values();
 
         return response()->json(['data' => $json + [
             /** ZPL de los stickers para la impresora Bluetooth (10 × 10 o 10 × 15). */

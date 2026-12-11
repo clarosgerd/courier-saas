@@ -33,11 +33,13 @@ class PosicionesMensajero
     {
         $jornada = Jornada::where('user_id', $user->id)->where('estado', 'ABIERTA')->latest('id')->value('id');
         $puntos = collect($puntos)->map(fn ($p) => [...$p, 'registrado_en' => Carbon::parse($p['registrado_en'])->utc()->format('Y-m-d H:i:s')])
-            ->sortBy('registrado_en')->values();
+            ->unique('registrado_en')->sortBy('registrado_en')->values();
 
         return DB::transaction(function () use ($user, $puntos, $jornada) {
             foreach ($puntos as $p) {
-                DB::table('posicion_mensajero')->insert([
+                // Sin duplicados: si el celular reenvía un lote (se cortó la señal antes de recibir la
+                // respuesta), los puntos que ya llegaron se ignoran (índice único usuario + hora).
+                DB::table('posicion_mensajero')->insertOrIgnore([
                     'user_id' => $user->id, 'jornada_id' => $jornada,
                     'punto' => DB::raw(sprintf("ST_GeogFromText('POINT(%F %F)')", $p['lng'], $p['lat'])),
                     'precision_m' => $p['precision_m'] ?? null, 'velocidad_kmh' => $p['velocidad_kmh'] ?? null, 'bateria' => $p['bateria'] ?? null,

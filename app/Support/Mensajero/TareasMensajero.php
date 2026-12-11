@@ -7,6 +7,7 @@ use App\Models\Guia;
 use App\Models\Ruta;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\ParametrosEmpresa;
 use App\Support\Rutas\OptimizadorRutas;
 use App\Support\Rutas\PlanificadorRutas;
 use Illuminate\Support\Carbon;
@@ -110,6 +111,10 @@ class TareasMensajero
                 /** Pre-guías del recojo con sus piezas (MSG-12). */
                 'guias' => $s->guias()->with('piezas:id,guia_id,codigo,nro_pieza,peso_kg,estado')->get()->map(fn (Guia $g) => [
                     'id' => $g->id, 'numero' => $g->numero, 'destinatario' => $g->destinatario['nombre'] ?? null, 'modalidad_pago' => $g->modalidad_pago,
+                    /** Asegurada: al completar pide 2 fotos y el precinto. */
+                    'asegurado' => (bool) $g->asegurado, 'importe_total' => (float) $g->importe_total,
+                    /** Lo que se cobra en el recojo (envío al contado sin pagar). */
+                    'por_cobrar' => app(RecojosMensajero::class)->porCobrar($g),
                     'piezas' => $g->piezas->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'nro' => $p->nro_pieza, 'peso_kg' => $p->peso_kg !== null ? (float) $p->peso_kg : null, 'estado' => $p->estado])->values(),
                 ])->values(),
             ];
@@ -135,6 +140,8 @@ class TareasMensajero
                 'id' => $p->id, 'codigo' => $p->codigo, 'nro' => $p->nro_pieza, 'estado' => $p->estado, 'peso_kg' => $p->peso_kg !== null ? (float) $p->peso_kg : null,
             ])->values(),
             'cobros' => $this->porCobrar($g),
+            /** Radio del POD: más lejos del punto, la entrega pide `motivo_distancia` (la app lo pregunta antes, sin señal). */
+            'radio_pod_m' => (int) ParametrosEmpresa::valor('operacion', 'radio_pod_metros'),
         ];
     }
 

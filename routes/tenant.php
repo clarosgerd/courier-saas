@@ -302,6 +302,7 @@ Route::middleware([
             Route::post('/tareas/{tarea}/recojo/fallido', [MsgRecojo::class, 'fallido'])->whereNumber('tarea')->middleware('idempotent')->name('recojo.fallido');
             Route::get('/guias/{guia}/etiqueta', [MsgRecojo::class, 'etiqueta'])->whereUuid('guia')->name('recojo.etiqueta');
             // MSG-13 Guía asistida (permiso recojo.registrar)
+            Route::get('/guia-asistida/opciones', [MsgAsistida::class, 'opciones'])->name('recojo.asistida.opciones');
             Route::get('/guia-asistida/remitente', [MsgAsistida::class, 'buscarRemitente'])->name('recojo.asistida.remitente.buscar');
             Route::post('/guia-asistida/remitente', [MsgAsistida::class, 'remitente'])->middleware('idempotent')->name('recojo.asistida.remitente');
             Route::post('/guia-asistida/cotizacion', [MsgAsistida::class, 'cotizacion'])->name('recojo.asistida.cotizacion');
@@ -1123,8 +1124,10 @@ Route::middleware([
         // DeclararArqueoAction. Settlement/SettlementController (T22) sigue
         // activo en paralelo, sin tocarse.
         // MSG-02 / ADM-06 F2: iniciar jornada (vehículo, km, checklist) y km final.
-        Route::post('/jornada/iniciar', [JornadaController::class, 'iniciar'])->name('jornada.iniciar');
-        Route::post('/jornada/finalizar', [JornadaController::class, 'finalizar'])->name('jornada.finalizar');
+        // Idempotentes: la app los manda desde su cola sin conexión y puede reintentarlos.
+        Route::get('/jornada', [JornadaController::class, 'show'])->name('jornada.show');
+        Route::post('/jornada/iniciar', [JornadaController::class, 'iniciar'])->middleware('idempotent')->name('jornada.iniciar');
+        Route::post('/jornada/finalizar', [JornadaController::class, 'finalizar'])->middleware('idempotent')->name('jornada.finalizar');
         Route::post('/jornada/arqueo', [ArqueoController::class, 'declarar'])
             ->name('jornada.arqueo.declarar');
         Route::post('/arqueos/{arqueo}/confirmar', [ArqueoController::class, 'confirmar'])

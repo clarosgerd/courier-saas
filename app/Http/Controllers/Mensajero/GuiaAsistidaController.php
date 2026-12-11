@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Mensajero;
 use App\Http\Controllers\StageAdmin\MostradorController;
 use App\Models\Branch;
 use App\Models\Cliente;
+use App\Models\Dispositivo;
 use App\Support\Mensajero\EntregasMensajero;
 use App\Support\Mensajero\GuiaAsistida;
+use App\Support\Mensajero\MostradorMovil;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -26,6 +28,21 @@ use Illuminate\Validation\Rule;
 #[Group('MSG-13 Guía asistida', weight: 13)]
 class GuiaAsistidaController extends MostradorController
 {
+    /**
+     * Catálogos de los pasos 2 y 3 (también del recojo sin pre-guía): ciudades con sucursal (y las
+     * frecuentes de su sucursal), servicios, tipos de envío, categorías y los rangos del celular para
+     * numerar sin conexión. La app los guarda para trabajar sin señal.
+     */
+    public function opciones(Request $request, MostradorMovil $movil): JsonResponse
+    {
+        $u = $request->user();
+        $sucursal = Branch::findOrFail(app(EntregasMensajero::class)->jornada($u)->sucursal_id);
+        $id = trim((string) $request->header('X-Dispositivo'));
+        $dispositivo = $id === '' ? null : Dispositivo::where('identificador', $id)->where('user_id', $u->id)->where('estado', 'ACTIVO')->first();
+
+        return response()->json(['data' => $movil->inicio($sucursal, $dispositivo)]);
+    }
+
     /** Paso 1: buscar al remitente por carnet (completa nombre y celular). */
     #[QueryParameter('documento', type: 'string', required: true)]
     public function buscarRemitente(Request $request, GuiaAsistida $asistida): JsonResponse
@@ -86,7 +103,9 @@ class GuiaAsistidaController extends MostradorController
 
         return response()->json(['data' => [
             'guia' => ['id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado, 'modalidad_pago' => $g->modalidad_pago,
-                'importe_total' => (float) $g->importe_total, 'piezas' => $g->piezas->sortBy('nro_pieza')->pluck('codigo')->values()],
+                'importe_total' => (float) $g->importe_total, 'piezas' => $g->piezas->sortBy('nro_pieza')->pluck('codigo')->values(),
+                /** Con el id, para imprimir una sola etiqueta o usar el sticker del kit (MSG-14/22). */
+                'piezas_detalle' => $g->piezas->sortBy('nro_pieza')->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'nro' => (int) $p->nro_pieza])->values()],
             /** Efectivo (con el cambio) o QR (a mostrar en pantalla; `GET /mensajero/tareas/{tarea}/recojo/guias/{guia}/cobros/{codigo}` o por la guía). */
             'cobro' => $r['cobro'],
             'cupon' => $r['cupon'] !== null ? ['importe' => $r['cupon']] : null,

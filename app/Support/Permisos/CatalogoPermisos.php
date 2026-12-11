@@ -81,7 +81,7 @@ class CatalogoPermisos
         'recojo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Recojo con validación (peso y medidas reales, cobro al contado), recojo sin pre-guía y etiquetas ZPL.', 'rutas' => ['tenant.mensajero.recojo.*']],
         'avisos.ver' => ['modulo' => 'MESSENGER', 'descripcion' => 'Avisos de la empresa (marcar leídos) y su puntaje del mes con el ranking de la sucursal.', 'rutas' => ['tenant.mensajero.avisos.*', 'tenant.mensajero.puntaje']],
         'chat.usar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Chat con la central desde la app del mensajero.', 'rutas' => ['tenant.mensajero.chat.*']],
-        'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
+        'jornada.km' => ['modulo' => 'MESSENGER', 'descripcion' => 'Iniciar y terminar la jornada: vehículo, kilometraje e inspección del vehículo.', 'rutas' => ['tenant.jornada.show', 'tenant.jornada.iniciar', 'tenant.jornada.finalizar']],
         'jornada.cerrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Cerrar la jornada: descarga de piezas en la oficina, efectivo por denominación y kilometraje final.', 'rutas' => ['tenant.jornada.arqueo.declarar', 'tenant.mensajero.cierre.*']],
         'dispositivo.registrar' => ['modulo' => 'MESSENGER', 'descripcion' => 'Registrar el celular para usar la app de mensajero.', 'rutas' => ['tenant.dispositivos.*']],
         // ADMIN

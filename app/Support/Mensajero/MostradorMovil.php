@@ -131,6 +131,9 @@ class MostradorMovil
 
         return [
             'modo_operacion' => $s->modo_operacion ?? 'COMPLETO',
+            /** Para "Emitir despacho": a quién se le entrega la carga (bus, aerolínea...). */
+            'transportistas' => DB::table('transportista')->where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'abreviatura', 'tipo_transporte'])
+                ->map(fn ($t) => ['id' => $t->id, 'nombre' => $t->nombre, 'abreviatura' => $t->abreviatura, 'tipo_transporte' => $t->tipo_transporte])->values(),
             'destinos' => $listas->groupBy(fn (Pieza $p) => $p->guia->sucursal_destino_id)->map(function ($ps, $destino) use ($s) {
                 $nodo = $this->almacen->proximoNodo($ps->first()->guia, $s->id);
 
