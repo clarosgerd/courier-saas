@@ -6,6 +6,7 @@ use App\Mail\ExcepcionesDetectadas;
 use App\Models\Excepcion;
 use App\Models\ReglaExcepcion;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -234,7 +235,7 @@ class MotorExcepciones
             join jornada j on j.user_id = d.user_id and j.fecha = ?::date and j.estado = 'ABIERTA'
             where d.estado = 'ACTIVO'
               and coalesce(d.ultima_sincronizacion_en, d.aprobado_en, d.registrado_en) < ?::timestamptz - make_interval(hours => ?)",
-            [$ahora, now()->toDateString(), $ahora, $horas]);
+            [$ahora, Calendario::hoy(), $ahora, $horas]);
 
         foreach ($filas as $f) {
             yield [
@@ -303,7 +304,7 @@ class MotorExcepciones
             return 0;
         }
 
-        $extra = $tipo === 'SIN_SINCRONIZAR' ? [now()->toDateString()] : [];
+        $extra = $tipo === 'SIN_SINCRONIZAR' ? [Calendario::hoy()] : [];
 
         return DB::update("update excepcion set estado = 'CERRADA', resolucion = ?, cerrada_en = ?,
                 detalle = coalesce(detalle || ' ', '') || ?

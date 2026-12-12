@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Reportes\EnviarReporteProgramadoAction;
 use App\Models\ReporteProgramado;
+use App\Support\Calendario\Calendario;
 use Illuminate\Console\Command;
 
 /**
@@ -24,7 +25,7 @@ class EnviarReportesProgramadosCommand extends Command
             return self::FAILURE;
         }
 
-        $hoy = today();
+        $hoy = Calendario::dia();
         $enviados = $fallidos = 0;
         ReporteProgramado::where('activo', true)->get()
             ->filter(fn (ReporteProgramado $p) => $p->corresponde($hoy))

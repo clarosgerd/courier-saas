@@ -8,6 +8,7 @@ use App\Models\Recargo;
 use App\Models\TarifaDistancia;
 use App\Models\TarifaRango;
 use App\Models\Tarifario;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -241,7 +242,7 @@ class TarifaResolver
             return true;
         }
 
-        if (isset($condicion['dia_semana']) && ! in_array((int) now()->isoWeekday(), $condicion['dia_semana'], true)) {
+        if (isset($condicion['dia_semana']) && ! in_array((int) now(Calendario::ZONA)->isoWeekday(), $condicion['dia_semana'], true)) {
             return false;
         }
 

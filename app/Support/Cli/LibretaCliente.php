@@ -7,6 +7,7 @@ use App\Models\ClienteUsuario;
 use App\Models\Contacto;
 use App\Models\Direccion;
 use App\Models\VentanaRecojo;
+use App\Support\Calendario\Calendario;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -167,7 +168,7 @@ class LibretaCliente
     {
         return VentanaRecojo::where('cliente_id', $d->cliente_id)->where('activa', true)
             ->where(fn ($q) => $q->where('direccion_id', $d->id)->orWhereNull('direccion_id'))
-            ->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', today()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', Calendario::hoy()))
             ->orderBy('hora_desde')->get()
             ->map(fn (VentanaRecojo $v) => [
                 'id' => $v->id, 'tipo' => $v->tipo, 'dias_semana' => $v->dias_semana,

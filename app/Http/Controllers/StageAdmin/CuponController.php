@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Calendario\Calendario;
 use App\Support\Facturacion\DatosFactura;
 use App\Support\Pagos\Cupones;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -45,7 +46,7 @@ class CuponController extends Controller
     {
         $f = $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Cupones::TIPOS))], 'estado' => ['nullable', Rule::in(['ACTIVO', 'AGOTADO', 'VENCIDO', 'ANULADO'])],
             'lote' => ['nullable', 'string', 'max:30'], 'cliente_id' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:20']]);
-        $hoy = today()->toDateString();
+        $hoy = Calendario::hoy();
         $lista = DB::table('cupon')
             ->when($f['tipo'] ?? null, fn ($q, $t) => $q->where('tipo', $t))
             ->when($f['lote'] ?? null, fn ($q, $l) => $q->where('lote', strtoupper($l)))

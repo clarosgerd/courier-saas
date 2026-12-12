@@ -4,6 +4,7 @@ namespace App\Support\Numeracion;
 
 use App\Models\RangoNumeracion;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -108,7 +109,7 @@ class Talonarios
     /** Las agencias con su comisión vigente y el historial. */
     public function agencias(): Collection
     {
-        $hoy = today()->toDateString();
+        $hoy = Calendario::hoy();
 
         return DB::table('branches')->where('tipo', 'AGENCIA')->orderBy('name')->get(['id', 'abreviatura', 'name', 'activa'])->map(function ($s) use ($hoy) {
             $comisiones = DB::table('comision_agencia')->where('sucursal_id', $s->id)->orderByDesc('vigente_desde')->get();
@@ -128,7 +129,7 @@ class Talonarios
         [$desde, $hasta] = $this->mes($mes);
         $filas = DB::table('guia as g')->join('branches as s', 's.id', '=', 'g.sucursal_origen_id')->where('s.tipo', 'AGENCIA')
             ->leftJoin('comision_agencia as c', fn ($j) => $j->on('c.sucursal_id', '=', 'g.sucursal_origen_id')
-                ->whereRaw('g.created_at::date >= c.vigente_desde')->whereRaw("g.created_at::date <= coalesce(c.vigente_hasta, 'infinity'::date)"))
+                ->whereRaw(Calendario::diaSql('g.created_at').' >= c.vigente_desde')->whereRaw(Calendario::diaSql('g.created_at')." <= coalesce(c.vigente_hasta, 'infinity'::date)"))
             ->where('g.created_at', '>=', $desde)->where('g.created_at', '<', $hasta)->where('g.estado', '<>', 'ANU')
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('bulto_sin_guia as b')->whereColumn('b.guia_id', 'g.id'))
             ->groupBy('s.id', 's.abreviatura', 's.name')->orderBy('s.name')
@@ -182,9 +183,9 @@ class Talonarios
             ->where('desde', '<=', $hasta)->where('hasta', '>=', $desde)->orderBy('desde')->first();
     }
 
-    /** @return array{string, string} */
+    /** @return array{string, string} los bordes del mes de Bolivia como instantes UTC */
     private function mes(string $mes): array
     {
-        return ["{$mes}-01", date('Y-m-d', strtotime("{$mes}-01 +1 month"))];
+        return [Calendario::inicioDelDia("{$mes}-01")->format('Y-m-d H:i:s'), Calendario::inicioDelDia(date('Y-m-d', strtotime("{$mes}-01 +1 month")))->format('Y-m-d H:i:s')];
     }
 }

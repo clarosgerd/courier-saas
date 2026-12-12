@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Guia;
 use App\Models\Notificacion;
+use App\Support\Calendario\Calendario;
 use App\Support\Notificaciones\NotificadorGuia;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -30,7 +31,7 @@ class NotificarDiaEntregaCommand extends Command
             return self::FAILURE;
         }
 
-        $hoy = today();
+        $hoy = Calendario::dia();
         [$desde, $hasta] = [$hoy->copy()->startOfDay(), $hoy->copy()->addDay()->startOfDay()];
 
         // Ventana de la tarea de entrega de hoy (si hay varias, la primera).

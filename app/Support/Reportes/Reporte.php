@@ -2,6 +2,7 @@
 
 namespace App\Support\Reportes;
 
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Carbon;
 
 /**
@@ -44,19 +45,22 @@ abstract class Reporte
         ];
     }
 
-    /** @return array{0: Carbon, 1: Carbon} [desde 00:00, hasta exclusivo (día siguiente 00:00)] */
+    /**
+     * Los días de Bolivia como instantes UTC, para comparar contra columnas de instante.
+     *
+     * @return array{0: Carbon, 1: Carbon} [desde 00:00, hasta exclusivo (día siguiente 00:00)]
+     */
     protected function rango(array $f): array
     {
-        $hasta = Carbon::parse($f['hasta'] ?? today())->startOfDay();
+        $hasta = Carbon::parse($f['hasta'] ?? Calendario::hoy())->startOfDay();
         $desde = Carbon::parse($f['desde'] ?? $hasta->copy()->subDays(29))->startOfDay();
 
-        return [$desde, $hasta->copy()->addDay()];
+        return [Calendario::inicioDelDia($desde), Calendario::inicioDelDia($hasta->copy()->addDay())];
     }
 
-    /** Fecha y hora tal como las escribió la app ("de reloj"). */
+    /** Un instante (UTC) en hora de Bolivia. */
     protected function fecha(mixed $valor, string $formato = 'Y-m-d H:i'): ?string
     {
-        // Sin convertir de zona: la app escribe la hora "de reloj" y la base la devuelve igual (con el offset de su sesión).
-        return $valor ? Carbon::parse($valor)->format($formato) : null;
+        return $valor ? Carbon::parse($valor instanceof \DateTimeInterface ? $valor : (string) $valor, 'UTC')->setTimezone(Calendario::ZONA)->format($formato) : null;
     }
 }
