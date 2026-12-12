@@ -5,8 +5,8 @@ DigitalOcean, en orden. Lo común a cualquier VPS (contenido del `.env`, Nginx, 
 en [despliegue.md](despliegue.md), y acá se indica en qué paso usarlo. Lo propio de DigitalOcean
 (Droplet, DNS, firewall, certificado, respaldos en Spaces, bloqueo de SMTP) está acá.
 
-En los ejemplos el dominio es `stagecargo.com` y el usuario del servidor es `deploy`: cambialos por
-los reales. Marcá cada casilla al terminar el paso.
+El dominio de producción es `nexsolcargo.com` y el usuario del servidor es `deploy`.
+Marcá cada casilla al terminar el paso.
 
 ## 0. Antes de empezar
 
@@ -85,13 +85,13 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ## 3. DNS
 
-Cada empresa entra por su subdominio (`empresa-x.stagecargo.com`), así que hace falta un registro
+Cada empresa entra por su subdominio (`empresa-x.nexsolcargo.com`), así que hace falta un registro
 **comodín**. Hay dos formas. La **A** es la recomendada, porque el certificado comodín del paso 8 se
 renueva solo.
 
 **A. DNS en DigitalOcean (recomendado)**
 
-1. **Networking → Domains → Add Domain**: `stagecargo.com`.
+1. **Networking → Domains → Add Domain**: `nexsolcargo.com`.
 2. Crear dos registros **A**, los dos apuntando a la IP reservada:
    - Hostname `@`
    - Hostname `*`
@@ -106,8 +106,8 @@ nube naranja corta el WebSocket de Reverb si no se configura aparte.
 Comprobá desde tu computadora (puede tardar de minutos a horas en propagarse):
 
 ```bash
-nslookup stagecargo.com
-nslookup prueba.stagecargo.com        # cualquier subdominio tiene que dar la misma IP
+nslookup nexsolcargo.com
+nslookup prueba.nexsolcargo.com        # cualquier subdominio tiene que dar la misma IP
 ```
 
 ## 4. Firewall
@@ -233,14 +233,14 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 
-php artisan stageback:crear-admin ops@stagecargo.com --nombre="Operaciones"
+php artisan stageback:crear-admin ops@nexsolcargo.com --nombre="Operaciones"
 ```
 
 La contraseña del super admin **se muestra una sola vez**: guardala en el gestor de contraseñas.
 
 ## 8. Certificado SSL comodín
 
-Hace falta un certificado para `stagecargo.com` y `*.stagecargo.com`. Let's Encrypt solo da
+Hace falta un certificado para `nexsolcargo.com` y `*.nexsolcargo.com`. Let's Encrypt solo da
 comodines validando por DNS.
 
 **Con el DNS en DigitalOcean (opción A):**
@@ -257,7 +257,7 @@ sudo chmod 600 /root/.secrets/digitalocean.ini
 sudo certbot certonly --dns-digitalocean \
     --dns-digitalocean-credentials /root/.secrets/digitalocean.ini \
     --dns-digitalocean-propagation-seconds 60 \
-    -d stagecargo.com -d '*.stagecargo.com'
+    -d nexsolcargo.com -d '*.nexsolcargo.com'
 
 echo 'deploy-hook = systemctl reload nginx' | sudo tee -a /etc/letsencrypt/cli.ini
 sudo certbot renew --dry-run          # prueba la renovación automática
@@ -286,7 +286,7 @@ MAIL_HOST=smtp.sendgrid.net        # el del proveedor
 MAIL_PORT=2525
 MAIL_USERNAME=...
 MAIL_PASSWORD=...
-MAIL_FROM_ADDRESS=no-responder@stagecargo.com
+MAIL_FROM_ADDRESS=no-responder@nexsolcargo.com
 MAIL_FROM_NAME="StageCARGO"
 ```
 
@@ -317,17 +317,17 @@ Comprobá:
 sudo nginx -t
 sudo supervisorctl status            # stagecargo-cola_00, _01 y stagecargo-reverb en RUNNING
 php artisan schedule:list
-curl -I https://stagecargo.com/up    # HTTP/2 200
+curl -I https://nexsolcargo.com/up    # HTTP/2 200
 ```
 
 ## 11. Primera prueba de punta a punta
 
-1. Entrá a `https://admin.stagecargo.com` con el super admin del paso 7.4.
+1. Entrá a `https://admin.nexsolcargo.com` con el super admin del paso 7.4.
 2. Creá una empresa de prueba (por ejemplo `prueba`).
-3. Entrá a `https://prueba.stagecargo.com/admin` con el administrador de la empresa y la contraseña
+3. Entrá a `https://prueba.nexsolcargo.com/admin` con el administrador de la empresa y la contraseña
    temporal del correo de alta. Si el correo no llegó, revisá el paso 9.
 4. Creá una sucursal y una guía desde el mostrador e imprimí la etiqueta (la genera la cola).
-5. Abrí `https://prueba.stagecargo.com/cliente`: tiene que cargar el portal del cliente.
+5. Abrí `https://prueba.nexsolcargo.com/cliente`: tiene que cargar el portal del cliente.
 
 Si todo anda, la empresa de prueba se puede dar de baja desde StageBACK.
 
@@ -401,7 +401,7 @@ Antes de una actualización con migraciones grandes, sacá un *Snapshot* del Dro
 
 - **Alertas de DigitalOcean** (**Monitoring → Create Alert Policy**): CPU por encima del 80 % durante
   10 min, memoria por encima del 85 % y disco por encima del 80 %, con aviso por correo.
-- **Uptime** (**Monitoring → Uptime → Create check**) sobre `https://stagecargo.com/up`: avisa si la
+- **Uptime** (**Monitoring → Uptime → Create check**) sobre `https://nexsolcargo.com/up`: avisa si la
   app deja de responder.
 - **Logs de la app:** `tail -f /var/www/stagecargo/storage/logs/laravel.log`. Cola:
   `storage/logs/cola.log`.
