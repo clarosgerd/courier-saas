@@ -7,6 +7,7 @@ use App\Models\Chat;
 use App\Models\ChatMensaje;
 use App\Models\Jornada;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -69,8 +70,8 @@ class ChatMensajeros
             'texto' => $m->tipo === 'UBICACION' ? null : $m->texto,
             'ubicacion' => $ubicacion ? ['lat' => $ubicacion[0], 'lng' => $ubicacion[1]] : null,
             'tiene_adjunto' => (bool) $m->adjunto_url,
-            'enviado_en' => substr((string) $m->getRawOriginal('enviado_en'), 0, 19),
-            'leido_en' => $m->leido_en ? substr((string) $m->getRawOriginal('leido_en'), 0, 19) : null,
+            'enviado_en' => Calendario::local($m->getRawOriginal('enviado_en'), 'Y-m-d H:i:s'),
+            'leido_en' => $m->leido_en ? Calendario::local($m->getRawOriginal('leido_en'), 'Y-m-d H:i:s') : null,
         ];
     }
 

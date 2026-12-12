@@ -6,6 +6,7 @@ use App\Actions\Mostrador\EntregarEnVentanillaAction;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Guia;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\DevolucionesCustodia;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -50,7 +51,7 @@ class DevolucionesController extends Controller
             ],
             'en_custodia' => $this->dc->custodias($s)->map(fn ($c) => [
                 'id' => $c->id, 'guia_id' => $c->guia_id, 'numero' => $c->numero, 'destinatario' => json_decode($c->destinatario, true)['nombre'] ?? null,
-                'piezas' => (int) $c->total_piezas, 'motivo' => $c->motivo, 'desde' => substr((string) $c->inicio, 0, 10), 'prorrogas' => (int) $c->prorrogas,
+                'piezas' => (int) $c->total_piezas, 'motivo' => $c->motivo, 'desde' => substr(Calendario::local($c->inicio), 0, 10), 'prorrogas' => (int) $c->prorrogas,
                 'accion_al_vencer' => $c->accion_al_vencer,
             ] + DevolucionesCustodia::calculo($c))->values(),
         ]]);

@@ -21,6 +21,7 @@ class CuponesTest extends StageAdminTestCase
 {
     public function test_cupones_emision_uso_en_mostrador_y_anulacion(): void
     {
+        $this->aMediodiaEnBolivia();
         Bus::fake([SendWhatsAppPlantilla::class]);
         $this->empresa('test-sa-cupones');
         $this->usuario('admin@cup.test');

@@ -11,6 +11,7 @@ class FlotaF2Test extends StageAdminTestCase
 {
     public function test_inspecciones_mantenimientos_documentos_y_alertas(): void
     {
+        $this->aMediodiaEnBolivia();
         Storage::fake('local');
         $this->empresa('test-sa-flota-f2');
         $this->usuario('admin@sa-f2.test');

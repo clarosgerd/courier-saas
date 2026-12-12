@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Contenedor;
 use App\Models\Guia;
 use App\Models\Pieza;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Consolidacion;
 use App\Support\Log\Despachos;
@@ -165,7 +166,7 @@ class AlmacenController extends Controller
             'cantidad_piezas' => $piezas->count(),
             'peso_kg' => $c->peso_kg !== null ? (float) $c->peso_kg : round((float) $piezas->sum('peso_kg'), 2),
             'precinto' => $c->precinto,
-            'cerrado_en' => $c->cerrado_en ? substr((string) $c->getRawOriginal('cerrado_en'), 0, 16) : null,
+            'cerrado_en' => $c->cerrado_en ? Calendario::local($c->getRawOriginal('cerrado_en')) : null,
             /** Próximo transporte hacia el destino del contenedor: salida y corte. */
             'transporte' => $this->consolidacion->proximoCorte($c),
             'piezas' => $conPiezas ? $piezas->map(fn (Pieza $p) => [

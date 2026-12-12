@@ -7,6 +7,7 @@ use App\Models\Excepcion;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -116,7 +117,7 @@ class BultosSinGuia
     public function etiqueta(object $b): Response
     {
         $pdf = Pdf::loadView('pdf.bulto-sin-guia', ['b' => $b, 'origen' => Branch::find($b->sucursal_origen_id), 'recepcion' => Branch::find($b->sucursal_recepcion_id),
-            'fecha' => substr((string) $b->detectado_en, 0, 16)])->setPaper([0, 0, 283.46, 283.46]);
+            'fecha' => Calendario::local($b->detectado_en)])->setPaper([0, 0, 283.46, 283.46]);
 
         return response($pdf->output(), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "inline; filename=\"{$b->codigo_provisional}.pdf\""]);
     }
@@ -139,7 +140,7 @@ class BultosSinGuia
             'recibido_en' => $this->almacen->abreviatura($b->sucursal_recepcion_id), 'sucursal_recepcion_id' => $b->sucursal_recepcion_id,
             'despacho' => $b->despacho_id ? (int) DB::table('despacho')->where('id', $b->despacho_id)->value('numero') : null,
             'descripcion' => $b->descripcion, 'datos_visibles' => $b->datos_visibles,
-            'detectado_en' => substr((string) $b->detectado_en, 0, 16), 'dias_retenido' => $dias,
+            'detectado_en' => Calendario::local($b->detectado_en), 'dias_retenido' => $dias,
             /** Rojo desde 2 días retenido. */
             'alerta' => $b->estado === 'RETENIDO' && $dias >= 2,
             'guia' => $b->guia_id ? (int) DB::table('guia')->where('id', $b->guia_id)->value('numero') : null,

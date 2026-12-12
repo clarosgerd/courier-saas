@@ -22,6 +22,7 @@ class DispositivosApiTest extends StageAdminTestCase
 
     public function test_registro_aprobacion_revocacion_y_sin_sincronizar(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-dispositivos');
         $this->usuario('admin@sa-dis.test');
         $moto = $this->usuario('moto@sa-dis.test', 'mensajero');

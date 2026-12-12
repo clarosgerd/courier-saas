@@ -4,6 +4,7 @@ namespace App\Support\Log;
 
 use App\Models\Jornada;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -79,7 +80,7 @@ class PosicionesMensajero
         return [
             'lat' => isset($fila->lat) ? (float) $fila->lat : null,
             'lng' => isset($fila->lng) ? (float) $fila->lng : null,
-            'en' => $en,
+            'en' => Calendario::localONull($en, 'Y-m-d H:i:s'),
             'bateria' => isset($fila->ultima_bateria) ? (int) $fila->ultima_bateria : null,
             'estado' => match (true) {
                 ! $en || $min($en) >= self::SIN_SENAL_MIN => 'SIN_SENAL',

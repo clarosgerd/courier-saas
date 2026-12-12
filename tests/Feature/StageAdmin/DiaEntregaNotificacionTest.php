@@ -34,6 +34,7 @@ class DiaEntregaNotificacionTest extends StageAdminTestCase
 
     public function test_avisa_las_entregas_de_hoy_con_su_ventana_y_no_repite(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-dia-entrega');
         $mensajero = $this->usuario('moto@sa-dia.test', 'mensajero');
 

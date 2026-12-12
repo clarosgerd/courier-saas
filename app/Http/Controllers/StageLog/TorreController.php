@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageLog;
 
 use App\Http\Controllers\Controller;
 use App\Models\Excepcion;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\PosicionesMensajero;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -68,7 +69,7 @@ class TorreController extends Controller
             'excepciones' => Excepcion::with('guia:id,numero')->where('estado', '<>', 'CERRADA')->when($s, fn ($q) => $q->where('sucursal_id', $s))
                 ->latest('detectada_en')->limit(5)->get()->map(fn (Excepcion $e) => [
                     'id' => $e->id, 'tipo' => $e->tipo, 'severidad' => $e->severidad, 'guia' => $e->guia?->numero,
-                    'detectada_en' => substr((string) $e->getRawOriginal('detectada_en'), 0, 16),
+                    'detectada_en' => Calendario::local($e->getRawOriginal('detectada_en')),
                 ]),
             'salidas' => $this->salidas($s, $ahoraLocal),
         ]]);
