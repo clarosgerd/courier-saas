@@ -4,6 +4,9 @@ Para quien instala y opera el servidor. Instalación en un solo VPS con Ubuntu 2
 PHP-FPM 8.4, PostgreSQL con PostGIS, Redis (o Valkey), la cola y Reverb con Supervisor, y el cron
 de Laravel. En los ejemplos el dominio es `stagecargo.com`; cambialo por el real.
 
+En DigitalOcean, seguí [despliegue-digitalocean.md](despliegue-digitalocean.md): recorre todo en orden y usa
+esta guía para el `.env`, Nginx, Supervisor y el cron.
+
 ## 1. Qué hace falta
 
 | Recurso | Mínimo | Recomendado | Por qué |
