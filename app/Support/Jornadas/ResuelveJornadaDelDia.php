@@ -31,8 +31,16 @@ class ResuelveJornadaDelDia
     public function paraCourier(int $userId, int $sucursalFallbackId): Jornada
     {
         return self::actual($userId) ?? Jornada::firstOrCreate(
-            ['user_id' => $userId, 'fecha' => self::hoy()],
+            ['user_id' => $userId, 'fecha' => self::hoy(), 'turno' => 1],
             ['sucursal_id' => $sucursalFallbackId, 'inicio' => now()],
         );
+    }
+
+    /** Otro turno del mismo día (nocturno, urgencias), después de cerrar el anterior. */
+    public function nuevoTurno(int $userId, int $sucursalId): Jornada
+    {
+        $turno = (int) Jornada::where('user_id', $userId)->whereDate('fecha', self::hoy())->max('turno') + 1;
+
+        return Jornada::create(['user_id' => $userId, 'fecha' => self::hoy(), 'turno' => $turno, 'sucursal_id' => $sucursalId, 'inicio' => now()]);
     }
 }

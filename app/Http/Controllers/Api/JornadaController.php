@@ -91,11 +91,12 @@ class JornadaController extends Controller
 
         [$jornada, $inspeccion] = DB::transaction(function () use ($user, $vehiculo, $d, $checklist, $apto, $request) {
             $jornada = $this->jornadas->paraCourier($user->id, $vehiculo->sucursal_id);
+            if ($jornada->estado !== 'ABIERTA') {
+                // Ya cerró la del día (con su arqueo): este es otro turno (nocturno, una urgencia).
+                $jornada = $this->jornadas->nuevoTurno($user->id, $vehiculo->sucursal_id);
+            }
             if ($jornada->km_inicio !== null) {
                 throw ValidationException::withMessages(['jornada' => 'La jornada de hoy ya está iniciada.']);
-            }
-            if ($jornada->estado !== 'ABIERTA') {
-                throw ValidationException::withMessages(['jornada' => 'La jornada de hoy ya está cerrada.']);
             }
             $jornada->update([
                 'vehiculo_id' => $vehiculo->id, 'km_inicio' => $d['km_inicio'], 'inicio' => $jornada->inicio ?? now(),
@@ -168,6 +169,8 @@ class JornadaController extends Controller
     {
         return [
             'id' => $j->id, 'fecha' => $j->fecha->toDateString(), 'estado' => $j->estado,
+            /** 1 la del día; 2, 3... si abrió otro turno después de cerrar (nocturno, urgencias). */
+            'turno' => (int) $j->turno,
             'vehiculo' => $j->vehiculo ? ['id' => $j->vehiculo->id, 'placa' => $j->vehiculo->placa] : null,
             'km_inicio' => $j->km_inicio, 'km_fin' => $j->km_fin,
             'km_recorridos' => $j->km_inicio !== null && $j->km_fin !== null ? $j->km_fin - $j->km_inicio : null,

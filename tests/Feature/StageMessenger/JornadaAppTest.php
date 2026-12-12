@@ -47,7 +47,23 @@ class JornadaAppTest extends StageAdminTestCase
 
         $this->como($tJuan)->getJson($j)->assertOk()
             ->assertJsonPath('data.iniciada', true)->assertJsonPath('data.jornada.km_inicio', 500)
-            ->assertJsonPath('data.jornada.vehiculo.placa', '1234ABC')->assertJsonPath('data.vehiculo_asignado.km_actual', 500);
+            ->assertJsonPath('data.jornada.vehiculo.placa', '1234ABC')->assertJsonPath('data.vehiculo_asignado.km_actual', 500)
+            ->assertJsonPath('data.jornada.turno', 1);
+
+        // Cerró la jornada del día (cierre con arqueo) y lo llaman por una urgencia: inicia otro turno.
+        $this->tenant->run(fn () => DB::table('jornada')->where('user_id', $juan)->update(['km_fin' => 520, 'fin' => now(), 'estado' => 'CERRADA']));
+        tenancy()->end();
+        $this->como($tJuan)->postJson("{$j}/iniciar", ['km_inicio' => 510, 'checklist' => self::OK], ['Idempotency-Key' => (string) Str::uuid()])
+            ->assertUnprocessable()->assertJsonValidationErrors('km_inicio');
+        $this->como($tJuan)->postJson("{$j}/iniciar", ['km_inicio' => 520, 'checklist' => self::OK], ['Idempotency-Key' => (string) Str::uuid()])
+            ->assertCreated()->assertJsonPath('data.jornada.turno', 2)->assertJsonPath('data.jornada.estado', 'ABIERTA');
+        $this->como($tJuan)->getJson($j)->assertOk()
+            ->assertJsonPath('data.iniciada', true)->assertJsonPath('data.jornada.turno', 2)->assertJsonPath('data.jornada.km_fin', null);
+        // Con el turno en curso no se abre un tercero.
+        $this->como($tJuan)->postJson("{$j}/iniciar", ['km_inicio' => 530, 'checklist' => self::OK], ['Idempotency-Key' => (string) Str::uuid()])
+            ->assertUnprocessable()->assertJsonValidationErrors('jornada');
+        $this->assertSame([1, 2], $this->tenant->run(fn () => DB::table('jornada')->where('user_id', $juan)->orderBy('turno')->pluck('turno')->all()));
+        tenancy()->end();
     }
 
     public function test_un_lote_de_gps_reenviado_no_duplica_puntos(): void
