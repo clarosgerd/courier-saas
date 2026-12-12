@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class RePeso
             /** Ajustes ya registrados de esta pieza. */
             'ajustes' => AjusteGuia::where('pieza_id', $p->id)->orderBy('id')->get()->map(fn (AjusteGuia $a) => [
                 'id' => $a->id, 'estado' => $a->estado, 'diferencia' => (float) $a->diferencia_importe, 'nuevo' => $a->valor_nuevo,
-                'registrado_en' => substr((string) $a->getRawOriginal('registrado_en'), 0, 16),
+                'registrado_en' => Calendario::local($a->getRawOriginal('registrado_en')),
             ])->values()->all(),
         ];
     }

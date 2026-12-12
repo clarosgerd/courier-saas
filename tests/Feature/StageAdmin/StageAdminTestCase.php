@@ -31,6 +31,15 @@ abstract class StageAdminTestCase extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Fija el reloj al mediodía de hoy en Bolivia. Para pruebas que arman fechas con now() (UTC):
+     * entre las 20:00 y las 24:00 de La Paz el día UTC ya es mañana y no coincide con el "hoy" de negocio.
+     */
+    protected function aMediodiaEnBolivia(): void
+    {
+        $this->travelTo(now('America/La_Paz')->setTime(12, 0)->utc());
+    }
+
     protected function empresa(string $id): void
     {
         $this->tenant = $this->createTenant($id);

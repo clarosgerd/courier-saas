@@ -11,6 +11,7 @@ use App\Models\Lectura;
 use App\Models\Pieza;
 use App\Models\UbicacionAlmacen;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -104,7 +105,7 @@ class AlmacenLog
             ->where('sesion', $sesion)->orderByDesc('leido_en')->orderByDesc('id')->limit(500)->get()
             ->map(fn (Lectura $l) => [
                 'id' => $l->id, 'tipo' => $l->tipo, 'resultado' => $l->resultado, 'codigo' => $l->codigo_leido, 'detalle' => $l->detalle,
-                'leido_en' => substr((string) $l->getRawOriginal('leido_en'), 0, 19),
+                'leido_en' => Calendario::local($l->getRawOriginal('leido_en'), 'Y-m-d H:i:s'),
                 'pieza' => $l->pieza?->codigo, 'guia' => $l->pieza?->guia?->numero,
                 'destino' => $l->pieza?->guia?->sucursalDestino?->abreviatura, 'codigo_ruteo' => $l->pieza?->guia?->codigo_ruteo,
                 'ubicacion' => $l->ubicacion?->codigo,

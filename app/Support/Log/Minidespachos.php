@@ -9,6 +9,7 @@ use App\Models\Pieza;
 use App\Models\Ruta;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Mensajero\CierreJornada;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -262,10 +263,10 @@ class Minidespachos
             'peso_kg' => $peso, 'volumen_m3' => $volumen,
             /** Peso y volumen frente a la capacidad del vehículo (0 a 1), para la barra. */
             'ocupacion' => $vehiculo ? ['peso' => round($peso / max(0.01, (float) $vehiculo->capacidad_kg), 3), 'volumen' => round($volumen / max(0.001, (float) $vehiculo->capacidad_m3), 3)] : null,
-            'recepcion' => ['modo' => $m->modo_recepcion, 'recibido_en' => $m->recibido_en ? substr((string) $m->recibido_en, 0, 16) : null,
+            'recepcion' => ['modo' => $m->modo_recepcion, 'recibido_en' => $m->recibido_en ? Calendario::local($m->recibido_en) : null,
                 'recibido_por' => $m->recibido_por ? DB::table('users')->where('id', $m->recibido_por)->value('name') : null,
                 'leidas' => $items->whereNotNull('leido_en')->count(), 'faltantes' => $items->where('estado', 'FALTANTE')->count()],
-            'preparado_en' => $m->preparado_en ? substr((string) $m->preparado_en, 0, 16) : null,
+            'preparado_en' => $m->preparado_en ? Calendario::local($m->preparado_en) : null,
             /** Conteo de bultos: esperado y lo contado al entregar y al recibir. */
             'bultos' => app(ModoSimplificado::class)->bultosMinidespacho($m),
             ...($m->tipo === 'RECOLECCION' ? ['resumen' => [

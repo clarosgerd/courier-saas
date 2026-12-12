@@ -12,6 +12,7 @@ class CajaApiTest extends StageAdminTestCase
 {
     public function test_vista_del_dia_arqueos_y_conciliacion_qr(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-caja');
         $this->usuario('caja@sa-caja.test', 'cajero');
         $this->usuario('ope@sa-caja.test', 'operador');

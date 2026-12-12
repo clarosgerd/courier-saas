@@ -9,6 +9,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -194,7 +195,7 @@ class Observaciones
     {
         $g->retenida_en ?: throw ValidationException::withMessages(['guia' => "La guía {$g->numero} no está retenida."]);
         DB::transaction(function () use ($g, $motivo, $u) {
-            activity()->performedOn($g)->causedBy($u)->withProperties(['retenida_en' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16),
+            activity()->performedOn($g)->causedBy($u)->withProperties(['retenida_en' => Calendario::local($g->getRawOriginal('retenida_en')),
                 'retenida_motivo' => $g->retenida_motivo, 'motivo' => $motivo])->log('Guía liberada (envío observado retenido)');
             $g->update(['retenida_en' => null, 'retenida_motivo' => null, 'retenida_por' => null]);
         });
@@ -208,7 +209,7 @@ class Observaciones
         return Guia::whereNotNull('retenida_en')->when($sucursalId, fn ($q) => $q->where('sucursal_origen_id', $sucursalId))->orderBy('retenida_en')->limit(300)->get()
             ->map(fn (Guia $g) => [
                 'guia' => ['id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado], 'motivo' => $g->retenida_motivo,
-                'retenida_en' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16),
+                'retenida_en' => Calendario::local($g->getRawOriginal('retenida_en')),
                 'dias' => (int) floor((strtotime(now()->format('Y-m-d H:i:s')) - strtotime(substr((string) $g->getRawOriginal('retenida_en'), 0, 19))) / 86400),
                 'retenida_por' => DB::table('users')->where('id', $g->retenida_por)->value('name'),
                 'observacion_id' => DB::table('observacion_envio')->where('guia_id', $g->id)->where('resolucion', 'RETENIDA')->latest('id')->value('id'),
@@ -241,7 +242,7 @@ class Observaciones
             'id' => $o->id, 'guia' => ['id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado], 'pieza' => $o->pieza_id ? DB::table('pieza')->where('id', $o->pieza_id)->value('codigo') : null,
             'pieza_id' => $o->pieza_id, 'tipo' => $o->tipo, 'tipo_nombre' => self::TIPOS[$o->tipo] ?? $o->tipo, 'origen' => $o->origen,
             'reportada_por' => DB::table('users')->where('id', $o->reportada_por)->value('name'), 'cliente' => $g->cliente, 'minutos' => $min,
-            'reportada_en' => substr((string) $o->reportada_en, 0, 16), 'detalle' => $o->detalle,
+            'reportada_en' => Calendario::local($o->reportada_en), 'detalle' => $o->detalle,
             'foto_url' => $o->foto_url ? url("/api/log/observaciones/{$o->id}/foto") : null,
             'nota_voz_url' => $o->nota_voz_url ? url("/api/log/observaciones/{$o->id}/nota-voz") : null,
             'estado' => $o->estado, 'resolucion' => $o->resolucion, 'motivo_resolucion' => $o->motivo_resolucion,

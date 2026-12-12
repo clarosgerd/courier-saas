@@ -21,9 +21,9 @@ class Calendario
      * zona (convención: un texto sin zona es hora de La Paz). No va para horas de pared (ventanas de
      * recojo, salida de un despacho, fecha estimada), que ya se guardan con los dígitos de La Paz.
      */
-    public static function local(\DateTimeInterface|string $instante): string
+    public static function local(\DateTimeInterface|string $instante, string $formato = 'Y-m-d H:i'): string
     {
-        return Carbon::parse($instante instanceof \DateTimeInterface ? $instante : (string) $instante, 'UTC')->setTimezone(self::ZONA)->format('Y-m-d H:i');
+        return Carbon::parse($instante instanceof \DateTimeInterface ? $instante : (string) $instante, 'UTC')->setTimezone(self::ZONA)->format($formato);
     }
 
     /**
@@ -71,9 +71,9 @@ class Calendario
     }
 
     /** Como `local()`, para un instante que puede faltar. */
-    public static function localONull(mixed $instante): ?string
+    public static function localONull(mixed $instante, string $formato = 'Y-m-d H:i'): ?string
     {
-        return $instante === null || $instante === '' ? null : self::local($instante);
+        return $instante === null || $instante === '' ? null : self::local($instante, $formato);
     }
 
     /** @var array<string, array<string, true>> feriados ya leídos, por departamento ('' = solo nacionales) */

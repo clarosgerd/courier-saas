@@ -16,6 +16,7 @@ class ReportesApiTest extends StageAdminTestCase
 {
     public function test_catalogo_vista_previa_exportar_y_programados(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-reportes');
         $this->usuario('admin@sa-rep.test');
         $this->usuario('caja@sa-rep.test', 'cajero');

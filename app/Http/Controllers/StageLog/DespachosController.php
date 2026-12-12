@@ -7,6 +7,7 @@ use App\Models\Despacho;
 use App\Models\Manifiesto;
 use App\Models\ManifiestoItem;
 use App\Models\Pieza;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Despachos;
 use App\Support\Log\DespachosPdf;
@@ -312,8 +313,8 @@ class DespachosController extends Controller
             'guia_transportista' => $d->guia_transportista,
             'llegada_estimada' => $d->llegada_estimada ? substr((string) $d->getRawOriginal('llegada_estimada'), 0, 16) : null,
             'costo' => (float) $d->costo,
-            'recepcion_teorica_en' => $d->recepcion_teorica_en ? substr((string) $d->getRawOriginal('recepcion_teorica_en'), 0, 16) : null,
-            'recepcion_fisica_en' => $d->recepcion_fisica_en ? substr((string) $d->getRawOriginal('recepcion_fisica_en'), 0, 16) : null,
+            'recepcion_teorica_en' => $d->recepcion_teorica_en ? Calendario::local($d->getRawOriginal('recepcion_teorica_en')) : null,
+            'recepcion_fisica_en' => $d->recepcion_fisica_en ? Calendario::local($d->getRawOriginal('recepcion_fisica_en')) : null,
             /** TEORICA, ALEATORIA o FISICA. */
             'recepcion_modo' => $d->recepcion_modo,
             /** Modo simplificado de la sucursal de origen y de la de destino. */

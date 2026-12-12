@@ -12,6 +12,7 @@ class CuentasCorrientesApiTest extends StageAdminTestCase
 {
     public function test_estado_abonos_ajustes_corte_mensual_y_compensacion(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-cuentas');
         $this->usuario('admin@sa-cc.test');
         $this->usuario('caja@sa-cc.test', 'cajero');
