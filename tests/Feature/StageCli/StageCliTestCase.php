@@ -30,6 +30,11 @@ abstract class StageCliTestCase extends StageAdminTestCase
 
                 return new EnvioWhatsApp(ok: true);
             }
+
+            public function enviarCodigo(string $celular, string $plantilla, string $codigo): EnvioWhatsApp
+            {
+                return $this->enviarPlantilla($celular, $plantilla, [$codigo]);
+            }
         });
     }
 

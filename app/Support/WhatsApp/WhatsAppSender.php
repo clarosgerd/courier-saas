@@ -22,4 +22,10 @@ interface WhatsAppSender
      * @param  list<string>  $parametros  valores para los {{1}}, {{2}}... de la plantilla, en orden.
      */
     public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp;
+
+    /**
+     * Código de un solo uso con una plantilla de AUTENTICACIÓN de Meta: el código va en el cuerpo y
+     * también en el botón "Copiar código" (Meta rechaza el envío si falta en el botón).
+     */
+    public function enviarCodigo(string $celular, string $plantilla, string $codigo): EnvioWhatsApp;
 }

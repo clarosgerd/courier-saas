@@ -126,4 +126,19 @@ class WhatsAppEnlaceDestinatarioTest extends TestCase
         $sender->enviarPlantilla('59170000000', 'cualquiera'); // ya viene con el codigo de pais -- no se duplica.
         Http::assertSent(fn ($request) => $request['to'] === '59170000000');
     }
+
+    public function test_el_codigo_de_acceso_va_en_el_cuerpo_y_en_el_boton_de_copiar(): void
+    {
+        $sender = new MetaWhatsAppSender('token', '999');
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.c']]], 200)]);
+
+        $envio = $sender->enviarCodigo('70000000', 'codigo_acceso', '042913');
+
+        $this->assertTrue($envio->ok);
+        Http::assertSent(fn ($request) => $request['template']['name'] === 'codigo_acceso'
+            && $request['template']['components'] === [
+                ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => '042913']]],
+                ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => '042913']]],
+            ]);
+    }
 }

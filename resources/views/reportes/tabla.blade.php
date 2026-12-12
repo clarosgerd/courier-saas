@@ -21,7 +21,7 @@
     <div class="sub">
         {{ $empresa }} · {{ \Illuminate\Support\Carbon::parse($filtros['desde'] ?? today()->subDays(29))->format('d/m/Y') }}
         al {{ \Illuminate\Support\Carbon::parse($filtros['hasta'] ?? today())->format('d/m/Y') }}
-        · generado {{ now()->format('d/m/Y H:i') }}
+        · generado {{ now(\App\Support\Calendario\Calendario::ZONA)->format('d/m/Y H:i') }}
     </div>
 
     @if ($resumen)
