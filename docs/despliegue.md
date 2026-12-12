@@ -384,7 +384,7 @@ de poco uso.
 
 ## 14. Integraciones externas (después de instalar)
 
-- **WhatsApp (Meta)**: en la app de Meta, el webhook apunta a
+- **WhatsApp (Meta)**: paso a paso, con todas las plantillas, en [whatsapp.md](whatsapp.md). En resumen: en la app de Meta, el webhook apunta a
   `https://stagecargo.com/api/webhooks/meta/whatsapp` con el `WHATSAPP_META_VERIFY_TOKEN`. Aprobar en Meta
   las plantillas, entre ellas `plantilla_guia_dividida` y la del evento `GUIA_ASISTIDA`.
 - **ERPbo (facturación electrónica)**: con `FACTURACION_DRIVER=erpbo` y `ERPBO_URL` apuntando a
