@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mensajero;
 
 use App\Http\Controllers\Controller;
+use App\Support\Calendario\Calendario;
 use App\Support\Mensajero\PuntajeMensajero;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -30,7 +31,7 @@ class AvisosController extends Controller
         return response()->json(['data' => [
             'no_leidos' => $lista->whereNull('leido_en')->count(),
             'avisos' => $lista->map(fn ($c) => ['id' => $c->id, 'titulo' => $c->titulo, 'cuerpo' => $c->cuerpo, 'importante' => (bool) $c->importante,
-                'fecha' => substr((string) $c->publicado_en, 0, 16), 'leido' => $c->leido_en !== null])->values(),
+                'fecha' => Calendario::local($c->publicado_en), 'leido' => $c->leido_en !== null])->values(),
         ]]);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Support\Mensajero;
 
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -84,7 +85,7 @@ class PuntajeMensajero
                 ->whereBetween('calificacion.created_at', [$desde, $hasta])->orderByDesc('calificacion.created_at')->limit(5)
                 ->get(['calificacion.estrellas', 'calificacion.comentario', 'calificacion.origen', 'calificacion.created_at', 'guia.numero as guia'])
                 ->map(fn ($c) => ['estrellas' => (int) $c->estrellas, 'comentario' => $c->comentario, 'origen' => $c->origen, 'guia' => $c->guia,
-                    'fecha' => substr((string) $c->created_at, 0, 10)])->all(),
+                    'fecha' => Calendario::local($c->created_at, 'Y-m-d')])->all(),
             'reglas' => self::PUNTOS,
         ];
     }

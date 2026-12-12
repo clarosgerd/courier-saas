@@ -218,7 +218,7 @@ class EnviosCliente
             return null;
         }
 
-        return ['lat' => (float) $u->lat, 'lng' => (float) $u->lng, 'actualizada_en' => substr((string) $u->en, 0, 19)];
+        return ['lat' => (float) $u->lat, 'lng' => (float) $u->lng, 'actualizada_en' => Calendario::local($u->en, 'Y-m-d H:i:s')];
     }
 
     public function recojoCorto(SolicitudRecojo $r): array

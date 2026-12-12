@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageWeb;
 
 use App\Http\Controllers\Controller;
 use App\Models\Factura;
+use App\Support\Calendario\Calendario;
 use App\Support\Web\MensajesContacto;
 use App\Support\Web\RastreoPublico;
 use App\Support\Web\SitioPublico;
@@ -164,7 +165,7 @@ class SitioController extends Controller
         }
 
         return response()->json(['data' => [
-            'estado' => $f->estado, 'numero' => $f->erp_numero, 'fecha' => $f->emitida_en ? substr((string) $f->emitida_en, 0, 10) : null,
+            'estado' => $f->estado, 'numero' => $f->erp_numero, 'fecha' => Calendario::localONull($f->emitida_en, 'Y-m-d'),
             'razon_social' => $f->razon_social, 'importe' => (float) $f->importe_total, 'pdf_url' => (new Factura)->forceFill((array) $f)->urlDocumento(), 'cuf' => $f->erp_cuf,
             'anulada' => $f->estado === 'ANULADA',
         ]]);

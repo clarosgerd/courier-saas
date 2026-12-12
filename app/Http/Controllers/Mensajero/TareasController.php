@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mensajero;
 use App\Http\Controllers\Controller;
 use App\Models\Jornada;
 use App\Models\Tarea;
+use App\Support\Calendario\Calendario;
 use App\Support\Mensajero\TareasMensajero;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class TareasController extends Controller
         return response()->json(['data' => [
             'fecha' => TareasMensajero::hoy(),
             'jornada' => $jornada ? ['id' => $jornada->id, 'vehiculo_id' => $jornada->vehiculo_id, 'sucursal_id' => $jornada->sucursal_id,
-                'inicio' => substr((string) $jornada->getRawOriginal('inicio'), 0, 16)] : null,
+                'inicio' => Calendario::localONull($jornada->getRawOriginal('inicio')) ?? ''] : null,
             'resumen' => $this->tareas->resumen($lista),
             'entregas' => $tarjetas->where('tipo', 'ENTREGA')->values(),
             'recojos' => $tarjetas->where('tipo', 'RECOJO')->values(),

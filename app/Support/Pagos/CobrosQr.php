@@ -13,6 +13,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\SolicitudCambioEntrega;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\CargaMasivaCliente;
 use App\Support\Log\CambiosDestinatario;
 use App\Support\Notificaciones\NotificadorGuia;
@@ -253,7 +254,7 @@ class CobrosQr
             'vence_en' => $vence,
             /** Para la cuenta regresiva. */
             'segundos_restantes' => $c->estado === 'ESPERANDO' ? max(0, strtotime($vence) - strtotime(now()->format('Y-m-d H:i:s'))) : 0,
-            'pagado_en' => $c->pagado_en ? substr((string) $c->getRawOriginal('pagado_en'), 0, 19) : null,
+            'pagado_en' => Calendario::localONull($c->getRawOriginal('pagado_en'), 'Y-m-d H:i:s'),
         ];
     }
 }

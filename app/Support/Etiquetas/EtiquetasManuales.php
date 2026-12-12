@@ -4,6 +4,7 @@ namespace App\Support\Etiquetas;
 
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -97,10 +98,10 @@ class EtiquetasManuales
         return [
             'id' => $r->id, 'pieza' => ['id' => $r->pieza_id, 'codigo' => $r->pieza_codigo], 'guia' => ['id' => $r->guia_id, 'numero' => $r->guia_numero],
             'numero_escrito' => $r->texto_escrito, 'mensajero' => $r->mensajero, 'motivo' => $r->motivo, 'motivo_nombre' => self::MOTIVOS[$r->motivo] ?? $r->motivo,
-            'creada_en' => substr((string) $r->creada_en, 0, 16), 'minutos' => $min,
+            'creada_en' => Calendario::local($r->creada_en), 'minutos' => $min,
             /** Rojo si pasaron más de 2 horas. */
             'demorada' => $min > 120,
-            'regularizada_en' => $r->regularizada_en ? substr((string) $r->regularizada_en, 0, 16) : null, 'forma' => $r->forma,
+            'regularizada_en' => Calendario::localONull($r->regularizada_en), 'forma' => $r->forma,
             'foto_url' => url("/api/log/etiquetas-manuales/{$r->id}/foto"),
             'sticker_url' => url("/api/log/etiquetas-manuales/{$r->id}/sticker"),
         ];
