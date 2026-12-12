@@ -21,6 +21,24 @@ class MetaWhatsAppSender implements WhatsAppSender
 
     public function enviarPlantilla(string $celular, string $plantilla, array $parametros = []): EnvioWhatsApp
     {
+        return $this->enviar($celular, $plantilla, $parametros ? [[
+            'type' => 'body',
+            'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => (string) $p], $parametros),
+        ]] : []);
+    }
+
+    /** Plantilla de autenticación: el código en el cuerpo y en el botón de copiar (índice 0, sub_type url). */
+    public function enviarCodigo(string $celular, string $plantilla, string $codigo): EnvioWhatsApp
+    {
+        return $this->enviar($celular, $plantilla, [
+            ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
+            ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $codigo]]],
+        ]);
+    }
+
+    /** @param  list<array<string, mixed>>  $componentes */
+    private function enviar(string $celular, string $plantilla, array $componentes): EnvioWhatsApp
+    {
         $respuesta = Http::withToken($this->token)
             ->post("{$this->baseUrl}/{$this->apiVersion}/{$this->phoneNumberId}/messages", [
                 'messaging_product' => 'whatsapp',
@@ -29,10 +47,7 @@ class MetaWhatsAppSender implements WhatsAppSender
                 'template' => [
                     'name' => $plantilla,
                     'language' => ['code' => 'es'],
-                    ...($parametros ? ['components' => [[
-                        'type' => 'body',
-                        'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => (string) $p], $parametros),
-                    ]]] : []),
+                    ...($componentes ? ['components' => $componentes] : []),
                 ],
             ]);
 

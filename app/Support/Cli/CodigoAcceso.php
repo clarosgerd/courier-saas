@@ -76,7 +76,7 @@ class CodigoAcceso
             'codigo_hash' => Hash::make($codigo),
             'expira_en' => now()->addMinutes(self::VIGENCIA_MIN)->format('Y-m-d H:i:s'),
         ]);
-        $this->whatsapp->enviarPlantilla($celular, (string) config('services.whatsapp.plantilla_codigo_acceso'), [$codigo]);
+        $this->whatsapp->enviarCodigo($celular, (string) config('services.whatsapp.plantilla_codigo_acceso'), $codigo);
 
         return $otp;
     }

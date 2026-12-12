@@ -33,6 +33,11 @@ class PlantillasApiTest extends StageAdminTestCase
 
                 return new EnvioWhatsApp(ok: true, id: 'wamid.'.count($this->test->enviados));
             }
+
+            public function enviarCodigo(string $celular, string $plantilla, string $codigo): EnvioWhatsApp
+            {
+                return $this->enviarPlantilla($celular, $plantilla, [$codigo]);
+            }
         });
     }
 

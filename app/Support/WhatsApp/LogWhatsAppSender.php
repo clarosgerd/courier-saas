@@ -15,4 +15,9 @@ class LogWhatsAppSender implements WhatsAppSender
 
         return new EnvioWhatsApp(ok: true);
     }
+
+    public function enviarCodigo(string $celular, string $plantilla, string $codigo): EnvioWhatsApp
+    {
+        return $this->enviarPlantilla($celular, $plantilla, [$codigo]);
+    }
 }

@@ -155,10 +155,12 @@ punto no quede pegado a la dirección y la rompa.
 verificación") y agrega el botón **Copiar código**: vos solo elegís el idioma (Spanish) y la opción
 de copiar código.
 
-> **Atención:** las plantillas de autenticación exigen que el código vaya también en el botón. Hoy la
-> plataforma lo manda solo en el cuerpo. Antes de activar WhatsApp en producción, probá el ingreso al
-> portal del cliente con un celular real. Si Meta rechaza el envío, avisá a desarrollo: es un cambio
-> chico en el código.
+La plataforma manda el código en el cuerpo y en el botón, como exige Meta para las plantillas de
+autenticación. Elegí el botón **Copiar código**: las opciones *Autocompletar* y *Sin toque* piden
+además los datos de una app de Android y no aplican al portal web.
+
+Para probarla, entrá al portal del cliente (`https://{empresa}.nexsolcargo.com/cliente`) con tu
+celular: el código tiene que llegar por WhatsApp con el botón para copiarlo.
 
 ### 6.4 Cuándo se puede usar
 
