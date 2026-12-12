@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Calendario\Calendario;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class ComunicadoController extends Controller
     {
         return [
             'id' => $c->id, 'titulo' => $c->titulo, 'cuerpo' => $c->cuerpo, 'sucursal' => $c->sucursal, 'sucursal_id' => $c->sucursal_id,
-            'importante' => (bool) $c->importante, 'publicado_en' => substr((string) $c->publicado_en, 0, 16), 'vigente_hasta' => $c->vigente_hasta,
+            'importante' => (bool) $c->importante, 'publicado_en' => Calendario::local($c->publicado_en), 'vigente_hasta' => $c->vigente_hasta,
             /** Mensajeros que lo marcaron como leído. */
             'leidos' => $leidos,
         ];

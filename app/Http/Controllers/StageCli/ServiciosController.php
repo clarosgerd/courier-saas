@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageCli;
 
 use App\Models\ClienteServicio;
 use App\Models\Servicio;
+use App\Support\Calendario\Calendario;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -98,7 +99,7 @@ class ServiciosController extends CliController
             'ciudad_origen' => $c->ciudadOrigen?->nombre, 'destinos' => $c->destinos, 'descripcion' => $c->descripcion,
             'solicitado_por' => $c->solicitadoPor?->nombre,
             'creado_en' => $c->created_at?->toIso8601String(),
-            'resuelto_en' => $c->resuelto_en ? substr((string) $c->getRawOriginal('resuelto_en'), 0, 16) : null,
+            'resuelto_en' => Calendario::localONull($c->getRawOriginal('resuelto_en')),
             'motivo_rechazo' => $c->motivo_rechazo,
         ];
     }

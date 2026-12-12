@@ -10,6 +10,7 @@ use App\Models\Guia;
 use App\Models\Pieza;
 use App\Models\RangoNumeracion;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Despachos;
@@ -116,7 +117,7 @@ class MostradorMovil
                 'id' => $g->id, 'numero' => $g->numero, 'canal' => $g->canal, 'estado' => $g->estado, 'destino' => $abr[$g->sucursal_destino_id] ?? null,
                 'destinatario' => $g->destinatario['nombre'] ?? null, 'piezas' => $g->piezas->count(),
                 'modalidad_pago' => $g->modalidad_pago, 'importe_total' => (float) $g->importe_total,
-                'hora' => substr((string) $g->getRawOriginal('created_at'), 11, 5),
+                'hora' => Calendario::local($g->getRawOriginal('created_at'), 'H:i'),
             ]);
     }
 

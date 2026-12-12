@@ -78,7 +78,7 @@ class Talonarios
         return [
             'id' => $t->id, 'sucursal' => $sucursal ? ['id' => $sucursal->id, 'abreviatura' => $sucursal->abreviatura, 'nombre' => $sucursal->name, 'tipo' => $sucursal->tipo] : null,
             'desde' => $t->desde, 'hasta' => $t->hasta, 'cantidad' => $total, 'entregado_a' => $t->entregado_a,
-            'entregado_en' => $t->entregado_en ? substr((string) $t->getRawOriginal('entregado_en'), 0, 10) : null,
+            'entregado_en' => Calendario::localONull($t->getRawOriginal('entregado_en'), 'Y-m-d'),
             'usados' => $usados, 'avance' => round($usados / max(1, $total), 3), 'impreso' => (bool) $t->impreso_en,
             'anulado' => ! $t->activo, 'motivo_anulacion' => $t->motivo_anulacion,
         ];
