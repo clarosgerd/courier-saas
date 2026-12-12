@@ -2,7 +2,7 @@
 
 Para quien instala y opera el servidor. Instalación en un solo VPS con Ubuntu 24.04 LTS: Nginx +
 PHP-FPM 8.4, PostgreSQL con PostGIS, Redis (o Valkey), la cola y Reverb con Supervisor, y el cron
-de Laravel. En los ejemplos el dominio es `stagecargo.com`; cambialo por el real.
+de Laravel. El dominio de producción es `nexsolcargo.com`.
 
 En DigitalOcean, seguí [despliegue-digitalocean.md](despliegue-digitalocean.md): recorre todo en orden y usa
 esta guía para el `.env`, Nginx, Supervisor y el cron.
@@ -12,9 +12,9 @@ esta guía para el `.env`, Nginx, Supervisor y el cron.
 | Recurso | Mínimo | Recomendado | Por qué |
 | --- | --- | --- | --- |
 | VPS | 2 vCPU, 4 GB RAM, 60 GB SSD | 4 vCPU, 8 GB RAM | Postgres guarda una base por empresa; la cola genera PDFs |
-| Dominio | 1 | — | La plataforma en `stagecargo.com`, cada empresa en `{empresa}.stagecargo.com` |
+| Dominio | 1 | — | La plataforma en `nexsolcargo.com`, cada empresa en `{empresa}.nexsolcargo.com` |
 | DNS | registro A de `@` y **comodín** `*` | — | Las empresas nuevas funcionan sin tocar el DNS |
-| SSL | certificado comodín `*.stagecargo.com` | — | Let's Encrypt, gratis, validando por DNS |
+| SSL | certificado comodín `*.nexsolcargo.com` | — | Let's Encrypt, gratis, validando por DNS |
 | Correo saliente | SMTP | — | Invitaciones, reportes programados, avisos de flota |
 
 Todo el software es libre y no tiene licencia que pagar. Lo que se paga aparte del VPS:
@@ -26,11 +26,11 @@ WhatsApp de Meta (por conversación), ERPbo (facturación electrónica; cada emp
 En el proveedor del dominio:
 
 ```
-A     stagecargo.com      →  IP del VPS
-A     *.stagecargo.com    →  IP del VPS
+A     nexsolcargo.com      →  IP del VPS
+A     *.nexsolcargo.com    →  IP del VPS
 ```
 
-`admin.stagecargo.com` (StageBACK) y cada empresa (`empresa-x.stagecargo.com`) quedan cubiertos
+`admin.nexsolcargo.com` (StageBACK) y cada empresa (`empresa-x.nexsolcargo.com`) quedan cubiertos
 por el comodín.
 
 ## 3. Paquetes del sistema
@@ -123,7 +123,7 @@ Lo que cambia respecto de `.env.example` (el resto queda como está):
 ```dotenv
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://stagecargo.com          # de acá salen el dominio de la plataforma, admin.{dominio} y los subdominios de las empresas
+APP_URL=https://nexsolcargo.com          # de acá salen el dominio de la plataforma, admin.{dominio} y los subdominios de las empresas
 
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
@@ -146,7 +146,7 @@ BROADCAST_CONNECTION=reverb
 REVERB_APP_ID=...                       # valores aleatorios propios
 REVERB_APP_KEY=...
 REVERB_APP_SECRET=...
-REVERB_HOST=stagecargo.com
+REVERB_HOST=nexsolcargo.com
 REVERB_PORT=443
 REVERB_SCHEME=https
 REVERB_SERVER_HOST=127.0.0.1
@@ -157,7 +157,7 @@ MAIL_HOST=...
 MAIL_PORT=587
 MAIL_USERNAME=...
 MAIL_PASSWORD=...
-MAIL_FROM_ADDRESS=no-responder@stagecargo.com
+MAIL_FROM_ADDRESS=no-responder@nexsolcargo.com
 
 # Integraciones (cada una funciona en modo simulado o log hasta tener credenciales)
 WHATSAPP_DRIVER=meta                    # log = no envía nada, solo registra
@@ -175,8 +175,8 @@ ANTHROPIC_API_KEY=                      # vacío: la importación de manifiestos
 STAGEADMIN_EXIGIR_DISPOSITIVO=true
 ```
 
-Si la plataforma también responde en otro dominio central (por ejemplo `www.stagecargo.com`),
-agregalo en `TENANCY_DOMINIOS_CENTRALES=www.stagecargo.com` (separados por coma).
+Si la plataforma también responde en otro dominio central (por ejemplo `www.nexsolcargo.com`),
+agregalo en `TENANCY_DOMINIOS_CENTRALES=www.nexsolcargo.com` (separados por coma).
 
 ### Base, permisos y cachés
 
@@ -190,8 +190,8 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 
-# Primer acceso a StageBACK (admin.stagecargo.com): muestra la contraseña una sola vez
-php artisan stageback:crear-admin ops@stagecargo.com --nombre="Operaciones"
+# Primer acceso a StageBACK (admin.nexsolcargo.com): muestra la contraseña una sola vez
+php artisan stageback:crear-admin ops@nexsolcargo.com --nombre="Operaciones"
 ```
 
 Las empresas se dan de alta desde StageBACK (o se aprueban desde el registro público): la app
@@ -207,7 +207,7 @@ echo "dns_cloudflare_api_token = TOKEN-con-permiso-de-editar-DNS" | sudo tee /ro
 sudo chmod 600 /root/.secrets/cloudflare.ini
 
 sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
-    -d stagecargo.com -d '*.stagecargo.com'
+    -d nexsolcargo.com -d '*.nexsolcargo.com'
 ```
 
 La renovación es automática (timer de certbot). Para que Nginx tome el certificado renovado:
@@ -220,16 +220,16 @@ La renovación es automática (timer de certbot). Para que Nginx tome el certifi
 ```nginx
 server {
     listen 80;
-    server_name stagecargo.com *.stagecargo.com;
+    server_name nexsolcargo.com *.nexsolcargo.com;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl http2;
-    server_name stagecargo.com *.stagecargo.com;
+    server_name nexsolcargo.com *.nexsolcargo.com;
 
-    ssl_certificate     /etc/letsencrypt/live/stagecargo.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/stagecargo.com/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/nexsolcargo.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nexsolcargo.com/privkey.pem;
 
     root /var/www/stagecargo/public;
     index index.php;
@@ -384,8 +384,8 @@ de poco uso.
 
 ## 14. Integraciones externas (después de instalar)
 
-- **WhatsApp (Meta)**: paso a paso, con todas las plantillas, en [whatsapp.md](whatsapp.md). En resumen: en la app de Meta, el webhook apunta a
-  `https://stagecargo.com/api/webhooks/meta/whatsapp` con el `WHATSAPP_META_VERIFY_TOKEN`. Aprobar en Meta
+- **WhatsApp (Meta)**: en la app de Meta, el webhook apunta a
+  `https://nexsolcargo.com/api/webhooks/meta/whatsapp` con el `WHATSAPP_META_VERIFY_TOKEN`. Aprobar en Meta
   las plantillas, entre ellas `plantilla_guia_dividida` y la del evento `GUIA_ASISTIDA`.
 - **ERPbo (facturación electrónica)**: con `FACTURACION_DRIVER=erpbo` y `ERPBO_URL` apuntando a
   producción, cada empresa factura con su propio NIT. Pasos por empresa:
@@ -407,7 +407,7 @@ de poco uso.
   en StageADMIN → Integraciones → Cobro con QR (`PUT /api/admin/empresa/integraciones/qr`: usuario,
   contraseña, API key de autenticación y del servicio; opcional el usuario y contraseña del aviso de
   pago que configuró en MC4). Cobra en su propia cuenta. Los avisos llegan solos a
-  `https://{empresa}.stagecargo.com/api/webhooks/qr/sip/{token}` (la URL va en cada QR). Sin
+  `https://{empresa}.nexsolcargo.com/api/webhooks/qr/sip/{token}` (la URL va en cada QR). Sin
   credenciales la empresa no emite QR (los envíos se crean igual, sin QR). "Probar conexión" pide un
   token a SIP. Para ambiente de pruebas de MC4, cambiar `SIP_AUTH_URL`/`SIP_API_URL`.
 - **Lectura de manifiestos por foto**: `ANTHROPIC_API_KEY` para activarla; cada foto consume
@@ -418,15 +418,15 @@ de poco uso.
 ## 15. Comprobar que todo funciona
 
 ```bash
-curl -I https://stagecargo.com/up                       # 200
+curl -I https://nexsolcargo.com/up                       # 200
 sudo supervisorctl status                               # cola y reverb RUNNING
 php artisan schedule:list                               # tareas programadas
 php artisan queue:monitor redis:default                 # cola sin atascos
 tail -f storage/logs/laravel.log                        # errores
 ```
 
-Después: entrar a `https://admin.stagecargo.com` con el super admin, crear una empresa y entrar a
-`https://{empresa}.stagecargo.com/admin` (StageADMIN) con su administrador y la contraseña temporal
+Después: entrar a `https://admin.nexsolcargo.com` con el super admin, crear una empresa y entrar a
+`https://{empresa}.nexsolcargo.com/admin` (StageADMIN) con su administrador y la contraseña temporal
 del correo de alta: la app pide cambiarla en el primer ingreso. Las direcciones del panel anterior
 (`/login`, `/password`, `/panel`) redirigen a `/admin`.
 
