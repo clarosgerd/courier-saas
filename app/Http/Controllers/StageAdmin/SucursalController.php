@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\ModoSimplificado;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -195,7 +196,7 @@ class SucursalController extends Controller
 
     private function json(Branch $b): array
     {
-        $hoy = $b->horarios->where('dia_semana', now()->dayOfWeekIso)
+        $hoy = $b->horarios->where('dia_semana', now(Calendario::ZONA)->dayOfWeekIso)
             ->map(fn ($h) => substr($h->hora_desde, 0, 5).'–'.substr($h->hora_hasta, 0, 5))->implode(', ');
 
         return [

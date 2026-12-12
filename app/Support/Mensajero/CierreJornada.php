@@ -11,6 +11,7 @@ use App\Models\Pieza;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Minidespachos;
 use App\Support\Log\RecojosLog;
@@ -205,7 +206,7 @@ class CierreJornada
     {
         $id = DB::table('minidespacho')->insertGetId(['tipo' => 'RECOLECCION', 'sucursal_id' => $j->sucursal_id, 'user_id' => $j->user_id, 'vehiculo_id' => $j->vehiculo_id,
             'jornada_id' => $j->id, 'ruta_id' => DB::table('ruta')->where('jornada_id', $j->id)->latest('id')->value('id'),
-            'fecha' => $j->fecha?->toDateString() ?? now()->toDateString(), 'created_at' => now()->format('Y-m-d H:i:s')]);
+            'fecha' => $j->fecha?->toDateString() ?? Calendario::hoy(), 'created_at' => now()->format('Y-m-d H:i:s')]);
 
         return DB::table('minidespacho')->find($id);
     }

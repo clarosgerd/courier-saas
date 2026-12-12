@@ -14,6 +14,7 @@ use App\Models\Guia;
 use App\Models\Servicio;
 use App\Models\SolicitudRecojo;
 use App\Models\VentanaRecojo;
+use App\Support\Calendario\Calendario;
 use App\Support\Clientes\CreditoCliente;
 use App\Support\ParametrosEmpresa;
 use App\Support\Tarifas\CotizadorEnvio;
@@ -52,10 +53,10 @@ class PreGuiaCliente
     public function primeraFecha(): array
     {
         $corte = (string) ParametrosEmpresa::valor('operacion', 'hora_corte_recojos');
-        $despues = now()->format('H:i') >= $corte;
+        $despues = now(Calendario::ZONA)->format('H:i') >= $corte;
 
         return [
-            'fecha' => ($despues ? today()->addDay() : today())->toDateString(),
+            'fecha' => ($despues ? Calendario::dia()->addDay() : Calendario::dia())->toDateString(),
             'motivo' => $despues ? "Ya pasó la hora de corte de recojos ({$corte}): el primer recojo disponible es mañana." : null,
         ];
     }
@@ -70,8 +71,8 @@ class PreGuiaCliente
         $vigentes = VentanaRecojo::where('cliente_id', $cliente->id)->where('activa', true)
             ->where('vigente_desde', '<=', $fecha)->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', $fecha))->get();
         $conVentanas = $vigentes->isNotEmpty();
-        $ahora = now()->format('H:i');
-        $esHoy = $dia->isToday();
+        $ahora = now(Calendario::ZONA)->format('H:i');
+        $esHoy = $dia->toDateString() === Calendario::hoy();
 
         $horarios = $conVentanas
             ? $vigentes->filter(fn (VentanaRecojo $v) => in_array($dia->isoWeekday(), $v->dias_semana, true) && ($v->direccion_id === null || $v->direccion_id === $direccion->id))

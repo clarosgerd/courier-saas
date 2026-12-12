@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Actions\Reportes\EnviarReporteProgramadoAction;
 use App\Http\Controllers\Controller;
 use App\Models\ReporteProgramado;
+use App\Support\Calendario\Calendario;
 use App\Support\Reportes\CatalogoReportes;
 use App\Support\Reportes\Reporte;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -150,7 +151,7 @@ class ReporteController extends Controller
     public function enviarAhora(Request $request, ReporteProgramado $programado, EnviarReporteProgramadoAction $accion): JsonResponse
     {
         $this->exigirPermisoSobreRegistro($request, 'tablero.ver', $this->sucursalDe($programado));
-        $ok = $accion->enviar($programado, today());
+        $ok = $accion->enviar($programado, Calendario::dia());
 
         return response()->json(['data' => [...$this->programadoJson($programado->fresh()), 'enviado' => $ok]], $ok ? 200 : 422);
     }
@@ -184,7 +185,7 @@ class ReporteController extends Controller
         return [
             'id' => $p->id, 'reporte' => $p->reporte, 'nombre' => CatalogoReportes::buscar($p->reporte)?->nombre(),
             'filtros' => (object) ($p->filtros ?? []), 'formato' => $p->formato, 'frecuencia' => $p->frecuencia, 'dia' => $p->dia,
-            'destinatarios' => $p->destinatarios, 'activo' => $p->activo, 'periodo_proximo_envio' => $p->periodo(today()),
+            'destinatarios' => $p->destinatarios, 'activo' => $p->activo, 'periodo_proximo_envio' => $p->periodo(Calendario::dia()),
             'ultimo_envio_en' => $p->ultimo_envio_en?->toIso8601String(), 'ultimo_error' => $p->ultimo_error,
         ];
     }

@@ -229,7 +229,7 @@ class Cupones
         if ($estado !== 'ACTIVO') {
             $no("El cupón {$c->codigo} está ".mb_strtolower(['AGOTADO' => 'agotado', 'VENCIDO' => 'vencido', 'ANULADO' => 'anulado'][$estado]).'.');
         }
-        if (today()->toDateString() < substr((string) $c->vigente_desde, 0, 10)) {
+        if (Calendario::hoy() < substr((string) $c->vigente_desde, 0, 10)) {
             $no("El cupón {$c->codigo} rige desde el ".date('d/m/Y', strtotime((string) $c->vigente_desde)).'.');
         }
         if ($c->cliente_id && (int) $c->cliente_id !== (int) $clienteId) {
@@ -282,13 +282,13 @@ class Cupones
     /** El estado al día: un ACTIVO con la vigencia pasada se muestra VENCIDO. */
     public static function estado(object $c): string
     {
-        return $c->estado === 'ACTIVO' && $c->vigente_hasta && substr((string) $c->vigente_hasta, 0, 10) < today()->toDateString() ? 'VENCIDO' : $c->estado;
+        return $c->estado === 'ACTIVO' && $c->vigente_hasta && substr((string) $c->vigente_hasta, 0, 10) < Calendario::hoy() ? 'VENCIDO' : $c->estado;
     }
 
     /** Activos, monto emitido (saldo en Bs), monto usado y saldo pendiente. */
     public function indicadores(): array
     {
-        $hoy = today()->toDateString();
+        $hoy = Calendario::hoy();
         $vigentes = fn ($q) => $q->where('cupon.estado', 'ACTIVO')->where(fn ($w) => $w->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', $hoy));
         $usado = fn () => DB::table('cupon_uso')->whereNull('cupon_uso.anulado_en');
         $emitido = (float) DB::table('cupon')->where('tipo', 'SALDO')->where('estado', '<>', 'ANULADO')->sum('valor');

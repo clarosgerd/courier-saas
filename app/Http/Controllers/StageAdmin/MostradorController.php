@@ -17,6 +17,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
+use App\Support\Calendario\Calendario;
 use App\Support\Envios\ReglasTransporte;
 use App\Support\Facturacion\DatosFactura;
 use App\Support\Facturacion\NotasCredito;
@@ -334,10 +335,9 @@ class MostradorController extends Controller
 
         return response()->json([
             'data' => $guias->map(function (Guia $g) use ($llegadas, $diasCustodia) {
-                // timestamptz llega en la zona de la sesión de Postgres: se pasa a la de la app antes de contar días.
-                // Días entre fechas "de reloj" (la base devuelve la hora tal como la escribió la app).
-                $llego = isset($llegadas[$g->id]) ? Carbon::parse(Carbon::parse($llegadas[$g->id])->toDateString()) : null;
-                $dias = $llego ? (int) $llego->diffInDays(today()) : null;
+                // Días entre fechas de Bolivia: la llegada es un instante UTC.
+                $llego = isset($llegadas[$g->id]) ? Carbon::parse(substr(Calendario::local($llegadas[$g->id]), 0, 10)) : null;
+                $dias = $llego ? (int) $llego->diffInDays(Calendario::dia()) : null;
 
                 return [
                     'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
@@ -520,16 +520,16 @@ class MostradorController extends Controller
     private function resumenCaja(int $userId, Branch $sucursal): array
     {
         $cierresHoy = Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
-            ->where('realizado_en', '>=', today());
+            ->where('realizado_en', '>=', Calendario::inicioDelDia());
         $ultimoCierre = (clone $cierresHoy)->max('realizado_en');
 
         $pagos = $this->pagosSinCerrar($userId, $sucursal)->get(['medio', 'importe', 'pagado_en']);
-        // Hora "de reloj": el día se compara sin convertir de zona (ver Reporte::fecha).
-        $anteriores = $pagos->filter(fn (Pago $p) => $p->pagado_en->format('Y-m-d') < today()->toDateString());
+        // El día de cada cobro en Bolivia (pagado_en es un instante UTC).
+        $anteriores = $pagos->filter(fn (Pago $p) => substr(Calendario::local($p->pagado_en), 0, 10) < Calendario::hoy());
         $primero = $pagos->min(fn (Pago $p) => $p->pagado_en->format('Y-m-d H:i:s'));
 
         return [
-            'desde' => Carbon::parse($ultimoCierre ?? ($anteriores->isNotEmpty() ? $primero : today()))->toIso8601String(),
+            'desde' => Carbon::parse($ultimoCierre ?? ($anteriores->isNotEmpty() ? $primero : Calendario::inicioDelDia()))->toIso8601String(),
             ...$this->totales($pagos),
             'cierres_hoy' => $cierresHoy->count(),
             'pendiente_dias_anteriores' => $anteriores->isEmpty() ? null : [

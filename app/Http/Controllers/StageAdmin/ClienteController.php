@@ -11,6 +11,7 @@ use App\Models\Guia;
 use App\Models\Reclamo;
 use App\Models\TipoCliente;
 use App\Models\VentanaRecojo;
+use App\Support\Calendario\Calendario;
 use App\Support\UltimoCambio;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -266,7 +267,7 @@ class ClienteController extends Controller
     {
         $saldo = (float) CuentaCorrienteMov::where('cliente_id', $cliente->id)->sum('importe');
         $cargosVencidos = (float) CuentaCorrienteMov::where('cliente_id', $cliente->id)->where('importe', '>', 0)
-            ->whereNotNull('vence_en')->where('vence_en', '<', now()->toDateString())->sum('importe');
+            ->whereNotNull('vence_en')->where('vence_en', '<', Calendario::hoy())->sum('importe');
         $abonos = (float) CuentaCorrienteMov::where('cliente_id', $cliente->id)->where('importe', '<', 0)->sum('importe');
 
         return [
@@ -319,7 +320,7 @@ class ClienteController extends Controller
             'seguridad_aerea' => [
                 'expedidor_conocido' => (bool) $cliente->expedidor_conocido,
                 'vence' => $cliente->expedidor_conocido_vence?->toDateString(),
-                'vigente' => $cliente->expedidor_conocido && (! $cliente->expedidor_conocido_vence || $cliente->expedidor_conocido_vence->gte(today())),
+                'vigente' => $cliente->expedidor_conocido && (! $cliente->expedidor_conocido_vence || $cliente->expedidor_conocido_vence->gte(Calendario::dia())),
             ],
             'alta' => [
                 'canal' => $cliente->canal_alta,

@@ -26,6 +26,50 @@ class Calendario
         return Carbon::parse($instante instanceof \DateTimeInterface ? $instante : (string) $instante, 'UTC')->setTimezone(self::ZONA)->format('Y-m-d H:i');
     }
 
+    /**
+     * La fecha de hoy en Bolivia, 'Y-m-d'. `today()` de Laravel es la fecha UTC: de 20:00 a 24:00
+     * en La Paz ya da el día siguiente. Para vencimientos, plazos, vigencias y cortes.
+     */
+    public static function hoy(): string
+    {
+        return now(self::ZONA)->toDateString();
+    }
+
+    /**
+     * Hoy en Bolivia como Carbon a las 00:00, para cuentas de días (`addDays`, `diffInDays`,
+     * `subYear`). Lleva la zona de la aplicación: solo cuenta la fecha.
+     */
+    public static function dia(): Carbon
+    {
+        return Carbon::parse(self::hoy());
+    }
+
+    /**
+     * El instante (UTC) en que empieza un día de Bolivia, para comparar contra columnas de instante
+     * (`realizado_en >= ...`). Sin fecha, hoy.
+     */
+    public static function inicioDelDia(Carbon|string|null $fecha = null): Carbon
+    {
+        $fecha = $fecha instanceof Carbon ? $fecha->toDateString() : ($fecha ?? self::hoy());
+
+        return Carbon::parse(substr((string) $fecha, 0, 10), self::ZONA)->startOfDay()->utc();
+    }
+
+    /** El instante (UTC) en que empieza el mes en curso en Bolivia. */
+    public static function inicioDelMes(): Carbon
+    {
+        return now(self::ZONA)->startOfMonth()->utc();
+    }
+
+    /**
+     * SQL: la fecha de Bolivia de una columna de instante, sea `timestamp` (dígitos UTC) o
+     * `timestamptz` (la sesión de Postgres está en UTC, config/database.php).
+     */
+    public static function diaSql(string $columna): string
+    {
+        return "(({$columna})::timestamptz AT TIME ZONE '".self::ZONA."')::date";
+    }
+
     /** Como `local()`, para un instante que puede faltar. */
     public static function localONull(mixed $instante): ?string
     {

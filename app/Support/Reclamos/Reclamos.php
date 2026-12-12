@@ -59,7 +59,7 @@ class Reclamos
                 'numero' => (int) (DB::table('reclamo')->max('numero') ?? 0) + 1,
                 'guia_id' => $guia->id, 'cliente_id' => $cliente->id, 'cliente_usuario_id' => $autor->id,
                 'tipo' => $d['tipo'], 'descripcion' => $d['descripcion'], 'monto_reclamado' => $d['monto_reclamado'] ?? 0,
-                'tope_asegurado' => $tope, 'plazo_respuesta' => today()->addDays(self::PLAZO_DIAS)->toDateString(),
+                'tope_asegurado' => $tope, 'plazo_respuesta' => Calendario::dia()->addDays(self::PLAZO_DIAS)->toDateString(),
                 'datos_pago' => $d['datos_bancarios'] ?? null, 'created_by' => $autor->user_id,
             ]);
             $this->anotar($reclamo, 'ESTADO', 'CLIENTE', null, 'Recibido');
@@ -156,7 +156,7 @@ class Reclamos
             /** Si la guía iba asegurada: lo máximo que se puede reclamar y aprobar. */
             'tope_asegurado' => $r->tope_asegurado !== null ? (float) $r->tope_asegurado : null,
             'plazo_respuesta' => $r->plazo_respuesta?->toDateString(),
-            'plazo_vencido' => in_array($r->estado, ['RECIBIDO', 'EN_REVISION'], true) && $r->plazo_respuesta?->lt(today()),
+            'plazo_vencido' => in_array($r->estado, ['RECIBIDO', 'EN_REVISION'], true) && $r->plazo_respuesta?->lt(Calendario::dia()),
             'creado_en' => Calendario::localONull($r->getRawOriginal('created_at')),
             ...($conDetalle ? [
                 'cliente' => $r->cliente ? ['id' => $r->cliente->id, 'codigo' => $r->cliente->codigo, 'nombre' => $r->cliente->nombre] : null,

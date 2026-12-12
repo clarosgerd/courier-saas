@@ -27,10 +27,10 @@ class PreGuiaTest extends StageCliTestCase
         // Sin ventanas asignadas: franjas mañana y tarde.
         $this->como($this->token)->getJson($o)->assertOk()->assertJsonPath('data.primera_fecha', '2026-12-01')
             ->assertJsonPath('data.modo', 'FRANJAS')->assertJsonCount(2, 'data.horarios')->assertJsonPath('data.aviso_corte', null);
-        // A las 13:30 la de la mañana ya terminó; después de las 17:00 (corte), el primer día es mañana.
-        $this->travelTo(Carbon::parse('2026-12-01 13:30:00'));
+        // A las 13:30 de La Paz la de la mañana ya terminó; después de las 17:00 (corte), el primer día es mañana.
+        $this->travelTo(Carbon::parse('2026-12-01 13:30:00', 'America/La_Paz'));
         $this->como($this->token)->getJson($o)->assertJsonCount(1, 'data.horarios')->assertJsonPath('data.horarios.0.codigo', 'TARDE');
-        $this->travelTo(Carbon::parse('2026-12-01 17:30:00'));
+        $this->travelTo(Carbon::parse('2026-12-01 17:30:00', 'America/La_Paz'));
         $this->como($this->token)->getJson($o)->assertJsonPath('data.primera_fecha', '2026-12-02')->assertJsonPath('data.fecha', '2026-12-02')
             ->assertJsonPath('data.aviso_corte', fn ($a) => str_contains($a, 'hora de corte'));
         $this->como($this->token)->postJson("{$this->base}/cli/envios", $this->envio())->assertUnprocessable()->assertJsonValidationErrors('recojo.fecha');

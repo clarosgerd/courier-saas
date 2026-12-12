@@ -7,6 +7,7 @@ use App\Models\InspeccionVehiculo;
 use App\Models\Jornada;
 use App\Models\MantenimientoVehiculo;
 use App\Models\Vehiculo;
+use App\Support\Calendario\Calendario;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Support\Collection;
 
@@ -76,7 +77,7 @@ class EstadoFlota
             'fecha' => $m->proxima_fecha?->toDateString(),
             'km' => $m->proximo_km,
             'faltan_km' => $m->proximo_km !== null && $kmActual !== null ? $m->proximo_km - $kmActual : null,
-            'faltan_dias' => $m->proxima_fecha ? (int) today()->diffInDays($m->proxima_fecha, false) : null,
+            'faltan_dias' => $m->proxima_fecha ? (int) Calendario::dia()->diffInDays($m->proxima_fecha, false) : null,
         ];
     }
 
@@ -96,9 +97,9 @@ class EstadoFlota
         // Documentos: el vigente de cada tipo (el de vencimiento más lejano) vencido o por vencer.
         DocumentoVehiculo::whereIn('vehiculo_id', $vehiculos->keys())->get()
             ->groupBy(fn ($d) => $d->vehiculo_id.'|'.$d->tipo)->map(fn ($g) => $g->sortByDesc('vence_en')->first())
-            ->filter(fn ($d) => $d->vence_en->lte(today()->addDays($dias)))
+            ->filter(fn ($d) => $d->vence_en->lte(Calendario::dia()->addDays($dias)))
             ->each(function ($d) use ($alertas, $vehiculos, $ref) {
-                $faltan = (int) today()->diffInDays($d->vence_en, false);
+                $faltan = (int) Calendario::dia()->diffInDays($d->vence_en, false);
                 $alertas->push([
                     'tipo' => 'DOCUMENTO', 'nivel' => $faltan < 0 ? 'ALTA' : ($faltan <= 7 ? 'MEDIA' : 'BAJA'),
                     'vehiculo' => $ref($vehiculos[$d->vehiculo_id]), 'fecha' => $d->vence_en->toDateString(),

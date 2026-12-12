@@ -9,6 +9,7 @@ use App\Models\Guia;
 use App\Models\User;
 use App\Models\Vuelo;
 use App\Models\VueloReserva;
+use App\Support\Calendario\Calendario;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ class AceptacionAerea
     {
         return DB::table('inspeccion_seguridad')->where('guia_id', $g->id)->where('resultado', 'APROBADA')->exists()
             || DB::table('cliente')->where('id', $g->cliente_id)->where('expedidor_conocido', true)
-                ->where(fn ($q) => $q->whereNull('expedidor_conocido_vence')->orWhere('expedidor_conocido_vence', '>=', now()->toDateString()))->exists();
+                ->where(fn ($q) => $q->whereNull('expedidor_conocido_vence')->orWhere('expedidor_conocido_vence', '>=', Calendario::hoy()))->exists();
     }
 
     /** Vuelos programados de la ruta con cierre de carga por delante y capacidad libre para `$kg`. */

@@ -9,6 +9,7 @@ use App\Models\TipoTransporte;
 use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\VehiculoAsignacion;
+use App\Support\Calendario\Calendario;
 use App\Support\Flota\EstadoFlota;
 use App\Support\UltimoCambio;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -131,7 +132,7 @@ class VehiculoController extends Controller
     public function liberar(Request $request, Vehiculo $vehiculo): JsonResponse
     {
         $datos = $request->validate(['hasta' => ['sometimes', 'date']]);
-        $this->asignaciones->liberar($vehiculo, Carbon::parse($datos['hasta'] ?? now()->toDateString()), $request->user());
+        $this->asignaciones->liberar($vehiculo, Carbon::parse($datos['hasta'] ?? Calendario::hoy()), $request->user());
 
         return response()->json(['data' => $this->json($this->consulta()->findOrFail($vehiculo->id), detalle: true)]);
     }

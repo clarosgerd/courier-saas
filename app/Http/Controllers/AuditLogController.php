@@ -7,8 +7,10 @@ use App\Models\Rate;
 use App\Models\Settlement;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -44,8 +46,8 @@ class AuditLogController extends Controller
             ->with('causer:id,name')
             ->when($data['entidad'] ?? null, fn ($q, $entidad) => $q->where('subject_type', self::ENTIDADES[$entidad]))
             ->when($data['causer_id'] ?? null, fn ($q, $causerId) => $q->where('causer_id', $causerId))
-            ->when($data['desde'] ?? null, fn ($q, $desde) => $q->whereDate('created_at', '>=', $desde))
-            ->when($data['hasta'] ?? null, fn ($q, $hasta) => $q->whereDate('created_at', '<=', $hasta))
+            ->when($data['desde'] ?? null, fn ($q, $desde) => $q->where('created_at', '>=', Calendario::inicioDelDia($desde)))
+            ->when($data['hasta'] ?? null, fn ($q, $hasta) => $q->where('created_at', '<', Calendario::inicioDelDia(Carbon::parse($hasta)->addDay())))
             ->latest()
             ->paginate($data['per_page'] ?? 25);
 

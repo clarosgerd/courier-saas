@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Calendario\Calendario;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,7 +39,7 @@ class VehiculoAsignacion extends Model
     /** Vigente hoy: ya empezó y no terminó. */
     public function scopeVigente(Builder $query): Builder
     {
-        $hoy = now()->toDateString();
+        $hoy = Calendario::hoy();
 
         return $query->where('desde', '<=', $hoy)->where(fn ($q) => $q->whereNull('hasta')->orWhere('hasta', '>=', $hoy));
     }
@@ -52,6 +53,6 @@ class VehiculoAsignacion extends Model
     /** Abierta: sin fin, o con fin desde hoy en adelante (incluye las que arrancan en el futuro). */
     public function scopeAbierta(Builder $query): Builder
     {
-        return $query->where(fn ($q) => $q->whereNull('hasta')->orWhere('hasta', '>=', now()->toDateString()));
+        return $query->where(fn ($q) => $q->whereNull('hasta')->orWhere('hasta', '>=', Calendario::hoy()));
     }
 }

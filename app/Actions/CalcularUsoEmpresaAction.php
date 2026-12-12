@@ -4,7 +4,7 @@ namespace App\Actions;
 
 use App\Models\Guia;
 use App\Models\Tenant;
-use Illuminate\Support\Carbon;
+use App\Support\Calendario\Calendario;
 
 /**
  * StageBACK -- "límites" (4.6) solo mide y reporta, no bloquea: el charter
@@ -22,8 +22,9 @@ class CalcularUsoEmpresaAction
     /** @return array{periodo: string, plan: ?array, guias_creadas: int, excedente: ?int, cargo_excedente_estimado: ?float} */
     public function handle(Tenant $tenant): array
     {
-        $desde = Carbon::now()->startOfMonth();
-        $hasta = Carbon::now()->endOfMonth();
+        // El mes de Bolivia: sus bordes como instantes UTC.
+        $desde = Calendario::inicioDelMes();
+        $hasta = now(Calendario::ZONA)->endOfMonth()->utc();
 
         tenancy()->initialize($tenant);
         try {
@@ -36,7 +37,7 @@ class CalcularUsoEmpresaAction
         $excedente = $plan ? max(0, $guiasCreadas - $plan->included_shipments) : null;
 
         return [
-            'periodo' => $desde->format('Y-m'),
+            'periodo' => now(Calendario::ZONA)->format('Y-m'),
             'plan' => $plan?->only(['id', 'name', 'included_shipments', 'extra_shipment_price']),
             'guias_creadas' => $guiasCreadas,
             'excedente' => $excedente,

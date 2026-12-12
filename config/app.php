@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Las horas de `dailyAt()` en routes/console.php son de Bolivia (la app sigue en UTC).
+    'schedule_timezone' => env('SCHEDULE_TIMEZONE', 'America/La_Paz'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

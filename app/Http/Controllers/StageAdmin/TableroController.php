@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Guia;
 use App\Models\Servicio;
 use App\Models\Tarifario;
+use App\Support\Calendario\Calendario;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,15 +44,15 @@ class TableroController extends Controller
         ]);
         // Roles por sucursal: con el permiso limitado, el tablero es de una de sus sucursales.
         $f['sucursal_id'] = $this->sucursalParaVista($request, 'tablero.ver', $f['sucursal_id'] ?? null);
-        $hasta = Carbon::parse($f['hasta'] ?? today())->startOfDay();
+        $hasta = Carbon::parse($f['hasta'] ?? Calendario::hoy())->startOfDay();
         $desde = Carbon::parse($f['desde'] ?? $hasta->copy()->subDays(29))->startOfDay();
         $dias = (int) $desde->diffInDays($hasta) + 1;
         [$antDesde, $antHasta] = [$desde->copy()->subDays($dias), $desde->copy()->subDay()];
 
         $creadas = fn (Carbon $d, Carbon $h) => $this->guias($f)->where('guia.estado', '<>', 'ANU')
-            ->where('guia.created_at', '>=', $d)->where('guia.created_at', '<', $h->copy()->addDay());
+            ->where('guia.created_at', '>=', Calendario::inicioDelDia($d))->where('guia.created_at', '<', Calendario::inicioDelDia($h->copy()->addDay()));
         $entregadas = fn () => $this->guias($f)->where('guia.estado', 'ENT')
-            ->where('guia.entregada_en', '>=', $desde)->where('guia.entregada_en', '<', $hasta->copy()->addDay());
+            ->where('guia.entregada_en', '>=', Calendario::inicioDelDia($desde))->where('guia.entregada_en', '<', Calendario::inicioDelDia($hasta->copy()->addDay()));
 
         $envios = (clone $creadas($desde, $hasta))->count();
         $ventas = round((float) (clone $creadas($desde, $hasta))->sum('guia.importe_total'), 2);
@@ -67,7 +68,7 @@ class TableroController extends Controller
         $reclamosAbiertos = DB::table('reclamo')->whereIn('estado', ['RECIBIDO', 'EN_REVISION'])
             ->when($f['cliente_id'] ?? null, fn ($q, $id) => $q->where('cliente_id', $id))
             ->when($f['sucursal_id'] ?? null, fn ($q) => $q->whereIn('guia_id', $this->guias($f)->select('guia.id')))->count();
-        $calificacion = DB::table('calificacion')->where('created_at', '>=', $desde)->where('created_at', '<', $hasta->copy()->addDay())
+        $calificacion = DB::table('calificacion')->where('created_at', '>=', Calendario::inicioDelDia($desde))->where('created_at', '<', Calendario::inicioDelDia($hasta->copy()->addDay()))
             ->whereIn('guia_id', $this->guias($f)->select('guia.id'))->avg('estrellas');
 
         return response()->json(['data' => [
@@ -146,8 +147,8 @@ class TableroController extends Controller
     private function enviosPorDia(array $f, Carbon $desde, int $dias, Carbon $antDesde): array
     {
         $contar = fn (Carbon $d) => $this->guias($f)->where('guia.estado', '<>', 'ANU')
-            ->where('guia.created_at', '>=', $d)->where('guia.created_at', '<', $d->copy()->addDays($dias))
-            ->selectRaw('guia.created_at::date as dia, count(*) as n')->groupByRaw('guia.created_at::date')
+            ->where('guia.created_at', '>=', Calendario::inicioDelDia($d))->where('guia.created_at', '<', Calendario::inicioDelDia($d->copy()->addDays($dias)))
+            ->selectRaw(Calendario::diaSql('guia.created_at').' as dia, count(*) as n')->groupByRaw(Calendario::diaSql('guia.created_at'))
             ->toBase()->pluck('n', 'dia');
         [$actual, $anterior] = [$contar($desde), $contar($antDesde)];
 
@@ -163,7 +164,7 @@ class TableroController extends Controller
         return DB::table('intento_entrega')
             ->leftJoin('motivo_no_entrega', 'motivo_no_entrega.id', '=', 'intento_entrega.motivo_id')
             ->where('intento_entrega.resultado', 'FALLIDO')
-            ->where('intento_entrega.ocurrido_en', '>=', $desde)->where('intento_entrega.ocurrido_en', '<', $hasta->copy()->addDay())
+            ->where('intento_entrega.ocurrido_en', '>=', Calendario::inicioDelDia($desde))->where('intento_entrega.ocurrido_en', '<', Calendario::inicioDelDia($hasta->copy()->addDay()))
             ->whereIn('intento_entrega.guia_id', $this->guias($f)->select('guia.id'))
             ->groupBy('motivo_no_entrega.descripcion')
             ->selectRaw("coalesce(motivo_no_entrega.descripcion, 'Sin motivo') as motivo, count(*) as n")
@@ -184,7 +185,7 @@ class TableroController extends Controller
     private function cambiosDestinatario(array $f, Carbon $desde, Carbon $hasta): array
     {
         return DB::table('solicitud_cambio_entrega')
-            ->where('solicitado_en', '>=', $desde)->where('solicitado_en', '<', $hasta->copy()->addDay())
+            ->where('solicitado_en', '>=', Calendario::inicioDelDia($desde))->where('solicitado_en', '<', Calendario::inicioDelDia($hasta->copy()->addDay()))
             ->whereIn('guia_id', $this->guias($f)->select('guia.id'))
             ->groupBy('tipo')->selectRaw('tipo, count(*) as n')->orderByDesc('n')->get()
             ->map(fn ($r) => ['tipo' => $r->tipo, 'cambios' => (int) $r->n])->all();

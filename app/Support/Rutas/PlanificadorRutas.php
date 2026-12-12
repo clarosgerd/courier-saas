@@ -6,6 +6,7 @@ use App\Models\Notificacion;
 use App\Models\Ruta;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Notificaciones\NotificadorGuia;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Support\Carbon;
@@ -250,7 +251,7 @@ class PlanificadorRutas
                 $ruta->update(['publicada_en' => now()->format('Y-m-d H:i:s')]);
             });
             foreach (Tarea::with('guia')->where('ruta_id', $ruta->id)->where('estado', 'ASIGNADA')->orderBy('orden')->get() as $t) {
-                if (! $t->guia || Notificacion::where('evento', 'DIA_ENTREGA')->where('guia_id', $t->guia_id)->where('created_at', '>=', now()->startOfDay())->exists()) {
+                if (! $t->guia || Notificacion::where('evento', 'DIA_ENTREGA')->where('guia_id', $t->guia_id)->where('created_at', '>=', Calendario::inicioDelDia())->exists()) {
                     continue;
                 }
                 [$desde, $hasta] = self::ventanaAviso($t);

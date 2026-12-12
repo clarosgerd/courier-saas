@@ -9,6 +9,7 @@ use App\Models\Arqueo;
 use App\Models\Branch;
 use App\Models\Jornada;
 use App\Models\Pago;
+use App\Support\Calendario\Calendario;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -49,8 +50,8 @@ class CajaController extends Controller
             'fecha' => ['sometimes', 'date'],
         ]);
         $sucursal = Branch::findOrFail($datos['sucursal_id']);
-        $fecha = Carbon::parse($datos['fecha'] ?? today())->startOfDay();
-        [$desde, $hasta] = [$fecha, $fecha->copy()->addDay()];
+        $fecha = Carbon::parse($datos['fecha'] ?? Calendario::hoy())->startOfDay();
+        [$desde, $hasta] = [Calendario::inicioDelDia($fecha), Calendario::inicioDelDia($fecha->copy()->addDay())];
 
         $jornadas = Jornada::with(['user:id,name', 'vehiculo:id,placa', 'arqueos' => fn ($q) => $q->latest('id')])
             ->where('sucursal_id', $sucursal->id)->whereDate('fecha', $fecha->toDateString())->orderBy('id')->get();
