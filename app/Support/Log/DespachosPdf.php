@@ -6,6 +6,7 @@ use App\Models\Despacho;
 use App\Models\Manifiesto;
 use App\Models\ManifiestoItem;
 use App\Models\Pieza;
+use App\Support\Calendario\Calendario;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -42,7 +43,7 @@ class DespachosPdf
                     'transbordo' => (int) $m->pivot->orden > 1,
                     'se_queda' => $m->sucursal_destino_id === $d->sucursal_destino_id,
                     'entregado_a' => $m->entregado_a, 'firmado' => (bool) $m->firma_url,
-                    'emitido_en' => $m->emitido_en ? substr((string) $m->getRawOriginal('emitido_en'), 0, 16) : null,
+                    'emitido_en' => $m->emitido_en ? Calendario::local($m->getRawOriginal('emitido_en')) : null,
                     'contenedores' => $items->whereNotNull('contenedor_id')->map(fn (ManifiestoItem $i) => [
                         'item_id' => $i->id, 'codigo' => $i->contenedor->codigo, 'tipo' => $i->contenedor->tipo, 'estado' => $i->estado,
                         'piezas' => Pieza::where('contenedor_id', $i->contenedor_id)->count(), 'precinto' => $i->contenedor->precinto,

@@ -5,11 +5,13 @@ namespace App\Support\Log;
 use App\Events\GuiaStatusChanged;
 use App\Models\Despacho;
 use App\Models\EventoTracking;
+use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Manifiesto;
 use App\Models\Pieza;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -91,7 +93,7 @@ class GuiaInterna
             'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
             'origen' => $g->sucursalOrigen?->abreviatura, 'destino' => $g->sucursalDestino?->abreviatura,
             'cliente' => $g->cliente?->nombre, 'remitente' => $g->remitente['nombre'] ?? null, 'destinatario' => $g->destinatario['nombre'] ?? null,
-            'creada_en' => substr((string) $g->getRawOriginal('created_at'), 0, 16),
+            'creada_en' => Calendario::local($g->getRawOriginal('created_at')),
         ];
     }
 
@@ -108,7 +110,7 @@ class GuiaInterna
                 'estado_nombre' => DB::table('estado_tracking')->where('codigo', $g->estado)->value('nombre_interno'),
                 'servicio' => $g->servicio?->nombre,
                 /** LOG-17: retenida por un envío observado (no viaja hasta liberarla). */
-                'retencion' => $g->retenida_en ? ['desde' => substr((string) $g->getRawOriginal('retenida_en'), 0, 16), 'motivo' => $g->retenida_motivo,
+                'retencion' => $g->retenida_en ? ['desde' => Calendario::local($g->getRawOriginal('retenida_en')), 'motivo' => $g->retenida_motivo,
                     'por' => DB::table('users')->where('id', $g->retenida_por)->value('name')] : null,
                 'chips' => array_values(array_filter([
                     $g->asegurado ? 'ASEGURADO' : null, $g->modalidad_pago === 'COD' ? 'COD' : null, $g->modalidad_pago === 'COLLECT' ? 'COLLECT' : null,
@@ -128,8 +130,8 @@ class GuiaInterna
                 'retiro_en_sucursal' => $g->sucursal_retiro_id ? $this->almacen->abreviatura($g->sucursal_retiro_id) : null,
                 'codigo_ruteo' => $g->codigo_ruteo,
                 'fechas' => [
-                    'creada' => substr((string) $g->getRawOriginal('created_at'), 0, 16), 'estimada' => $g->fecha_estimada?->toDateString(),
-                    'entregada' => $g->entregada_en ? substr((string) $g->getRawOriginal('entregada_en'), 0, 16) : null,
+                    'creada' => Calendario::local($g->getRawOriginal('created_at')), 'estimada' => $g->fecha_estimada?->toDateString(),
+                    'entregada' => $g->entregada_en ? Calendario::local($g->getRawOriginal('entregada_en')) : null,
                 ],
                 'modalidad_pago' => $g->modalidad_pago, 'canal' => $g->canal,
                 'totales' => ['flete' => (float) $g->importe_flete, 'recargos' => (float) $g->importe_recargos, 'seguro' => (float) $g->importe_seguro,
@@ -151,7 +153,7 @@ class GuiaInterna
             'auditoria' => DB::table('activity_log')->leftJoin('users', fn ($j) => $j->on(DB::raw('users.id::text'), '=', DB::raw('activity_log.causer_id::text')))
                 ->where('subject_type', Guia::class)->where('subject_id', $g->id)->orderBy('activity_log.created_at')
                 ->get(['activity_log.created_at', 'activity_log.description', 'activity_log.properties', 'users.name as usuario'])
-                ->map(fn ($a) => ['fecha' => substr((string) $a->created_at, 0, 16), 'usuario' => $a->usuario, 'accion' => $a->description,
+                ->map(fn ($a) => ['fecha' => Calendario::local($a->created_at), 'usuario' => $a->usuario, 'accion' => $a->description,
                     'cambios' => json_decode($a->properties ?? '{}', true)])->all(),
         ];
     }
@@ -172,8 +174,8 @@ class GuiaInterna
             'antes' => $antes, 'despues' => $despues,
             /** Para "ver en mapa la nueva dirección". */
             'nueva_direccion' => $c->nueva_direccion_id ? (array) DB::selectOne('select id, ST_Y(punto::geometry) as lat, ST_X(punto::geometry) as lng from direccion where id = ?', [$c->nueva_direccion_id]) : null,
-            'solicitado_en' => substr((string) $c->solicitado_en, 0, 16),
-            'resuelto_en' => $c->resuelto_en ? substr((string) $c->resuelto_en, 0, 16) : null,
+            'solicitado_en' => Calendario::local($c->solicitado_en),
+            'resuelto_en' => $c->resuelto_en ? Calendario::local($c->resuelto_en) : null,
             'motivo_rechazo' => $c->motivo_rechazo,
         ];
     }
@@ -286,8 +288,8 @@ class GuiaInterna
                 'estado' => $p->estado,
                 'ubicacion' => $p->ubicacion_id ? DB::table('ubicacion_almacen')->where('id', $p->ubicacion_id)->value('codigo') : null,
                 'contenedor' => $p->contenedor_id ? DB::table('contenedor')->where('id', $p->contenedor_id)->value('codigo') : null,
-                'ultimo_evento' => $ultimo ? ['estado' => $ultimo->estado, 'en' => substr((string) $ultimo->getRawOriginal('ocurrido_en'), 0, 16)] : null,
-                'lecturas' => ($lecturas[$p->id] ?? collect())->map(fn ($l) => ['tipo' => $l->tipo, 'resultado' => $l->resultado, 'leido_en' => substr((string) $l->leido_en, 0, 16),
+                'ultimo_evento' => $ultimo ? ['estado' => $ultimo->estado, 'en' => Calendario::local($ultimo->getRawOriginal('ocurrido_en'))] : null,
+                'lecturas' => ($lecturas[$p->id] ?? collect())->map(fn ($l) => ['tipo' => $l->tipo, 'resultado' => $l->resultado, 'leido_en' => Calendario::local($l->leido_en),
                     'usuario' => $l->usuario, 'ubicacion' => $l->ubicacion, 'detalle' => $l->detalle])->values()->all(),
             ];
         })->all();
@@ -306,7 +308,7 @@ class GuiaInterna
                 e.descripcion, e.nota_interna, e.referencia, ST_Y(e.punto::geometry) as lat, ST_X(e.punto::geometry) as lng')
             ->get()->map(fn ($e) => [
                 'id' => $e->id, 'estado' => $e->estado, 'nombre' => $e->nombre_interno, 'publico' => (bool) $e->visible_publico,
-                'ocurrido_en' => substr((string) $e->ocurrido_en, 0, 16), 'pieza' => $e->pieza, 'usuario' => $e->usuario, 'sucursal' => $e->sucursal,
+                'ocurrido_en' => Calendario::local($e->ocurrido_en), 'pieza' => $e->pieza, 'usuario' => $e->usuario, 'sucursal' => $e->sucursal,
                 'descripcion' => $e->descripcion, 'nota_interna' => $e->nota_interna,
                 'coordenadas' => $e->lat !== null ? ['lat' => (float) $e->lat, 'lng' => (float) $e->lng] : null,
                 'evidencias' => json_decode($e->referencia ?? 'null', true),
@@ -323,11 +325,12 @@ class GuiaInterna
             ->leftJoin('despacho', 'despacho.id', '=', 't.despacho_id')->where('t.guia_id', $g->id)->orderBy('t.orden')
             ->get(['t.orden', 'd.abreviatura as desde', 'h.abreviatura as hasta', 't.estado', 't.eta_salida', 't.eta_llegada', 't.salida_real', 't.llegada_real', 'despacho.numero as despacho']);
         $tarea = Tarea::with(['user:id,name', 'ruta:id,fecha'])->where('guia_id', $g->id)->where('tipo', 'ENTREGA')->where('estado', '<>', 'CANCELADA')->latest('id')->first();
+        // Horas de pared (eta de tramos y de la tarea): se guardan con los dígitos de La Paz.
         $h = fn ($v) => $v ? substr((string) $v, 0, 16) : null;
 
         return [
             'tramos' => $tramos->map(fn ($t) => ['orden' => $t->orden, 'desde' => $t->desde, 'hasta' => $t->hasta, 'estado' => $t->estado, 'despacho' => $t->despacho,
-                'eta_salida' => $h($t->eta_salida), 'eta_llegada' => $h($t->eta_llegada), 'salida_real' => $h($t->salida_real), 'llegada_real' => $h($t->llegada_real)])->all(),
+                'eta_salida' => $h($t->eta_salida), 'eta_llegada' => $h($t->eta_llegada), 'salida_real' => Calendario::localONull($t->salida_real), 'llegada_real' => Calendario::localONull($t->llegada_real)])->all(),
             'ultima_milla' => $tarea ? [
                 'mensajero' => $tarea->user?->name, 'ruta_id' => $tarea->ruta_id, 'fecha' => $tarea->ruta?->fecha?->toDateString(), 'orden' => $tarea->orden,
                 'eta' => $h($tarea->getRawOriginal('eta')), 'estado' => $tarea->estado,
@@ -354,10 +357,11 @@ class GuiaInterna
             'cargos' => DB::table('guia_cargo')->where('guia_id', $g->id)->get(['concepto', 'descripcion', 'importe'])->map(fn ($c) => ['concepto' => $c->concepto, 'descripcion' => $c->descripcion, 'importe' => (float) $c->importe])->all(),
             'pagos' => DB::table('pago')->leftJoin('users', 'users.id', '=', 'pago.cobrado_por')->where('pago.guia_id', $g->id)->orderBy('pago.created_at')
                 ->get(['pago.id', 'pago.concepto', 'pago.medio', 'pago.importe', 'pago.estado', 'pago.referencia_externa', 'pago.jornada_id', 'pago.pagado_en', 'users.name as cobrado_por'])
-                ->map(fn ($p) => [...(array) $p, 'importe' => (float) $p->importe, 'pagado_en' => $p->pagado_en ? substr((string) $p->pagado_en, 0, 16) : null,
+                ->map(fn ($p) => [...(array) $p, 'importe' => (float) $p->importe, 'pagado_en' => $p->pagado_en ? Calendario::local($p->pagado_en) : null,
                     'arqueo' => $p->jornada_id ? DB::table('arqueo')->where('jornada_id', $p->jornada_id)->first(['id', 'estado', 'importe_esperado', 'importe_entregado']) : null])->all(),
             'facturas' => DB::table('factura_guia')->join('factura', 'factura.id', '=', 'factura_guia.factura_id')->where('factura_guia.guia_id', $g->id)
-                ->get(['factura.id', 'factura.estado', 'factura.erp_numero', 'factura.erp_cuf', 'factura.erp_url_pdf', 'factura_guia.importe'])->map(fn ($f) => (array) $f)->all(),
+                ->get(['factura.id', 'factura.estado', 'factura.erp_numero', 'factura.erp_cuf', 'factura.erp_url_pdf', 'factura_guia.importe'])
+                ->map(fn ($f) => [...(array) $f, 'erp_url_pdf' => (new Factura)->forceFill((array) $f)->urlDocumento()])->all(),
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\RangoNumeracion;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -264,7 +265,7 @@ class ImportacionManifiestos
             'estado' => 'CONFIRMADO', 'referencia_externa' => "Importación {$impId}, fila {$fila}", 'cobrado_por' => $u->id,
             'sucursal_id' => $s->id, 'pagado_en' => now()]);
         app(FacturarCobroAction::class)->facturar($g, $importe, null, ['cliente_id' => $cliente->id,
-            'nit_ci' => $cliente->nit ?: $cliente->nro_documento, 'razon_social' => $cliente->razon_social ?: $cliente->nombre], $u, $s->id);
+            'nit_ci' => $cliente->nit ?: $cliente->nro_documento, 'razon_social' => $cliente->razon_social ?: $cliente->nombre], $u, $s->id, Str::upper($d['medio_cobro']));
     }
 
     public function anular(object $imp): void
@@ -315,8 +316,8 @@ class ImportacionManifiestos
     {
         return ['id' => $i->id, 'sucursal_id' => $i->sucursal_id, 'origen' => $i->origen, 'estado' => $i->estado,
             'filas_total' => (int) $i->filas_total, 'filas_validas' => (int) $i->filas_validas, 'filas_error' => (int) $i->filas_error,
-            'guias_creadas' => (int) $i->guias_creadas, 'creada_en' => substr((string) $i->created_at, 0, 16),
-            'confirmada_en' => $i->confirmado_en ? substr((string) $i->confirmado_en, 0, 16) : null];
+            'guias_creadas' => (int) $i->guias_creadas, 'creada_en' => Calendario::local($i->created_at),
+            'confirmada_en' => $i->confirmado_en ? Calendario::local($i->confirmado_en) : null];
     }
 
     /** @return list<string> errores de la fila en lenguaje claro */

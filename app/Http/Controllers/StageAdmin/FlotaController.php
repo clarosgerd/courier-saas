@@ -7,6 +7,7 @@ use App\Models\DocumentoVehiculo;
 use App\Models\InspeccionVehiculo;
 use App\Models\MantenimientoVehiculo;
 use App\Models\Vehiculo;
+use App\Support\Calendario\Calendario;
 use App\Support\Flota\EstadoFlota;
 use App\Support\ParametrosEmpresa;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -63,7 +64,7 @@ class FlotaController extends Controller
         $lista = $vehiculo->mantenimientos()->with('creadoPor:id,name')->get();
 
         return response()->json(['data' => $lista->map(fn ($m) => self::mantenimientoJson($m)), 'meta' => [
-            'costo_12_meses' => round((float) $vehiculo->mantenimientos()->where('fecha', '>=', today()->subYear())->sum('costo'), 2),
+            'costo_12_meses' => round((float) $vehiculo->mantenimientos()->where('fecha', '>=', Calendario::dia()->subYear())->sum('costo'), 2),
             'proximo' => EstadoFlota::proximoMantenimiento($vehiculo, EstadoFlota::kmActual($vehiculo)),
         ]]);
     }
@@ -202,7 +203,7 @@ class FlotaController extends Controller
 
     public static function documentoJson(DocumentoVehiculo $d): array
     {
-        $faltan = (int) today()->diffInDays($d->vence_en, false);
+        $faltan = (int) Calendario::dia()->diffInDays($d->vence_en, false);
 
         return [
             'id' => $d->id, 'tipo' => $d->tipo, 'numero' => $d->numero, 'emitido_en' => $d->emitido_en?->toDateString(),

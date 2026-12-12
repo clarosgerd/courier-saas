@@ -13,6 +13,7 @@ use App\Support\Cli\CargaMasivaCliente;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Pagos\CobrosQr;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -159,7 +160,7 @@ class CargaMasivaController extends CliController
             'pago' => ['required', Rule::in(['QR', 'MENSAJERO', 'POR_COBRAR', 'CREDITO'])],
             /** "Declaro que el contenido es veraz": obligatorio si hay filas aseguradas. */
             'declaracion_seguro' => ['sometimes', 'boolean'],
-            'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            'factura' => ['nullable', 'array'], ...DatosFactura::reglas(),
             'imprime_mensajero' => ['nullable', 'boolean'],
         ]);
         $resumen = $this->cargas->resumen($c);

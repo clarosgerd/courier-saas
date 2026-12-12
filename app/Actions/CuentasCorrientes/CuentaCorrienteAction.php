@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\LiquidacionCod;
 use App\Models\Pago;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ class CuentaCorrienteAction
     {
         $movs = CuentaCorrienteMov::where('cliente_id', $cliente->id)->get(['tipo', 'importe', 'vence_en', 'fecha']);
         $saldo = round((float) $movs->sum('importe'), 2);
-        $hoy = today();
+        $hoy = Calendario::dia();
 
         // Vencido: cargos con vencimiento pasado menos todo lo abonado (FIFO aproximado).
         $cargosVencidos = $movs->filter(fn ($m) => $m->importe > 0 && $m->vence_en && $m->vence_en->lt($hoy));
@@ -152,7 +153,7 @@ class CuentaCorrienteAction
                     'nit_ci' => ($cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : $cliente->nro_documento) ?: '0',
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
                     'tipo' => 'AGRUPADA', 'periodo' => "{$periodo}-01", 'importe_total' => $total,
-                    'estado' => 'PENDIENTE', 'created_by' => $actor->id,
+                    'estado' => 'PENDIENTE', 'created_by' => $actor->id, 'medio_pago' => 'CREDITO',
                 ]);
                 $factura->guias()->attach($cargos->mapWithKeys(fn ($c) => [$c->guia_id => ['importe' => $c->importe]])->all());
 

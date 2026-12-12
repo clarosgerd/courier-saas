@@ -52,9 +52,22 @@ return [
     |
     */
     // StageADMIN · ADM-13 -- facturación electrónica: 'simulado' (default, no vale ante el SIN) o
-    // 'erpbo' (pendiente de la documentación técnica de ERPbo).
+    // 'erpbo' (facturas reales). Las credenciales de ERPbo son de cada empresa (StageADMIN →
+    // Integraciones → Facturación); acá solo lo común: la URL (pruebas o producción) y tiempos.
     'facturacion' => [
         'driver' => env('FACTURACION_DRIVER', 'simulado'),
+    ],
+    'erpbo' => [
+        'url' => env('ERPBO_URL', 'https://des-compra-venta.eerpbo.com'),
+        'timeout' => (int) env('ERPBO_TIMEOUT', 30),
+        'verify_ssl' => (bool) env('ERPBO_VERIFY_SSL', true),
+        // Solo desarrollo (`php artisan erpbo:sondear`): credenciales del entorno de pruebas.
+        'prueba' => [
+            'nit' => env('ERPBO_PRUEBA_NIT'),
+            'usuario' => env('ERPBO_PRUEBA_USUARIO'),
+            'password' => env('ERPBO_PRUEBA_PASSWORD'),
+            'imeimac' => env('ERPBO_PRUEBA_IMEIMAC'),
+        ],
     ],
 
     // ADM-04: valor por defecto de `operacion.exigir_dispositivo` para las empresas nuevas (los

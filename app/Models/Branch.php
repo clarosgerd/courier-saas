@@ -13,7 +13,7 @@ class Branch extends Model
 
     protected $fillable = [
         'abreviatura', 'name', 'tipo', 'city', 'ciudad_id', 'address', 'location', 'telefono', 'email', 'activa', 'es_hub_transito',
-        'modo_operacion', 'recepcion_fisica_hasta', 'motivo_escalamiento',
+        'modo_operacion', 'recepcion_fisica_hasta', 'motivo_escalamiento', 'sin_codigo_sucursal', 'sin_punto_venta',
     ];
 
     protected function casts(): array

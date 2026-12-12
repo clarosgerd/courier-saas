@@ -17,7 +17,9 @@ use App\Models\Guia;
 use App\Models\Pago;
 use App\Models\Servicio;
 use App\Models\TipoEmbalaje;
+use App\Support\Calendario\Calendario;
 use App\Support\Envios\ReglasTransporte;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Facturacion\NotasCredito;
 use App\Support\Pagos\Cupones;
 use App\Support\Pagos\SaldoFavor;
@@ -191,7 +193,7 @@ class MostradorController extends Controller
     #[BodyParameter('monto_cod', type: 'float|null', description: 'Obligatorio para COD.')]
     #[BodyParameter('seguro', type: 'array{categoria: string, valor_asegurado: float, contenido: string, items?: list<array{articulo: string, marca?: string|null, modelo: string, serie_imei: string, estado: string, cantidad?: int, valor_unitario: float}>}|null', description: 'categoria: ELECTRONICO, FRAGIL o GENERAL; items obligatorio para ELECTRONICO.')]
     #[BodyParameter('cobro', type: 'array{medio?: string, recibido?: float|null, referencia?: string|null, cupon?: string|null, saldo_favor?: bool}|null', description: 'medio EFECTIVO (recibido >= total, devuelve el cambio) o QR (referencia). Obligatorio para PREPAGO y COD. `cupon` (ADM-24): paga con un cupón; `saldo_favor`: usa el saldo a favor del cliente; lo que no cubren, con el medio.')]
-    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null, tipo_documento?: string|null, complemento?: string|null, correo?: string|null}|null', description: 'Datos de factura; si no vienen, los del cliente.')]
     public function admitir(Request $request): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -244,7 +246,7 @@ class MostradorController extends Controller
             'cobro' => ['required', 'array'], 'cobro.medio' => ['required', Rule::in(['EFECTIVO', 'QR'])],
             'cobro.recibido' => ['required_if:cobro.medio,EFECTIVO', 'nullable', 'numeric', 'min:0'],
             'cobro.referencia' => ['required_if:cobro.medio,QR', 'nullable', 'string', 'max:80'],
-            'factura' => ['nullable', 'array'], 'factura.nit_ci' => ['nullable', 'string', 'max:20'], 'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            'factura' => ['nullable', 'array'], ...DatosFactura::reglas(),
         ]);
         $cupones = app(Cupones::class);
         $r = $cupones->vender($d['codigo'], $d['cobro'], $d['factura'] ?? null, $request->user(), $sucursal->id);
@@ -333,10 +335,9 @@ class MostradorController extends Controller
 
         return response()->json([
             'data' => $guias->map(function (Guia $g) use ($llegadas, $diasCustodia) {
-                // timestamptz llega en la zona de la sesión de Postgres: se pasa a la de la app antes de contar días.
-                // Días entre fechas "de reloj" (la base devuelve la hora tal como la escribió la app).
-                $llego = isset($llegadas[$g->id]) ? Carbon::parse(Carbon::parse($llegadas[$g->id])->toDateString()) : null;
-                $dias = $llego ? (int) $llego->diffInDays(today()) : null;
+                // Días entre fechas de Bolivia: la llegada es un instante UTC.
+                $llego = isset($llegadas[$g->id]) ? Carbon::parse(substr(Calendario::local($llegadas[$g->id]), 0, 10)) : null;
+                $dias = $llego ? (int) $llego->diffInDays(Calendario::dia()) : null;
 
                 return [
                     'id' => $g->id, 'numero' => $g->numero, 'estado' => $g->estado,
@@ -354,7 +355,7 @@ class MostradorController extends Controller
     }
 
     #[BodyParameter('sucursal_id', type: 'int', description: 'Sucursal (si el usuario tiene varias o ninguna).')]
-    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null}|null', description: 'Datos de factura del "por cobrar"; si no, los del destinatario.')]
+    #[BodyParameter('factura', type: 'array{nit_ci?: string|null, razon_social?: string|null, tipo_documento?: string|null, complemento?: string|null, correo?: string|null}|null', description: 'Datos de factura del "por cobrar"; si no, los del destinatario.')]
     public function entregar(Request $request, Guia $guia): JsonResponse
     {
         $sucursal = $this->sucursal($request);
@@ -377,8 +378,7 @@ class MostradorController extends Controller
             'cobro.referencia' => ['nullable', 'string', 'max:80'],
             'cobro.cupon' => ['nullable', 'string', 'max:20'],
             'factura' => ['nullable', 'array'],
-            'factura.nit_ci' => ['nullable', 'string', 'max:20'],
-            'factura.razon_social' => ['nullable', 'string', 'max:200'],
+            ...DatosFactura::reglas(),
             'enviar_constancia' => ['sometimes', 'boolean'],
         ], [], ['receptor_doc' => 'CI de quien retira', 'piezas' => 'piezas leídas']);
 
@@ -454,8 +454,7 @@ class MostradorController extends Controller
             'seguro.items.*.valor_unitario' => ['required', 'numeric', 'min:0.01'],
             ...($conCobro ? [
                 'factura' => ['nullable', 'array'],
-                'factura.nit_ci' => ['nullable', 'string', 'max:20'],
-                'factura.razon_social' => ['nullable', 'string', 'max:200'],
+                ...DatosFactura::reglas(),
                 'cobro' => ['nullable', 'array'],
                 'cobro.medio' => ['nullable', Rule::in(['EFECTIVO', 'QR'])],
                 'cobro.recibido' => ['nullable', 'numeric', 'min:0'],
@@ -521,16 +520,16 @@ class MostradorController extends Controller
     private function resumenCaja(int $userId, Branch $sucursal): array
     {
         $cierresHoy = Arqueo::where('responsable_id', $userId)->whereNull('jornada_id')->where('sucursal_id', $sucursal->id)
-            ->where('realizado_en', '>=', today());
+            ->where('realizado_en', '>=', Calendario::inicioDelDia());
         $ultimoCierre = (clone $cierresHoy)->max('realizado_en');
 
         $pagos = $this->pagosSinCerrar($userId, $sucursal)->get(['medio', 'importe', 'pagado_en']);
-        // Hora "de reloj": el día se compara sin convertir de zona (ver Reporte::fecha).
-        $anteriores = $pagos->filter(fn (Pago $p) => $p->pagado_en->format('Y-m-d') < today()->toDateString());
+        // El día de cada cobro en Bolivia (pagado_en es un instante UTC).
+        $anteriores = $pagos->filter(fn (Pago $p) => substr(Calendario::local($p->pagado_en), 0, 10) < Calendario::hoy());
         $primero = $pagos->min(fn (Pago $p) => $p->pagado_en->format('Y-m-d H:i:s'));
 
         return [
-            'desde' => Carbon::parse($ultimoCierre ?? ($anteriores->isNotEmpty() ? $primero : today()))->toIso8601String(),
+            'desde' => Carbon::parse($ultimoCierre ?? ($anteriores->isNotEmpty() ? $primero : Calendario::inicioDelDia()))->toIso8601String(),
             ...$this->totales($pagos),
             'cierres_hoy' => $cierresHoy->count(),
             'pendiente_dias_anteriores' => $anteriores->isEmpty() ? null : [

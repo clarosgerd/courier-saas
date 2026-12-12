@@ -7,6 +7,7 @@ import { Clientes } from '@/pantallas/clientes/Clientes';
 import { CuentasCorrientes } from '@/pantallas/cuentas/CuentasCorrientes';
 import { Cupones } from '@/pantallas/cupones/Cupones';
 import { EmpresaParametros } from '@/pantallas/empresa/Empresa';
+import { CodigosSin } from '@/pantallas/facturas/CodigosSin';
 import { Facturas } from '@/pantallas/facturas/Facturas';
 import { Feriados } from '@/pantallas/feriados/Feriados';
 import { Flota } from '@/pantallas/flota/Flota';
@@ -50,6 +51,7 @@ export const PANTALLAS: Record<string, ComponentType> = {
   '/caja': Caja,
   '/cuentas-corrientes': CuentasCorrientes,
   '/facturas': Facturas,
+  '/facturacion-sin': CodigosSin,
   '/liquidaciones': Liquidaciones,
   '/mostrador': Mostrador,
   '/plantillas': Plantillas,

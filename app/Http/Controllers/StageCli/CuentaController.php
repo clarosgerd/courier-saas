@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Pago;
 use App\Support\Cli\EnviosCliente;
 use App\Support\Clientes\CreditoCliente;
+use App\Support\Facturacion\VerificadorNit;
 use App\Support\Pagos\CobrosQr;
 use App\Support\Pagos\SaldoFavor;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -72,24 +73,36 @@ class CuentaController extends CliController
                 'importe' => (float) $f->importe_total, 'guias' => (int) $f->guias_count,
                 /** PENDIENTE / ENVIADA (en proceso), EMITIDA, RECHAZADA. */
                 'estado' => $f->estado,
-                'tiene_pdf' => (bool) $f->erp_url_pdf,
+                'tiene_pdf' => $f->urlDocumento() !== null,
             ])->values(),
             'meta' => ['current_page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(), 'total' => $pagina->total()],
         ]);
     }
 
     /**
-     * Descargar el PDF de la factura (el de ERPbo): redirige a él. Pedido como JSON devuelve `{data: {url}}`,
-     * para que la app lo abra en otra pestaña (una redirección a otro dominio no se puede seguir con el token).
+     * Descargar el PDF de la factura: redirige a él (enlace firmado, vence a los 7 días). Pedido como
+     * JSON devuelve `{data: {url}}`, para que la app lo abra en otra pestaña (una redirección no se
+     * puede seguir con el token).
      */
     public function facturaPdf(Request $request, int $factura): RedirectResponse|JsonResponse
     {
         $f = Factura::where('cliente_id', $this->cliente($request)->id)->findOrFail($factura);
-        if (! $f->erp_url_pdf) {
-            return response()->json(['message' => $f->estado === 'EMITIDA' ? 'La factura no tiene PDF disponible.' : 'La factura todavía no fue emitida.'], 404);
+        if (! $url = $f->urlDocumento()) {
+            return response()->json(['message' => 'La factura todavía no fue emitida.'], 404);
         }
 
-        return $request->expectsJson() ? response()->json(['data' => ['url' => $f->erp_url_pdf]]) : redirect()->away($f->erp_url_pdf);
+        return $request->expectsJson() ? response()->json(['data' => ['url' => $url]]) : redirect()->away($url);
+    }
+
+    /**
+     * Verificar el NIT de los datos de factura en el padrón del SIN antes de pagar: VALIDO, INVALIDO o
+     * NO_DISPONIBLE, con el mensaje para mostrar.
+     */
+    public function verificarNit(Request $request, VerificadorNit $verificador): JsonResponse
+    {
+        $d = $request->validate(['nit' => ['required', 'string', 'max:20']]);
+
+        return response()->json(['data' => $verificador->verificar($d['nit'])]);
     }
 
     /** Saldo a favor (lo que la empresa le debe, p. ej. por una guía dividida que pagó de más): se usa al pagar un envío. */

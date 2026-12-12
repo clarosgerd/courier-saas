@@ -15,6 +15,7 @@ class AlertasFlotaAvisoTest extends StageAdminTestCase
 {
     public function test_manda_el_resumen_a_quienes_gestionan_la_flota(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-aviso-flota');
         $this->usuario('admin@sa-avf.test');
         $this->usuario('baja@sa-avf.test', 'admin', ['is_active' => false]);

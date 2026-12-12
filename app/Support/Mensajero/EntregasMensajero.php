@@ -234,7 +234,7 @@ class EntregasMensajero
         (new FacturarCobroAction)->facturar($g, $importe, $g->factura_datos, [
             'cliente_id' => $c?->id, 'nit_ci' => $c ? ($c->tipo_persona === 'CORPORATIVO' ? $c->nit : ($c->nit ?: $c->nro_documento)) : null,
             'razon_social' => $c ? ($c->razon_social ?: $c->nombre) : null,
-        ], $u, $sucursal);
+        ], $u, $sucursal, 'EFECTIVO');
     }
 
     private function distancia(Tarea $t, float $lat, float $lng): ?float

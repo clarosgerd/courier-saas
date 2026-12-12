@@ -1,0 +1,656 @@
+{
+    "info": {
+        "name": "ERPbo (referencia, sin credenciales)",
+        "description": "Copia de la colección que pasó ERPbo, sin credenciales ni tokens. Cargar las variables con las credenciales de prueba (ERPBO_PRUEBA_*) o las de la empresa; el token sale del request Token.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "ERPbo",
+            "item": [
+                {
+                    "name": "Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"usuario\": \"{{usuario}}\",\n        \"password\": \"{{password}}\",\n        \"imeimac\": \"{{imeimac}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/token",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "token"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.collectionVariables.set(\"token\", pm.response.json().TOKEN);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ns1-enterprise-api_facturar",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"usuario\": \"{{usuario}}\",\n        \"password\": \"{{password}}\",\n        \"codigo_documentos_sector_id\": 1,\n        \"sucursal\": 0,\n        \"pos\": 0,\n        \"actividadEconomica\": \"620100\",\n        \"imeimac\": \"{{imeimac}}\"\n    },\n    \"factura\": {\n        \"cabecera\": {\n            \"idTransaccion\": \"UN-ITEM-17-06-2025-0001\",\n            \"nombreRazonSocial\": \"PRUEBA\",\n            \"correoElectronico\": \"pruebas@example.com\",\n            \"codigoTipoDocumentoIdentidad\": 1,\n            \"numeroDocumento\": \"4844775\",\n            \"complemento\": null,\n            \"codigoCliente\": \"C-1\",\n            \"codigoMetodoPago\": 6,\n            \"numeroTarjeta\": 0,\n            \"montoTotal\": 3,\n            \"montoTotalSujetoIva\": 3,\n            \"codigoMoneda\": 1,\n            \"tipoCambio\": 1,\n            \"montoTotalMoneda\": 3,\n            \"montoGiftCard\": 0,\n            \"descuentoAdicional\": 0,\n            \"codigoExcepcion\": 0,\n            \"cafc\": \"{{cafc}}\",\n            \"usuario\": \"{{usuario_factura}}\",\n            \"codigoDocumentoSector\": 1,\n            \"tipoFacturaDocumento\": 1\n        },\n        \"detalle\": [\n            {\n                \"actividadEconomica\": \"620100\",\n                \"codigoProductoSin\": 99100,\n                \"codigoProducto\": \"46\",\n                \"descripcion\": \"TARJETA RTX-5400\",\n                \"cantidad\": 1,\n                \"unidadMedida\": 57,\n                \"precioUnitario\": 6,\n                \"montoDescuento\": 3,\n                \"subTotal\": 3,\n                \"numeroSerie\": \"\",\n                \"numeroImei\": \"\"\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_facturar?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_facturar"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_factura_nota_credito_debito",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"usuario\": \"{{usuario}}\",\n        \"password\": \"{{password}}\",\n        \"sucursal\": 0,\n        \"pos\": 0,\n        \"imeimac\": \"{{imeimac}}\"\n    },\n    \"factura\": {\n        \"cabecera\": {\n            \"idTransaccion\": \"PRU-NCD-FER-20250930-0004\",\n            \"correoElectronico\": \"pruebas@example.com\",\n            \"numeroAutorizacionCuf\": \"{{cuf}}\",\n            \"descuentoAdicional\": 0,\n            \"montoTotalDevuelto\": 40,\n            \"montoDescuentoCreditoDebito\": 10,\n            \"montoEfectivoCreditoDebito\": 5.2,\n            \"codigoExcepcion\": 0,\n            \"usuario\": \"{{usuario_factura}}\",\n            \"codigoDocumentoSector\": 24,\n            \"tipoFacturaDocumento\": 3\n        },\n        \"detalle\": [\n            {\n                \"nroItem\": 1,\n                \"actividadEconomica\": \"620100\",\n                \"codigoProductoSin\": 99100,\n                \"codigoProducto\": \"45\",\n                \"descripcion\": \"PRODUCTO PRUEBA 1\",\n                \"cantidad\": 1,\n                \"unidadMedida\": 48,\n                \"precioUnitario\": 50,\n                \"montoDescuento\": 0,\n                \"subTotal\": 50\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_facturar_credito_debito?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_facturar_credito_debito"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_anular",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"cuf\": \"{{cuf}}\",\n        \"codigoMotivo\": 1\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_anular?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_anular"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_reprocesar_factura",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"cuf\": \"{{cuf}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_reprocesar_factura?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_reprocesar_factura"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_reversion",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"cuf\": \"{{cuf}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_reversion?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_reversion"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_facturar_cafc",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"usuario\": \"{{usuario}}\",\n        \"password\": \"{{password}}\",\n        \"codigo_documentos_sector_id\": 1,\n        \"sucursal\": 0,\n        \"pos\": 0,\n        \"actividadEconomica\": \"620100\",\n        \"imeimac\": \"{{imeimac}}\"\n    },\n    \"factura\": {\n        \"cabecera\": {\n            \"idTransaccion\": \"CAFC-17-06-2025\",\n            \"nombreRazonSocial\": \"PRUEBA\",\n            \"correoElectronico\": \"pruebas@example.com\",\n            \"codigoTipoDocumentoIdentidad\": 1,\n            \"numeroDocumento\": \"4844775\",\n            \"complemento\": null,\n            \"codigoCliente\": \"C-1\",\n            \"codigoMetodoPago\": 1,\n            \"numeroTarjeta\": 0,\n            \"montoTotal\": 1,\n            \"montoTotalSujetoIva\": 1,\n            \"codigoMoneda\": 1,\n            \"tipoCambio\": 1,\n            \"montoTotalMoneda\": 1,\n            \"montoGiftCard\": 0,\n            \"descuentoAdicional\": 0,\n            \"codigoExcepcion\": 0,\n            \"cafc\": \"{{cafc}}\",\n            \"usuario\": \"{{usuario_factura}}\",\n            \"codigoDocumentoSector\": 1,\n            \"tipoFacturaDocumento\": 1,\n            \"fechaCafc\": \"2025-06-16 21:09:20.100\",\n            \"numeroFacturaCafc\": 2025\n        },\n        \"detalle\": [\n            {\n                \"actividadEconomica\": \"620100\",\n                \"codigoProductoSin\": 99100,\n                \"codigoProducto\": \"PS5-EERPBO-001\",\n                \"descripcion\": \"VIDEO CONSOLA PS5\",\n                \"cantidad\": 1,\n                \"unidadMedida\": 1,\n                \"precioUnitario\": 1,\n                \"montoDescuento\": 0,\n                \"subTotal\": 1,\n                \"numeroSerie\": \"\",\n                \"numeroImei\": \"\"\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_facturar_cafc?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_facturar_cafc"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterpriseapi_consulta_paquete_facturas",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"fecha\": \"2023-05-07\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_paquete_facturas?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_paquete_facturas"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_actividades_clientes",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_actividades_clientes?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_actividades_clientes"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_productos_sin",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_productos_sin?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_productos_sin"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_download_xml",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"fechaIni\": \"2023-05-07\",\n        \"fechaFin\": \"2023-05-07\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_download_xml?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_download_xml"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consultar_nit",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\",\n        \"sucursal\": 0,\n        \"pos\": 0,\n        \"nitVerificacion\": \"{{nitVerificacion}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consultar_nit?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consultar_nit"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_sucursales",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cliente\": {\n        \"nit\": \"{{nit}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_sucursales?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_sucursales"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_documento_identidad",
+                    "protocolProfileBehavior": {
+                        "disableBodyPruning": true
+                    },
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_documento_identidad?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_documento_identidad"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_estado_servicios",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_estado_servicios?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_estado_servicios"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_unidad_medida",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_unidad_medida?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_unidad_medida"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_tipo_moneda",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_tipo_moneda?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_tipo_moneda"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_metodo_pago",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_metodo_pago?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_metodo_pago"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-api_consulta_motivos",
+                    "protocolProfileBehavior": {
+                        "disableBodyPruning": true
+                    },
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{erpboUrl}}/api_consulta_motivos?token={{token}}",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "api_consulta_motivos"
+                            ],
+                            "query": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ns1-enterprise-Ping",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{erpboUrl}}/ping",
+                            "host": [
+                                "{{erpboUrl}}"
+                            ],
+                            "path": [
+                                "ping"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "erpboUrl",
+            "value": "https://des-compra-venta.eerpbo.com"
+        },
+        {
+            "key": "token",
+            "value": ""
+        },
+        {
+            "key": "nit",
+            "value": ""
+        },
+        {
+            "key": "usuario",
+            "value": ""
+        },
+        {
+            "key": "password",
+            "value": ""
+        },
+        {
+            "key": "imeimac",
+            "value": ""
+        },
+        {
+            "key": "usuario_factura",
+            "value": ""
+        },
+        {
+            "key": "cuf",
+            "value": ""
+        },
+        {
+            "key": "cafc",
+            "value": ""
+        },
+        {
+            "key": "nitVerificacion",
+            "value": ""
+        }
+    ]
+}

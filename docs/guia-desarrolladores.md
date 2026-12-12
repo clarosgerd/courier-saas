@@ -214,6 +214,70 @@ npm run stageadmin:build   # compila a public/stageadmin (stagecli:build → pub
 - Colores, tipografía y bordes salen de la marca publicada de la empresa (ADM-25) como variables
   CSS (`comun/marca/`); los tokens fijos del sistema de diseño están en `comun/tema.css`.
 
+### Facturación electrónica (ERPbo)
+
+- Por defecto las facturas son simuladas (`FACTURACION_DRIVER=simulado`, números `SIM-…`). Con
+  `erpbo`, cada empresa factura con sus propias credenciales, que carga en StageADMIN →
+  Integraciones → Facturación electrónica. Sin credenciales, las facturas quedan PENDIENTES con
+  el aviso.
+- La API de ERPbo: `docs/Cargov2/DOC-API-EERPBO.pdf` y su OpenAPI real en
+  `docs/Cargov2/erpbo-openapi.json`. El OpenAPI no documenta las respuestas: las reales del entorno
+  de pruebas están en `tests/Fixtures/erpbo/` y son las que usan los tests con `Http::fake`.
+  La colección de Postman que pasó ERPbo, sin credenciales ni tokens, está en
+  `docs/Cargov2/erpbo-referencia.postman_collection.json`. Las credenciales van en las variables de
+  la colección y el request *Token* guarda el token solo. Es la única fuente del body de
+  `api_facturar_cafc` y de la nota de crédito-débito.
+- Para regenerarlas: cargá `ERPBO_PRUEBA_*` en tu `.env` (credenciales de prueba que da ERPbo;
+  nunca las de una empresa) y corré `php artisan erpbo:sondear`. Con `--escritura` además emite,
+  anula y revierte facturas de prueba.
+- Cada llamada a ERPbo queda en la tabla `integracion_log` de la empresa, sin la contraseña ni el
+  token.
+- Antes de emitir, cada empresa configura sus códigos SIN en StageADMIN → Códigos SIN (actividad,
+  producto, sucursal y punto de venta). Si falta algo, la factura no viaja: queda PENDIENTE con lo
+  que falta.
+- Emisión (`FacturadorErpbo`): `ArmadorFacturaErpbo` arma el body de `api_facturar`. El uuid de la
+  factura viaja como `idTransaccion`: ERPbo devuelve la misma factura si se repite, así que
+  reintentar no duplica. Queda el XML firmado en `factura.erp_xml`.
+- ERPbo no devuelve PDF: lo arma `RepresentacionGrafica` (dompdf + QR del SIN) y se abre por un
+  enlace firmado que vence a los 7 días (`Factura::urlDocumento()`, también para el XML).
+- Reglas de ERPbo que no están en su documentación (probadas en el entorno de pruebas):
+  - el correo es obligatorio (sin el del comprador va el de la empresa);
+  - no acepta "S/N" ni "SIN NOMBRE": el comprador sin datos va como `99002` "CONTROL TRIBUTARIO",
+    tipo NIT y excepción 1.
+- `factura.error_tipo` dice por qué no se emitió:
+  - `CONEXION`: ERPbo no responde; se reintenta solo.
+  - `CONFIGURACION`: se reencola al guardar la configuración.
+  - `RECHAZO`: se corrige a mano.
+  - `INTERNO`.
+- Nota de crédito (devolución): sale por `api_facturar_credito_debito` (sector 24) contra el CUF
+  de la factura de origen, con lo devuelto repartido sobre sus líneas (`nroItem`). Espera a que la
+  factura de origen esté emitida y sale sola cuando se emite. ERPbo todavía no la tiene habilitada
+  en su entorno de pruebas (responde 500); hasta verla en vivo, la respuesta se supone con la
+  forma de `api_facturar`.
+- Nota de débito (re-peso): el SIN no tiene una nota para cobrar de más, así que sale como factura
+  común (sector 1) con la línea de ajuste.
+- Anulación con el motivo del SIN (`codigo_motivo`, catálogo `motivos`); "ya anulada" (721) cuenta
+  como anulada. Una anulación se puede revertir (`revertir-anulacion`).
+- NIT: `POST /facturas/verificar-nit` (StageADMIN) y `/cli/facturas/verificar-nit` (StageCLI)
+  consultan el padrón. Una factura rechazada por NIT inválido (994) se reenvía con
+  `con_excepcion` (código de excepción 1) cuando el comprador lo confirma.
+- `facturas:barrer` (cada 5 minutos, por empresa) reenvía:
+  - las trabadas en ENVIADA;
+  - las que nunca salieron;
+  - las que ERPbo no respondió.
+
+  Antes de mandar consulta `api_consulta_estado_servicios` (`EstadoSin`; 730 = en línea). Si el
+  SIN está fuera de línea, o ERPbo no responde, no manda nada. El job tampoco intenta: la factura
+  queda `CONEXION` sin gastar intentos. Cuando vuelve, se mandan todas las que esperaban. El
+  estado queda en `parametro` (`erpbo.estado_sin`) y StageADMIN lo muestra como aviso
+  (`meta.sin_fuera_de_linea`).
+- Contingencia CAFC: los talonarios de facturas manuales que autorizó el SIN se cargan en Códigos
+  SIN (`/admin/empresa/facturacion-sin/cafc`). Si se entregó una factura manual, se registra en
+  la factura pendiente (`POST /facturas/{id}/contingencia`: talonario, número y fecha) y se
+  regulariza por `api_facturar_cafc`, que es el body de `api_facturar` más `cafc`, `fechaCafc` y
+  `numeroFacturaCafc`, según la colección de Postman de ERPbo. Ese servicio no está publicado en
+  su entorno de pruebas (404): con 404 la factura queda `CONFIGURACION`, no rechazada.
+
 ## 5. Ramas y cambios
 
 ### Flujo de ramas

@@ -10,6 +10,7 @@ use App\Models\ManifiestoItem;
 use App\Models\Pieza;
 use App\Models\UbicacionAlmacen;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\ParametrosEmpresa;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -367,7 +368,7 @@ class ModoSimplificado
             'recepcion_fisica_obligatoria' => $hasta !== null,
             'banner' => $hasta ? 'Recepción física obligatoria hasta el '.date('d/m/Y', strtotime($hasta))." ({$dif->count()} diferencias en 30 días)" : null,
             'excepciones' => $dif->map(fn (Excepcion $e) => ['id' => $e->id, 'tipo' => $e->tipo, 'detalle' => $e->detalle,
-                'detectada_en' => substr((string) $e->getRawOriginal('detectada_en'), 0, 16), 'estado' => $e->estado])->values()->all(),
+                'detectada_en' => Calendario::local($e->getRawOriginal('detectada_en')), 'estado' => $e->estado])->values()->all(),
             /** Los 5 controles mínimos que se mantienen en modo simplificado (no editables). */
             'controles_minimos' => [
                 'Guía registrada antes de salir (destino, remitente, destinatario, celular, tipo)',

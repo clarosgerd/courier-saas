@@ -5228,7 +5228,10 @@
                                                                 "type": "number"
                                                             },
                                                             "pdf": {
-                                                                "type": "string"
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
@@ -5856,7 +5859,10 @@
                                                                 "type": "number"
                                                             },
                                                             "pdf": {
-                                                                "type": "string"
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
@@ -7816,6 +7822,27 @@
                                                     "null"
                                                 ],
                                                 "maxLength": 200
+                                            },
+                                            "tipo_documento": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "complemento": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 5
+                                            },
+                                            "correo": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "email",
+                                                "maxLength": 150
                                             }
                                         }
                                     },
@@ -10814,10 +10841,95 @@
                 }
             }
         },
+        "/cli/facturas/verificar-nit": {
+            "post": {
+                "operationId": "tenant.cli.facturas.verificar-nit",
+                "summary": "Verificar el NIT de los datos de factura en el padr\u00f3n del SIN antes de pagar: VALIDO, INVALIDO o\nNO_DISPONIBLE, con el mensaje para mostrar",
+                "tags": [
+                    "CLI-15 Pagos y facturas"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nit": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    }
+                                },
+                                "required": [
+                                    "nit"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "estado": {
+                                                    "type": "string"
+                                                },
+                                                "mensaje": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "estado",
+                                                "mensaje"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/cli/facturas/{factura}/pdf": {
             "get": {
                 "operationId": "tenant.cli.facturas.pdf",
-                "summary": "Descargar el PDF de la factura (el de ERPbo): redirige a \u00e9l. Pedido como JSON devuelve `{data: {url}}`,\npara que la app lo abra en otra pesta\u00f1a (una redirecci\u00f3n a otro dominio no se puede seguir con el token)",
+                "summary": "Descargar el PDF de la factura: redirige a \u00e9l (enlace firmado, vence a los 7 d\u00edas). Pedido como\nJSON devuelve `{data: {url}}`, para que la app lo abra en otra pesta\u00f1a (una redirecci\u00f3n no se\npuede seguir con el token)",
                 "tags": [
                     "CLI-15 Pagos y facturas"
                 ],
@@ -10843,7 +10955,10 @@
                                             "type": "object",
                                             "properties": {
                                                 "url": {
-                                                    "type": "string"
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -10878,10 +10993,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "enum": [
-                                                "La factura no tiene PDF disponible.",
-                                                "La factura todav\u00eda no fue emitida."
-                                            ]
+                                            "const": "La factura todav\u00eda no fue emitida."
                                         }
                                     },
                                     "required": [

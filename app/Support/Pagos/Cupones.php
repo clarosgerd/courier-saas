@@ -123,7 +123,7 @@ class Cupones
                 'estado' => 'CONFIRMADO', 'cupon_id' => $c->id, 'referencia_externa' => $cobro['referencia'] ?? null,
                 'cobrado_por' => $u->id, 'sucursal_id' => $sucursalId, 'pagado_en' => now()]);
             if (! $c->factura_id) {
-                $this->facturarVenta($c->id, $factura, $u);
+                $this->facturarVenta($c->id, $factura, $u, $cobro['medio'], $sucursalId);
             }
 
             return $pago;
@@ -134,7 +134,7 @@ class Cupones
     }
 
     /** Factura de la venta de un cupón prepagado (modo VENTA con precio de venta). */
-    public function facturarVenta(int $id, ?array $datos, User $u): object
+    public function facturarVenta(int $id, ?array $datos, User $u, ?string $medio = null, ?int $sucursalId = null): object
     {
         $c = $this->obtener($id);
         if ($c->modo_facturacion !== 'VENTA' || ! $c->precio_venta) {
@@ -144,12 +144,14 @@ class Cupones
             throw ValidationException::withMessages(['cupon' => 'La venta de este cupón ya está facturada.']);
         }
         $cliente = $c->cliente_id ? Cliente::find($c->cliente_id) : null;
-        DB::transaction(function () use ($c, $datos, $u, $cliente) {
+        DB::transaction(function () use ($c, $datos, $u, $cliente, $medio, $sucursalId) {
             $factura = Factura::create([
                 'cliente_id' => $cliente?->id, 'tipo' => 'INDIVIDUAL', 'importe_total' => $c->precio_venta, 'estado' => 'PENDIENTE', 'created_by' => $u->id,
+                'sucursal_id' => $sucursalId, 'medio_pago' => $medio,
                 'nit_ci' => ($datos['nit_ci'] ?? null) ?: ($c->nit ?: ($cliente ? ($cliente->nit ?: $cliente->nro_documento) : null)) ?: '0',
                 'razon_social' => ($datos['razon_social'] ?? null) ?: ($cliente ? ($cliente->razon_social ?: $cliente->nombre) : null) ?: 'S/N',
             ]);
+            $factura->agregarLinea('VENTA_CUPON', (float) $c->precio_venta, referencia: $c->codigo);
             DB::table('cupon')->where('id', $c->id)->update(['factura_id' => $factura->id]);
             EnviarFacturaErp::dispatch($factura->id)->afterCommit();
         });
@@ -211,7 +213,7 @@ class Cupones
                     'cliente_id' => $cliente->id,
                     'nit_ci' => $cliente->tipo_persona === 'CORPORATIVO' ? $cliente->nit : ($cliente->nit ?: $cliente->nro_documento),
                     'razon_social' => $cliente->razon_social ?: $cliente->nombre,
-                ] : [], $u, $sucursalId ?? $g->sucursal_origen_id);
+                ] : [], $u, $sucursalId ?? $g->sucursal_origen_id, 'CUPON');
             }
 
             return $pago;
@@ -227,7 +229,7 @@ class Cupones
         if ($estado !== 'ACTIVO') {
             $no("El cupón {$c->codigo} está ".mb_strtolower(['AGOTADO' => 'agotado', 'VENCIDO' => 'vencido', 'ANULADO' => 'anulado'][$estado]).'.');
         }
-        if (today()->toDateString() < substr((string) $c->vigente_desde, 0, 10)) {
+        if (Calendario::hoy() < substr((string) $c->vigente_desde, 0, 10)) {
             $no("El cupón {$c->codigo} rige desde el ".date('d/m/Y', strtotime((string) $c->vigente_desde)).'.');
         }
         if ($c->cliente_id && (int) $c->cliente_id !== (int) $clienteId) {
@@ -280,13 +282,13 @@ class Cupones
     /** El estado al día: un ACTIVO con la vigencia pasada se muestra VENCIDO. */
     public static function estado(object $c): string
     {
-        return $c->estado === 'ACTIVO' && $c->vigente_hasta && substr((string) $c->vigente_hasta, 0, 10) < today()->toDateString() ? 'VENCIDO' : $c->estado;
+        return $c->estado === 'ACTIVO' && $c->vigente_hasta && substr((string) $c->vigente_hasta, 0, 10) < Calendario::hoy() ? 'VENCIDO' : $c->estado;
     }
 
     /** Activos, monto emitido (saldo en Bs), monto usado y saldo pendiente. */
     public function indicadores(): array
     {
-        $hoy = today()->toDateString();
+        $hoy = Calendario::hoy();
         $vigentes = fn ($q) => $q->where('cupon.estado', 'ACTIVO')->where(fn ($w) => $w->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', $hoy));
         $usado = fn () => DB::table('cupon_uso')->whereNull('cupon_uso.anulado_en');
         $emitido = (float) DB::table('cupon')->where('tipo', 'SALDO')->where('estado', '<>', 'ANULADO')->sum('valor');

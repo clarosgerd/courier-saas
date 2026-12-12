@@ -10,6 +10,7 @@ use App\Models\Lectura;
 use App\Models\Pieza;
 use App\Models\Reclamo;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -221,7 +222,7 @@ class ExcepcionController extends Controller
                     'descripcion' => $d['comentario'] ?? $excepcion->detalle ?? 'Desde la excepción #'.$excepcion->id,
                     'monto_reclamado' => $d['monto_reclamado'] ?? 0,
                     'tope_asegurado' => $guia->asegurado ? $guia->valor_declarado : null,
-                    'plazo_respuesta' => today()->addDays(10),
+                    'plazo_respuesta' => Calendario::dia()->addDays(10),
                     'excepcion_id' => $excepcion->id, 'created_by' => $request->user()->id,
                 ]);
             }

@@ -3,7 +3,8 @@
 Para el equipo técnico y de frontend. La demo recorre los flujos nuevos de la especificación v2
 contra la API real (multi-empresa, Postgres, cola), con datos de ejemplo cargados por comando.
 Los bloques A–G se ensayaron de punta a punta contra `empresa-demo` el 04/12/2026; el bloque H
-(StageADMIN en el navegador), el 09/12/2026, y el bloque I (StageCLI en el navegador), el 10/12/2026.
+(StageADMIN en el navegador), el 09/12/2026; el bloque I (StageCLI en el navegador), el 10/12/2026, y
+el bloque J (facturación con ERPbo, contra su entorno de pruebas), el 11/12/2026.
 
 Dos formas de mostrarlo:
 
@@ -252,6 +253,35 @@ lateral) y al final achicar la ventana o abrirlo en el celular: el menú pasa a 
      pagado y `demo:preparar` no lo vuelve atrás, así que la próxima demo ya no tendría QR.
    - *En camino* (la funda de Apple Store, salió de Miami ayer) y *En Miami* (las zapatillas Nike).
 
+### J. Facturación electrónica con ERPbo — ADM-13 · 5 min
+
+Se emite de verdad contra el entorno de pruebas de ERPbo (`des-compra-venta.eerpbo.com`, sin
+valor fiscal). `empresa-demo` ya tiene cargadas las credenciales de prueba, los códigos SIN y la
+sucursal LPZ con su código del SIN. **Antes**: agregar `FACTURACION_DRIVER=erpbo` al `.env` y
+**reiniciar la cola** (`queue:work` lee la configuración al arrancar). Sin eso, las facturas salen
+simuladas (`SIM-…`). Al terminar, quitar la línea y reiniciar la cola otra vez.
+
+1. **Empresa y parámetros → Integraciones → Facturación electrónica → Probar**: "ERPbo aceptó
+   las credenciales del NIT 403519029", las sucursales del SIN y "SERVICIOS DE FACTURACION EN
+   LINEA". Si dijera que el SIN está fuera de línea, las facturas quedan en cola y la pantalla de
+   facturas lo avisa.
+2. **Atención en oficina → Admitir envío** como en H.5 (Marco Quispe, 2 kg a Santa Cruz, Bs 40,
+   *Cobrar e imprimir*).
+3. **Facturación ERPbo**: a los pocos segundos la factura aparece arriba con número real (33526 en
+   el ensayo) y CUF. En la ficha: *Ver PDF* (representación gráfica con el QR del SIN), *XML*
+   (el firmado por ERPbo), *Llamadas a ERPbo* y la respuesta.
+4. **Anular** con un motivo del SIN ("Factura mal emitida") y el detalle → queda anulada en
+   ERPbo; **Revertir anulación** → vuelve a emitida. Las dos cosas pasan de verdad en el SIN de
+   pruebas.
+5. La **#10** (EMPRESA INEXISTENTE SRL) está rechazada por NIT inválido: *Verificar NIT en el
+   SIN* lo confirma y *Reenviar con excepción* (con la confirmación del comprador) la emite con
+   código de excepción 1. **No reenviarla** si se quiere conservar el ejemplo para la próxima demo.
+6. Mencionar sin hacer: **Códigos SIN** (actividad, producto y sucursales del SIN, de los catálogos
+   de ERPbo) y **Contingencia (CAFC)**. Si no se pudo facturar en línea, la factura manual de un
+   talonario se registra en la factura pendiente y se regulariza sola. En el entorno de pruebas
+   ERPbo todavía no publica la regularización: la factura queda en cola con ese aviso.
+   Tampoco tiene habilitadas las notas de crédito.
+
 ## 3. Para mostrar al equipo de frontend
 
 - **Contratos**: `storage/openapi/<módulo>-api.json` (se regeneran en cada cambio; los tests de
@@ -281,4 +311,5 @@ lateral) y al final achicar la ventana o abrirlo en el celular: el menú pasa a 
 | StageCLI: "Espera N segundos para pedir otro código" | El código se reenvía recién a los 45 s | Usar el último código del log |
 | StageCLI: "Demasiados intentos" | Tres códigos errados bloquean el celular 15 minutos | Esperar, o borrar las filas de ese celular en la tabla `otp_codigo` de la empresa |
 | `/admin` no carga en el navegador | El navegador no resuelve `empresa-demo.courier-saas.test` | Agregar la entrada al archivo `hosts` |
+| Las facturas salen `SIM-…` con `FACTURACION_DRIVER=erpbo` | La cola arrancó antes del cambio | Reiniciar `queue:work` |
 | Descargar un Excel desde StageADMIN da error 500 a veces | Windows bloquea la carpeta temporal del Excel al borrarla (solo en esta máquina) | Reintentar la descarga |

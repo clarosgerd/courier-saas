@@ -747,6 +747,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cli/facturas/verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar el NIT de los datos de factura en el padrón del SIN antes de pagar: VALIDO, INVALIDO o
+         *     NO_DISPONIBLE, con el mensaje para mostrar
+         */
+        post: operations["tenant.cli.facturas.verificar-nit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cli/facturas/{factura}/pdf": {
         parameters: {
             query?: never;
@@ -755,8 +775,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Descargar el PDF de la factura (el de ERPbo): redirige a él. Pedido como JSON devuelve `{data: {url}}`,
-         *     para que la app lo abra en otra pestaña (una redirección a otro dominio no se puede seguir con el token)
+         * Descargar el PDF de la factura: redirige a él (enlace firmado, vence a los 7 días). Pedido como
+         *     JSON devuelve `{data: {url}}`, para que la app lo abra en otra pestaña (una redirección no se
+         *     puede seguir con el token)
          */
         get: operations["tenant.cli.facturas.pdf"];
         put?: never;
@@ -3149,7 +3170,7 @@ export interface operations {
                                 numero: string;
                                 estado: string;
                                 importe: number;
-                                pdf: string;
+                                pdf: string | null;
                             }[];
                             recojo: {
                                 id: string;
@@ -3326,7 +3347,7 @@ export interface operations {
                                 numero: string;
                                 estado: string;
                                 importe: number;
-                                pdf: string;
+                                pdf: string | null;
                             }[];
                             recojo: {
                                 id: string;
@@ -3927,6 +3948,10 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        /** Format: email */
+                        correo?: string | null;
                     } | null;
                     /**
                      * @description QR: un solo QR para pagar todas las guías cuando terminen de crearse (`POST .../qr`).
@@ -4868,6 +4893,50 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "tenant.cli.facturas.verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nit: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            estado: string;
+                            mensaje: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "tenant.cli.facturas.pdf": {
         parameters: {
             query?: never;
@@ -4886,7 +4955,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            url: string;
+                            url: string | null;
                         };
                     };
                 };
@@ -4905,8 +4974,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "La factura no tiene PDF disponible." | "La factura todavía no fue emitida.";
+                        /** @constant */
+                        message: "La factura todavía no fue emitida.";
                     };
                 };
             };

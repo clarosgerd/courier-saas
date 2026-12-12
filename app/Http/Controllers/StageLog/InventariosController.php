@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageLog;
 use App\Http\Controllers\Controller;
 use App\Models\Almacen;
 use App\Models\Inventario;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\Inventarios;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -169,8 +170,8 @@ class InventariosController extends Controller
             'alcance' => $i->ubicacion_id ? ['tipo' => 'UBICACION', 'codigo' => $i->ubicacion?->codigo]
                 : ($i->zona_id ? ['tipo' => 'ZONA', 'codigo' => $i->zona?->codigo] : ['tipo' => 'TOTAL', 'codigo' => null]),
             'responsable' => $i->iniciadoPor?->name,
-            'iniciado_en' => substr((string) $i->getRawOriginal('iniciado_en'), 0, 16),
-            'cerrado_en' => $i->cerrado_en ? substr((string) $i->getRawOriginal('cerrado_en'), 0, 16) : null,
+            'iniciado_en' => Calendario::local($i->getRawOriginal('iniciado_en')),
+            'cerrado_en' => $i->cerrado_en ? Calendario::local($i->getRawOriginal('cerrado_en')) : null,
             'observaciones' => $i->observaciones,
             'contador' => $this->inventarios->contador($i),
         ];

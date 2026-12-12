@@ -21,8 +21,20 @@ interface FacturadorElectronico
     /** @throws FacturadorNoDisponible */
     public function emitir(Factura $factura): ResultadoFacturacion;
 
-    /** @throws FacturadorNoDisponible */
-    public function anular(Factura $factura, string $motivo): ResultadoFacturacion;
+    /**
+     * Anula una emitida. `$codigoMotivo`: catálogo de motivos del SIN (1 factura mal emitida, 2 nota
+     * mal emitida, 3 datos de emisión incorrectos, 4 factura o nota devuelta).
+     *
+     * @throws FacturadorNoDisponible
+     */
+    public function anular(Factura $factura, string $motivo, int $codigoMotivo = 1): ResultadoFacturacion;
+
+    /**
+     * Deshace una anulación (si el SIN todavía lo permite).
+     *
+     * @throws FacturadorNoDisponible
+     */
+    public function revertirAnulacion(Factura $factura): ResultadoFacturacion;
 
     public function nombre(): string;
 }

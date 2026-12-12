@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StageAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Ciudad;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\ModoSimplificado;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Dedoc\Scramble\Attributes\Group;
@@ -126,6 +127,9 @@ class SucursalController extends Controller
             'es_hub_transito' => ['sometimes', 'boolean'],
             /** COMPLETO (stickers y escaneo) o SIMPLIFICADO (rótulo a mano, manifiestos automáticos, recepción teórica con controles). */
             'modo_operacion' => ['sometimes', Rule::in(['COMPLETO', 'SIMPLIFICADO'])],
+            // Facturación: código de sucursal y punto de venta en el SIN (los da el SIN/ERPbo).
+            'sin_codigo_sucursal' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999'],
+            'sin_punto_venta' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999'],
             'horarios' => ['sometimes', 'array', 'max:21'],
             'horarios.*.dia_semana' => ['required', 'integer', 'between:1,7'],
             'horarios.*.desde' => ['required', 'date_format:H:i'],
@@ -154,7 +158,7 @@ class SucursalController extends Controller
 
     private function atributos(array $datos, ?Branch $branch = null): array
     {
-        $atributos = collect($datos)->only(['abreviatura', 'tipo', 'ciudad_id', 'telefono', 'email', 'activa', 'es_hub_transito', 'modo_operacion'])->all();
+        $atributos = collect($datos)->only(['abreviatura', 'tipo', 'ciudad_id', 'telefono', 'email', 'activa', 'es_hub_transito', 'modo_operacion', 'sin_codigo_sucursal', 'sin_punto_venta'])->all();
         if (array_key_exists('nombre', $datos)) {
             $atributos['name'] = $datos['nombre'];
         }
@@ -192,7 +196,7 @@ class SucursalController extends Controller
 
     private function json(Branch $b): array
     {
-        $hoy = $b->horarios->where('dia_semana', now()->dayOfWeekIso)
+        $hoy = $b->horarios->where('dia_semana', now(Calendario::ZONA)->dayOfWeekIso)
             ->map(fn ($h) => substr($h->hora_desde, 0, 5).'–'.substr($h->hora_hasta, 0, 5))->implode(', ');
 
         return [
@@ -217,6 +221,9 @@ class SucursalController extends Controller
             ])->values(),
             'horario_hoy' => $hoy !== '' ? $hoy : null,
             'usuarios_count' => $b->usuarios_count,
+            /** Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+            'sin_codigo_sucursal' => $b->sin_codigo_sucursal,
+            'sin_punto_venta' => $b->sin_punto_venta,
         ];
     }
 }

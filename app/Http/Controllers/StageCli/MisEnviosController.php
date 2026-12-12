@@ -7,6 +7,7 @@ use App\Models\CobroQr;
 use App\Models\CuentaCorrienteMov;
 use App\Models\Guia;
 use App\Models\Pago;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\EnviosCliente;
 use App\Support\Clientes\CreditoCliente;
 use App\Support\Pagos\CobrosQr;
@@ -49,7 +50,7 @@ class MisEnviosController extends CliController
             'saludo' => 'Hola, '.Str::before(trim($this->clienteUsuario($request)->nombre), ' '),
             'kpis' => [
                 'activos' => $this->envios->filtrar($base(), 'activos')->count(),
-                'entregados_mes' => $base()->where('estado', 'ENT')->where('entregada_en', '>=', today()->startOfMonth()->format('Y-m-d H:i:s'))->count(),
+                'entregados_mes' => $base()->where('estado', 'ENT')->where('entregada_en', '>=', Calendario::inicioDelMes()->format('Y-m-d H:i:s'))->count(),
                 'con_incidencia' => $this->envios->filtrar($base(), 'incidencia')->count(),
                 'saldo_por_pagar' => round(max(0, $saldo), 2),
             ],

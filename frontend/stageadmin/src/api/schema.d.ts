@@ -209,6 +209,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/empresa/integraciones/facturacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant.admin.empresa.integraciones.facturacion.show"];
+        put: operations["tenant.admin.empresa.integraciones.facturacion.update"];
+        post?: never;
+        delete: operations["tenant.admin.empresa.integraciones.facturacion.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sucursales": {
         parameters: {
             query?: never;
@@ -1739,7 +1755,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Corregir NIT/razón social de una factura que todavía no se emitió (rechazada o pendiente) */
+        /** Corregir los datos del comprador (NIT/CI, tipo, complemento, razón social, correo) de una factura que todavía no se emitió (rechazada o pendiente) */
         patch: operations["tenant.facturas.update"];
         trace?: never;
     };
@@ -1752,7 +1768,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Volver a mandar una pendiente con error o una rechazada (ya corregida) */
+        /**
+         * Volver a mandar una pendiente con error o una rechazada (ya corregida). `con_excepcion`: el
+         *     comprador confirmó un NIT que el SIN no reconoce; sale con código de excepción 1
+         */
         post: operations["tenant.facturas.reintentar"];
         delete?: never;
         options?: never;
@@ -1769,8 +1788,102 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Anular una emitida: se envía la anulación a ERPbo y, si la acepta, queda ANULADA */
+        /**
+         * Anular una emitida: se envía la anulación a ERPbo con el motivo del SIN (`codigo_motivo`, ver
+         *     `motivos-anulacion`; por defecto 1, factura mal emitida) y, si la acepta, queda ANULADA
+         */
         post: operations["tenant.facturas.anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/{factura}/revertir-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deshacer una anulación (anulada por error): si ERPbo la revierte, vuelve a EMITIDA */
+        post: operations["tenant.facturas.revertir-anulacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/{factura}/contingencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar la factura manual de contingencia que se entregó en lugar de esta (no se podía
+         *     facturar en línea): talonario CAFC, número y cuándo se entregó (`fecha`: sin zona = hora de
+         *     La Paz). Queda en cola y se regulariza en ERPbo (`api_facturar_cafc`). Se puede corregir
+         *     mientras no se emitió
+         */
+        post: operations["tenant.facturas.contingencia.store"];
+        /** Quitar la contingencia registrada por error (mientras no se emitió): vuelve a emitirse en línea */
+        delete: operations["tenant.facturas.contingencia.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/cafc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Talonarios CAFC activos, con el próximo número libre (para registrar una factura manual) */
+        get: operations["tenant.facturas.cafc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/motivos-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Motivos de anulación del SIN (los del catálogo de ERPbo si la empresa lo tiene configurado) */
+        get: operations["tenant.facturas.motivos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facturas/verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifica un NIT en el padrón del SIN: VALIDO, INVALIDO o NO_DISPONIBLE (con el mensaje para mostrar) */
+        post: operations["tenant.facturas.verificar-nit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1784,7 +1897,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** PDF de ERPbo (redirige a su URL) */
+        /** PDF de la factura (representación gráfica, armada con lo que devolvió ERPbo) */
         get: operations["tenant.facturas.pdf"];
         put?: never;
         post?: never;
@@ -1792,6 +1905,76 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant.admin.empresa.facturacion-sin.show"];
+        put: operations["tenant.admin.empresa.facturacion-sin.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin/catalogos/{catalogo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un catálogo de ERPbo con las credenciales de la empresa (en caché 12 h): `actividades`,
+         *     `productos_sin` (con su actividad), `sucursales`, `unidades_medida`, `metodos_pago`,
+         *     `documentos_identidad`, `monedas`, `motivos` o `sectores`. 409 si la empresa no cargó sus
+         *     credenciales de ERPbo; 502 si ERPbo no responde o rechaza el pedido
+         */
+        get: operations["tenant.admin.empresa.facturacion-sin.catalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin/cafc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant.admin.empresa.facturacion-sin.cafc.index"];
+        put?: never;
+        post: operations["tenant.admin.empresa.facturacion-sin.cafc.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/empresa/facturacion-sin/cafc/{cafc}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["tenant.admin.empresa.facturacion-sin.cafc.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["tenant.admin.empresa.facturacion-sin.cafc.update"];
         trace?: never;
     };
     "/liquidaciones-cod": {
@@ -2292,7 +2475,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["stageAdmin.almacen.guardarZona_216"];
+        post: operations["stageAdmin.almacen.guardarZona_232"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2312,7 +2495,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["stageAdmin.almacen.guardarZona_217"];
+        patch: operations["stageAdmin.almacen.guardarZona_233"];
         trace?: never;
     };
     "/admin/zonas/{zona}/ubicaciones": {
@@ -4496,6 +4679,13 @@ export interface operations {
                         almacenaje_cargo_kg_dia?: number;
                         cierre_carga_minutos?: number;
                     };
+                    facturacion?: {
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        unidad_medida?: number;
+                        sucursal_matriz?: number;
+                        punto_venta_matriz?: number;
+                    };
                     clientes?: {
                         /** @enum {string} */
                         alta_persona?: "automatica" | "aprobacion";
@@ -4871,6 +5061,118 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "tenant.admin.empresa.integraciones.facturacion.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.integraciones.facturacion.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description NIT de la empresa (el emisor de las facturas).
+                     * @example 1020304050
+                     */
+                    nit: string;
+                    /**
+                     * @description Usuario de la empresa en ERPbo.
+                     * @example courier.demo
+                     */
+                    usuario: string;
+                    /** @description Contraseña de ERPbo. Obligatoria la primera vez o si cambia el NIT; si no viene se conserva. */
+                    password?: string;
+                    /**
+                     * @description IMEI o MAC del equipo registrado en ERPbo para facturar (la plataforma usa uno solo).
+                     * @example 56:3C:43:56:C7:B8
+                     */
+                    imeimac: string;
+                    /** @description Nombre que va en el campo "usuario" de cada factura. Opcional: por defecto, el usuario de ERPbo. */
+                    usuario_factura?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.admin.empresa.integraciones.facturacion.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description `simulado` (facturas de prueba SIM-…, sin validez) o `erpbo` (facturas reales). */
+                            driver: string;
+                            /** @description A qué ERPbo se conecta la plataforma (pruebas o producción). */
+                            url: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "tenant.admin.sucursales.index": {
         parameters: {
             query?: {
@@ -4918,6 +5220,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         }[];
                     };
                 };
@@ -4995,6 +5300,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         };
                     };
                 };
@@ -5097,6 +5405,9 @@ export interface operations {
                             }[];
                             horario_hoy: string | null;
                             usuarios_count: string;
+                            /** @description Código de sucursal y punto de venta en el SIN (facturación); null = sin configurar. */
+                            sin_codigo_sucursal: string;
+                            sin_punto_venta: string;
                         };
                     };
                 };
@@ -12011,9 +12322,22 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
                             fecha: string | null;
                         }[];
                         meta: {
@@ -12025,6 +12349,12 @@ export interface operations {
                             con_error: number;
                             rechazadas: number;
                             erp_con_problemas: boolean;
+                            /** @description El SIN está fuera de línea (última consulta, reciente): las facturas esperan en cola; las manuales se registran como contingencia (CAFC). */
+                            sin_fuera_de_linea: boolean;
+                            /** @description Desde cuándo y qué dijo ERPbo (solo si está fuera de línea). */
+                            sin_estado: {
+                                [key: string]: string;
+                            } | null;
                         };
                     };
                 };
@@ -12073,12 +12403,53 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
                             fecha: string | null;
-                            url_pdf: string;
+                            url_pdf: string | null;
+                            url_xml: string | null;
                             erp_respuesta: string;
+                            tipo_documento: string;
+                            complemento: string;
+                            correo: string;
+                            medio_pago: string;
+                            id_transaccion: string;
+                            codigo_excepcion: string;
+                            /** @description Líneas de la factura (las que se mandan a ERPbo). */
+                            detalle: {
+                                nro: string;
+                                concepto: string;
+                                descripcion: string;
+                                cantidad: number;
+                                precio_unitario: number;
+                                subtotal: number;
+                            }[];
+                            /** @description Qué falta configurar para emitirla con ERPbo (vacío si nada; solo con ERPbo activo). */
+                            faltantes_sin: string | string[];
+                            /** @description Últimas llamadas a ERPbo por esta factura. */
+                            llamadas: {
+                                operacion: string;
+                                ok: string;
+                                http_status: string;
+                                codigo: string;
+                                descripcion: string;
+                                ms: string;
+                                fecha: string | null;
+                            }[];
                         };
                     };
                 };
@@ -12102,6 +12473,10 @@ export interface operations {
                 "application/json": {
                     nit_ci?: string;
                     razon_social?: string;
+                    tipo_documento?: string | null;
+                    complemento?: string | null;
+                    /** Format: email */
+                    correo?: string | null;
                 };
             };
         };
@@ -12134,9 +12509,22 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
                             fecha: string | null;
                         };
                     };
@@ -12157,7 +12545,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    con_excepcion?: boolean;
+                };
+            };
+        };
         responses: {
             202: {
                 headers: {
@@ -12187,9 +12581,22 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
                             fecha: string | null;
                         };
                     };
@@ -12197,6 +12604,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "tenant.facturas.anular": {
@@ -12213,6 +12621,7 @@ export interface operations {
             content: {
                 "application/json": {
                     motivo: string;
+                    codigo_motivo?: number;
                 };
             };
         };
@@ -12245,9 +12654,22 @@ export interface operations {
                             tiene_pdf: boolean;
                             intentos: string;
                             ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
                             emitida_en: string | null;
                             anulada_en: string | null;
                             motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
                             fecha: string | null;
                         };
                     };
@@ -12256,6 +12678,302 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.facturas.revertir-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The factura ID */
+                factura: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            tipo: string;
+                            guias: unknown[];
+                            cliente: {
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                            } | null;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                            } | null;
+                            nit_ci: string;
+                            razon_social: string;
+                            importe: number;
+                            estado: string;
+                            numero: string;
+                            cuf: string;
+                            tiene_pdf: boolean;
+                            intentos: string;
+                            ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
+                            emitida_en: string | null;
+                            anulada_en: string | null;
+                            motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
+                            fecha: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.facturas.contingencia.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The factura ID */
+                factura: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cafc_id: number;
+                    numero: number;
+                    /** Format: date-time */
+                    fecha: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            tipo: string;
+                            guias: unknown[];
+                            cliente: {
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                            } | null;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                            } | null;
+                            nit_ci: string;
+                            razon_social: string;
+                            importe: number;
+                            estado: string;
+                            numero: string;
+                            cuf: string;
+                            tiene_pdf: boolean;
+                            intentos: string;
+                            ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
+                            emitida_en: string | null;
+                            anulada_en: string | null;
+                            motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
+                            fecha: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.facturas.contingencia.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The factura ID */
+                factura: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            tipo: string;
+                            guias: unknown[];
+                            cliente: {
+                                id: string;
+                                codigo: string;
+                                nombre: string;
+                            } | null;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                            } | null;
+                            nit_ci: string;
+                            razon_social: string;
+                            importe: number;
+                            estado: string;
+                            numero: string;
+                            cuf: string;
+                            tiene_pdf: boolean;
+                            intentos: string;
+                            ultimo_error: string;
+                            /** @description Por qué quedó sin emitir: CONEXION (ERPbo no responde, se reintenta solo), CONFIGURACION (falta configurar algo), RECHAZO o INTERNO. */
+                            error_tipo: string;
+                            emitida_en: string | null;
+                            anulada_en: string | null;
+                            motivo_anulacion: string;
+                            codigo_motivo_anulacion: string;
+                            /** @description Con código de excepción 1 (NIT que el SIN no reconoce, confirmado por el comprador). */
+                            con_excepcion: boolean;
+                            /** @description La rechazó ERPbo por NIT inválido: se puede reenviar con excepción. */
+                            nit_invalido: boolean;
+                            /** @description Factura manual de contingencia (talonario CAFC) que se regulariza en ERPbo; null si se emite en línea. */
+                            contingencia: {
+                                cafc: string;
+                                numero: string;
+                                fecha: string | null;
+                            } | null;
+                            fecha: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.facturas.cafc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.facturas.motivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            codigo: number;
+                            descripcion: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.facturas.verificar-nit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nit: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            estado: string;
+                            mensaje: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "tenant.facturas.pdf": {
@@ -12270,18 +12988,379 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirige al PDF de la factura en ERPbo (404 si no hay). */
+            /** @description El PDF de la factura (404 si todavía no se emitió). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                    "application/pdf": string;
+                };
+            };
             302: {
                 headers: {
                     Location: string;
                     [name: string]: unknown;
                 };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content: {
-                    "application/json": string;
+                    "application/json": {
+                        data: {
+                            /** @description Parámetros `facturacion.*`: actividad, codigo_producto_sin, unidad_medida, sucursal_matriz, punto_venta_matriz. */
+                            general: {
+                                [key: string]: unknown;
+                            };
+                            /** @description Conceptos que se facturan, con la descripción por defecto (`{referencia}` = número de guía o cupón). */
+                            conceptos_disponibles: {
+                                /** @enum {string} */
+                                concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                                /** @enum {string} */
+                                nombre: "Flete (servicio de envío)" | "Almacenaje" | "Cambio de entrega pedido por el destinatario" | "Venta de cupones prepagados" | "Ajuste por re-peso";
+                                /** @enum {string} */
+                                plantilla: "SERVICIO DE ENVIO GUIA {referencia}" | "ALMACENAJE GUIA {referencia}" | "CAMBIO DE ENTREGA GUIA {referencia}" | "VENTA DE CUPON {referencia}" | "AJUSTE POR RE-PESO GUIA {referencia}";
+                            }[];
+                            conceptos: {
+                                id: string;
+                                concepto: string;
+                                servicio: {
+                                    id: string;
+                                    nombre: string;
+                                } | null;
+                                actividad: string;
+                                codigo_producto_sin: string;
+                                codigo_producto: string;
+                                unidad_medida: string;
+                                descripcion: string;
+                            }[];
+                            sucursales: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                                sin_codigo_sucursal: string;
+                                sin_punto_venta: string;
+                            }[];
+                            /** @description Lo que falta para poder emitir (vacío = completo). */
+                            faltantes: unknown[];
+                            /** @description Si la empresa cargó sus credenciales de ERPbo (sin ellas no hay catálogos). */
+                            erpbo_configurado: boolean;
+                            driver: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    general?: {
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        unidad_medida?: number;
+                        sucursal_matriz?: number;
+                        punto_venta_matriz?: number;
+                    };
+                    conceptos?: {
+                        /** @enum {string} */
+                        concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                        servicio_id?: number | null;
+                        actividad?: string | null;
+                        codigo_producto_sin?: number | null;
+                        codigo_producto?: string | null;
+                        unidad_medida?: number | null;
+                        descripcion?: string | null;
+                    }[];
+                    sucursales?: {
+                        id: number;
+                        sin_codigo_sucursal?: number | null;
+                        sin_punto_venta?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Parámetros `facturacion.*`: actividad, codigo_producto_sin, unidad_medida, sucursal_matriz, punto_venta_matriz. */
+                            general: {
+                                [key: string]: unknown;
+                            };
+                            /** @description Conceptos que se facturan, con la descripción por defecto (`{referencia}` = número de guía o cupón). */
+                            conceptos_disponibles: {
+                                /** @enum {string} */
+                                concepto: "FLETE" | "ALMACENAJE" | "CAMBIO_ENTREGA" | "VENTA_CUPON" | "AJUSTE";
+                                /** @enum {string} */
+                                nombre: "Flete (servicio de envío)" | "Almacenaje" | "Cambio de entrega pedido por el destinatario" | "Venta de cupones prepagados" | "Ajuste por re-peso";
+                                /** @enum {string} */
+                                plantilla: "SERVICIO DE ENVIO GUIA {referencia}" | "ALMACENAJE GUIA {referencia}" | "CAMBIO DE ENTREGA GUIA {referencia}" | "VENTA DE CUPON {referencia}" | "AJUSTE POR RE-PESO GUIA {referencia}";
+                            }[];
+                            conceptos: {
+                                id: string;
+                                concepto: string;
+                                servicio: {
+                                    id: string;
+                                    nombre: string;
+                                } | null;
+                                actividad: string;
+                                codigo_producto_sin: string;
+                                codigo_producto: string;
+                                unidad_medida: string;
+                                descripcion: string;
+                            }[];
+                            sucursales: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                                sin_codigo_sucursal: string;
+                                sin_punto_venta: string;
+                            }[];
+                            /** @description Lo que falta para poder emitir (vacío = completo). */
+                            faltantes: unknown[];
+                            /** @description Si la empresa cargó sus credenciales de ERPbo (sin ellas no hay catálogos). */
+                            erpbo_configurado: boolean;
+                            driver: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.catalogo": {
+        parameters: {
+            query?: {
+                fresco?: boolean;
+            };
+            header?: never;
+            path: {
+                catalogo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            codigo: string;
+                            descripcion: string;
+                            actividad?: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Cargá primero las credenciales de ERPbo en Integraciones.";
+                        /** @constant */
+                        code: "ERPBO_NO_CONFIGURADO";
+                    };
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        /** @constant */
+                        code: "ERPBO_ERROR";
+                    };
+                };
+            };
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.cafc.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.cafc.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                    descripcion?: string | null;
+                    sucursal_id?: number | null;
+                    numero_desde: number;
+                    numero_hasta: number;
+                    activo?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            codigo: string;
+                            descripcion: string;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                            } | null;
+                            numero_desde: string;
+                            numero_hasta: string;
+                            activo: string;
+                            /** @description Facturas manuales ya registradas con este talonario. */
+                            usados: number;
+                            /** @description Próximo número libre (null si se terminó). */
+                            siguiente: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.cafc.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The cafc ID */
+                cafc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tenant.admin.empresa.facturacion-sin.cafc.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The cafc ID */
+                cafc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    codigo?: string;
+                    descripcion?: string | null;
+                    sucursal_id?: number | null;
+                    numero_desde?: number;
+                    numero_hasta?: number;
+                    activo?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            codigo: string;
+                            descripcion: string;
+                            sucursal: {
+                                id: string;
+                                abreviatura: string;
+                                nombre: string;
+                            } | null;
+                            numero_desde: string;
+                            numero_hasta: string;
+                            activo: string;
+                            /** @description Facturas manuales ya registradas con este talonario. */
+                            usados: number;
+                            /** @description Próximo número libre (null si se terminó). */
+                            siguiente: number | null;
+                        };
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "tenant.liquidaciones-cod.index": {
@@ -14328,7 +15407,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_216": {
+    "stageAdmin.almacen.guardarZona_232": {
         parameters: {
             query?: never;
             header?: never;
@@ -14375,7 +15454,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "stageAdmin.almacen.guardarZona_217": {
+    "stageAdmin.almacen.guardarZona_233": {
         parameters: {
             query?: never;
             header?: never;
@@ -15086,6 +16165,9 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        correo?: string | null;
                     } | null;
                 };
             };
@@ -15166,6 +16248,10 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        /** Format: email */
+                        correo?: string | null;
                     } | null;
                     /** @description Sucursal (si el usuario tiene varias o ninguna). */
                     sucursal_id?: number;
@@ -15355,6 +16441,10 @@ export interface operations {
                     factura?: {
                         nit_ci?: string | null;
                         razon_social?: string | null;
+                        tipo_documento?: string | null;
+                        complemento?: string | null;
+                        /** Format: email */
+                        correo?: string | null;
                     } | null;
                     enviar_constancia?: boolean;
                     /** @description Sucursal (si el usuario tiene varias o ninguna). */
@@ -16914,6 +18004,10 @@ export interface operations {
                 "application/json": {
                     nit_ci?: string | null;
                     razon_social?: string | null;
+                    tipo_documento?: string | null;
+                    complemento?: string | null;
+                    /** Format: email */
+                    correo?: string | null;
                 };
             };
         };

@@ -24,6 +24,7 @@ use App\Http\Controllers\Box\SinIdentificarController as BoxSinIdentificar;
 use App\Http\Controllers\Box\TableroController as BoxTablero;
 use App\Http\Controllers\Box\TarifaController as BoxTarifa;
 use App\Http\Controllers\DestinatarioController;
+use App\Http\Controllers\Documentos\FacturaDocumentoController;
 use App\Http\Controllers\Empresa\AppReactController;
 use App\Http\Controllers\GuiaController;
 use App\Http\Controllers\ManifestController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\SipQrWebhookController;
 use App\Http\Controllers\StageAdmin\ActivoController as StageAdminActivo;
 use App\Http\Controllers\StageAdmin\AlmacenController as StageAdminAlmacen;
+use App\Http\Controllers\StageAdmin\CafcController as StageAdminCafc;
 use App\Http\Controllers\StageAdmin\CajaController as StageAdminCaja;
 use App\Http\Controllers\StageAdmin\CategoriaContenidoController as StageAdminCategoria;
 use App\Http\Controllers\StageAdmin\ClienteController as StageAdminCliente;
@@ -55,6 +57,8 @@ use App\Http\Controllers\StageAdmin\CuponController as StageAdminCupon;
 use App\Http\Controllers\StageAdmin\DispositivoController as StageAdminDispositivo;
 use App\Http\Controllers\StageAdmin\EmpresaController as StageAdminEmpresa;
 use App\Http\Controllers\StageAdmin\ExcepcionController as StageAdminExcepcion;
+use App\Http\Controllers\StageAdmin\FacturacionErpboController as StageAdminFacturacionErpbo;
+use App\Http\Controllers\StageAdmin\FacturacionSinController as StageAdminFacturacionSin;
 use App\Http\Controllers\StageAdmin\FacturaController as StageAdminFactura;
 use App\Http\Controllers\StageAdmin\FeriadoController as StageAdminFeriado;
 use App\Http\Controllers\StageAdmin\FlotaController as StageAdminFlota;
@@ -131,6 +135,7 @@ use App\Http\Middleware\EnsurePasswordCambiadaApi;
 use App\Http\Middleware\EnsurePermiso;
 use App\Http\Middleware\EnsureVersionApp;
 use App\Http\Middleware\RejectSuspendedTenant;
+use App\Support\Facturacion\Erpbo\ErpboCliente;
 use App\Support\Integraciones\ProbadorIntegraciones;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -196,6 +201,10 @@ Route::middleware([
         // Apps móviles: versión vigente y APK (pantalla de actualización de NexsolCargo Messenger).
         Route::get('/apps/{app}/version', [PublicController::class, 'versionApp'])->name('apps.version');
     });
+
+    // PDF y XML de una factura por enlace firmado (Factura::urlDocumento): se abre sin token.
+    Route::get('/documentos/facturas/{factura}/{formato}', FacturaDocumentoController::class)
+        ->whereNumber('factura')->whereIn('formato', ['pdf', 'xml'])->middleware(['signed', 'throttle:60,1'])->name('documentos.factura');
 
     // Autogestión del destinatario (fase 8) -- público, identidad por token
     // de `enlace_destinatario` (enviado al celular real por WhatsApp), no
@@ -655,6 +664,7 @@ Route::middleware([
             // CLI-15 Pagos, facturas y estado de cuenta
             Route::get('/pagos', [CliCuenta::class, 'pagos'])->name('pagos.index');
             Route::get('/facturas', [CliCuenta::class, 'facturas'])->name('facturas.index');
+            Route::post('/facturas/verificar-nit', [CliCuenta::class, 'verificarNit'])->middleware('throttle:20,1')->name('facturas.verificar-nit');
             Route::get('/facturas/{factura}/pdf', [CliCuenta::class, 'facturaPdf'])->whereNumber('factura')->name('facturas.pdf');
             Route::get('/estado-cuenta', [CliCuenta::class, 'estado'])->name('estado-cuenta');
             Route::get('/saldo-a-favor', [CliCuenta::class, 'saldoFavor'])->name('saldo-a-favor');
@@ -750,6 +760,12 @@ Route::middleware([
             Route::patch('/{factura}', [StageAdminFactura::class, 'update'])->whereNumber('factura')->name('update');
             Route::post('/{factura}/reintentar', [StageAdminFactura::class, 'reintentar'])->whereNumber('factura')->name('reintentar');
             Route::post('/{factura}/anular', [StageAdminFactura::class, 'anular'])->whereNumber('factura')->name('anular');
+            Route::post('/{factura}/revertir-anulacion', [StageAdminFactura::class, 'revertirAnulacion'])->whereNumber('factura')->name('revertir-anulacion');
+            Route::post('/{factura}/contingencia', [StageAdminFactura::class, 'registrarContingencia'])->whereNumber('factura')->name('contingencia.store');
+            Route::delete('/{factura}/contingencia', [StageAdminFactura::class, 'quitarContingencia'])->whereNumber('factura')->name('contingencia.destroy');
+            Route::get('/cafc', [StageAdminFactura::class, 'talonariosCafc'])->name('cafc');
+            Route::get('/motivos-anulacion', [StageAdminFactura::class, 'motivos'])->name('motivos');
+            Route::post('/verificar-nit', [StageAdminFactura::class, 'verificarNit'])->middleware('throttle:30,1')->name('verificar-nit');
             Route::get('/{factura}/pdf', [StageAdminFactura::class, 'pdf'])->whereNumber('factura')->name('pdf');
         });
 
@@ -930,6 +946,17 @@ Route::middleware([
             Route::get('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'show'])->name('empresa.integraciones.qr.show');
             Route::put('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'update'])->name('empresa.integraciones.qr.update');
             Route::delete('/empresa/integraciones/qr', [StageAdminPasarelaQr::class, 'destroy'])->name('empresa.integraciones.qr.destroy');
+            Route::get('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'show'])->name('empresa.integraciones.facturacion.show');
+            Route::put('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'update'])->name('empresa.integraciones.facturacion.update');
+            Route::delete('/empresa/integraciones/facturacion', [StageAdminFacturacionErpbo::class, 'destroy'])->name('empresa.integraciones.facturacion.destroy');
+            Route::get('/empresa/facturacion-sin', [StageAdminFacturacionSin::class, 'show'])->name('empresa.facturacion-sin.show');
+            Route::put('/empresa/facturacion-sin', [StageAdminFacturacionSin::class, 'update'])->name('empresa.facturacion-sin.update');
+            Route::get('/empresa/facturacion-sin/catalogos/{catalogo}', [StageAdminFacturacionSin::class, 'catalogo'])
+                ->whereIn('catalogo', array_keys(ErpboCliente::CATALOGOS))->name('empresa.facturacion-sin.catalogo');
+            Route::get('/empresa/facturacion-sin/cafc', [StageAdminCafc::class, 'index'])->name('empresa.facturacion-sin.cafc.index');
+            Route::post('/empresa/facturacion-sin/cafc', [StageAdminCafc::class, 'store'])->name('empresa.facturacion-sin.cafc.store');
+            Route::patch('/empresa/facturacion-sin/cafc/{cafc}', [StageAdminCafc::class, 'update'])->whereNumber('cafc')->name('empresa.facturacion-sin.cafc.update');
+            Route::delete('/empresa/facturacion-sin/cafc/{cafc}', [StageAdminCafc::class, 'destroy'])->whereNumber('cafc')->name('empresa.facturacion-sin.cafc.destroy');
 
             Route::get('/sucursales', [StageAdminSucursal::class, 'index'])->name('sucursales.index');
             Route::post('/sucursales', [StageAdminSucursal::class, 'store'])->name('sucursales.store');

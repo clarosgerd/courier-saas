@@ -9,6 +9,7 @@ use App\Models\Factura;
 use App\Models\Guia;
 use App\Models\Pieza;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Tarifas\TarifaResolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class RePeso
             /** Ajustes ya registrados de esta pieza. */
             'ajustes' => AjusteGuia::where('pieza_id', $p->id)->orderBy('id')->get()->map(fn (AjusteGuia $a) => [
                 'id' => $a->id, 'estado' => $a->estado, 'diferencia' => (float) $a->diferencia_importe, 'nuevo' => $a->valor_nuevo,
-                'registrado_en' => substr((string) $a->getRawOriginal('registrado_en'), 0, 16),
+                'registrado_en' => Calendario::local($a->getRawOriginal('registrado_en')),
             ])->values()->all(),
         ];
     }
@@ -132,6 +133,7 @@ class RePeso
             $nota = Factura::create(['cliente_id' => $origen->cliente_id, 'sucursal_id' => $sucursalId, 'nit_ci' => $origen->nit_ci, 'razon_social' => $origen->razon_social,
                 'tipo' => 'NOTA_DEBITO', 'factura_origen_id' => $origen->id, 'importe_total' => $diferencia, 'estado' => 'PENDIENTE', 'created_by' => $u->id]);
             $nota->guias()->attach($g->id, ['importe' => $diferencia]);
+            $nota->agregarLinea('AJUSTE', $diferencia, $g);
             EnviarFacturaErp::dispatch($nota->id)->afterCommit();
             $ajuste->update(['estado' => 'FACTURADO', 'factura_id' => $nota->id]);
 

@@ -39,7 +39,8 @@ class ClienteDomainTest extends TestCase
         $this->assertSame(2, DB::table('pais')->count());
         $this->assertSame(9, DB::table('ciudad')->where('activo', true)->count());
         $this->assertDatabaseHas('ciudad', ['codigo' => 'MIA', 'activo' => false]);
-        $this->assertSame(4, DB::table('tipo_documento')->count());
+        $this->assertSame(5, DB::table('tipo_documento')->count()); // CI, CEX, PAS, NIT y OD (otro documento, código SIN 4)
+        $this->assertDatabaseHas('tipo_documento', ['codigo' => 'OD', 'codigo_sin' => 4]);
         $this->assertDatabaseHas('ciudad', ['codigo' => 'VVI', 'nombre' => 'Santa Cruz']);
     }
 

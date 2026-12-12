@@ -7,6 +7,7 @@ use App\Models\RecojoHorarioEspecial;
 use App\Models\SolicitudRecojo;
 use App\Models\Tarea;
 use App\Models\VentanaRecojo;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\PreGuiaCliente;
 use App\Support\Log\RecojosLog;
 use Dedoc\Scramble\Attributes\Group;
@@ -48,7 +49,7 @@ class RecojosController extends CliController
             /** Recojos fijos asignados por el courier: las ventanas y los próximos ya generados. */
             'programados' => [
                 'ventanas' => VentanaRecojo::with('direccion:id,alias,calle,numero')->where('cliente_id', $cliente->id)->where('tipo', 'FIJO')->where('activa', true)
-                    ->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', today()->toDateString()))->get()
+                    ->where(fn ($q) => $q->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', Calendario::hoy()))->get()
                     ->map(fn (VentanaRecojo $v) => [
                         'id' => $v->id, 'dias_semana' => $v->dias_semana,
                         'hora_desde' => substr((string) $v->hora_desde, 0, 5), 'hora_hasta' => substr((string) $v->hora_hasta, 0, 5),

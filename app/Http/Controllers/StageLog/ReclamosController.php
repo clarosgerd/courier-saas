@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StageLog;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reclamo;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\GuiaInterna;
 use App\Support\Reclamos\Reclamos;
 use Dedoc\Scramble\Attributes\Group;
@@ -42,7 +43,7 @@ class ReclamosController extends Controller
             ->where(fn ($q) => $q->whereIn('estado', ['RECIBIDO', 'EN_REVISION', 'APROBADO'])
                 ->orWhere(fn ($w) => $w->whereIn('estado', ['RECHAZADO', 'PAGADO'])->where('created_at', '>=', $hace30)))
             ->orderBy('plazo_respuesta')->orderBy('numero')->limit(500)->get();
-        $hoy = today();
+        $hoy = Calendario::dia();
 
         return response()->json(['data' => collect(self::COLUMNAS)->map(fn ($col) => [
             'estado' => $col, 'nombre' => Reclamos::ESTADOS[$col] ?? $col,

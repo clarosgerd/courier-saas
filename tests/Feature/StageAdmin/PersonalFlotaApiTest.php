@@ -13,6 +13,7 @@ class PersonalFlotaApiTest extends StageAdminTestCase
 {
     public function test_flota_capacidad_asignacion_un_vehiculo_por_mensajero_y_ficha_del_personal(): void
     {
+        $this->aMediodiaEnBolivia();
         $this->empresa('test-sa-flota');
         $this->usuario('admin@sa-flota.test');
         $ana = $this->usuario('ana@sa-flota.test', 'mensajero');

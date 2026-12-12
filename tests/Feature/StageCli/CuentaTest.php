@@ -32,15 +32,26 @@ class CuentaTest extends StageCliTestCase
         $factura = $this->como($this->token)->getJson("{$this->base}/cli/facturas")->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.importe', 40)->assertJsonPath('data.0.guias', 1)->json('data.0.id');
 
-        // PDF: el de ERPbo cuando existe.
+        // PDF: el que arma la plataforma (enlace firmado, se abre sin token); el del facturador si dio uno.
         $this->tenant->run(fn () => Factura::query()->update(['erp_url_pdf' => null]));
         tenancy()->end();
+        $this->como($this->token)->getJson("{$this->base}/cli/facturas")->assertJsonPath('data.0.tiene_pdf', true);
+        $url = $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertOk()->json('data.url');
+        $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->tenant->run(fn () => Factura::query()->update(['estado' => 'PENDIENTE']));
+        tenancy()->end();
         $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertNotFound();
+        $this->tenant->run(fn () => Factura::query()->update(['estado' => 'EMITIDA']));
+        tenancy()->end();
         $this->tenant->run(fn () => Factura::query()->update(['erp_url_pdf' => 'https://erp.example/f/1.pdf']));
         tenancy()->end();
         $this->como($this->token)->get("{$this->base}/cli/facturas/{$factura}/pdf")->assertRedirect('https://erp.example/f/1.pdf');
         // La app lo pide como JSON y lo abre en otra pestaña.
         $this->como($this->token)->getJson("{$this->base}/cli/facturas/{$factura}/pdf")->assertOk()->assertJsonPath('data.url', 'https://erp.example/f/1.pdf');
+
+        // Verificar el NIT antes de pagar: sin ERPbo activo no se puede (se sigue igual); mal escrito, inválido.
+        $this->como($this->token)->postJson("{$this->base}/cli/facturas/verificar-nit", ['nit' => '1020304050'])->assertOk()->assertJsonPath('data.estado', 'NO_DISPONIBLE');
+        $this->como($this->token)->postJson("{$this->base}/cli/facturas/verificar-nit", ['nit' => 'ABC'])->assertOk()->assertJsonPath('data.estado', 'INVALIDO');
 
         // Sin crédito no hay estado de cuenta. Otro cliente no ve nada ajeno.
         $this->como($this->token)->getJson("{$this->base}/cli/estado-cuenta")->assertForbidden()->assertJsonPath('codigo', 'SIN_CREDITO');

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\StageAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Calendario\Calendario;
+use App\Support\Facturacion\DatosFactura;
 use App\Support\Pagos\Cupones;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dedoc\Scramble\Attributes\Group;
@@ -44,7 +46,7 @@ class CuponController extends Controller
     {
         $f = $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Cupones::TIPOS))], 'estado' => ['nullable', Rule::in(['ACTIVO', 'AGOTADO', 'VENCIDO', 'ANULADO'])],
             'lote' => ['nullable', 'string', 'max:30'], 'cliente_id' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:20']]);
-        $hoy = today()->toDateString();
+        $hoy = Calendario::hoy();
         $lista = DB::table('cupon')
             ->when($f['tipo'] ?? null, fn ($q, $t) => $q->where('tipo', $t))
             ->when($f['lote'] ?? null, fn ($q, $l) => $q->where('lote', strtoupper($l)))
@@ -134,7 +136,7 @@ class CuponController extends Controller
     /** Factura de la venta de un cupón prepagado (modo VENTA con precio de venta). */
     public function facturarVenta(Request $request, int $cupon): JsonResponse
     {
-        $d = $request->validate(['nit_ci' => ['nullable', 'string', 'max:20'], 'razon_social' => ['nullable', 'string', 'max:200']]);
+        $d = $request->validate(DatosFactura::reglas(''));
 
         return response()->json(['data' => $this->cupones->json($this->cupones->facturarVenta($cupon, $d, $request->user()), true)]);
     }
