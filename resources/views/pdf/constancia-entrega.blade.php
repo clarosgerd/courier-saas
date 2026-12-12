@@ -38,6 +38,6 @@
             <div>{{ $p['codigo'] }} · {{ $p['estado']['nombre'] }}</div>
         @endforeach
     </div>
-    <div class="nota">Constancia generada el {{ now()->format('d/m/Y H:i') }} desde el portal del cliente.</div>
+    <div class="nota">Constancia generada el {{ now(\App\Support\Calendario\Calendario::ZONA)->format('d/m/Y H:i') }} desde el portal del cliente.</div>
 </body>
 </html>

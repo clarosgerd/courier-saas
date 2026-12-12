@@ -141,7 +141,9 @@ class MostradorApiTest extends StageAdminTestCase
             ->assertJsonPath('data.constancia.entregado_a', 'Pedro Mamani')
             ->assertJsonPath('data.cobros.0.concepto', 'FLETE')
             ->assertJsonPath('data.cambio', 0);
-        Bus::assertDispatched(SendWhatsAppPlantilla::class, fn ($j) => $j->claveConfig === 'plantilla_constancia_entrega' && $j->celular === '76543210');
+        // La fecha y hora de la constancia van en hora de Bolivia (no en UTC).
+        Bus::assertDispatched(SendWhatsAppPlantilla::class, fn ($j) => $j->claveConfig === 'plantilla_constancia_entrega' && $j->celular === '76543210'
+            && in_array($j->parametros[2], [now('America/La_Paz')->format('d/m/Y H:i'), now('America/La_Paz')->subMinute()->format('d/m/Y H:i')], true));
         $this->assertCount(2, Storage::disk('local')->files("entregas/{$guiaId}"));
 
         $this->como($tCaja)->getJson("{$m}/caja")->assertOk()->assertJsonPath('data.efectivo', 50);

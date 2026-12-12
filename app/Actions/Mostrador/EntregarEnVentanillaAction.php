@@ -12,6 +12,7 @@ use App\Models\Pago;
 use App\Models\Pieza;
 use App\Models\User;
 use App\Support\Air\AlmacenajeAereo;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\DevolucionesCustodia;
 use App\Support\Pagos\Cupones;
 use Illuminate\Support\Facades\DB;
@@ -185,7 +186,7 @@ class EntregarEnVentanillaAction
         $celular = $guia->destinatario['telefono'] ?? null;
         if (! empty($d['enviar_constancia']) && $celular) {
             SendWhatsAppPlantilla::dispatch($celular, 'plantilla_constancia_entrega', [
-                (string) $guia->numero, $d['receptor_nombre'], now()->format('d/m/Y H:i'),
+                (string) $guia->numero, $d['receptor_nombre'], now(Calendario::ZONA)->format('d/m/Y H:i'),
             ]);
         }
 
