@@ -8,6 +8,7 @@ use App\Models\Pieza;
 use App\Models\Ruta;
 use App\Models\Tarea;
 use App\Models\User;
+use App\Support\Calendario\Calendario;
 use App\Support\Log\AlmacenLog;
 use App\Support\Log\Minidespachos;
 use App\Support\Log\ModoSimplificado;
@@ -89,7 +90,7 @@ class CargaVehiculo
             /** Conteo de bultos ("Recibo N bultos"): obligatorio antes de recibir sin leer en una sucursal simplificada. */
             'bultos' => app(ModoSimplificado::class)->bultosMinidespacho($m),
             'puede_salir' => ! $m->salio_en,
-            'salio_en' => $m->salio_en ? substr((string) $m->salio_en, 0, 16) : null,
+            'salio_en' => Calendario::localONull($m->salio_en),
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mensajero;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dispositivo;
+use App\Support\Calendario\Calendario;
 use App\Support\Mensajero\CierreJornada;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -77,7 +78,7 @@ class CierreController extends Controller
             'dispositivo' => $disp ? ['identificador' => $disp->identificador, 'estado' => $disp->estado] : null,
             /** La última vez que llegó algo del celular. */
             'ultima_sincronizacion' => collect([$ultimo('posicion_mensajero', 'recibido_en'), $ultimo('evento_tracking', 'registrado_en'), $ultimo('lectura', 'leido_en')])
-                ->filter()->map(fn ($v) => substr((string) $v, 0, 19))->max(),
+                ->filter()->map(fn ($v) => Calendario::local($v, 'Y-m-d H:i:s'))->max(),
             'recibido_hoy' => [
                 'eventos' => (clone $eventos)->count(),
                 'evidencias' => (clone $eventos)->whereNotNull('referencia')->count(),

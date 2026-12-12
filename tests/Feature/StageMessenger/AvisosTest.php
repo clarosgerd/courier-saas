@@ -69,10 +69,11 @@ class AvisosTest extends StageAdminTestCase
         $t = $this->token('moto@msg.test');
         $a = "{$this->base}/mensajero/avisos";
         $primero = $this->como($t)->getJson($a)->assertOk()->assertJsonPath('data.no_leidos', 2)->assertJsonCount(2, 'data.avisos')
-            ->assertJsonPath('data.avisos.0.titulo', 'Cambio de casco')->assertJsonPath('data.avisos.0.leido', false)->json('data.avisos.0.id');
+            ->assertJsonPath('data.avisos.0.titulo', 'Cambio de casco')->assertJsonPath('data.avisos.0.leido', false)
+            ->assertJsonPath('data.avisos.0.fecha', '2026-12-15 11:00')->json('data.avisos.0.id'); // 15:00 UTC = 11:00 de Bolivia
         $this->como($t)->postJson("{$a}/{$primero}/leido")->assertOk()->assertJsonPath('data.no_leidos', 1)->assertJsonPath('data.avisos.0.leido', true);
         $this->como($t)->postJson("{$a}/{$lpz}/leido")->assertNotFound();
-        $this->como($admin)->getJson($c)->assertOk()->assertJsonPath('data.1.leidos', 1);
+        $this->como($admin)->getJson($c)->assertOk()->assertJsonPath('data.1.leidos', 1)->assertJsonPath('data.1.publicado_en', '2026-12-15 11:00');
 
         // Puntaje del mes: 3 entregas (30) + 1 a tiempo (5) + 1 recojo (8) + 5 estrellas (5) + 2 estrellas (−5) = 43.
         $this->como($t)->getJson("{$this->base}/mensajero/puntaje")->assertOk()

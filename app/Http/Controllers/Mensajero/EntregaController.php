@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mensajero;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tarea;
+use App\Support\Calendario\Calendario;
 use App\Support\Mensajero\EntregasMensajero;
 use App\Support\Mensajero\TareasMensajero;
 use Dedoc\Scramble\Attributes\Group;
@@ -98,7 +99,7 @@ class EntregaController extends Controller
         $t->refresh();
 
         return ['tarea_id' => $t->id, 'estado' => $t->estado, 'guia' => $t->guia->numero, 'guia_estado' => $t->guia->fresh()->estado,
-            'hora' => substr((string) $t->getRawOriginal('atendida_en'), 0, 16)];
+            'hora' => Calendario::localONull($t->getRawOriginal('atendida_en')) ?? ''];
     }
 
     private function propia(Request $request, int $id): Tarea

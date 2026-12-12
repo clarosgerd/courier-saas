@@ -9,6 +9,7 @@ use App\Models\CargaMasivaFila;
 use App\Models\CobroQr;
 use App\Models\Direccion;
 use App\Models\Servicio;
+use App\Support\Calendario\Calendario;
 use App\Support\Cli\CargaMasivaCliente;
 use App\Support\Cli\LibretaCliente;
 use App\Support\Cli\PreGuiaCliente;
@@ -268,7 +269,7 @@ class CargaMasivaController extends CliController
             'progreso' => ['creadas' => $c->creadas, 'fallidas' => $c->fallidas, 'total' => $c->estado === 'BORRADOR' ? $resumen['a_crear'] : $c->creadas + $c->fallidas + ($c->estado === 'PROCESANDO' ? $c->filas()->whereIn('estado', ['VALIDA', 'ADVERTENCIA'])->whereNull('guia_id')->whereNull('error_creacion')->count() : 0)],
             'tiene_etiquetas' => (bool) $c->etiquetas_path,
             'creada_en' => $c->created_at?->toIso8601String(),
-            'terminada_en' => $c->terminada_en ? substr((string) $c->getRawOriginal('terminada_en'), 0, 16) : null,
+            'terminada_en' => Calendario::localONull($c->getRawOriginal('terminada_en')),
         ];
     }
 
